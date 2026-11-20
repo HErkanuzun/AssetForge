@@ -10,6 +10,9 @@ import { loadProject } from '../project'
 import { kimodoGenerate, type KimodoRequest } from '../integrations/kimodo'
 import { buildKimodoRequest, type KimodoSpec } from '../anim/motion'
 import { decodeWav, judgeAudio, measureAudio } from '../../shared/audioQa'
+import { estimateBpm, loudness, purposeOf, readWav } from '../../shared/audioDsp'
+import { castFor, speakerOf } from '../../shared/voices'
+import { runMusic, runProcess, runVoiceEleven } from './audioExec'
 import { parseBvh } from '../../shared/bvh'
 import { judgeMotion, measureMotion } from '../../shared/motionQa'
 import { loadMotion, motionInfo, saveMotion, type StoredMotion } from '../anim/store'
@@ -285,8 +288,8 @@ function reviewAnimation(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'anima
 }
 
 /** Ses: her dosyada sessizlik, kırpılma, seviye, baş boşluğu, süre ve döngü dikişi */
-function reviewAudio(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'audio' | 'audioset' }>, minScore: number): ExecResult {
-  const files = subject.kind === 'audio' ? subject.files : subject.layers.map((l) => l.file)
+function reviewAudio(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'audio' | 'audioset' | 'musicset' }>, minScore: number): ExecResult {
+  const files = subject.kind === 'audio' ? subject.files : subject.kind === 'musicset' ? subject.states.map((s) => s.file) : subject.layers.map((l) => l.file)
   const technical: string[] = []
   const issues: string[] = []
   const fixes = new Set<string>()
@@ -301,12 +304,22 @@ function reviewAudio(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'audio' | 
     const r = judgeAudio(path.basename(f), measureAudio(pcm), subject.target)
     scores.push(r.score)
     technical.push(...r.technical)
+    const full = readWav(fs.readFileSync(f))
+    if (full) {
+      const lu = loudness(full)
+      if (Number.isFinite(lu)) technical.push(`${path.basename(f)}: ${lu.toFixed(1)} LUFS`)
+      const meta = subject.kind === 'audioset' ? undefined : subject.meta
+      if (subject.kind === 'musicset' || meta?.purpose === 'music' || ctx.asset.kind === 'music') {
+        const b = meta?.bpm ? { bpm: meta.bpm, confidence: 1 } : estimateBpm(full)
+        if (b.bpm) technical.push(`${path.basename(f)}: ~${b.bpm} BPM`)
+      }
+    }
     issues.push(...r.issues)
     for (const x of r.fixes) fixes.add(x)
   }
   if (skipped) technical.push(`${skipped} dosya WAV değil (ör. MP3); ölçülmedi. Ayarlar → Proje'den PCM biçimini seçersen hepsi incelenir.`)
   // Varyasyonlu SFX'te en iyi dosya, motor katmanlarında en kötü katman belirleyicidir (hepsi kullanılır)
-  const score = scores.length ? (subject.kind === 'audioset' ? Math.min(...scores) : Math.max(...scores)) : 10
+  const score = scores.length ? (subject.kind === 'audioset' || subject.kind === 'musicset' ? Math.min(...scores) : Math.max(...scores)) : 10
   const pass = score >= minScore
   const report: QAReport = {
     score,
@@ -504,22 +517,25 @@ const executors: Record<string, Executor> = {
     if (!text) throw new Error('Seslendirilecek metin yok: Prompt Motoru’nu (Ses Satırı hedefi) bağlayın ya da “Metin” alanını doldurun')
     const provider = openaiProvider(str(p.provider))
     const format = str(p.format) || 'wav'
-    const model = str(p.model).trim() || 'gpt-4o-mini-tts'
-    ctx.log(`${provider.name} · ${model} · ${str(p.voice) || 'alloy'}: “${text.slice(0, 80)}${text.length > 80 ? '…' : ''}”`)
+    const cast = bool(p.use_cast, true) ? castFor(ctx.bible, ctx.asset, ctx.parent, 'openai') : undefined
+    const model = cast?.model || str(p.model).trim() || 'gpt-4o-mini-tts'
+    const voice = cast?.voice || str(p.voice).trim() || 'alloy'
+    const character = speakerOf(ctx.asset, ctx.parent)
+    ctx.log(`${provider.name} · ${model} · ${voice}${cast ? ` (ses kadrosu: ${cast.character})` : ''}: “${text.slice(0, 80)}${text.length > 80 ? '…' : ''}”`)
     ctx.progress(10)
     const file = await openaiSpeech({
       provider,
       model,
-      voice: str(p.voice).trim() || 'alloy',
+      voice,
       text,
       format,
       speed: num(p.speed, 1),
-      instructions: str(p.instructions),
+      instructions: [cast?.instructions, str(p.instructions)].filter(Boolean).join('. '),
       out: path.join(ctx.dir, `${assetBaseName(ctx.asset)}.${format}`),
       signal: ctx.signal
     })
     ctx.progress(100)
-    return { outputs: { audio: { kind: 'audio', files: [file] } } }
+    return { outputs: { audio: { kind: 'audio', files: [file], meta: { purpose: 'voice', text, character: character || undefined } } } }
   },
 
   'http.request': async (ctx, p, inputs) => {
@@ -1028,7 +1044,7 @@ const executors: Record<string, Executor> = {
     let images: string[] = []
 
     if (subject.kind === 'animation') return reviewAnimation(ctx, subject, minScore)
-    if (subject.kind === 'audio' || subject.kind === 'audioset') return reviewAudio(ctx, subject, minScore)
+    if (subject.kind === 'audio' || subject.kind === 'audioset' || subject.kind === 'musicset') return reviewAudio(ctx, subject, minScore)
     if (subject.kind === 'image') images = subject.files
     if (subject.kind === 'model') {
       images = subject.previews?.length ? subject.previews : subject.thumbnail ? [subject.thumbnail] : []
@@ -1131,6 +1147,10 @@ const executors: Record<string, Executor> = {
     const dynamic = { type: 'engine' as const, layers: n, idleRpm: idle, maxRpm: Math.round(max), engine: timbre }
     return { outputs: { audio: { kind: 'audioset', layers, dynamic, target: { seconds: Math.min(30, Math.max(2, num(p.seconds, 6))), loop: true } } } }
   },
+
+  'audio.music': runMusic,
+  'audio.process': runProcess,
+  'audio.voice_eleven': runVoiceEleven,
 
   'anim.kimodo': async (ctx, p) => {
     // Segmentler: parametre > kit (asset.extra) > Claude
@@ -1329,10 +1349,23 @@ const executors: Record<string, Executor> = {
         items.push({ file: copy(f, name), dest: contentPath, name, type: 'texture' })
       })
     } else if (subject.kind === 'audio') {
+      const purpose = subject.meta?.purpose ?? purposeOf(ctx.asset.kind, ctx.asset.role ?? ctx.asset.name)
+      const loop = subject.meta?.loop ?? subject.target?.loop ?? false
+      const names: string[] = []
       subject.files.forEach((f) => {
         const name = path.basename(f, path.extname(f))
-        items.push({ file: copy(f, name), dest: contentPath, name, type: 'sound' })
+        names.push(name)
+        items.push({ file: copy(f, name), dest: contentPath, name, type: 'sound', purpose, loop, subtitle: subject.meta?.text ?? '', speaker: subject.meta?.character ?? '' })
       })
+      // Varyasyonlu efekt: her çalışta rastgele biri (ayak sesi, çarpma, silah)
+      if (names.length > 1 && !loop && (purpose === 'sfx' || purpose === 'ui')) {
+        items.push({ type: 'sound_variants', name: `MS_${base}`, dest: contentPath, file: '', waves: names.map((n) => `${contentPath}/${n}`), purpose })
+        ctx.log(`Varyasyon seti: ${names.length} ses → MS_${base} (rastgele seçim, hafif perde/ses farkı)`)
+      }
+    } else if (subject.kind === 'musicset') {
+      const states = subject.states.map((st, i) => ({ file: copy(st.file, `${t.naming.sound}MUS_${base}_S${i}`), name: `${t.naming.sound}MUS_${base}_S${i}`, label: st.label }))
+      items.push({ type: 'music_states', name: `MS_MUS_${base}`, dest: contentPath, file: '', states, bpm: subject.meta?.bpm ?? 0 })
+      ctx.log(`Uyarlanabilir müzik: ${states.map((x, i) => `${i}=${x.label}`).join(', ')} → MS_MUS_${base} (giriş: State)`)
     } else {
       throw new Error(`Export desteklenmiyor: ${subject.kind}`)
     }

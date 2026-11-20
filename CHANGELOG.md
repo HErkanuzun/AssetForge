@@ -5,6 +5,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Game music** ("Müzik" node): music from a text description with ElevenLabs Music, or free on your own GPU with ComfyUI and the bundled ACE-Step workflow. The new "Oyun Müziği" prompt target writes the description from the project bible (genre, mood, instruments, tempo, key) and says whether the piece should loop.
+  - **Adaptive music:** list game states such as "keşif, gerilim, savaş" and the node makes one loop per state with the same tempo and length. Unreal Export joins them in one MetaSound with a "State" input, so the game can fade between them with `SetFloatParameter("State", …)`.
+- **Audio processing** ("Ses İşleme" node, local and free): converts any format to WAV, trims silence, finds the tempo of music and cuts a seamless loop on whole bars, fades one-shots and sets the loudness for in-game use (music −18, effects −16, voice −18, ambience −24 LUFS). The music, effect and voice templates now include it.
+- **ElevenLabs speech** ("ElevenLabs Konuşma" node): reads a line with an ElevenLabs voice; multilingual models read Turkish too.
+- **Voice cast** in the project bible: give each character a fixed voice (OpenAI-compatible voice name or ElevenLabs voice ID, optional model and delivery notes). A line is matched to its speaker by a "Karakter" / "Speaker" column or by the character it belongs to, so every line of a character uses the same voice.
+- **Sound setup in Unreal:** every sound gets a sound class (`SC_Music`, `SC_SFX`, `SC_Voice`, `SC_Ambience`, `SC_UI` under one `SC_Master`) for the mixer, 3D attenuation for effects and voice, a concurrency limit for effects and UI, looping for music and ambience, and subtitles for voice lines. Several variations of one effect become a MetaSound that plays a random one each time with a small pitch change.
+- New templates: "Müzik — ElevenLabs Music", "Müzik — Yerel ACE-Step (ComfyUI, ücretsiz)", "Müzik — Uyarlanabilir (keşif / gerilim / savaş)" and "Ses Satırı — Replik + ElevenLabs".
+- Bundled ComfyUI workflows appear in the workflow list of every ComfyUI node ("builtin:…").
+- Quality control shows the loudness (LUFS) of each sound and the tempo of music. The job view shows tempo, bars, loudness and the subtitle text.
+
+### Changed
+- Assets of kind "music" now use the music template instead of the sound-effect template; sounds whose role or category says voice or dialogue use the speech template.
+- The sound-effect template makes 4 variations by default.
+
 ## [0.7.0] - 2026-11-20
 
 ### Added

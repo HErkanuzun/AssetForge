@@ -5,6 +5,7 @@ import { app } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { ComfyFit, ComfyWorkflowEntry } from '../../shared/types'
+import { BUILTIN_WORKFLOWS } from '../../shared/builtinWorkflows'
 import { analyzeWorkflow } from '../providers/comfyui'
 import { clearLegacyComfyWorkflow, getSettings, saveComfyWorkflows } from '../settings'
 import { ensureDir, newId, resourcePath } from '../util'
@@ -13,6 +14,11 @@ import { fitOn, listServers } from './comfyServers'
 const dir = () => ensureDir(path.join(app.getPath('userData'), 'comfy-workflows'))
 const fileOf = (id: string) => path.join(dir(), `${id.replace(/[^\w-]/g, '')}.json`)
 export const BUILTIN_WORKFLOW = () => resourcePath('comfyui', 'default_workflow_api.json')
+
+export function builtinWorkflowPath(id: string): string | undefined {
+  const b = BUILTIN_WORKFLOWS.find((w) => w.id === id)
+  return b ? resourcePath('comfyui', ...b.file.split('/')) : undefined
+}
 
 export const listWorkflows = (): ComfyWorkflowEntry[] => getSettings().comfyWorkflows
 
@@ -105,6 +111,8 @@ export function resolveWorkflow(param: string): { path: string; name: string; se
   if (v) {
     const w = lib.find((x) => x.id === v)
     if (w) return pick(w)
+    const builtin = builtinWorkflowPath(v)
+    if (builtin) return { path: builtin, name: BUILTIN_WORKFLOWS.find((x) => x.id === v)!.name, serverId: '' }
     if (fs.existsSync(v)) return { path: v, name: path.basename(v), serverId: '' }
     throw new Error(`ComfyUI workflow bulunamadı: ${v}. Düğümde kitaplıktan bir workflow seçin.`)
   }

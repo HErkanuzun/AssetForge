@@ -449,6 +449,170 @@ def build_engine_metasound(dest, name, waves, bases, max_rpm=None):
 
 
 # ---------------------------------------------------------------------------
+# Ses altyapısı: ses sınıfları (karışım grupları), 3B ses için attenuation, eşzamanlılık sınırı.
+# <içerik kökü>/_Forge/Audio altında bir kez kurulur; her SoundWave amacına göre bağlanır.
+
+SOUND_CLASSES = {"music": "SC_Music", "sfx": "SC_SFX", "voice": "SC_Voice", "ambience": "SC_Ambience", "ui": "SC_UI"}
+
+
+def _ensure_asset(dest, name, cls, factory):
+    path = dest + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.load_asset(path), False
+    return asset_tools.create_asset(name, dest, cls, factory), True
+
+
+def ensure_audio_infra(purpose):
+    dest = FORGE_ROOT + "/Audio"
+    master, _ = _ensure_asset(dest, "SC_Master", unreal.SoundClass, unreal.SoundClassFactory())
+    sc, made = _ensure_asset(dest, SOUND_CLASSES.get(purpose, "SC_SFX"), unreal.SoundClass, unreal.SoundClassFactory())
+    if made:
+        try:
+            sc.set_editor_property("parent_class", master)
+        except Exception:  # noqa: BLE001
+            pass
+        unreal.EditorAssetLibrary.save_loaded_asset(sc)
+    att = None
+    if purpose in ("sfx", "voice"):
+        att, made = _ensure_asset(dest, "ATT_%s" % ("Voice" if purpose == "voice" else "SFX"), unreal.SoundAttenuation, unreal.SoundAttenuationFactory())
+        if made:
+            try:
+                st = att.get_editor_property("attenuation")
+                st.set_editor_property("falloff_distance", 1500.0 if purpose == "voice" else 3000.0)
+                att.set_editor_property("attenuation", st)
+            except Exception:  # noqa: BLE001
+                pass
+            unreal.EditorAssetLibrary.save_loaded_asset(att)
+    con = None
+    if purpose in ("sfx", "ui"):
+        con, made = _ensure_asset(dest, "CON_%s" % purpose.upper(), unreal.SoundConcurrency, unreal.SoundConcurrencyFactory())
+        if made:
+            try:
+                cs = con.get_editor_property("concurrency")
+                cs.set_editor_property("max_count", 8 if purpose == "sfx" else 4)
+                con.set_editor_property("concurrency", cs)
+            except Exception:  # noqa: BLE001
+                pass
+            unreal.EditorAssetLibrary.save_loaded_asset(con)
+    return sc, att, con
+
+
+def setup_sound(wave, item, notes):
+    purpose = item.get("purpose") or "sfx"
+    sc, att, con = ensure_audio_infra(purpose)
+    wave.set_editor_property("sound_class_object", sc)
+    wave.set_editor_property("looping", bool(item.get("loop")))
+    if att:
+        wave.set_editor_property("attenuation_settings", att)
+    if con:
+        try:
+            wave.set_editor_property("concurrency_set", [con])
+        except Exception:  # noqa: BLE001 — TSet bazı sürümlerde Python'a kapalı
+            pass
+    text = item.get("subtitle") or ""
+    if text:
+        try:
+            wave.set_editor_property("spoken_text", text)
+            cue = unreal.SubtitleCue()
+            cue.set_editor_property("text", text)
+            cue.set_editor_property("time", 0.0)
+            wave.set_editor_property("subtitles", [cue])
+            notes.append("altyazı: %s" % text[:60])
+        except Exception as e:  # noqa: BLE001
+            notes.append("altyazı eklenemedi: %s" % e)
+    unreal.EditorAssetLibrary.save_loaded_asset(wave)
+    space = (", 3B (" + att.get_name() + ")") if att else ", 2B"
+    notes.append("%s → %s%s%s" % (wave.get_name(), sc.get_name(), space, ", döngü" if item.get("loop") else ""))
+
+
+class _MsGraph:
+    """MetaSound builder kısayolları"""
+
+    def __init__(self, name, stereo):
+        sub = unreal.get_engine_subsystem(unreal.MetaSoundBuilderSubsystem)
+        fmt = unreal.MetaSoundOutputAudioFormat.STEREO if stereo else unreal.MetaSoundOutputAudioFormat.MONO
+        res = sub.create_source_builder(name + "_ForgeBuilder", fmt, False)
+        self.builder, self.on_play, self.on_finished, self.outs = res[0], res[1], res[2], res[3]
+
+    def node(self, ns, nm, variant=""):
+        return _ms_ok(self.builder.add_node_by_class_name(_ms_class(ns, nm, variant)), "düğüm " + nm + " " + variant)
+
+    def pin_in(self, h, n):
+        return _ms_ok(self.builder.find_node_input_by_name(h, n), "giriş " + n)
+
+    def pin_out(self, h, n):
+        return _ms_ok(self.builder.find_node_output_by_name(h, n), "çıkış " + n)
+
+    def link(self, o, i, what):
+        _ms_ok(self.builder.connect_nodes(o, i), "bağlantı " + what)
+
+    def default(self, pin, kind, value):
+        _ms_ok(self.builder.set_node_input_default(pin, _ms_lit(kind, value)), "varsayılan")
+
+    def save(self, dest, name):
+        path = dest + "/" + name
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            import time
+
+            old = "%s/_Old/%s_%d" % (dest, name, int(time.time()))
+            if not unreal.EditorAssetLibrary.rename_asset(path, old):
+                raise RuntimeError("eski MetaSound taşınamadı: " + path)
+            unreal.EditorAssetLibrary.delete_asset(old)
+        editor = unreal.get_editor_subsystem(unreal.MetaSoundEditorSubsystem)
+        _ms_ok(editor.build_to_asset(self.builder, "AssetForge", name, dest), "asset kaydı")
+        unreal.EditorAssetLibrary.save_asset(path)
+        return path
+
+
+def build_variants_metasound(dest, name, waves):
+    """Her çalışta varyasyonlardan rastgele biri (aynısı üst üste gelmez), ±1 yarım ton perde farkıyla."""
+    g = _MsGraph(name, False)
+    sub = unreal.get_engine_subsystem(unreal.MetaSoundBuilderSubsystem)
+    lit = sub.create_object_array_meta_sound_literal(waves)
+    arr = _ms_ok(g.builder.add_graph_input_node("Waves", "WaveAsset:Array", lit[0] if isinstance(lit, tuple) else lit, False), "Waves girişi")
+    pick = g.node("Array", "Random Get", "WaveAsset:Array")
+    g.link(g.on_play, g.pin_in(pick, "Next"), "OnPlay→Random")
+    g.link(arr, g.pin_in(pick, "In Array"), "dizi")
+    g.default(g.pin_in(pick, "No Repeats"), "int", 1)
+    pitch = g.node("UE", "Random", "Float")
+    g.link(g.on_play, g.pin_in(pitch, "Next"), "OnPlay→perde")
+    g.default(g.pin_in(pitch, "Min"), "float", -1.0)
+    g.default(g.pin_in(pitch, "Max"), "float", 1.0)
+    wp = g.node("UE", "Wave Player", "Mono")
+    g.link(g.pin_out(pick, "On Next"), g.pin_in(wp, "Play"), "seçim→Play")
+    g.link(g.pin_out(pick, "Value"), g.pin_in(wp, "Wave Asset"), "seçilen ses")
+    g.link(g.pin_out(pitch, "Value"), g.pin_in(wp, "Pitch Shift"), "perde")
+    g.link(g.pin_out(wp, "Out Mono"), g.outs[0], "çıkış")
+    g.link(g.pin_out(wp, "On Finished"), g.on_finished, "bitiş")
+    return g.save(dest, name)
+
+
+def build_music_states_metasound(dest, name, waves):
+    """Durum döngüleri birlikte çalar; "State" (0..N-1) aralarında yumuşak geçiş yapar.
+    Oyunda: AudioComponent.SetFloatParameter("State", 0=keşif … N-1=savaş)."""
+    g = _MsGraph(name, True)
+    state = _ms_ok(g.builder.add_graph_input_node("State", "Float", _ms_lit("float", 0.0), False), "State girişi")
+    lefts, rights = [], []
+    for w in waves:
+        wp = g.node("UE", "Wave Player", "Stereo")
+        g.link(g.on_play, g.pin_in(wp, "Play"), "OnPlay→Play")
+        g.default(g.pin_in(wp, "Wave Asset"), "object", w)
+        g.default(g.pin_in(wp, "Loop"), "bool", True)
+        lefts.append(g.pin_out(wp, "Out Left"))
+        rights.append(g.pin_out(wp, "Out Right"))
+    for ch, pins in ((0, lefts), (1, rights)):
+        if len(pins) == 1:
+            g.link(pins[0], g.outs[ch], "çıkış")
+            continue
+        xf = g.node("Crossfade", "Trigger Route (Audio, %d)" % len(pins), "Audio")
+        g.link(state, g.pin_in(xf, "Crossfade Value"), "State→crossfade")
+        for i, pin in enumerate(pins):
+            g.link(pin, g.pin_in(xf, "In %d" % i), "durum %d" % i)
+        g.link(g.pin_out(xf, "Out"), g.outs[ch], "çıkış")
+    return g.save(dest, name)
+
+
+# ---------------------------------------------------------------------------
 # Karakter: LOD'lar + IK Rig + (varsa) Manny → karakter retargeter
 
 def setup_character(mesh, dest, base, lods, source_ik_rig_path):
@@ -670,6 +834,41 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
                 entry["imported"] += paths
             entry["imported"].append(build_engine_metasound(item["dest"], item["name"], waves, bases, (item.get("inputs") or {}).get("max")))
             entry["notes"].append("MetaSound: %d devir katmanı, girişler RPM + Throttle + RPMAlpha (0-1)" % len(waves))
+            results.append(entry)
+            continue
+        if item["type"] == "sound_variants":
+            waves = [w for w in (unreal.load_asset(x) for x in item["waves"]) if w]
+            try:
+                entry["imported"].append(build_variants_metasound(item["dest"], item["name"], waves))
+                entry["notes"].append("varyasyon MetaSound: %d ses, rastgele + perde farkı" % len(waves))
+            except Exception as e:  # noqa: BLE001
+                entry["notes"].append("varyasyonlar ayrı SoundWave olarak kaldı; rastgele MetaSound kurulamadı: %s" % e)
+            results.append(entry)
+            continue
+        if item["type"] == "music_states":
+            waves = []
+            for st in item["states"]:
+                paths = import_one(make_task(st["file"], item["dest"] + "/States", st["name"]))
+                if not paths:
+                    raise RuntimeError("durum döngüsü içe aktarılamadı: " + st["file"])
+                wave = unreal.load_asset(paths[0])
+                setup_sound(wave, {"purpose": "music", "loop": True}, entry["notes"])
+                waves.append(wave)
+                entry["imported"] += paths
+            try:
+                entry["imported"].append(build_music_states_metasound(item["dest"], item["name"], waves))
+                labels = ", ".join("%d=%s" % (i, st["label"]) for i, st in enumerate(item["states"]))
+                entry["notes"].append("uyarlanabilir müzik: State girişi → %s%s" % (labels, (" · %s BPM" % item["bpm"]) if item.get("bpm") else ""))
+            except Exception as e:  # noqa: BLE001
+                entry["notes"].append("durum döngüleri ayrı SoundWave olarak kaldı; MetaSound kurulamadı: %s" % e)
+            results.append(entry)
+            continue
+        if item["type"] == "sound":
+            paths = import_one(make_task(item["file"], item["dest"], item["name"]))
+            entry["imported"] += paths
+            wave = unreal.load_asset(paths[0]) if paths else None
+            if isinstance(wave, unreal.SoundWave):
+                setup_sound(wave, item, entry["notes"])
             results.append(entry)
             continue
         if item["type"] == "material":

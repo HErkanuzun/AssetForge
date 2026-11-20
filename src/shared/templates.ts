@@ -97,18 +97,100 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   chain(
     'tpl_sfx',
     'Ses Efekti (ElevenLabs)',
-    'Ses listesindeki satırdan SFX/ambiyans: prompt → ElevenLabs (varyasyonlu) → Unreal.',
+    'Ses listesindeki satırdan SFX/ambiyans: prompt → ElevenLabs (varyasyonlu) → kalite kontrol → yerel işleme (kırpma, döngü, yükseklik) → Unreal: ses sınıfı, 3B ses, varyasyonlar için rastgele MetaSound.',
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'elevenlabs_sfx' }],
-      ['sfx', 'audio.elevenlabs'],
+      ['sfx', 'audio.elevenlabs', { variations: 4 }],
       ['qa', 'qa.review', { on_fail: 'continue', max_retries: 1 }],
+      ['proc', 'audio.process'],
       ['export', 'export.ue']
     ],
     [
       ['asset', 'asset', 'prompt', 'asset'],
       ['prompt', 'prompt', 'sfx', 'prompt'],
       ['sfx', 'audio', 'qa', 'subject'],
+      ['qa', 'subject', 'proc', 'audio'],
+      ['proc', 'audio', 'export', 'subject']
+    ]
+  ),
+  chain(
+    'tpl_music',
+    'Müzik — ElevenLabs Music',
+    'Oyun müziği: Proje Kitabı’na uygun müzik tarifi → ElevenLabs Music → yerel işleme (tempo, ölçüde kusursuz döngü, −18 LUFS) → kalite kontrol → Unreal: döngülü SoundWave, müzik ses sınıfı.',
+    [
+      ['asset', 'asset.input'],
+      ['prompt', 'prompt.generate', { target: 'music_track' }],
+      ['music', 'audio.music', { provider: 'elevenlabs' }],
+      ['proc', 'audio.process', { purpose: 'music' }],
+      ['qa', 'qa.review', { on_fail: 'continue', max_retries: 1 }],
+      ['export', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'music', 'prompt'],
+      ['music', 'audio', 'proc', 'audio'],
+      ['proc', 'audio', 'qa', 'subject'],
+      ['qa', 'subject', 'export', 'subject']
+    ]
+  ),
+  chain(
+    'tpl_music_local',
+    'Müzik — Yerel ACE-Step (ComfyUI, ücretsiz)',
+    'Kendi GPU’nda ücretsiz müzik: müzik tarifi → ComfyUI hazır ACE-Step workflow’u → yerel işleme (tempo, döngü, yükseklik) → kalite kontrol → Unreal.',
+    [
+      ['asset', 'asset.input'],
+      ['prompt', 'prompt.generate', { target: 'music_track' }],
+      ['music', 'audio.music', { provider: 'comfy', workflow: 'builtin:ace_step_music' }],
+      ['proc', 'audio.process', { purpose: 'music' }],
+      ['qa', 'qa.review', { on_fail: 'continue', max_retries: 1 }],
+      ['export', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'music', 'prompt'],
+      ['music', 'audio', 'proc', 'audio'],
+      ['proc', 'audio', 'qa', 'subject'],
+      ['qa', 'subject', 'export', 'subject']
+    ]
+  ),
+  chain(
+    'tpl_music_adaptive',
+    'Müzik — Uyarlanabilir (keşif / gerilim / savaş)',
+    'Aynı müziğin üç durumu aynı tempoda ve aynı ölçü sayısında döngü olarak üretilir → Unreal: “State” girişli MetaSound. Oyunda AudioComponent.SetFloatParameter("State", 0…2) ile durumlar arasında yumuşak geçiş.',
+    [
+      ['asset', 'asset.input'],
+      ['prompt', 'prompt.generate', { target: 'music_track' }],
+      ['music', 'audio.music', { states: 'keşif, gerilim, savaş' }],
+      ['proc', 'audio.process', { purpose: 'music', loop: 'yes' }],
+      ['qa', 'qa.review', { on_fail: 'continue', max_retries: 0 }],
+      ['export', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'music', 'prompt'],
+      ['music', 'audio', 'proc', 'audio'],
+      ['proc', 'audio', 'qa', 'subject'],
+      ['qa', 'subject', 'export', 'subject']
+    ]
+  ),
+  chain(
+    'tpl_voice_eleven',
+    'Ses Satırı — Replik + ElevenLabs',
+    'Karakter repliği: Prompt Motoru repliği yazar → ElevenLabs karakter sesi (Ses kadrosundan) → yerel işleme (kırpma, −18 LUFS) → Unreal: konuşma ses sınıfı, altyazı.',
+    [
+      ['asset', 'asset.input'],
+      ['prompt', 'prompt.generate', { target: 'voice_line' }],
+      ['voice', 'audio.voice_eleven'],
+      ['proc', 'audio.process', { purpose: 'voice' }],
+      ['qa', 'qa.review', { on_fail: 'continue', max_retries: 1 }],
+      ['export', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'voice', 'prompt'],
+      ['voice', 'audio', 'proc', 'audio'],
+      ['proc', 'audio', 'qa', 'subject'],
       ['qa', 'subject', 'export', 'subject']
     ]
   ),
@@ -136,13 +218,15 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'voice_line' }],
       ['voice', 'audio.speech'],
+      ['proc', 'audio.process', { purpose: 'voice' }],
       ['qa', 'qa.review', { on_fail: 'continue', max_retries: 1 }],
       ['export', 'export.ue']
     ],
     [
       ['asset', 'asset', 'prompt', 'asset'],
       ['prompt', 'prompt', 'voice', 'prompt'],
-      ['voice', 'audio', 'qa', 'subject'],
+      ['voice', 'audio', 'proc', 'audio'],
+      ['proc', 'audio', 'qa', 'subject'],
       ['qa', 'subject', 'export', 'subject']
     ]
   ),
@@ -342,9 +426,10 @@ export function suggestPipeline(a: { kind: string; role?: string; dynamic?: unkn
       return 'tpl_prop_concept3d'
     case 'vehicle':
       return 'tpl_vehicle_rig'
-    case 'sfx':
     case 'music':
-      return 'tpl_sfx'
+      return 'tpl_music'
+    case 'sfx':
+      return /voice|dialog|replik|konuşma|vo_/i.test(`${a.role ?? ''} ${a.category ?? ''}`) ? 'tpl_voice_tts' : 'tpl_sfx'
     case 'texture':
       return 'tpl_texture_comfy'
     case 'vfx':

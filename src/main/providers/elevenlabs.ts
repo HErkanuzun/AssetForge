@@ -49,3 +49,86 @@ export async function soundEffect(req: SfxRequest, signal?: AbortSignal): Promis
     throw new Error(`${hint} (${res.status}) ${detail.slice(0, 300)}`)
   }
 }
+
+/** İstek → ses; 429/5xx'te üstel bekleme. pcm_* biçimi WAV'a sarılır. */
+async function elevenAudio(url: string, body: Record<string, unknown>, outputFormat: string, what: string, signal?: AbortSignal): Promise<{ data: Buffer; ext: 'wav' | 'mp3' | 'opus' }> {
+  const key = getSecret('elevenlabs')
+  if (!key) throw new Error('ElevenLabs API anahtarı yok (Ayarlar)')
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}output_format=${encodeURIComponent(outputFormat)}`, {
+      method: 'POST',
+      signal,
+      headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+    if (res.ok) {
+      const data = Buffer.from(await res.arrayBuffer())
+      if (outputFormat.startsWith('pcm_')) return { data: pcmToWav(data, Number(outputFormat.split('_')[1]) || 44100), ext: 'wav' }
+      if (outputFormat.startsWith('wav_')) return { data, ext: 'wav' }
+      if (outputFormat.startsWith('opus_')) return { data, ext: 'opus' }
+      return { data, ext: 'mp3' }
+    }
+    if ((res.status === 429 || res.status >= 500) && attempt < 3) {
+      await sleep(4000 * 2 ** attempt, signal)
+      continue
+    }
+    const detail = await res.text().catch(() => '')
+    const hint =
+      res.status === 401
+        ? 'API anahtarı geçersiz'
+        : res.status === 403
+          ? `${what}: bu özellik ya da çıktı biçimi planınızda yok olabilir`
+          : res.status === 422
+            ? `${what}: istek reddedildi`
+            : `${what}: ElevenLabs hatası`
+    throw new Error(`${hint} (${res.status}) ${detail.slice(0, 300)}`)
+  }
+}
+
+export interface MusicRequest {
+  prompt: string
+  seconds: number
+  instrumental: boolean
+  outputFormat: string
+  modelId?: string
+}
+
+/** ElevenLabs Music (https://elevenlabs.io/docs/api-reference/music/compose): metinden müzik, 10 sn – 5 dk */
+export function composeMusic(req: MusicRequest, signal?: AbortSignal): Promise<{ data: Buffer; ext: 'wav' | 'mp3' | 'opus' }> {
+  const ms = Math.round(Math.min(300, Math.max(10, req.seconds || 60)) * 1000)
+  return elevenAudio(
+    'https://api.elevenlabs.io/v1/music',
+    { prompt: req.prompt, music_length_ms: ms, model_id: req.modelId || 'music_v1', force_instrumental: req.instrumental },
+    req.outputFormat,
+    'ElevenLabs Music',
+    signal
+  )
+}
+
+export interface SpeechRequest {
+  voiceId: string
+  text: string
+  modelId: string
+  stability: number
+  similarity: number
+  style: number
+  outputFormat: string
+}
+
+/** ElevenLabs metinden konuşma (çok dilli modeller Türkçe de okur) */
+export function elevenSpeech(req: SpeechRequest, signal?: AbortSignal): Promise<{ data: Buffer; ext: 'wav' | 'mp3' | 'opus' }> {
+  if (!req.voiceId) throw new Error('ElevenLabs ses kimliği (voice ID) boş: düğümde girin ya da Proje Kitabı → Ses kadrosunda karaktere atayın')
+  return elevenAudio(
+    `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(req.voiceId)}`,
+    {
+      text: req.text,
+      model_id: req.modelId || 'eleven_multilingual_v2',
+      voice_settings: { stability: clamp01(req.stability), similarity_boost: clamp01(req.similarity), style: clamp01(req.style) }
+    },
+    req.outputFormat,
+    'ElevenLabs konuşma',
+    signal
+  )
+}
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5))

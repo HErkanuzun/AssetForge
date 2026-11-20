@@ -241,6 +241,20 @@ export const PROMPT_TARGETS: Record<string, PromptTarget> = {
       'If a flipbook is requested, describe a 4x4 grid of evolving frames of the same element.'
     ]
   },
+  music_track: {
+    id: 'music_track',
+    label: 'Oyun Müziği',
+    maxChars: 450,
+    usesNegative: false,
+    usesTexturePrompt: false,
+    usesDuration: true,
+    rules: [
+      'Write in English. One game music cue. Start with comma-separated tags (genre, mood, lead instruments, tempo as "NN bpm", key) so tag-based models (ACE-Step) understand it, then one short sentence on arrangement and energy for sentence-based models (ElevenLabs Music).',
+      'Match the audio direction, setting and mood of the project bible. Name concrete instruments and production style (e.g. "taiko drums, low brass, string ostinato, cinematic hybrid").',
+      'Instrumental unless the asset asks for vocals. Background/level music must loop: write "seamless loop, steady energy, no intro, no fade-out ending".',
+      'duration_seconds: 30-180 (60 for a level loop, 20-40 for a stinger or menu theme). loop: true for background and level music, false for stingers and jingles.'
+    ]
+  },
   kimodo_motion: {
     id: 'kimodo_motion',
     label: 'Kimodo Hareket Promptu',
@@ -446,7 +460,8 @@ export const NODE_DEFS: NodeDef[] = [
       { id: 'text', label: 'Metin (replik bağlı değilse)', type: 'textarea', default: '' },
       { id: 'instructions', label: 'Söyleyiş talimatı', type: 'textarea', default: '', help: 'Destekleyen modeller için: “yorgun, fısıltıyla” gibi' },
       { id: 'format', label: 'Biçim', type: 'select', default: 'wav', options: opts(['wav', 'WAV'], ['mp3', 'MP3'], ['flac', 'FLAC'], ['opus', 'Opus']) },
-      { id: 'speed', label: 'Hız', type: 'number', default: 1, help: '0.25 – 4' }
+      { id: 'speed', label: 'Hız', type: 'number', default: 1, help: '0.25 – 4' },
+      { id: 'use_cast', label: 'Ses kadrosunu kullan', type: 'bool', default: true, help: 'Karakterin Proje Kitabı’nda sabit sesi varsa “Ses” alanının yerine o kullanılır' }
     ]
   },
   {
@@ -766,6 +781,72 @@ export const NODE_DEFS: NodeDef[] = [
       { id: 'seconds', label: 'Katman süresi (sn)', type: 'number', default: 6 },
       { id: 'model_id', label: 'Model', type: 'select', default: 'eleven_text_to_sound_v2', options: opts(['eleven_text_to_sound_v2', 'Sound v2'], ['eleven_text_to_sound_v3', 'Sound v3']) },
       { id: 'prompt_influence', label: 'Prompt etkisi (0-1)', type: 'number', default: 0.55 }
+    ]
+  },
+  {
+    type: 'audio.music',
+    label: 'Müzik',
+    category: 'audio',
+    description:
+      'Metinden oyun müziği üretir: ElevenLabs Music ya da yerel ComfyUI (hazır ACE-Step workflow’u, ücretsiz). “Durumlar” doluysa aynı tempoda her oyun durumu için bir döngü üretir (keşif, gerilim, savaş); Unreal Export bunları “State” girişli tek bir MetaSound’a bağlar.',
+    inputs: [{ id: 'prompt', label: 'Müzik tarifi', type: 'prompt', optional: true }],
+    outputs: [{ id: 'audio', label: 'Müzik', type: 'audio' }],
+    params: [
+      { id: 'provider', label: 'Üretici', type: 'select', default: 'elevenlabs', options: opts(['elevenlabs', 'ElevenLabs Music'], ['comfy', 'ComfyUI (ACE-Step ya da kendi workflow’un)']) },
+      { id: 'workflow', label: 'Workflow (ComfyUI)', type: 'select', default: 'builtin:ace_step_music', source: 'comfyWorkflow' },
+      { id: 'server', label: 'ComfyUI sunucusu', type: 'select', default: '', source: 'comfyServer' },
+      { id: 'text', label: 'Tarif (prompt bağlı değilse)', type: 'textarea', default: '' },
+      { id: 'seconds', label: 'Süre (sn)', type: 'number', default: 0, help: '0 = prompt motorunun önerisi (10-300)' },
+      { id: 'states', label: 'Durumlar', type: 'text', default: '', help: 'Boş = tek parça. Ör. "keşif, gerilim, savaş": her biri için aynı tempoda bir döngü' },
+      { id: 'instrumental', label: 'Enstrümantal', type: 'bool', default: true },
+      { id: 'seed', label: 'Seed (ComfyUI)', type: 'number', default: -1, help: 'Durumlar aynı seed’le üretilir; -1 = rastgele' },
+      { id: 'timeout', label: 'Zaman aşımı (dk)', type: 'number', default: 30 }
+    ]
+  },
+  {
+    type: 'audio.process',
+    label: 'Ses İşleme',
+    category: 'audio',
+    description:
+      'Yerel ve ücretsiz: her biçimi WAV’a çevirir, baştaki/sondaki sessizliği atar, müzikte tempoyu (BPM) bulup tam ölçüde kusursuz döngü keser, tek seslere fade ekler ve oyun içi yükseklik hedefine (LUFS) normalleştirir. Müzik −18, efekt −16, konuşma −18, ambiyans −24 LUFS.',
+    inputs: [{ id: 'audio', label: 'Ses', type: 'audio' }],
+    outputs: [{ id: 'audio', label: 'İşlenmiş ses', type: 'audio' }],
+    params: [
+      {
+        id: 'purpose',
+        label: 'Amaç',
+        type: 'select',
+        default: 'auto',
+        options: opts(['auto', 'Asset türünden'], ['music', 'Müzik'], ['sfx', 'Efekt'], ['voice', 'Konuşma'], ['ambience', 'Ambiyans'], ['ui', 'Arayüz'])
+      },
+      { id: 'normalize', label: 'Yüksekliği normalleştir', type: 'bool', default: true },
+      { id: 'target_lufs', label: 'Hedef LUFS', type: 'number', default: 0, help: '0 = amaca göre' },
+      { id: 'trim', label: 'Sessizliği kırp', type: 'select', default: 'auto', options: opts(['auto', 'Döngü değilse'], ['yes', 'Evet'], ['no', 'Hayır']) },
+      { id: 'loop', label: 'Döngü', type: 'select', default: 'auto', options: opts(['auto', 'Hedeften / amaçtan'], ['yes', 'Evet'], ['no', 'Hayır']) },
+      { id: 'bars', label: 'Ölçü sayısı', type: 'number', default: 0, help: 'Müzik döngüsü; 0 = süreye göre 4/8/16' },
+      { id: 'crossfade_ms', label: 'Döngü geçişi (ms)', type: 'number', default: 0, help: '0 = müzik 150, diğer 40' }
+    ]
+  },
+  {
+    type: 'audio.voice_eleven',
+    label: 'ElevenLabs Konuşma',
+    category: 'audio',
+    description: 'Repliği ElevenLabs sesiyle okur (çok dilli, Türkçe dahil). Ses kimliği boşsa Proje Kitabı → Ses kadrosundaki karakter sesi kullanılır; altyazı metni Unreal’a taşınır.',
+    inputs: [{ id: 'prompt', label: 'Replik', type: 'prompt', optional: true }],
+    outputs: [{ id: 'audio', label: 'Ses', type: 'audio' }],
+    params: [
+      { id: 'voice_id', label: 'Ses kimliği (voice ID)', type: 'text', default: '', help: 'Boş = Ses kadrosundan' },
+      {
+        id: 'model_id',
+        label: 'Model',
+        type: 'select',
+        default: 'eleven_multilingual_v2',
+        options: opts(['eleven_multilingual_v2', 'Multilingual v2'], ['eleven_v3', 'Eleven v3'], ['eleven_flash_v2_5', 'Flash v2.5 (hızlı)'])
+      },
+      { id: 'text', label: 'Metin (replik bağlı değilse)', type: 'textarea', default: '' },
+      { id: 'stability', label: 'Kararlılık (0-1)', type: 'number', default: 0.5 },
+      { id: 'similarity', label: 'Benzerlik (0-1)', type: 'number', default: 0.75 },
+      { id: 'style', label: 'Stil (0-1)', type: 'number', default: 0.2 }
     ]
   },
   {

@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CATEGORY_META, defaultParams, NODE_DEF_MAP, NODE_DEFS, PORT_COLORS, portsCompatible, type NodeCategory } from '../../../shared/nodes'
 import { PIPELINE_TEMPLATES } from '../../../shared/templates'
 import { KIND_LABEL } from '../../../shared/comfyServers'
+import { BUILTIN_WORKFLOWS } from '../../../shared/builtinWorkflows'
 import type { ParamDef } from '../../../shared/nodes'
 import type { Pipeline, PipelineEdge, PipelineNode, SettingsPublic } from '../../../shared/types'
 import { ForgeNode, RunStateCtx, type ForgeRFNode } from '../components/ForgeNode'
@@ -46,10 +47,11 @@ function paramOptions(pd: ParamDef, settings: SettingsPublic | null, current = '
     const def = lib.find((w) => w.id === settings?.comfyDefaultWorkflow)
     const list = [
       { value: '', label: `Varsayılan (${def?.name ?? 'yerleşik SDXL'})` },
-      ...lib.map((w) => ({ value: w.id, label: w.produces.length ? `${w.name} · ${w.produces.map((k) => KIND_LABEL[k]).join(', ')}` : w.name }))
+      ...lib.map((w) => ({ value: w.id, label: w.produces.length ? `${w.name} · ${w.produces.map((k) => KIND_LABEL[k]).join(', ')}` : w.name })),
+      ...BUILTIN_WORKFLOWS.map((w) => ({ value: w.id, label: `${w.name} · ${KIND_LABEL[w.kind]}` }))
     ]
     // Eski sürümlerde yazılmış dosya yolu ya da silinmiş bir workflow
-    if (current && !lib.some((w) => w.id === current)) list.push({ value: current, label: /[\\/]/.test(current) ? `Dosya: ${current}` : `(silinmiş workflow)` })
+    if (current && !lib.some((w) => w.id === current) && !current.startsWith('builtin:')) list.push({ value: current, label: /[\\/]/.test(current) ? `Dosya: ${current}` : `(silinmiş workflow)` })
     return list
   }
   if (pd.source === 'openaiProvider') {

@@ -85,16 +85,30 @@ function ArtifactView({ a }: { a: Artifact }) {
     case 'model':
       return <ModelArtifact a={a} />
     case 'audio':
+    case 'musicset': {
+      const rows = a.kind === 'audio' ? a.files.map((f) => ({ f, label: '' })) : a.states.map((st) => ({ f: st.file, label: st.label }))
+      const m = a.meta
       return (
         <div className="artifact">
-          {a.files.map((f) => (
+          {rows.map(({ f, label }) => (
             <div key={f} className="audio-row">
               <audio controls src={forgeUrl(f)} />
-              <span className="small mono">{f.split(/[\\/]/).pop()}</span>
+              <span className="small mono">
+                {label ? <b>{label} · </b> : null}
+                {f.split(/[\\/]/).pop()}
+              </span>
             </div>
           ))}
+          {m && (m.bpm || m.lufs !== undefined || m.text) && (
+            <div className="small muted">
+              {[m.purpose, m.bpm ? `${m.bpm} BPM` : '', m.bars ? `${m.bars} ölçü` : '', m.lufs !== undefined ? `${m.lufs} LUFS` : '', m.loop ? 'döngü' : '', m.text ? `“${m.text}”` : '']
+                .filter(Boolean)
+                .join(' · ')}
+            </div>
+          )}
         </div>
       )
+    }
     case 'report':
       return (
         <div className={`artifact report ${a.report.pass ? 'pass' : 'fail'}`}>

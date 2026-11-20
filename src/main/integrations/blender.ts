@@ -229,3 +229,14 @@ export async function runBlenderPbr(opts: {
   if (r.code !== 0 || !fs.existsSync(statsFile)) throw new Error(`PBR haritaları üretilemedi (kod ${r.code}): ${r.out.slice(-600)}`)
   return JSON.parse(fs.readFileSync(statsFile, 'utf8')) as PbrResult
 }
+
+/** Her ses biçimini 16 bit WAV'a çevirir (Blender aud / FFmpeg). Zaten WAV ise dosyanın kendisi döner. */
+export async function toWav(opts: { blenderPath: string; input: string; outDir: string; signal?: AbortSignal }): Promise<string> {
+  if (/\.wav$/i.test(opts.input)) return opts.input
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error('MP3 / OGG / FLAC sesi işlemek için Blender gerekiyor (Ayarlar → Blender yolu) ya da sesi WAV olarak üretin')
+  ensureDir(opts.outDir)
+  const out = path.join(opts.outDir, path.basename(opts.input).replace(/\.[^.]+$/, '') + '.wav')
+  const r = await run(opts.blenderPath, ['-b', '--factory-startup', '-P', resourcePath('python', 'blender_audio.py'), '--', opts.input, out], { signal: opts.signal, timeoutMs: 5 * 60 * 1000 })
+  if (r.code !== 0 || !fs.existsSync(out)) throw new Error(`Ses WAV'a çevrilemedi (${path.basename(opts.input)}): ${r.out.slice(-300)}`)
+  return out
+}

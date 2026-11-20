@@ -94,6 +94,17 @@ export interface NamingRules {
   sound: string
 }
 
+/** Karakter başına sabit ses: her replik aynı sesle okunur */
+export interface VoiceCast {
+  character: string
+  provider: 'openai' | 'elevenlabs'
+  /** OpenAI uyumlu ses adı (alloy, nova, af_bella…) ya da ElevenLabs voice ID */
+  voice: string
+  model?: string
+  /** Söyleyiş talimatı (destekleyen modeller), ör. "yorgun, kısık sesli yaşlı asker" */
+  instructions?: string
+}
+
 export interface Bible {
   projectName: string
   genre: string
@@ -104,6 +115,8 @@ export interface Bible {
   moodKeywords: string[]
   forbidden: string[]
   audioDirection: string
+  /** Ses kadrosu */
+  voices?: VoiceCast[]
   palette: PaletteEntry[]
   materials: MaterialEntry[]
   categories: CategoryRule[]
@@ -312,10 +325,23 @@ export type Artifact =
       assembly?: string
     }
   /** target: istenen süre ve döngü (kalite kontrol karşılaştırır) */
-  | { kind: 'audio'; files: string[]; target?: { seconds?: number; loop?: boolean } }
+  | { kind: 'audio'; files: string[]; target?: { seconds?: number; loop?: boolean }; meta?: AudioMeta }
+  /** Uyarlanabilir müzik: aynı tempoda durum döngüleri (keşif / gerilim / savaş); Unreal'da "State" girişli MetaSound */
+  | { kind: 'musicset'; states: { file: string; label: string }[]; target?: { seconds?: number; loop?: boolean }; meta?: AudioMeta }
   | { kind: 'audioset'; layers: { file: string; baseRpm: number; label: string }[]; dynamic: DynamicSoundSpec; target?: { seconds?: number; loop?: boolean } }
   | { kind: 'animation'; clip: string; bvh: string; fbx: string; seconds: number; rootMotion: string; loop?: boolean; motion?: ClipMotionInfo }
   | { kind: 'report'; report: QAReport }
+
+export interface AudioMeta {
+  purpose?: 'music' | 'sfx' | 'voice' | 'ambience' | 'ui'
+  bpm?: number
+  bars?: number
+  lufs?: number
+  loop?: boolean
+  /** Konuşma: altyazı metni ve konuşan */
+  text?: string
+  character?: string
+}
 
 export type NodeStatus = 'idle' | 'running' | 'done' | 'failed' | 'skipped' | 'retrying'
 

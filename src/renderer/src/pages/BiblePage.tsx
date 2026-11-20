@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bible, CategoryRule, CollisionMode, TextureRes } from '../../../shared/types'
+import type { Bible, CategoryRule, CollisionMode, TextureRes, VoiceCast } from '../../../shared/types'
 import { AsyncButton, Field, NumberInput, Select, TextArea, TextInput, Toggle } from '../components/ui'
 import { useStore } from '../store'
 
@@ -29,6 +29,9 @@ export default function BiblePage() {
   const b = project!.bible
   const set = (patch: Partial<Bible>) => update((p) => ({ ...p, bible: { ...p.bible, ...patch } }))
   const setTech = (patch: Partial<Bible['technical']>) => set({ technical: { ...b.technical, ...patch } })
+  const voices = b.voices ?? []
+  const setVoices = (v: VoiceCast[]) => set({ voices: v })
+  const setVoice = (i: number, patch: Partial<VoiceCast>) => setVoices(voices.map((v, j) => (j === i ? { ...v, ...patch } : v)))
   const setCat = (i: number, patch: Partial<CategoryRule>) => set({ categories: b.categories.map((c, j) => (j === i ? { ...c, ...patch } : c)) })
 
   const usedCategories = [...new Set(project!.assets.map((a) => a.category).filter(Boolean))]
@@ -129,6 +132,66 @@ export default function BiblePage() {
             </Field>
           ))}
         </div>
+      </section>
+
+      <section className="card">
+        <div className="row between">
+          <h2>Ses kadrosu</h2>
+          <button className="btn" onClick={() => setVoices([...voices, { character: '', provider: 'elevenlabs', voice: '' }])}>
+            + Karakter sesi
+          </button>
+        </div>
+        <p className="muted small">
+          Her karakter hep aynı sesle konuşur. Asset listesinde “Karakter” (ya da Konuşan / Speaker) sütunu ya da kit üyesinin ana karakteri eşleşir. OpenAI uyumlu için ses adı (alloy, nova,
+          af_bella…), ElevenLabs için voice ID.
+        </p>
+        {voices.length > 0 && (
+          <table className="table">
+            <thead>
+              <tr>
+                <th style={{ width: 180 }}>Karakter</th>
+                <th style={{ width: 150 }}>Sağlayıcı</th>
+                <th style={{ width: 200 }}>Ses</th>
+                <th style={{ width: 160 }}>Model</th>
+                <th>Söyleyiş talimatı</th>
+                <th style={{ width: 36 }} />
+              </tr>
+            </thead>
+            <tbody>
+              {voices.map((v, i) => (
+                <tr key={i}>
+                  <td>
+                    <TextInput value={v.character} onChange={(x) => setVoice(i, { character: x })} placeholder="ör. Kaptan Arda" />
+                  </td>
+                  <td>
+                    <Select
+                      value={v.provider}
+                      onChange={(x) => setVoice(i, { provider: x as VoiceCast['provider'] })}
+                      options={[
+                        { value: 'elevenlabs', label: 'ElevenLabs' },
+                        { value: 'openai', label: 'OpenAI uyumlu' }
+                      ]}
+                    />
+                  </td>
+                  <td>
+                    <TextInput value={v.voice} onChange={(x) => setVoice(i, { voice: x })} placeholder={v.provider === 'elevenlabs' ? 'voice ID' : 'alloy'} />
+                  </td>
+                  <td>
+                    <TextInput value={v.model ?? ''} onChange={(x) => setVoice(i, { model: x })} placeholder="varsayılan" />
+                  </td>
+                  <td>
+                    <TextInput value={v.instructions ?? ''} onChange={(x) => setVoice(i, { instructions: x })} placeholder="ör. yorgun, kısık sesli yaşlı asker" />
+                  </td>
+                  <td>
+                    <button className="icon-btn" onClick={() => setVoices(voices.filter((_, j) => j !== i))}>
+                      ✕
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
 
       <section className="card">
