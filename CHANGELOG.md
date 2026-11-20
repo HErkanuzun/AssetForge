@@ -5,6 +5,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Game-ready static meshes in Unreal.** Props now arrive with LODs, collision and a material, so they can be dropped into a level and work.
+  - **Collision:** "Blender Temizlik" adds convex collision pieces (`UCX_`) to the FBX. A model made of separate parts (a chair, a table) gets one piece per part; a single-piece model is split into a few convex clusters only when that fits it better, so a crate keeps one box. Unreal imports them as simple collision.
+  - Unreal Export has a new "Çarpışma" choice: from the project bible category, automatic (UCX pieces, otherwise Unreal's convex decomposition), box, convex decomposition, the mesh itself (complex), or none.
+  - **Static mesh LODs:** the LOD ratios (default 50 / 25 / 10 %) now also apply to static meshes, not only to characters.
+  - **Nanite:** turn it on per node or per category; LODs are skipped when Nanite is on.
+  - **AssetForge master materials:** if the project bible has no master material, AssetForge builds `M_AF_Standard` (opaque) and `M_AF_Masked` (alpha cut-out, two-sided) once under `<content root>/_Forge`, with parameters for base colour × tint, normal, roughness, metallic, AO, emissive and tiling. Every model gets a material instance with its textures; characters (skeletal meshes) now get it too. Write `none` to keep the materials from the FBX.
+- **PBR maps from one texture** ("PBR Haritaları" node, local and free with Blender): from an albedo it makes normal (DirectX, as Unreal expects), roughness, ambient occlusion, height and a packed ORM map. If the texture has a visible seam it is made tileable first. Unreal Export turns the set into textures plus a material instance.
+  - The ComfyUI texture template now ends in a PBR material. New template "Doku — OpenAI Uyumlu Görsel → PBR Materyal" for users without a GPU.
+- **Mesh quality measurements** in "Blender Temizlik": UV coverage, overlapping UVs, texel density (px/m), open and non-manifold edges. Quality control shows them to the visual reviewer and warns about overlapping UVs, wasted texture space, low texel density and broken geometry.
+- **Project bible:** per-category collision, Nanite and LOD ratios, and a target texel density (default 512 px/m).
+- **3D preview** in the job view: orbit a GLB, FBX or OBJ result, switch between textured, wireframe and normals, and show the collision pieces.
+
+### Changed
+- An empty master material in the project bible now means "use AssetForge's material" instead of "keep the FBX material". Write `none` for the old behaviour.
+
+### Fixed
+- Dependency update for a moderate advisory in `@hono/node-server` (used by the MCP SDK).
+
 ## [0.6.0] - 2026-11-10
 
 ### Added
