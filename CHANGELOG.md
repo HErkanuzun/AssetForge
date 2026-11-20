@@ -5,6 +5,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Game Data page ("Oyun Verisi")** with four tables: items, enemies, quests and branching dialogue.
+  - **"Asset’lerden doldur"** fills the tables from the asset list and the world. Weapons and item models become items, and creatures and hostile characters become enemies with stats scaled by region. Each region gets a hunting quest chained to the previous one, with an offer / accept / decline / done conversation. Running it again only adds what is missing.
+  - **AI writer ("✨ Yaz")** writes and rebalances the selected tables from the project bible, design, story, world and asset list, through the API or your Claude Code / Codex subscription. Existing rows are kept, and a row with the same id is updated.
+  - **Consistency warnings** for broken links: unknown drops, quest targets, rewards, prerequisite quests, dialogue lines and assets, plus invalid or duplicate ids.
+  - **CSV / JSON export** to `<project>/gamedata/`. Arrays use the Unreal DataTable CSV syntax.
+  - **Export to Unreal:** one data class per table (a PrimaryDataAsset Blueprint), one Data Asset per row, and all dialogue lines and choices in a localizable StringTable (`ST_AF_Dialogue`). Mesh, icon and voice fields are linked by name to assets already imported by AssetForge. Running it again updates rows instead of duplicating fields.
+- **Gameplay Blueprint templates**, built and compiled in the open editor through the Unreal 5.8 Editor Toolset Blueprint DSL:
+  - `BP_AF_Pickup` spins, then plays a sound, shows a message and disappears when the player touches it.
+  - `BP_AF_Door` opens smoothly when the player comes near and closes when they leave.
+  - `BP_AF_Breakable` takes damage and breaks with a sound.
+  - `BP_AF_DamageZone` damages anything that enters it.
+  - `BP_AF_EnemyBase` chases the player on the NavMesh, attacks in range with a cooldown and dies.
+  - The `ItemData` / `EnemyData` fields are typed to the game data classes, existing Blueprints are left untouched, and "Yeniden kur" rebuilds them.
+
+### Changed
+- The design writer's JSON generator is shared, so the game data writer uses the same API / CLI engines.
+
 ## [0.11.0] - 2026-11-20
 
 ### Added

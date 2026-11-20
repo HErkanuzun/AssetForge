@@ -41,7 +41,7 @@ import { importAssetList } from './importers/assetList'
 import { resourcePath } from './util'
 import { discoverUe, runInUe, ueStatus } from './integrations/ue'
 import { envFor } from '../shared/world'
-import { gameDataCsv, normalizeGameData, ueGameDataManifest } from '../shared/gamedata'
+import { gameDataCsv, normalizeGameData, ueGameDataManifest, ueGameplayManifest } from '../shared/gamedata'
 import { generateGameData } from './providers/gamedata'
 import type { GameDataTable } from '../shared/types'
 import { deleteBrief, listBriefs, listJobs, loadBrief, loadProject, saveBrief } from './project'
@@ -284,6 +284,14 @@ function registerIpc(): void {
       notes: string[]
     }
     return { ...res, root: manifest.root, via: r.via }
+  })
+  handle('gameplay:build', async (project: Project, o?: { only?: string[]; rebuild?: boolean }) => {
+    const b64 = Buffer.from(JSON.stringify(ueGameplayManifest(project, o)), 'utf8').toString('base64')
+    const script = `import base64, json\nGP = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_gameplay.py'), 'utf8')
+    const r = await runInUe(script, 10 * 60 * 1000)
+    const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+    if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı (Unreal 5.8 Editor Toolset eklentisi açık mı?)')
+    return { ...(JSON.parse(line.slice(13)) as { blueprints: { name: string; path: string; status: string; compile?: string }[]; errors: string[] }), via: r.via }
   })
   handle('design:exportMd', (project: Project) => {
     const file = path.join(dir(), 'design', 'GDD.md')

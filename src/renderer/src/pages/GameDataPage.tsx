@@ -2,7 +2,19 @@
 // Oyun Verisi: eşyalar, düşmanlar, görevler ve diyalog. Asset listesinden / Evren'den başlangıç verisi, yapay zekâ ile
 // yazma ve dengeleme, tutarlılık uyarıları, CSV / JSON ve Unreal'a (Data Asset + StringTable) aktarım.
 import { useMemo, useState } from 'react'
-import { BEHAVIOR_LABEL, DIALOGUE_EVENTS, gameDataSummary, ITEM_TYPE_LABEL, mergeGameData, normalizeGameData, seedGameData, slugId, TABLE_LABEL, validateGameData } from '../../../shared/gamedata'
+import {
+  BEHAVIOR_LABEL,
+  DIALOGUE_EVENTS,
+  GAMEPLAY_BLUEPRINTS,
+  gameDataSummary,
+  ITEM_TYPE_LABEL,
+  mergeGameData,
+  normalizeGameData,
+  seedGameData,
+  slugId,
+  TABLE_LABEL,
+  validateGameData
+} from '../../../shared/gamedata'
 import type { DialogueLine, EnemyBehavior, GameData, GameDataTable, GameEnemy, GameItem, GameQuest, ItemType, ObjectiveType, Rarity } from '../../../shared/types'
 import { AsyncButton, Field, Select, TextInput } from '../components/ui'
 import { useStore } from '../store'
@@ -447,6 +459,57 @@ export default function GameDataPage() {
         <button className="btn ghost small" style={{ marginTop: 8 }} onClick={newRow}>
           + Satır
         </button>
+      </section>
+
+      <section className="card">
+        <div className="row between">
+          <div>
+            <h3>Oynanış şablonları (Unreal)</h3>
+            <p className="muted small">
+              Hazır Blueprint’ler {project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay altına kurulur ve derlenir. Var olanlara dokunulmaz; sizin değişiklikleriniz korunur. Veri
+              sınıfları önce kurulduysa (Unreal’a aktar) ItemData / EnemyData alanları onlara bağlanır.
+            </p>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <AsyncButton
+              className="ghost"
+              title="Şablonları silip baştan kurar (Blueprint’lerde yaptığınız değişiklikler kaybolur)"
+              onClick={async () => {
+                if (!window.confirm('Oynanış Blueprint’leri silinip yeniden kurulacak; içlerinde yaptığınız değişiklikler kaybolur. Devam edilsin mi?')) return
+                const r = await window.forge.gameplay.build(project, { rebuild: true })
+                toast(r.errors.length ? `Kısmen kuruldu: ${r.errors[0]}` : `${r.blueprints.length} Blueprint yeniden kuruldu`, r.errors.length ? 'error' : 'ok')
+              }}
+            >
+              Yeniden kur
+            </AsyncButton>
+            <AsyncButton
+              className="primary"
+              onClick={async () => {
+                const r = await window.forge.gameplay.build(project)
+                const made = r.blueprints.filter((b) => b.status === 'created').length
+                toast(r.errors.length ? `Kısmen kuruldu: ${r.errors[0]}` : made ? `${made} Blueprint kuruldu ve derlendi` : 'Şablonların hepsi zaten projede', r.errors.length ? 'error' : 'ok')
+              }}
+            >
+              Unreal’da kur
+            </AsyncButton>
+          </div>
+        </div>
+        <table className="table">
+          <tbody>
+            {GAMEPLAY_BLUEPRINTS.map((b) => (
+              <tr key={b.name}>
+                <td style={{ width: 170 }}>
+                  <b>{b.label}</b>
+                  <div className="muted small">{b.name}</div>
+                </td>
+                <td className="small">
+                  {b.description}
+                  <div className="muted">Ayarlar: {b.vars.join(', ')}</div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
     </div>
   )

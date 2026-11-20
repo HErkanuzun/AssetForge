@@ -101,6 +101,10 @@ export interface ForgeApi {
       tables?: GameDataTable[]
     ): Promise<{ tables: { key: string; class: string; created: number; updated: number; missing_refs: string[] }[]; errors: string[]; notes: string[]; root: string; via: string }>
   }
+  /** Oynanış Blueprint şablonlarını açık Unreal projesine kurar (var olanlara dokunmaz; rebuild ile yeniden kurar) */
+  gameplay: {
+    build(project: Project, o?: { only?: string[]; rebuild?: boolean }): Promise<{ blueprints: { name: string; path: string; status: string; compile?: string }[]; errors: string[]; via: string }>
+  }
   jobs(): Promise<Job[]>
   /** Görev çubuğu kısayolundan sayfa açma isteği */
   onNavigate(cb: (page: string) => void): () => void

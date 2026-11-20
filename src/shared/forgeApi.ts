@@ -57,6 +57,9 @@ export function createApi(b: ForgeBridge): ForgeApi {
       exportFiles: (project) => call('gamedata:exportFiles', project),
       exportUe: (project, tables) => call('gamedata:exportUe', project, tables)
     },
+    gameplay: {
+      build: (project, o) => call('gameplay:build', project, o)
+    },
     jobs: () => call('jobs:list'),
     onNavigate: (cb) => b.on('nav:page', cb),
     onJobUpdate: (cb) => b.on('job:update', cb),

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Oyun verisi: asset listesinden başlangıç, tutarlılık denetimi, birleştirme, CSV ve Unreal manifesti; yapay zekâ çıktısının temizlenmesi
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { gameDataCsv, mergeGameData, normalizeGameData, seedGameData, slugId, ueGameDataManifest, UE_TABLES, validateGameData } from '../src/shared/gamedata'
+import { GAMEPLAY_BLUEPRINTS, gameDataCsv, mergeGameData, normalizeGameData, seedGameData, slugId, ueGameDataManifest, ueGameplayManifest, UE_TABLES, validateGameData } from '../src/shared/gamedata'
 import { applyGenerated, gameDataContext } from '../src/main/providers/gamedata'
 import { assetBaseName, defaultProject } from '../src/shared/templates'
 import type { AssetSpec, Project } from '../src/shared/types'
@@ -197,5 +199,20 @@ describe('yapay zekâ çıktısı', () => {
     expect(d.items).toHaveLength(1)
     expect(d.items[0]).toMatchObject({ id: 'altin_anahtar', asset: undefined, icon: 'I1' })
     expect(d.dialogue).toHaveLength(0)
+  })
+})
+
+describe('oynanış şablonları', () => {
+  it('manifest Gameplay ve Data köklerini proje köküne göre kurar', () => {
+    const p = project()
+    p.bible.technical.ueContentRoot = '/Game/MyGame/'
+    expect(ueGameplayManifest(p)).toEqual({ root: '/Game/MyGame/Gameplay', data_root: '/Game/MyGame/Data', only: [], rebuild: false })
+    expect(ueGameplayManifest(p, { only: ['BP_AF_Door'], rebuild: true })).toMatchObject({ only: ['BP_AF_Door'], rebuild: true })
+  })
+  it('arayüzdeki liste Unreal betiğindeki şablonlarla ve değişkenleriyle aynı', () => {
+    const py = fs.readFileSync(path.join(__dirname, '../resources/python/ue_gameplay.py'), 'utf8')
+    const names = [...py.matchAll(/^ {4}"(BP_AF_\w+)": \(/gm)].map((m) => m[1])
+    expect(names).toEqual(GAMEPLAY_BLUEPRINTS.map((b) => b.name))
+    for (const b of GAMEPLAY_BLUEPRINTS) for (const v of b.vars) expect(py, `${b.name}.${v}`).toContain(`("${v}", `)
   })
 })

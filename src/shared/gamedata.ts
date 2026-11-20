@@ -488,3 +488,38 @@ export function gameDataSummary(d: GameData): string {
 }
 
 export const DIALOGUE_EVENTS = ['quest_accept', 'quest_complete', 'quest_fail', 'open_shop', 'give_item', 'start_combat', 'end']
+
+// ---------------------------------------------------------------------------
+// Oynanış Blueprint şablonları (ue_gameplay.py kurar)
+
+export interface GameplayBlueprint {
+  name: string
+  label: string
+  description: string
+  /** Ayarlanabilir değişkenler */
+  vars: string[]
+}
+
+export const GAMEPLAY_BLUEPRINTS: GameplayBlueprint[] = [
+  {
+    name: 'BP_AF_Pickup',
+    label: 'Toplanabilir eşya',
+    description: 'Döner; oyuncu değince ses çalar, mesaj gösterir ve kaybolur. ItemData alanı eşya Data Asset’ine bağlanır.',
+    vars: ['SpinSpeed', 'Amount', 'PickupMessage', 'PickupSound', 'ItemData']
+  },
+  { name: 'BP_AF_Door', label: 'Otomatik kapı', description: 'Oyuncu yaklaşınca menteşe etrafında yumuşakça açılır, uzaklaşınca kapanır.', vars: ['OpenAngle', 'OpenSpeed'] },
+  { name: 'BP_AF_Breakable', label: 'Kırılabilir obje', description: 'Hasar alır; canı bitince ses çalar ve yok olur (sandık, fıçı, vazo).', vars: ['MaxHealth', 'BreakSound'] },
+  { name: 'BP_AF_DamageZone', label: 'Hasar alanı', description: 'İçine giren aktöre hasar verir (tuzak, diken, lav).', vars: ['Damage'] },
+  {
+    name: 'BP_AF_EnemyBase',
+    label: 'Düşman (temel)',
+    description: 'Oyuncuyu görünce kovalar (seviyede NavMesh gerekir), menzile girince aralıklarla hasar verir, ölünce yok olur. EnemyData alanı düşman Data Asset’ine bağlanır.',
+    vars: ['MaxHealth', 'AttackDamage', 'AttackRange', 'AttackCooldown', 'AggroRange', 'DeathSound', 'EnemyData']
+  }
+]
+
+/** ue_gameplay.py girdisi */
+export function ueGameplayManifest(p: Project, o: { only?: string[]; rebuild?: boolean } = {}) {
+  const root = p.bible.technical.ueContentRoot.replace(/\/$/, '')
+  return { root: `${root}/Gameplay`, data_root: `${root}/Data`, only: o.only ?? [], rebuild: !!o.rebuild }
+}
