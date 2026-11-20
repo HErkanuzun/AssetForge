@@ -23,6 +23,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - "Kur ve MP4 render et" renders with Movie Render Queue to `release/store/trailer/LS_AF_Trailer.mp4` (H.264, 24 / 30 / 60 fps, up to 4K) and shows live progress. Your Movie Render Queue list is not touched, and the render can be canceled.
   - Unreal renders slowly while it is in the background, so "Use Less CPU when in Background" is turned off during the render (in memory only) and restored afterwards, also after a cancel or an error.
   - Verified live in Unreal 5.8: sequence built and a short MP4 rendered.
+- **Plants sway in the wind (`M_AF_Foliage`).** A third AssetForge master material for vegetation.
+  - It is alpha-masked, two-sided, and uses Unreal's two-sided foliage shading, so light shows through the leaves.
+  - Engine SimpleGrassWind drives World Position Offset. The base of the model stays still and the top moves most, measured from the model's own height, so it also works on scattered instances.
+  - Material instances can tune it with `WindIntensity`, `WindSpeed` and `WindWeight`.
+  - The Unreal import node's "Materyal" setting now defaults to "Proje Kitabı kategorisinden": the Bitki category gets the foliage material and everything else stays opaque. The Project Bible category table has a new "Materyal" column to override this per category.
+  - **Existing projects:** pipelines keep the material choice they already had. To use the new default, set "Materyal" to "Proje Kitabı kategorisinden" or "Bitki" in the Unreal import node.
 
 ### Fixed
 - **Unreal assets stayed "in use" after AssetForge scripts.** Every script AssetForge ran in Unreal left its variables in the editor's shared Python namespace. That kept Unreal objects alive, so assets AssetForge touched could fail to delete or rename with "Blueprint … is in use".

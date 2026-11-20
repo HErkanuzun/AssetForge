@@ -95,8 +95,58 @@ def forge_texture(name, rgb, role):
     return tex
 
 
+WIND_FUNC = "/Engine/Functions/Engine_MaterialFunctions01/WorldPositionOffset/SimpleGrassWind"
+
+
+def add_wind(mat, expr, scalar, subsurface):
+    """Rüzgâr: SimpleGrassWind → World Position Offset. Ağırlık modelin yerel yüksekliğinden (taban sabit, tepe en çok);
+    LocalPosition örnek (instance) uzayında olduğundan dağıtılmış örneklerde de çalışır. Alt yüzey rengi = taban rengi."""
+    func = unreal.load_asset(WIND_FUNC)
+    if not func:
+        results.append({"name": mat.get_name(), "imported": [], "errors": [], "notes": ["SimpleGrassWind bulunamadı; bitki materyali rüzgârsız"]})
+        return
+
+    def mask(src, out, x, y, b=True):
+        m = expr(unreal.MaterialExpressionComponentMask, x, y)
+        for ch, on in (("r", False), ("g", False), ("b", b), ("a", False)):
+            m.set_editor_property(ch, on)
+        MEL.connect_material_expressions(src, out, m, "")
+        return m
+
+    lp = expr(unreal.MaterialExpressionLocalPosition, -1400, 1300)
+    bounds = expr(unreal.MaterialExpressionObjectLocalBounds, -1400, 1450)
+    z = mask(lp, "", -1200, 1300)
+    top = mask(bounds, "Max", -1200, 1450)
+    top1 = expr(unreal.MaterialExpressionMax, -1000, 1450)
+    MEL.connect_material_expressions(top, "", top1, "A")
+    top1.set_editor_property("const_b", 1.0)
+    h = expr(unreal.MaterialExpressionDivide, -850, 1350)
+    MEL.connect_material_expressions(z, "", h, "A")
+    MEL.connect_material_expressions(top1, "", h, "B")
+    hs = expr(unreal.MaterialExpressionSaturate, -700, 1350)
+    MEL.connect_material_expressions(h, "", hs, "")
+    h2 = expr(unreal.MaterialExpressionMultiply, -550, 1350)
+    MEL.connect_material_expressions(hs, "", h2, "A")
+    MEL.connect_material_expressions(hs, "", h2, "B")
+    weight = expr(unreal.MaterialExpressionMultiply, -400, 1350)
+    MEL.connect_material_expressions(h2, "", weight, "A")
+    MEL.connect_material_expressions(scalar("WindWeight", 1.0, -550, 1500), "", weight, "B")
+    call = expr(unreal.MaterialExpressionMaterialFunctionCall, -200, 1300)
+    call.set_editor_property("material_function", func)
+    MEL.connect_material_expressions(scalar("WindIntensity", 0.4, -400, 1200), "", call, "WindIntensity")
+    MEL.connect_material_expressions(weight, "", call, "WindWeight")
+    MEL.connect_material_expressions(scalar("WindSpeed", 0.6, -400, 1600), "", call, "WindSpeed")
+    # AdditionalWPO zorunlu giriş: sıfır vektör
+    zero = expr(unreal.MaterialExpressionConstant3Vector, -400, 1700)
+    zero.set_editor_property("constant", unreal.LinearColor(0.0, 0.0, 0.0, 0.0))
+    MEL.connect_material_expressions(zero, "", call, "AdditionalWPO")
+    MEL.connect_material_property(call, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    MEL.connect_material_property(subsurface, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+
+
 def ensure_forge_material(variant="Standard"):
-    """M_AF_Standard (opak) | M_AF_Masked (alfa kesmeli, çift yüz: yaprak, çit, kumaş)"""
+    """M_AF_Standard (opak) | M_AF_Masked (alfa kesmeli, çift yüz: yaprak, çit, kumaş) |
+    M_AF_Foliage (alfa kesmeli, çift yüz, iki yüzlü bitki gölgelemesi, rüzgârda sallanır)"""
     name = "M_AF_" + variant
     dest = FORGE_ROOT + "/Materials"
     path = dest + "/" + name
@@ -108,9 +158,12 @@ def ensure_forge_material(variant="Standard"):
     black = forge_texture("T_AF_Black", (0, 0, 0), "BaseColor")
     flat = forge_texture("T_AF_FlatNormal", (128, 128, 255), "Normal")
     mat = asset_tools.create_asset(name, dest, unreal.Material, unreal.MaterialFactoryNew())
-    if variant == "Masked":
+    masked = variant in ("Masked", "Foliage")
+    if masked:
         mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
         mat.set_editor_property("two_sided", True)
+    if variant == "Foliage":
+        mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     S = unreal.MaterialSamplerType
 
     def expr(cls, x, y):
@@ -147,8 +200,10 @@ def ensure_forge_material(variant="Standard"):
     tint.set_editor_property("parameter_name", "Tint")
     tint.set_editor_property("default_value", unreal.LinearColor(1, 1, 1, 1))
     MEL.connect_material_property(mul(base, "RGB", tint, -600), "", unreal.MaterialProperty.MP_BASE_COLOR)
-    if variant == "Masked":
+    if masked:
         MEL.connect_material_property(base, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
+    if variant == "Foliage":
+        add_wind(mat, expr, scalar, mul(base, "RGB", tint, -800))
     normal = tex("Normal", flat, S.SAMPLERTYPE_NORMAL, -300)
     MEL.connect_material_property(normal, "RGB", unreal.MaterialProperty.MP_NORMAL)
     rough = tex("Roughness", white_m, S.SAMPLERTYPE_MASKS, 0)

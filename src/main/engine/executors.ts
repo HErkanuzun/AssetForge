@@ -2,6 +2,7 @@
 // Her node tipinin çalıştırıcısı.
 import fs from 'node:fs'
 import path from 'node:path'
+import { materialVariant } from '../../shared/material'
 import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, Provenance, QAReport, VfxBehavior } from '../../shared/types'
 import { assetBaseName, parseSizeMeters } from '../../shared/templates'
 import { runAssembly, runBlender, runBlenderAnim, runBlenderPbr } from '../integrations/blender'
@@ -1312,7 +1313,7 @@ const executors: Record<string, Executor> = {
           name: part.name,
           type: 'static_mesh',
           textures: i === 0 ? textures : {},
-          variant: str(p.material, 'Standard'),
+          variant: materialVariant(str(p.material, 'category'), ctx.asset.category, categoryRule(ctx)),
           mi_name: mi,
           reuse_mi: i > 0 && hasTex ? mi : '',
           lods: [],
@@ -1336,7 +1337,7 @@ const executors: Record<string, Executor> = {
         name,
         type: subject.rigged ? 'skeletal_mesh' : 'static_mesh',
         textures,
-        variant: str(p.material, 'Standard')
+        variant: materialVariant(str(p.material, 'category'), ctx.asset.category, categoryRule(ctx))
       }
       if (subject.terrain) {
         const tr = subject.terrain
@@ -1434,7 +1435,14 @@ const executors: Record<string, Executor> = {
       const textures: Record<string, string> = {}
       for (const [role, f] of Object.entries(subject.maps)) textures[role] = copy(f, `${t.naming.texture}${base}_${role}`)
       // ORM ile ayrı haritalar birlikteyse ayrı haritalar yeter; ORM yine doku olarak içe aktarılır
-      items.push({ type: 'material', name: `${t.naming.materialInstance}${base}`, dest: contentPath, file: '', textures, variant: str(p.material, 'Standard') })
+      items.push({
+        type: 'material',
+        name: `${t.naming.materialInstance}${base}`,
+        dest: contentPath,
+        file: '',
+        textures,
+        variant: materialVariant(str(p.material, 'category'), ctx.asset.category, categoryRule(ctx))
+      })
       ctx.log(`Materyal: ${t.naming.materialInstance}${base} ← ${Object.keys(textures).join(', ')}`)
     } else if (subject.kind === 'image') {
       subject.files.forEach((f, i) => {

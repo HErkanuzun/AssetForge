@@ -113,7 +113,12 @@ export interface CategoryRule {
   nanite?: boolean
   /** LOD oranları, ör. "0.5,0.25,0.1"; boş = düğümdeki değer */
   lods?: string
+  /** AssetForge master materyali; boş = Bitki kategorisi Foliage, diğerleri Standard */
+  material?: MaterialVariant
 }
+
+/** M_AF_Standard (opak) | M_AF_Masked (alfa kesmeli, çift yüz) | M_AF_Foliage (alfa kesmeli, çift yüz, rüzgârda sallanır) */
+export type MaterialVariant = 'Standard' | 'Masked' | 'Foliage'
 
 export type TextureRes = '1k' | '2k' | '4k' | '8k'
 

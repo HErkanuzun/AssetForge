@@ -1118,8 +1118,13 @@ export const NODE_DEFS: NodeDef[] = [
         id: 'material',
         label: 'Materyal',
         type: 'select',
-        default: 'Standard',
-        options: opts(['Standard', 'Opak (M_AF_Standard)'], ['Masked', 'Alfa kesmeli, çift yüz (M_AF_Masked)']),
+        default: 'category',
+        options: opts(
+          ['category', 'Proje Kitabı kategorisinden (yoksa Bitki → rüzgârlı, diğerleri → opak)'],
+          ['Standard', 'Opak (M_AF_Standard)'],
+          ['Masked', 'Alfa kesmeli, çift yüz (M_AF_Masked)'],
+          ['Foliage', 'Bitki: alfa kesmeli, çift yüz, rüzgârda sallanır (M_AF_Foliage)']
+        ),
         help: 'Proje Kitabı’nda master materyal boşsa AssetForge’un materyali kurulur ve dokular buna bağlanır'
       },
       { id: 'ik_rig', label: 'IK Rig + Manny retarget', type: 'bool', default: true, help: 'İskeletli mesh için IK Rig ve Manny→karakter retargeter kurar' },

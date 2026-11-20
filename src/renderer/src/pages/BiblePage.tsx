@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bible, CategoryRule, CollisionMode, TextureRes, VoiceCast } from '../../../shared/types'
+import type { Bible, CategoryRule, CollisionMode, MaterialVariant, TextureRes, VoiceCast } from '../../../shared/types'
 import { AsyncButton, Field, NumberInput, Select, TextArea, TextInput, Toggle } from '../components/ui'
 import { useStore } from '../store'
 
@@ -8,6 +8,13 @@ const RES: { value: TextureRes; label: string }[] = [
   { value: '2k', label: '2K' },
   { value: '4k', label: '4K' },
   { value: '8k', label: '8K' }
+]
+
+const MATERIAL: { value: '' | MaterialVariant; label: string }[] = [
+  { value: '', label: 'Otomatik' },
+  { value: 'Standard', label: 'Opak' },
+  { value: 'Masked', label: 'Alfa kesmeli' },
+  { value: 'Foliage', label: 'Bitki (rüzgâr)' }
 ]
 
 const COLLISION: { value: CollisionMode; label: string }[] = [
@@ -215,6 +222,9 @@ export default function BiblePage() {
                 <th style={{ width: 150 }}>Çarpışma</th>
                 <th style={{ width: 70 }}>Nanite</th>
                 <th style={{ width: 120 }}>LOD oranları</th>
+                <th style={{ width: 130 }} title="AssetForge master materyali. Otomatik: Bitki kategorisi rüzgârlı bitki materyali, diğerleri opak">
+                  Materyal
+                </th>
                 <th style={{ width: 36 }} />
               </tr>
             </thead>
@@ -244,6 +254,9 @@ export default function BiblePage() {
                   </td>
                   <td>
                     <TextInput value={c.lods ?? ''} onChange={(v) => setCat(i, { lods: v })} placeholder="0.5,0.25,0.1" />
+                  </td>
+                  <td>
+                    <Select value={c.material ?? ''} onChange={(v) => setCat(i, { material: (v || undefined) as MaterialVariant | undefined })} options={MATERIAL} />
                   </td>
                   <td>
                     <button className="icon-btn" onClick={() => set({ categories: b.categories.filter((_, j) => j !== i) })}>
