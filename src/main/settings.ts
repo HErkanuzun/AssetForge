@@ -30,6 +30,10 @@ interface SettingsFile {
   projectDir: string
   audioFormat: string
   concurrency: number
+  /** Bir işin içinde aynı anda çalışabilecek bağımsız adım sayısı */
+  parallelSteps: number
+  /** Aynı girdiyle tekrar çalışan düğümde önceki sonucu kullan */
+  nodeCache: boolean
   mannyIkRig: string
   wslDistro: string
   kimodoUrl: string
@@ -80,6 +84,8 @@ function defaults(): SettingsFile {
     // 44.1 kHz PCM ElevenLabs Pro plan ister; 24 kHz tüm planlarda çalışır
     audioFormat: 'pcm_24000',
     concurrency: 2,
+    parallelSteps: 3,
+    nodeCache: true,
     // GASP / Third Person şablonundaki Manny IK Rig'i
     mannyIkRig: '/Game/Characters/Mannequins/Rigs/IK_Mannequin',
     wslDistro: 'Ubuntu-24.04',
@@ -222,6 +228,8 @@ export function publicSettings(): SettingsPublic {
     projectDir: s.projectDir,
     audioFormat: s.audioFormat,
     concurrency: s.concurrency,
+    parallelSteps: s.parallelSteps ?? 3,
+    nodeCache: s.nodeCache ?? true,
     mannyIkRig: s.mannyIkRig,
     wslDistro: s.wslDistro,
     kimodoUrl: s.kimodoUrl,

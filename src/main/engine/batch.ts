@@ -1,0 +1,301 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Toplu üretim: asset listesinin tamamı (ya da seçilenler) tek seferde, her asset kendi önerilen hattıyla.
+// Önce maliyet ve süre tahmini; bütçe tavanı dolunca kalan işler başlamaz. Bitince özet rapor yazılır
+// (biten, kalite uyarısıyla geçen, başarısız ve başlamayan işler).
+import fs from 'node:fs'
+import path from 'node:path'
+import { estimatePipeline, fmtDuration, jobUsd, learnHistory, RATES, usdOf, ZERO, type Cost, type History } from '../../shared/estimate'
+import { suggestPipeline } from '../../shared/templates'
+import type { AssetSpec, BatchPlan, BatchPlanItem, BatchRecord, Job, Project } from '../../shared/types'
+import { listJobs, saveJob } from '../project'
+import { ensureDir, newId } from '../util'
+import type { Runner } from './runner'
+
+const sum = (list: Cost[]): Cost => list.reduce((a, b) => ({ usd: a.usd + b.usd, credits: a.credits + b.credits, chars: a.chars + b.chars, seconds: a.seconds + b.seconds }), { ...ZERO })
+
+export interface PlanOptions {
+  /** Boş: her asset kendi hattı (asset’e atanmış ya da türüne göre önerilen) */
+  pipelineId?: string
+  /** "Üretildi" durumundaki asset’leri atla */
+  skipDone?: boolean
+  concurrency: number
+}
+
+export function pipelineFor(project: Project, a: AssetSpec, override?: string): string | undefined {
+  const want = override || a.pipelineId || suggestPipeline(a)
+  return project.pipelines.some((p) => p.id === want) ? want : undefined
+}
+
+export function planBatch(project: Project, assetIds: string[], o: PlanOptions, history?: History): BatchPlan {
+  const items: BatchPlanItem[] = []
+  const cache = new Map<string, ReturnType<typeof estimatePipeline>>()
+  for (const id of assetIds) {
+    const a = project.assets.find((x) => x.id === id)
+    if (!a) continue
+    const base = { assetId: a.id, assetName: a.name, kind: a.kind }
+    if (o.skipDone && a.status === 'Üretildi') {
+      items.push({ ...base, pipelineId: '', pipelineName: '', expected: { ...ZERO }, worst: { ...ZERO }, skip: 'zaten üretildi' })
+      continue
+    }
+    const pid = pipelineFor(project, a, o.pipelineId)
+    const pl = pid ? project.pipelines.find((p) => p.id === pid) : undefined
+    if (!pl) {
+      items.push({ ...base, pipelineId: '', pipelineName: '', expected: { ...ZERO }, worst: { ...ZERO }, skip: 'uygun hat yok' })
+      continue
+    }
+    let est = cache.get(pl.id)
+    if (!est) {
+      try {
+        est = estimatePipeline(pl, history)
+      } catch (e) {
+        items.push({ ...base, pipelineId: pl.id, pipelineName: pl.name, expected: { ...ZERO }, worst: { ...ZERO }, skip: (e as Error).message })
+        continue
+      }
+      cache.set(pl.id, est)
+    }
+    items.push({ ...base, pipelineId: pl.id, pipelineName: pl.name, expected: est.expected, worst: est.worst })
+  }
+  const run = items.filter((x) => !x.skip)
+  const expected = sum(run.map((x) => x.expected))
+  const worst = sum(run.map((x) => x.worst))
+  const conc = Math.max(1, o.concurrency)
+  return {
+    items,
+    expected,
+    worst,
+    expectedUsd: usdOf(expected),
+    worstUsd: usdOf(worst),
+    // İşler kuyrukta "aynı anda çalışacak iş sayısı" kadar paralel; en uzun iş de bir alt sınır
+    wallSeconds: Math.max(expected.seconds / conc, ...run.map((x) => x.expected.seconds), 0),
+    learned: !!history && Object.values(history).some((h) => h.n >= 3)
+  }
+}
+
+const batchesDir = (dir: string) => ensureDir(path.join(dir, 'batches'))
+
+export function listBatches(dir: string): BatchRecord[] {
+  const d = batchesDir(dir)
+  return fs
+    .readdirSync(d)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => {
+      try {
+        return JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')) as BatchRecord
+      } catch {
+        return null
+      }
+    })
+    .filter((b): b is BatchRecord => !!b)
+    .sort((a, b) => b.createdAt - a.createdAt)
+}
+
+export function readReport(dir: string, id: string): string {
+  const f = path.join(batchesDir(dir), `${id.replace(/[^\w-]/g, '')}.md`)
+  return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''
+}
+
+export interface StartOptions extends PlanOptions {
+  name?: string
+  budgetUsd: number
+  useCache: boolean
+}
+
+const qaScore = (j: Job): number | undefined => {
+  let best: number | undefined
+  for (const s of Object.values(j.nodes)) for (const a of Object.values(s.outputs ?? {})) if (a.kind === 'report') best = best === undefined ? a.report.score : Math.min(best, a.report.score)
+  return best
+}
+
+const failedStep = (j: Job): string => Object.entries(j.nodes).find(([, s]) => s.status === 'failed')?.[0] ?? ''
+
+/** Markdown rapor (Jobs sayfasında gösterilir, dosya olarak da durur) */
+export function renderReport(b: BatchRecord, jobs: Job[]): string {
+  const by = (st: Job['status']) => jobs.filter((j) => j.status === st)
+  const done = by('done')
+  const warned = done.filter((j) => j.warnings.some((w) => /Kalite kontrol geçilemedi/.test(w)))
+  const failed = by('failed')
+  const canceled = by('canceled')
+  const spent = jobs.reduce((t, j) => ({ usd: t.usd + j.cost.claudeUsd, credits: t.credits + j.cost.meshyCredits, chars: t.chars + j.cost.audioChars }), { usd: 0, credits: 0, chars: 0 })
+  const total = usdOf(spent)
+  const dur = (j: Job) => (j.finishedAt ? fmtDuration((j.finishedAt - j.createdAt) / 1000) : '–')
+  const cached = (j: Job) => Object.values(j.nodes).filter((s) => s.cached).length
+  const L: string[] = []
+  L.push(`# Toplu üretim raporu — ${b.name}`, '')
+  L.push(
+    `- Başlangıç: ${new Date(b.createdAt).toLocaleString('tr-TR')}${b.finishedAt ? ` · bitiş: ${new Date(b.finishedAt).toLocaleString('tr-TR')} · süre: ${fmtDuration((b.finishedAt - b.createdAt) / 1000)}` : ''}`
+  )
+  L.push(
+    `- **${jobs.length} iş:** ${done.length} tamam${warned.length ? ` (${warned.length} kalite uyarılı)` : ''} · ${failed.length} başarısız · ${canceled.length} başlamadı/iptal${b.skipped.length ? ` · ${b.skipped.length} atlandı` : ''}`
+  )
+  L.push(
+    `- **Harcama:** ~${total.toFixed(2)} $ (Claude ${spent.usd.toFixed(2)} $ · Meshy ${Math.round(spent.credits)} kredi ≈ ${(spent.credits * RATES.creditUsd).toFixed(2)} $ · ElevenLabs ${Math.round(spent.chars)} karakter ≈ ${(spent.chars * RATES.charUsd).toFixed(2)} $) — tahmin ~${b.expectedUsd.toFixed(2)} $, tavan ${b.budgetUsd.toFixed(2)} $`
+  )
+  if (b.stoppedReason) L.push(`- **Durduruldu:** ${b.stoppedReason}`)
+  L.push('')
+  const table = (list: Job[], cols: [string, (j: Job) => string][]) => {
+    L.push(`| ${cols.map((c) => c[0]).join(' | ')} |`, `|${cols.map(() => '---').join('|')}|`)
+    for (const j of list) L.push(`| ${cols.map((c) => c[1](j).replace(/\|/g, '/').replace(/\n/g, ' ')).join(' | ')} |`)
+    L.push('')
+  }
+  if (done.length) {
+    L.push(`## Tamamlananlar (${done.length})`, '')
+    table(done, [
+      ['Asset', (j) => j.assetName],
+      ['Hat', (j) => j.pipelineName],
+      ['Süre', dur],
+      ['Maliyet', (j) => `~${jobUsd(j).toFixed(2)} $`],
+      ['QA', (j) => (qaScore(j) !== undefined ? `${qaScore(j)}/10` : '–')],
+      ['Önbellek', (j) => (cached(j) ? `${cached(j)} adım` : '–')]
+    ])
+  }
+  if (warned.length) {
+    L.push(`## Kalite uyarısıyla geçenler (${warned.length}) — gözden geçirin`, '')
+    table(warned, [
+      ['Asset', (j) => j.assetName],
+      ['QA', (j) => (qaScore(j) !== undefined ? `${qaScore(j)}/10` : '–')],
+      ['Uyarı', (j) => j.warnings.slice(-2).join('; ').slice(0, 200)]
+    ])
+  }
+  if (failed.length) {
+    L.push(`## Başarısız olanlar (${failed.length})`, '')
+    table(failed, [
+      ['Asset', (j) => j.assetName],
+      ['Adım', failedStep],
+      ['Hata', (j) => (j.error ?? '').slice(0, 220)]
+    ])
+    L.push('“Başarısızları yeniden üret” biten adımları önbellekten alır; Meshy kredisi ve ElevenLabs karakteri tekrar harcanmaz.', '')
+  }
+  if (canceled.length) {
+    L.push(`## Başlamayan ya da iptal edilenler (${canceled.length})`, '')
+    table(canceled, [
+      ['Asset', (j) => j.assetName],
+      ['Neden', (j) => j.error ?? '']
+    ])
+  }
+  if (b.skipped.length) {
+    L.push(`## Atlananlar (${b.skipped.length})`, '')
+    for (const s of b.skipped) L.push(`- ${s.assetName}: ${s.reason}`)
+    L.push('')
+  }
+  return L.join('\n')
+}
+
+export class BatchManager {
+  private live = new Map<string, { record: BatchRecord; jobs: Job[]; dir: string }>()
+
+  constructor(
+    private runner: Runner,
+    private emit: (b: BatchRecord) => void,
+    private notify?: (title: string, body: string) => void
+  ) {
+    runner.onFinish((job) => {
+      if (!job.batchId) return
+      const b = this.live.get(job.batchId)
+      if (b) this.progress(b)
+    })
+  }
+
+  history(dir: string, project: Project): History {
+    return learnHistory(listJobs(dir, 400), project.pipelines)
+  }
+
+  plan(project: Project, dir: string, assetIds: string[], o: PlanOptions): BatchPlan {
+    return planBatch(project, assetIds, o, this.history(dir, project))
+  }
+
+  start(project: Project, dir: string, assetIds: string[], o: StartOptions): BatchRecord {
+    const plan = this.plan(project, dir, assetIds, o)
+    const runnable = plan.items.filter((x) => !x.skip)
+    if (!runnable.length) throw new Error(plan.items.length ? `Üretilecek asset kalmadı (${plan.items.map((x) => x.skip).filter(Boolean)[0]})` : 'Asset seçilmedi')
+    const id = newId('batch')
+    const record: BatchRecord = {
+      id,
+      name: o.name?.trim() || `${new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })} · ${runnable.length} asset`,
+      createdAt: Date.now(),
+      status: 'running',
+      budgetUsd: Math.max(0, o.budgetUsd),
+      expectedUsd: plan.expectedUsd,
+      worstUsd: plan.worstUsd,
+      wallSeconds: plan.wallSeconds,
+      useCache: o.useCache,
+      jobIds: [],
+      skipped: plan.items.filter((x) => x.skip).map((x) => ({ assetId: x.assetId, assetName: x.assetName, reason: x.skip! })),
+      counts: { total: runnable.length, done: 0, failed: 0, canceled: 0 },
+      spentUsd: 0
+    }
+    const entry = { record, jobs: [] as Job[], dir }
+    this.live.set(id, entry)
+    const expectedOf = new Map(runnable.map((x) => [x.assetId, usdOf(x.expected)]))
+    const spent = () => entry.jobs.reduce((t, j) => t + jobUsd(j), 0)
+    // Sıradaki işin beklenen maliyeti tavanı aşacaksa başlamaz (tavan 0 = sınırsız)
+    const gateFor = (assetId: string) => () => {
+      if (!record.budgetUsd) return null
+      if (record.stoppedReason) return record.stoppedReason
+      const s = spent()
+      if (s + (expectedOf.get(assetId) ?? 0) > record.budgetUsd) {
+        record.stoppedReason = `Bütçe tavanı (${record.budgetUsd.toFixed(2)} $) doldu: harcanan ~${s.toFixed(2)} $`
+        return record.stoppedReason
+      }
+      return null
+    }
+    // Hat başına grupla (her asset ayrı iş; kapı her iş başlamadan sorulur)
+    for (const item of runnable) {
+      const jobs = this.runner.start(project, dir, item.pipelineId, [item.assetId], { batchId: id, useCache: o.useCache, gate: gateFor(item.assetId) })
+      entry.jobs.push(...jobs)
+      record.jobIds.push(...jobs.map((j) => j.id))
+    }
+    this.save(entry)
+    return record
+  }
+
+  stop(id: string): void {
+    const b = this.live.get(id)
+    if (!b) return
+    b.record.stoppedReason = 'Kullanıcı durdurdu'
+    for (const j of b.jobs) if (j.status === 'queued' || j.status === 'running') this.runner.cancel(j.id)
+    this.progress(b)
+  }
+
+  /** Başarısız ve başlamamış işleri aynı ayarlarla yeni bir toplu üretim olarak başlatır (biten adımlar önbellekten) */
+  retry(project: Project, dir: string, id: string, budgetUsd?: number): BatchRecord {
+    const rec = listBatches(dir).find((b) => b.id === id)
+    if (!rec) throw new Error('Toplu üretim bulunamadı')
+    const jobs = listJobs(dir, 2000).filter((j) => j.batchId === id)
+    const ids = [...new Set(jobs.filter((j) => j.status === 'failed' || j.status === 'canceled').map((j) => j.assetId))]
+    if (!ids.length) throw new Error('Yeniden üretilecek başarısız iş yok')
+    return this.start(project, dir, ids, {
+      name: `${rec.name} · yeniden`,
+      budgetUsd: budgetUsd ?? rec.budgetUsd,
+      useCache: true,
+      skipDone: false,
+      concurrency: 1
+    })
+  }
+
+  private progress(b: { record: BatchRecord; jobs: Job[]; dir: string }): void {
+    const r = b.record
+    r.counts = {
+      total: b.jobs.length,
+      done: b.jobs.filter((j) => j.status === 'done').length,
+      failed: b.jobs.filter((j) => j.status === 'failed').length,
+      canceled: b.jobs.filter((j) => j.status === 'canceled').length
+    }
+    r.spentUsd = b.jobs.reduce((t, j) => t + jobUsd(j), 0)
+    const finished = b.jobs.every((j) => j.status === 'done' || j.status === 'failed' || j.status === 'canceled')
+    if (finished && r.status === 'running') {
+      r.status = r.stoppedReason ? 'stopped' : 'done'
+      r.finishedAt = Date.now()
+      for (const j of b.jobs) saveJob(b.dir, j)
+      fs.writeFileSync(path.join(batchesDir(b.dir), `${r.id}.md`), renderReport(r, b.jobs))
+      r.report = true
+      this.notify?.('Toplu üretim bitti', `${r.name}: ${r.counts.done} tamam, ${r.counts.failed} başarısız${r.counts.canceled ? `, ${r.counts.canceled} başlamadı` : ''} · ~${r.spentUsd.toFixed(2)} $`)
+      this.live.delete(r.id)
+    }
+    this.save(b)
+  }
+
+  private save(b: { record: BatchRecord; dir: string }): void {
+    fs.writeFileSync(path.join(batchesDir(b.dir), `${b.record.id}.json`), JSON.stringify(b.record, null, 2))
+    this.emit(structuredClone(b.record))
+  }
+}

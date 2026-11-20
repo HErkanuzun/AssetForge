@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, protocol, shell, Tray } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, Notification, protocol, shell, Tray } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -34,6 +34,9 @@ import { addBackend, backendFolder, backendLogs, backendStatuses, backendUrl, en
 import { gradioEndpoints } from './providers/gradio'
 import { briefToAssets, createBrief, libraryThumbnails, sendBrief } from './providers/brief'
 import { Runner } from './engine/runner'
+import { BatchManager, listBatches, readReport, type StartOptions } from './engine/batch'
+import { clearCache } from './engine/nodeCache'
+import { downloadPack, packStatus } from './integrations/comfyPack'
 import { importAssetList } from './importers/assetList'
 import { discoverUe, ueStatus } from './integrations/ue'
 import { deleteBrief, listBriefs, listJobs, loadBrief, loadProject, saveBrief } from './project'
@@ -95,7 +98,19 @@ const runner = new Runner(
       setTimeout(() => app.quit(), 500)
     }
   },
-  () => getSettings().concurrency
+  {
+    concurrency: () => getSettings().concurrency,
+    parallelSteps: () => getSettings().parallelSteps ?? 3,
+    useCache: () => getSettings().nodeCache ?? true
+  }
+)
+
+const batches = new BatchManager(
+  runner,
+  (b) => emit('batch:update', b),
+  (title, body) => {
+    if (Notification.isSupported()) new Notification({ title, body }).show()
+  }
 )
 
 function createWindow(): void {
@@ -246,10 +261,20 @@ function registerIpc(): void {
 
   handle('run:start', (pipelineId: string, assetIds: string[]) => runner.start(loadProject(dir()), dir(), pipelineId, assetIds))
   handle('run:cancel', (jobId: string) => runner.cancel(jobId))
+  handle('run:estimate', (assetIds: string[], o: { pipelineId?: string; skipDone?: boolean } = {}) =>
+    batches.plan(loadProject(dir()), dir(), assetIds, { ...o, concurrency: getSettings().concurrency })
+  )
+  handle('batch:start', (assetIds: string[], o: Omit<StartOptions, 'concurrency'>) => batches.start(loadProject(dir()), dir(), assetIds, { ...o, concurrency: getSettings().concurrency }))
+  handle('batch:list', () => listBatches(dir()))
+  handle('batch:stop', (id: string) => batches.stop(id))
+  handle('batch:retry', (id: string) => batches.retry(loadProject(dir()), dir(), id))
+  handle('batch:report', (id: string) => readReport(dir(), id))
+  handle('cache:clear', () => clearCache(dir()))
   handle('jobs:list', () => listJobs(dir()))
 
   handle('ue:discover', () => discoverUe())
   handle('ue:status', () => ueStatus())
+  handle('setup:status', () => ({ blender: !!getSettings().blenderPath && fs.existsSync(getSettings().blenderPath) }))
   handle('test:claude', () => testClaude())
   handle('test:meshy', () => balance())
   handle('test:comfy', (id?: string, draft?: { url?: string; token?: string }) => testServer(id || managedServer().id, draft))
@@ -260,6 +285,14 @@ function registerIpc(): void {
   handle('comfy:open', (id?: string) => openExternal(normalizeComfyUrl((id && findServer(id)?.url) || managedServer().url)))
   // Birden çok sunucu ve workflow kitaplığı
   handle('comfy:servers', () => serverStates())
+  handle('comfy:pack:status', () => packStatus())
+  handle('comfy:pack:download', (id: string) =>
+    downloadPack(
+      id,
+      (line) => emit('comfy:log', line),
+      (pr) => emit('comfy:pack:progress', pr)
+    )
+  )
   handle('comfy:discover', () => discoverLocal())
   handle('comfy:wf:import', (o: { file?: string; json?: string; name?: string }) => importWorkflow(o))
   handle('comfy:wf:replace', (id: string, o: { file?: string; json?: string }) => replaceWorkflow(id, o))

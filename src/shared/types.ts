@@ -352,6 +352,13 @@ export interface NodeRunState {
   outputs?: Record<string, Artifact>
   attempts: number
   error?: string
+  /** Sonuç önbellekten geldi (yeniden üretilmedi) */
+  cached?: boolean
+  /** Bu düğümün harcaması ve süresi (tahminler geçmişten öğrenir) */
+  cost?: { usd: number; credits: number; chars: number }
+  ms?: number
+  /** Kalite kontrol: aday puanları ve seçilen */
+  candidates?: { score: number; chosen: boolean }[]
 }
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled'
@@ -370,6 +377,55 @@ export interface Job {
   cost: { claudeUsd: number; meshyCredits: number; audioChars: number }
   error?: string
   warnings: string[]
+  /** Toplu üretimin parçasıysa */
+  batchId?: string
+}
+
+/** Toplu üretim planındaki bir asset */
+export interface BatchPlanItem {
+  assetId: string
+  assetName: string
+  kind: AssetKind
+  pipelineId: string
+  pipelineName: string
+  expected: { usd: number; credits: number; chars: number; seconds: number }
+  worst: { usd: number; credits: number; chars: number; seconds: number }
+  /** Doluysa üretilmeyecek: neden */
+  skip?: string
+}
+
+export interface BatchPlan {
+  items: BatchPlanItem[]
+  expected: { usd: number; credits: number; chars: number; seconds: number }
+  worst: { usd: number; credits: number; chars: number; seconds: number }
+  /** Tahmini toplam (Meshy kredisi ve ElevenLabs karakteri dolara çevrilmiş) */
+  expectedUsd: number
+  worstUsd: number
+  /** Tahmini duvar saati süresi (aynı anda çalışan işlerle) */
+  wallSeconds: number
+  /** Tahmin geçmiş işlerden öğrenildi mi */
+  learned: boolean
+}
+
+export interface BatchRecord {
+  id: string
+  name: string
+  createdAt: number
+  finishedAt?: number
+  status: 'running' | 'done' | 'stopped'
+  /** 0 = sınırsız */
+  budgetUsd: number
+  expectedUsd: number
+  worstUsd: number
+  wallSeconds: number
+  useCache: boolean
+  jobIds: string[]
+  skipped: { assetId: string; assetName: string; reason: string }[]
+  counts: { total: number; done: number; failed: number; canceled: number }
+  spentUsd: number
+  stoppedReason?: string
+  /** Rapor yazıldı */
+  report?: boolean
 }
 
 export interface SettingsPublic {
@@ -402,6 +458,8 @@ export interface SettingsPublic {
   projectDir: string
   audioFormat: string
   concurrency: number
+  parallelSteps: number
+  nodeCache: boolean
   llmProviders: LlmProvider[]
   llmRoles: LlmRoles
   mcpServers: McpServerConfig[]
@@ -425,6 +483,8 @@ export interface SettingsPatch {
   projectDir?: string
   audioFormat?: string
   concurrency?: number
+  parallelSteps?: number
+  nodeCache?: boolean
   mannyIkRig?: string
   wslDistro?: string
   kimodoUrl?: string
@@ -715,6 +775,16 @@ export interface ComfyWorkflowEntry {
 }
 
 /** Bir workflow'un bir sunucuda çalışıp çalışamayacağı */
+/** Hazır workflow paketinin bu bilgisayardaki durumu */
+export interface BuiltinPackStatus {
+  id: string
+  /** AssetForge'un kurduğu ComfyUI bu bilgisayarda var mı */
+  localInstalled: boolean
+  /** Eksik model dosyaları */
+  missing: string[]
+  ready: boolean
+}
+
 export interface ComfyFit {
   serverId: string
   serverName: string

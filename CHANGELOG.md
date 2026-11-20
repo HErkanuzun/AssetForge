@@ -5,6 +5,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Batch production** ("⚡ Toplu üret" on the Asset list): produce the whole list, the filtered rows or a selection in one go. Each asset runs its own pipeline (the one assigned to it, or the one suggested for its kind), or one pipeline for all.
+  - **Estimate first:** expected and worst-case cost (Claude, Meshy credits and ElevenLabs characters, converted to dollars) and wall-clock time per pipeline. The estimate learns from this project's finished jobs after three runs of a step.
+  - **Budget ceiling:** when the next job's expected cost would go over the ceiling, the remaining jobs do not start. They are listed as "not started" and can be produced later.
+  - **Summary report** when the batch ends (Jobs page → 📄 Rapor, also saved as `batches/<id>.md`): finished jobs with time, cost, QA score and cached steps; jobs that passed with a QA warning; failed jobs with the failing step and error; skipped assets. A desktop notification says when it is done.
+  - **"Başarısızları yeniden üret"** queues the failed and unstarted jobs again; finished steps come from the cache.
+- **Node cache:** a step that runs again with the same inputs (same parameters, same upstream outputs, same input files) reuses its earlier result, so a restarted or retried job does not pay for Meshy, ElevenLabs or Claude again. Cached steps show "⚡ önbellek" on the Jobs page. Settings → Proje turns it off or clears it.
+- **Parallel steps:** steps that do not depend on each other (for example the 3D model and its sound) now run at the same time inside one job (Settings → Proje → "Bir işte aynı anda çalışan adım", default 3). When one step fails, the steps running beside it stop.
+- **Best of N candidates:** the QA Review node has a "candidates" setting. The generation steps before it run N times with different seeds, the QA scores each result and the best one goes on. The Jobs page shows every candidate's score.
+- **Bundled ComfyUI workflow pack** (Settings → "Hazır workflow paketi"): FLUX.1 schnell image, Hunyuan3D 2.1 and TRELLIS.2 image to 3D, ACE-Step music and Stable Audio sound effects, next to the existing SDXL workflow. They are converted from the official ComfyUI workflow templates and need only core ComfyUI nodes. The card shows size, GPU memory and whether the models are on this computer, and downloads them in one click to the ComfyUI that AssetForge installed.
+- **UI-format ComfyUI workflows:** workflows saved with the normal Save (not "Export (API)") can now be added to the library and used in pipelines. AssetForge converts them with a running server, including subgraphs, reroutes, primitive nodes, bypassed nodes and dynamic options.
+- **Setup card** on the home page: shows which parts are ready (language model key, Blender, Unreal connection, 3D and audio providers, ComfyUI) and what each one is for. Hide it once you are done.
+- Markdown tables in reports and assistant messages.
+
+### Changed
+- Job steps record their own time and cost, so the estimate and the batch report can show them per step.
+- THIRD_PARTY_NOTICES lists the licenses of the bundled workflows and the models they download. Hunyuan3D 2.1 is not licensed for use in the EU, the UK and South Korea, and Stable Audio Open is free for commercial use only under 1 M USD annual revenue: check these before selling assets made with them.
+
 ## [0.8.0] - 2026-11-20
 
 ### Added

@@ -875,6 +875,37 @@ select.input {
   flex-direction: column;
   gap: 10px;
 }
+.modal.wide {
+  width: min(860px, 94vw);
+  overflow: auto;
+}
+.batch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.batch-row {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--panel2);
+}
+.report-md {
+  overflow: auto;
+  max-height: 64vh;
+}
+.md-table {
+  font-size: 12px;
+  margin: 6px 0;
+}
+.warn-text {
+  color: var(--warn, #f59e0b);
+}
+.badge-cache {
+  font-size: 11px;
+  color: var(--accent2);
+}
 .modal-list {
   flex: 1;
   overflow: auto;
@@ -2392,4 +2423,54 @@ select.input {
   font-weight: 700;
   color: #111;
   background: linear-gradient(135deg, #ff6a2b, #ff9a3c);
+}
+
+/* İlk açılış kurulum kartı */
+.setup-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 18px 0 6px;
+  background: var(--panel);
+}
+.setup-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.setup-step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: inherit;
+  cursor: pointer;
+}
+.setup-step b {
+  display: block;
+}
+.setup-step .muted {
+  display: block;
+}
+.setup-step.ok {
+  opacity: 0.65;
+}
+.setup-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  border: 1px solid var(--line);
+}
+.setup-step.ok .setup-mark {
+  color: var(--ok);
+  border-color: var(--ok);
 }

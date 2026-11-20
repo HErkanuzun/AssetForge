@@ -4,6 +4,7 @@ import type { Artifact, Job } from '../../../shared/types'
 import { StatusPill } from '../components/ui'
 import { forgeUrl, useStore } from '../store'
 import ModelViewer from '../components/ModelViewer'
+import BatchPanel from '../components/BatchPanel'
 
 const VIEWABLE = /\.(glb|gltf|fbx|obj)$/i
 
@@ -172,6 +173,13 @@ function JobDetail({ job }: { job: Job }) {
               <StatusPill status={s.status} />
               <b>{id}</b>
               {s.attempts > 1 && <span className="muted small">deneme {s.attempts}</span>}
+              {s.cached && (
+                <span className="badge-cache" title="Aynı girdiyle önceden üretilmiş sonuç kullanıldı; harcama yapılmadı">
+                  ⚡ önbellek
+                </span>
+              )}
+              {s.candidates && <span className="muted small">adaylar {s.candidates.map((c) => (c.chosen ? `[${c.score}]` : c.score)).join(' · ')}</span>}
+              {s.ms !== undefined && s.status === 'done' && !s.cached && <span className="muted small">{s.ms < 60000 ? `${Math.round(s.ms / 1000)} sn` : `${Math.round(s.ms / 60000)} dk`}</span>}
               {s.status === 'running' && (
                 <span className="progress inline">
                   <span style={{ width: `${s.progress}%` }} />
@@ -213,6 +221,7 @@ export default function JobsPage() {
         <div className="muted small">
           Toplam: Claude ${totals.usd.toFixed(2)} · Meshy {totals.credits} kredi
         </div>
+        <BatchPanel />
         {jobs.length === 0 && <p className="muted">Henüz iş yok. Asset Listesi'nden seçip "Üret"e basın.</p>}
         {jobs.map((j) => {
           const nodes = Object.values(j.nodes)

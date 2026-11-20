@@ -54,7 +54,7 @@ describe('workflow hazırlama', () => {
   })
 
   it('arayüz formatındaki dosyayı açık mesajla reddeder', () => {
-    expect(() => prepareWorkflow(JSON.stringify({ nodes: [], links: [] }), {})).toThrow(/Export \(API\)/)
+    expect(() => prepareWorkflow(JSON.stringify({ nodes: [], links: [] }), {})).toThrow(/arayüz biçiminde/)
     expect(() => prepareWorkflow('{bozuk', {})).toThrow(/JSON/)
   })
 

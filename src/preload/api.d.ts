@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
   AnimSystem,
+  BatchPlan,
+  BatchRecord,
+  BuiltinPackStatus,
   AnimSystemClipState,
   AnimSystemKind,
   AgentConversation,
@@ -64,13 +67,30 @@ export interface ForgeApi {
   run: {
     start(pipelineId: string, assetIds: string[]): Promise<Job[]>
     cancel(jobId: string): Promise<void>
+    /** Toplu üretim öncesi maliyet ve süre tahmini */
+    estimate(assetIds: string[], o?: { pipelineId?: string; skipDone?: boolean }): Promise<BatchPlan>
   }
+  /** Toplu üretim: bütçe tavanı, özet rapor */
+  batch: {
+    start(assetIds: string[], o: { name?: string; budgetUsd: number; useCache: boolean; skipDone?: boolean; pipelineId?: string }): Promise<BatchRecord>
+    list(): Promise<BatchRecord[]>
+    stop(id: string): Promise<void>
+    /** Başarısız ve başlamamış işleri yeniden üretir (biten adımlar önbellekten) */
+    retry(id: string): Promise<BatchRecord>
+    /** Markdown rapor ('' = henüz yok) */
+    report(id: string): Promise<string>
+    onUpdate(cb: (b: BatchRecord) => void): () => void
+  }
+  /** Düğüm önbelleğini siler; silinen kayıt sayısı */
+  clearCache(): Promise<number>
   jobs(): Promise<Job[]>
   /** Görev çubuğu kısayolundan sayfa açma isteği */
   onNavigate(cb: (page: string) => void): () => void
   onJobUpdate(cb: (job: Job) => void): () => void
   ueDiscover(): Promise<UeNode[]>
   ueStatus(): Promise<{ remote: UeNode[]; mcp: boolean; python: string }>
+  /** İlk açılış kurulum kartı için yerel denetimler */
+  setupStatus(): Promise<{ blender: boolean }>
   testClaude(): Promise<string>
   testMeshy(): Promise<number>
   /** ComfyUI sürümü ve GPU */
@@ -154,6 +174,12 @@ export interface ForgeApi {
       show(id: string): Promise<void>
     }
     onLog(cb: (line: string) => void): () => void
+    /** Hazır workflow paketi: model durumu ve indirme (bu bilgisayardaki ComfyUI'a) */
+    pack: {
+      status(): Promise<BuiltinPackStatus[]>
+      download(id: string): Promise<void>
+      onProgress(cb: (p: { id: string; file: string; done: number; total: number }) => void): () => void
+    }
   }
   /** Git deposundan kurulan özel arka uçlar ve Gradio uygulamaları */
   backends: {

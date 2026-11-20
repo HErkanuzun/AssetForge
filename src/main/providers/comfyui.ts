@@ -9,6 +9,7 @@
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { isUiWorkflow, uiToApi, type ObjectInfo as FullObjectInfo } from '../../shared/comfyConvert'
 import { ensureDir, sleep } from '../util'
 
 export type ComfyKind = 'image' | 'model' | 'audio' | 'anim'
@@ -109,7 +110,7 @@ export function prepareWorkflow(source: string, v: ComfyValues): { workflow: Com
   }
   const obj = parsed as Record<string, unknown>
   if (obj && Array.isArray(obj.nodes) && Array.isArray(obj.links)) {
-    throw new Error('Bu dosya ComfyUI’ın arayüz formatında. ComfyUI’da Workflow → Export (API) ile kaydedip onu seçin.')
+    throw new Error('Bu dosya ComfyUI’ın arayüz biçiminde; önce API biçimine çevrilmeli (AssetForge bunu açık bir sunucuyla kendisi yapar).')
   }
   const wf = obj as ComfyWorkflow
   const ids = Object.keys(wf).filter((id) => wf[id] && typeof wf[id] === 'object' && typeof wf[id].class_type === 'string')
@@ -375,6 +376,32 @@ export async function comfyQueue(url: string, token?: string): Promise<number> {
   return (q.queue_running?.length ?? 0) + (q.queue_pending?.length ?? 0)
 }
 
+// Arayüz biçimini çevirmek için sunucu şeması; kısa süre önbellekte
+const convertInfo = new Map<string, { at: number; info: FullObjectInfo }>()
+
+/**
+ * Arayüz biçimindeki (ComfyUI → Save) workflow'u sunucunun düğüm şemasıyla API biçimine çevirir.
+ * Zaten API biçimindeyse metni olduğu gibi döndürür.
+ */
+export async function ensureApiFormat(text: string, url: string, token?: string, log?: (m: string) => void): Promise<string> {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text.replace(/^\uFEFF/, ''))
+  } catch {
+    return text
+  }
+  if (!isUiWorkflow(parsed)) return text
+  const key = `${base(url)}|${token ?? ''}`
+  let hit = convertInfo.get(key)
+  if (!hit || Date.now() - hit.at > 120_000) {
+    hit = { at: Date.now(), info: (await comfyObjectInfo(url, token)) as unknown as FullObjectInfo }
+    convertInfo.set(key, hit)
+  }
+  const r = uiToApi(parsed as Parameters<typeof uiToApi>[0], hit.info)
+  log?.(`Arayüz biçimi API biçimine çevrildi: ${Object.keys(r.workflow).length} düğüm${r.notes.length ? `, ${r.notes.length} kullanılmayan düğüm atıldı` : ''}`)
+  return JSON.stringify(r.workflow)
+}
+
 /** Sunucudaki düğüm türleri ve seçenekleri (model listeleri dahil); büyük yanıt, çağıran önbelleğe alır */
 export async function comfyObjectInfo(url: string, token?: string): Promise<ObjectInfo> {
   const r = await request(`${base(url)}/object_info`, { headers: authHeaders(token), signal: AbortSignal.timeout(20000) }, 'düğüm listesi')
@@ -456,7 +483,8 @@ export async function comfyRun(o: ComfyRunOptions): Promise<ComfyResult> {
     o.log(`ComfyUI'a yüklendi: ${values[role]}`)
   }
 
-  const { workflow, applied, unused } = prepareWorkflow(fs.readFileSync(o.workflowPath, 'utf8'), values)
+  const source = await ensureApiFormat(fs.readFileSync(o.workflowPath, 'utf8'), o.url, o.token, o.log)
+  const { workflow, applied, unused } = prepareWorkflow(source, values)
   for (const a of applied) o.log(`  ${a}`)
   for (const r of unused) {
     const hint = r === 'prompt' ? 'metin düğümünün başlığını AF:prompt yapın' : `yükleyici düğümün başlığını AF:${r} yapın`

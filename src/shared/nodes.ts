@@ -747,6 +747,13 @@ export const NODE_DEFS: NodeDef[] = [
     params: [
       { id: 'min_score', label: 'Geçme puanı (0-10)', type: 'number', default: 7 },
       { id: 'max_retries', label: 'En fazla yeniden deneme', type: 'number', default: 2 },
+      {
+        id: 'candidates',
+        label: 'Aday sayısı',
+        type: 'number',
+        default: 1,
+        help: '2-4: Prompt Motoru ile bu düğüm arasındaki üretim adımları bu kadar kez çalışır, en yüksek puanlı aday seçilir. Maliyet aday sayısı kadar artar.'
+      },
       { id: 'on_fail', label: 'Hâlâ başarısızsa', type: 'select', default: 'stop', options: opts(['stop', 'Durdur'], ['continue', 'Uyarıyla devam']) },
       { id: 'focus', label: 'Ek kriter', type: 'textarea', default: '', help: 'Ör. "silüet uzaktan okunmalı"' }
     ]

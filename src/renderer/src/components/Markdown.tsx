@@ -29,6 +29,43 @@ export default function Markdown({ text }: { text: string }) {
       out.push(<pre key={out.length}>{code.join('\n')}</pre>)
       continue
     }
+    if (/^\s*\|.*\|\s*$/.test(l)) {
+      flush()
+      const rows: string[][] = []
+      for (; i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]); i++) {
+        const cells = lines[i]
+          .trim()
+          .slice(1, -1)
+          .split('|')
+          .map((c) => c.trim())
+        if (cells.every((c) => /^:?-{2,}:?$/.test(c))) continue
+        rows.push(cells)
+      }
+      i--
+      const [head, ...body] = rows
+      const k = out.length
+      out.push(
+        <table key={k} className="table md-table">
+          <thead>
+            <tr>
+              {head.map((c, j) => (
+                <th key={j}>{inline(c, `t${k}h${j}`)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {body.map((r, ri) => (
+              <tr key={ri}>
+                {r.map((c, j) => (
+                  <td key={j}>{inline(c, `t${k}r${ri}c${j}`)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )
+      continue
+    }
     const ul = /^\s*[-*•]\s+(.*)$/.exec(l)
     const ol = /^\s*\d+[.)]\s+(.*)$/.exec(l)
     if (ul || ol) {

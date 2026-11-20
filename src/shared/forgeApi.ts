@@ -37,13 +37,24 @@ export function createApi(b: ForgeBridge): ForgeApi {
     },
     run: {
       start: (pipelineId, assetIds) => call('run:start', pipelineId, assetIds),
-      cancel: (jobId) => call('run:cancel', jobId)
+      cancel: (jobId) => call('run:cancel', jobId),
+      estimate: (assetIds, o) => call('run:estimate', assetIds, o)
     },
+    batch: {
+      start: (assetIds, o) => call('batch:start', assetIds, o),
+      list: () => call('batch:list'),
+      stop: (id) => call('batch:stop', id),
+      retry: (id) => call('batch:retry', id),
+      report: (id) => call('batch:report', id),
+      onUpdate: (cb) => b.on('batch:update', cb)
+    },
+    clearCache: () => call('cache:clear'),
     jobs: () => call('jobs:list'),
     onNavigate: (cb) => b.on('nav:page', cb),
     onJobUpdate: (cb) => b.on('job:update', cb),
     ueDiscover: () => call('ue:discover'),
     ueStatus: () => call('ue:status'),
+    setupStatus: () => call('setup:status'),
     testClaude: () => call('test:claude'),
     testMeshy: () => call('test:meshy'),
     testComfy: (id, draft) => call('test:comfy', id, draft),
@@ -111,7 +122,12 @@ export function createApi(b: ForgeBridge): ForgeApi {
         fit: (id) => call('comfy:wf:fit', id),
         show: (id) => call('comfy:wf:show', id)
       },
-      onLog: (cb) => b.on('comfy:log', cb)
+      onLog: (cb) => b.on('comfy:log', cb),
+      pack: {
+        status: () => call('comfy:pack:status'),
+        download: (id) => call('comfy:pack:download', id),
+        onProgress: (cb) => b.on('comfy:pack:progress', cb)
+      }
     },
     backends: {
       status: () => call('backends:status'),

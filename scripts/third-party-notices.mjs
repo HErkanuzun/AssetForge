@@ -22,7 +22,7 @@ AssetForge calls these with **your** API keys. Your use, and the ownership and a
 |---|---|---|
 | Anthropic Claude | Prompt engine, brief chat, vision QA, Producer agent | [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) |
 | Meshy | Text/image to 3D, retexture, rigging | [Terms of Use](https://www.meshy.ai/terms-of-use) |
-| ElevenLabs | Sound effects, engine audio | [Terms of Use](https://elevenlabs.io/terms-of-use) |
+| ElevenLabs | Sound effects, engine audio, music, speech | [Terms of Use](https://elevenlabs.io/terms-of-use) |
 | OpenRouter (optional) | Other LLMs | [Terms](https://openrouter.ai/terms) |
 
 ## Models and tools (run on your machine, downloaded by you)
@@ -35,7 +35,14 @@ AssetForge does not include these. Its setup steps download them from their offi
 | Kimodo-SOMA-RP-v1.2 (default model weights) | Text to motion | [NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/) (commercial use allowed). Other Kimodo checkpoints may use other NVIDIA licenses: check the model card before switching. |
 | Meta Llama 3 8B Instruct | Kimodo's text encoder | [Meta Llama 3 Community License](https://www.llama.com/llama3/license/) (accepted on Hugging Face) |
 | Blender | Cleanup, LODs, retargeting (headless) | GPL-2.0-or-later. AssetForge's Blender scripts (\`resources/python\`) are AGPL-3.0, which is compatible. |
-| ComfyUI | Textures and images (HTTP API) | GPL-3.0 |
+| ComfyUI | Images, textures, 3D, audio (HTTP API) | GPL-3.0 |
+| ComfyUI workflow templates | Bundled workflows in \`resources/comfyui/workflows\` are converted from [Comfy-Org/workflow_templates](https://github.com/Comfy-Org/workflow_templates) | MIT |
+| FLUX.1 [schnell] | Bundled image workflow (model downloaded on request) | Apache-2.0 |
+| Stable Diffusion XL base 1.0 | Bundled image workflow | [CreativeML Open RAIL++-M](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md) |
+| Hunyuan3D 2.1 | Bundled image-to-3D workflow | [Tencent Hunyuan 3D 2.1 Community License](https://huggingface.co/tencent/Hunyuan3D-2.1/blob/main/LICENSE) — not licensed for use in the EU, the UK and South Korea |
+| TRELLIS.2, Pixal3D, MoGe-2, BiRefNet, DINOv3 | Bundled textured image-to-3D workflow | Each model's own license (see its Hugging Face page under Comfy-Org); DINOv3 uses the [DINOv3 License](https://ai.meta.com/resources/models-and-libraries/dinov3-license/) |
+| ACE-Step v1 3.5B | Bundled music workflow | Apache-2.0 |
+| Stable Audio Open 1.0 | Bundled sound-effect workflow | [Stability AI Community License](https://huggingface.co/stabilityai/stable-audio-open-1.0/blob/main/LICENSE.md) (commercial use free under 1 M USD annual revenue) |
 | Unreal Engine 5 | Import and animation systems (Python Remote Execution) | [Unreal Engine EULA](https://www.unrealengine.com/eula) |
 
 Product names are trademarks of their owners. AssetForge is not affiliated with or endorsed by them.

@@ -97,7 +97,7 @@ describe('workflow özeti', () => {
   })
 
   it('arayüz formatını anlaşılır hatayla reddeder', () => {
-    expect(() => analyzeWorkflow(JSON.stringify({ nodes: [], links: [] }))).toThrow(/Export \(API\)/)
+    expect(() => analyzeWorkflow(JSON.stringify({ nodes: [], links: [] }))).toThrow(/arayüz biçiminde/)
     expect(() => analyzeWorkflow('{bozuk')).toThrow(/okunamadı/)
   })
 })

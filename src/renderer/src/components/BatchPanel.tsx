@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// İşler sayfası: toplu üretimler (ilerleme, harcama / tavan, durdur, başarısızları yeniden üret, rapor)
+import { useEffect, useState } from 'react'
+import type { BatchRecord } from '../../../shared/types'
+import { fmtDuration } from '../../../shared/estimate'
+import { useStore } from '../store'
+import Markdown from './Markdown'
+import { AsyncButton } from './ui'
+
+export default function BatchPanel() {
+  const { toast } = useStore()
+  const [list, setList] = useState<BatchRecord[]>([])
+  const [report, setReport] = useState<{ name: string; text: string } | null>(null)
+
+  useEffect(() => {
+    window.forge.batch.list().then(setList, () => undefined)
+    return window.forge.batch.onUpdate((b) => setList((l) => [b, ...l.filter((x) => x.id !== b.id)].sort((a, c) => c.createdAt - a.createdAt)))
+  }, [])
+
+  if (!list.length) return null
+  return (
+    <div className="batch-list">
+      <div className="muted small">Toplu üretimler</div>
+      {list.slice(0, 5).map((b) => {
+        const finished = b.counts.done + b.counts.failed + b.counts.canceled
+        return (
+          <div key={b.id} className="batch-row">
+            <div className="row between">
+              <b className="ellipsis small">{b.name}</b>
+              <span className={`status ${b.status === 'done' ? 'ok' : ''}`}>{b.status === 'running' ? 'sürüyor' : b.status === 'done' ? 'bitti' : 'durdu'}</span>
+            </div>
+            <div className="progress inline" style={{ width: '100%' }}>
+              <span style={{ width: `${b.counts.total ? (finished / b.counts.total) * 100 : 0}%` }} />
+            </div>
+            <div className="muted small">
+              {b.counts.done}✓ {b.counts.failed ? `${b.counts.failed}✗ ` : ''}
+              {b.counts.canceled ? `${b.counts.canceled}⏹ ` : ''}/ {b.counts.total} · ~{b.spentUsd.toFixed(2)} ${b.budgetUsd ? ` / ${b.budgetUsd.toFixed(0)} $` : ''}
+              {b.status === 'running' && b.wallSeconds ? ` · tahmini ${fmtDuration(b.wallSeconds)}` : ''}
+            </div>
+            {b.stoppedReason && <div className="small warn-text">{b.stoppedReason}</div>}
+            <div className="row" style={{ gap: 6, marginTop: 4 }}>
+              {b.status === 'running' && (
+                <AsyncButton className="ghost small" onClick={() => window.forge.batch.stop(b.id)}>
+                  ⏹ Durdur
+                </AsyncButton>
+              )}
+              {b.report && (
+                <AsyncButton className="ghost small" onClick={async () => setReport({ name: b.name, text: await window.forge.batch.report(b.id) })}>
+                  📄 Rapor
+                </AsyncButton>
+              )}
+              {b.status !== 'running' && b.counts.failed + b.counts.canceled > 0 && (
+                <AsyncButton
+                  className="ghost small"
+                  onClick={async () => {
+                    const r = await window.forge.batch.retry(b.id)
+                    toast(`${r.counts.total} iş yeniden kuyrukta (biten adımlar önbellekten)`, 'ok')
+                  }}
+                >
+                  ↻ Başarısızları yeniden üret
+                </AsyncButton>
+              )}
+            </div>
+          </div>
+        )
+      })}
+      {report && (
+        <div className="modal-back" onClick={() => setReport(null)}>
+          <div className="modal wide" onClick={(e) => e.stopPropagation()}>
+            <div className="row between">
+              <h2>{report.name}</h2>
+              <button className="icon-btn" onClick={() => setReport(null)}>
+                ✕
+              </button>
+            </div>
+            <div className="report-md">
+              <Markdown text={report.text || 'Rapor henüz yazılmadı.'} />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,118 @@
+{
+ "3": {
+  "class_type": "KSampler",
+  "inputs": {
+   "seed": 840755638734093,
+   "steps": 50,
+   "cfg": 4.98,
+   "sampler_name": "dpmpp_3m_sde_gpu",
+   "scheduler": "exponential",
+   "denoise": 1,
+   "model": [
+    "4",
+    0
+   ],
+   "positive": [
+    "6",
+    0
+   ],
+   "negative": [
+    "7",
+    0
+   ],
+   "latent_image": [
+    "11",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "AF:seed"
+  }
+ },
+ "4": {
+  "class_type": "CheckpointLoaderSimple",
+  "inputs": {
+   "ckpt_name": "stable-audio-open-1.0.safetensors"
+  },
+  "_meta": {
+   "title": "CheckpointLoaderSimple"
+  }
+ },
+ "6": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "text": "heaven church electronic dance music",
+   "clip": [
+    "10",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "AF:prompt"
+  }
+ },
+ "7": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "text": "",
+   "clip": [
+    "10",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "AF:negative"
+  }
+ },
+ "10": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "t5-base.safetensors",
+   "type": "stable_audio",
+   "device": "default"
+  },
+  "_meta": {
+   "title": "CLIPLoader"
+  }
+ },
+ "11": {
+  "class_type": "EmptyLatentAudio",
+  "inputs": {
+   "seconds": 47.6,
+   "batch_size": 1
+  },
+  "_meta": {
+   "title": "AF:seconds"
+  }
+ },
+ "12": {
+  "class_type": "VAEDecodeAudio",
+  "inputs": {
+   "samples": [
+    "3",
+    0
+   ],
+   "vae": [
+    "4",
+    2
+   ]
+  },
+  "_meta": {
+   "title": "VAEDecodeAudio"
+  }
+ },
+ "20": {
+  "class_type": "SaveAudioAdvanced",
+  "inputs": {
+   "filename_prefix": "audio/ComfyUI",
+   "format": "flac",
+   "audio": [
+    "12",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "SaveAudioAdvanced"
+  }
+ }
+}

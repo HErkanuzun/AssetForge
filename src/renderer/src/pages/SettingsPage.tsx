@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Ayarlar: solda kategori menüsü (arama ile), sağda yalnızca seçili kategori
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { AsyncButton, Field, NumberInput, Select, TextInput } from '../components/ui'
+import { AsyncButton, Field, NumberInput, Select, TextInput, Toggle } from '../components/ui'
 import { Icon, type IconName } from '../components/icons'
 import { useStore } from '../store'
 import { McpSettings, ModelSettings } from '../components/ConnectionsSettings'
@@ -9,6 +9,7 @@ import QuickConnect from '../components/QuickConnect'
 import ComfyLocal from '../components/ComfyLocal'
 import ComfyServers from '../components/ComfyServers'
 import ComfyLibrary from '../components/ComfyLibrary'
+import ComfyPack from '../components/ComfyPack'
 import CustomBackends from '../components/CustomBackends'
 import AgentClis from '../components/AgentClis'
 import WebSettings from '../components/WebSettings'
@@ -208,6 +209,23 @@ export default function SettingsPage() {
             <Field label="Aynı anda çalışacak iş sayısı" help="Meshy ve Claude istek sınırlarına göre 1-4 önerilir">
               <NumberInput value={s.concurrency} onChange={(v) => patch({ concurrency: Math.min(8, Math.max(1, v)) })} />
             </Field>
+            <Field label="Bir işte aynı anda çalışan adım" help="Birbirini beklemeyen adımlar (ör. 3D ve ses) aynı anda yürür; 1 = sırayla">
+              <NumberInput value={s.parallelSteps} onChange={(v) => patch({ parallelSteps: Math.min(8, Math.max(1, v)) })} />
+            </Field>
+            <Field label="Düğüm önbelleği" help="Aynı girdiyle tekrar çalışan adım önceki sonucu kullanır: yarıda kalan üretim yeniden başlatılınca kredi ve süre tekrar harcanmaz">
+              <div className="row" style={{ gap: 10 }}>
+                <Toggle value={s.nodeCache} onChange={(v) => patch({ nodeCache: v })} label={s.nodeCache ? 'Açık' : 'Kapalı'} />
+                <AsyncButton
+                  className="ghost small"
+                  onClick={async () => {
+                    const n = await window.forge.clearCache()
+                    toast(`${n} önbellek kaydı silindi`, 'ok')
+                  }}
+                >
+                  Önbelleği temizle
+                </AsyncButton>
+              </div>
+            </Field>
             <Field label="Ses çıktı formatı" help="ElevenLabs çıktıları bu formatta kaydedilir">
               <Select value={s.audioFormat} onChange={(v) => patch({ audioFormat: v })} options={AUDIO} />
             </Field>
@@ -241,8 +259,14 @@ export default function SettingsPage() {
             <KeyField name="comfy" label="Comfy hesabı" has={s.hasKeys.comfy} link="platform.comfy.org → API Keys (yalnızca partner düğümleri için)" />
           </Card>
           <Card
+            title="Hazır workflow paketi"
+            desc="AssetForge ile gelen, resmî ComfyUI şablonlarından hazırlanmış workflow’lar: Flux ve SDXL görsel, Hunyuan3D 2.1 ve TRELLIS.2 görselden 3D, ACE-Step müzik, Stable Audio ses efekti. Modeller bir kez indirilir; sonrasında üretim ücretsizdir."
+          >
+            <ComfyPack />
+          </Card>
+          <Card
             title="ComfyUI workflow kitaplığı"
-            desc="ComfyUI’da kurduğunuz workflow’ları (Workflow → Export (API)) burada saklayın; ComfyUI düğümleri buradan seçer. Her workflow’un tercih ettiği sunucuyu belirleyebilir, sunucularda eksik düğüm ve model olup olmadığını denetleyebilirsiniz."
+            desc="ComfyUI’da kurduğunuz workflow’ları (Workflow → Export (API) ya da normal Save) burada saklayın; ComfyUI düğümleri buradan seçer. Her workflow’un tercih ettiği sunucuyu belirleyebilir, sunucularda eksik düğüm ve model olup olmadığını denetleyebilirsiniz."
           >
             <ComfyLibrary />
           </Card>

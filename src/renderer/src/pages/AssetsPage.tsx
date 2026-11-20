@@ -4,6 +4,7 @@ import type { AssetKind, AssetSpec } from '../../../shared/types'
 import { AsyncButton, Field, NumberInput, Select, TextArea, TextInput } from '../components/ui'
 import { useStore } from '../store'
 import { suggestPipeline } from '../../../shared/templates'
+import BatchDialog from '../components/BatchDialog'
 
 export const KIND_LABEL: Record<AssetKind, string> = {
   model: '3D model',
@@ -26,6 +27,7 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
   const [kind, setKind] = useState('')
   const [prio, setPrio] = useState('')
   const [status, setStatus] = useState('')
+  const [batchIds, setBatchIds] = useState<string[] | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [pipelineId, setPipelineId] = useState('')
 
@@ -97,6 +99,16 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
 
   return (
     <div className="page split">
+      {batchIds && (
+        <BatchDialog
+          assetIds={batchIds}
+          onClose={() => setBatchIds(null)}
+          onStarted={() => {
+            setBatchIds(null)
+            goJobs()
+          }}
+        />
+      )}
       <div className="split-main">
         <header className="page-head">
           <div>
@@ -106,6 +118,11 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
             </p>
           </div>
           <div className="row">
+            {p.assets.length > 0 && (
+              <button className="btn" title="Tüm listeyi (ya da filtredekileri) maliyet tahmini ve bütçe tavanıyla tek seferde üret" onClick={() => setBatchIds(filtered.map((a) => a.id))}>
+                ⚡ {filtered.length === p.assets.length ? 'Tümünü' : `Filtredeki ${filtered.length} asset’i`} toplu üret…
+              </button>
+            )}
             <AsyncButton onClick={importFile}>📥 Excel / CSV içe aktar</AsyncButton>
           </div>
         </header>
@@ -126,6 +143,9 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
             <AsyncButton className="primary" onClick={run} disabled={!runPipeline}>
               ▶ Üret
             </AsyncButton>
+            <button className="btn" title="Her asset kendi önerilen hattıyla; maliyet tahmini ve bütçe tavanı" onClick={() => setBatchIds(selectedAssets)}>
+              ⚡ Toplu üret…
+            </button>
             <button className="btn ghost" onClick={() => setSelectedAssets([])}>
               Seçimi temizle
             </button>

@@ -6,6 +6,7 @@ import { Icon } from '../components/icons'
 import KindArt, { KIND_THEME } from '../components/KindArt'
 import { ago, jobProgress } from '../components/Thumb'
 import { useStore } from '../store'
+import SetupCard from '../components/SetupCard'
 
 const TILES: { kind: AssetKind; hint: string; start: string }[] = [
   { kind: 'character', hint: 'Rig + LOD + Manny', start: 'Oyunum için bir karakter tasarlamak istiyorum.' },
@@ -162,6 +163,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <SetupCard />
 
       <div className="section-title">
         Ne tür bir şey? <span className="muted">Bir karoya tıkla, yönetmen oradan başlasın</span>

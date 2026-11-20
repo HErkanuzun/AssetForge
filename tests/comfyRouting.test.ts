@@ -54,7 +54,7 @@ describe('ComfyUI sunucu seçimi', () => {
       ],
       comfyTokens: { b: 'ofis-token' }
     })
-    const w = importWorkflow({ json: JSON.stringify(WF), name: 'TRELLIS test' })
+    const w = await importWorkflow({ json: JSON.stringify(WF), name: 'TRELLIS test' })
     wfPath = resolveWorkflow(w.id).path
   })
   afterAll(() => {
@@ -110,8 +110,8 @@ describe('ComfyUI sunucu seçimi', () => {
 })
 
 describe('workflow kitaplığı', () => {
-  it('ekler, kopyasını saklar, sunucu tercihini tutar, siler', () => {
-    const w = importWorkflow({ json: JSON.stringify(WF), name: 'TRELLIS test kitaplık' })
+  it('ekler, kopyasını saklar, sunucu tercihini tutar, siler', async () => {
+    const w = await importWorkflow({ json: JSON.stringify(WF), name: 'TRELLIS test kitaplık' })
     expect(w.produces).toEqual(['model'])
     expect(w.roles).toEqual(['seed', 'image'])
     const r = resolveWorkflow(w.id)
@@ -119,7 +119,7 @@ describe('workflow kitaplığı', () => {
     expect(updateWorkflow(w.id, { serverId: 'd' }).serverId).toBe('d')
     expect(resolveWorkflow(w.id).serverId).toBe('d')
     // Aynı ad ikinci kez eklenince ayırt edilir
-    const w2 = importWorkflow({ json: JSON.stringify(WF), name: 'TRELLIS test kitaplık' })
+    const w2 = await importWorkflow({ json: JSON.stringify(WF), name: 'TRELLIS test kitaplık' })
     expect(w2.name).toBe('TRELLIS test kitaplık (2)')
     removeWorkflow(w.id)
     removeWorkflow(w2.id)
@@ -127,8 +127,8 @@ describe('workflow kitaplığı', () => {
     expect(() => resolveWorkflow(w.id)).toThrow(/bulunamadı/)
   })
 
-  it('arayüz formatındaki workflow eklenmez', () => {
-    expect(() => importWorkflow({ json: JSON.stringify({ nodes: [], links: [] }) })).toThrow(/Export \(API\)/)
+  it('arayüz biçimindeki boş workflow anlaşılır hatayla reddedilir', async () => {
+    await expect(importWorkflow({ json: JSON.stringify({ nodes: [], links: [] }) })).rejects.toThrow(/arayüz biçiminde|kayıt \(Save\)/)
   })
 
   it('boş seçim yerleşik şablona düşer', () => {

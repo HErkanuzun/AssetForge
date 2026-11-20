@@ -62,6 +62,18 @@ Kalite notu: Meshy / TRELLIS / Hunyuan3D gibi üreticilerin çıktısı arka pla
 oyunlar için yeterli. Topoloji dağınık, UV parçalı olur. Ana karakter ve kahraman prop'larda temizlik
 (remesh, UV kontrolü, texel density) şart. Asıl tutarlılığı Proje Kitabı + referans görsel sağlar.
 
+### Güncel durum (v0.9.0, 2026-11-20)
+
+| Sürüm | Durum | Canlı doğrulama |
+|---|---|---|
+| v0.7.0 Oyuna hazır 3D | Tamam | Birim testleri; UE tarafı Kırılma_Proto'da denenmeli |
+| v0.8.0 Ses ve müzik stüdyosu | Tamam | Ses işleme testli; MetaSound / altyazı kurulumu UE'de canlı denenmedi |
+| v0.9.0 Hız ve ölçek | Tamam | Workflow paketi ComfyUI 0.44 `/prompt` ile doğrulandı (modeller indirilmeden); toplu üretim ve iş motoru testli |
+| v0.10.0 → v1.0 | Sırada | |
+
+Güncel hazırlık (tahmini): müzik 60 %, SFX 75 %, konuşma 55 %, statik prop 75 %, doku 55 %,
+**genel ~45 %**. Kalan büyük boşluklar VFX, UI / 2D, dünya, oynanış iskeleti ve satışa hazırlık.
+
 ---
 
 ## 2. Sürüm planı

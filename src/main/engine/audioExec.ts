@@ -86,7 +86,7 @@ export async function runMusic(ctx: ExecCtx, p: Params, inputs: Inputs): Promise
   const loop = pr?.loop ?? true
   const states = parseStates(str(p.states))
   const seedP = num(p.seed, -1)
-  const seed = seedP >= 0 ? seedP + ctx.feedback.length * 7919 : Math.floor(Math.random() * 2 ** 31)
+  const seed = seedP >= 0 ? seedP + ctx.feedback.length * 7919 + (ctx.candidate ?? 0) * 104729 : Math.floor(Math.random() * 2 ** 31)
   const prefix = `${ctx.bible.technical.naming.sound}MUS_${assetBaseName(ctx.asset)}`
   const fixes = ctx.feedback.length ? `, ${ctx.feedback[ctx.feedback.length - 1]}` : ''
   if (!states.length) {

@@ -75,7 +75,7 @@ live('canlı ComfyUI', () => {
     const fake = { ...WORKFLOW, '4': { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'yok-boyle-model.safetensors' } }, '5': { class_type: 'YokBoyleDugum', inputs: {} } }
     expect(checkFit(JSON.stringify(fake), info)).toEqual({ missingNodes: ['YokBoyleDugum'], missingModels: ['yok-boyle-model.safetensors'] })
 
-    const w = importWorkflow({ json: JSON.stringify(WORKFLOW), name: 'Canlı test ters çevir' })
+    const w = await importWorkflow({ json: JSON.stringify(WORKFLOW), name: 'Canlı test ters çevir' })
     try {
       const wf = resolveWorkflow(w.id)
       const img = path.join(dir, 'in2.png')

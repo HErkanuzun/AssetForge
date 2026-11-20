@@ -6,7 +6,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { ComfyFit, ComfyWorkflowEntry } from '../../shared/types'
 import { BUILTIN_WORKFLOWS } from '../../shared/builtinWorkflows'
-import { analyzeWorkflow } from '../providers/comfyui'
+import { isUiWorkflow } from '../../shared/comfyConvert'
+import { analyzeWorkflow, ensureApiFormat } from '../providers/comfyui'
 import { clearLegacyComfyWorkflow, getSettings, saveComfyWorkflows } from '../settings'
 import { ensureDir, newId, resourcePath } from '../util'
 import { fitOn, listServers } from './comfyServers'
@@ -28,11 +29,38 @@ function uniqueName(want: string): string {
   for (let i = 2; ; i++) if (!names.has(`${want} (${i})`)) return `${want} (${i})`
 }
 
-/** Dosyadan ya da yapıştırılan JSON'dan ekler. Arayüz formatı ve bozuk JSON anlaşılır hatayla reddedilir. */
-export function importWorkflow(o: { file?: string; json?: string; name?: string }): ComfyWorkflowEntry {
-  const text = o.json ?? (o.file ? fs.readFileSync(o.file, 'utf8') : '')
-  if (!text.trim()) throw new Error('Workflow boş')
-  const sum = analyzeWorkflow(text.replace(/^﻿/, ''))
+/** Arayüz biçimini (ComfyUI → Save) açık ilk sunucunun düğüm şemasıyla API biçimine çevirir */
+async function toApiText(raw: string): Promise<string> {
+  const text = raw.replace(/^\uFEFF/, '')
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    return text
+  }
+  if (!isUiWorkflow(parsed)) return text
+  const errors: string[] = []
+  for (const s of listServers().filter((x) => x.enabled)) {
+    try {
+      return JSON.stringify(JSON.parse(await ensureApiFormat(text, s.url, s.token)), null, 1)
+    } catch (e) {
+      const msg = (e as Error).message
+      // Eksik custom node gibi workflow'a ait hatalar diğer sunucuda da aynıdır: hemen bildir
+      if (/Sunucuda olmayan düğüm|Save\) düğümü yok/.test(msg)) throw new Error(`${msg} (${s.name})`, { cause: e })
+      errors.push(`${s.name}: ${msg.slice(0, 80)}`)
+    }
+  }
+  throw new Error(
+    `Bu dosya ComfyUI’ın arayüz biçiminde. Çevirmek için açık bir ComfyUI sunucusu gerekiyor (Ayarlar → ComfyUI) ya da ComfyUI’da Workflow → Export (API) ile kaydedin.${errors.length ? ` (${errors.join('; ')})` : ''}`
+  )
+}
+
+/** Dosyadan ya da yapıştırılan JSON'dan ekler. Arayüz biçimi açık bir sunucuyla API biçimine çevrilir. */
+export async function importWorkflow(o: { file?: string; json?: string; name?: string }): Promise<ComfyWorkflowEntry> {
+  const raw = o.json ?? (o.file ? fs.readFileSync(o.file, 'utf8') : '')
+  if (!raw.trim()) throw new Error('Workflow boş')
+  const text = await toApiText(raw)
+  const sum = analyzeWorkflow(text)
   const fallback = o.file
     ? path
         .basename(o.file)
@@ -47,7 +75,7 @@ export function importWorkflow(o: { file?: string; json?: string; name?: string 
     addedAt: Date.now(),
     source: o.file
   }
-  fs.writeFileSync(fileOf(entry.id), text.replace(/^﻿/, ''))
+  fs.writeFileSync(fileOf(entry.id), text)
   saveComfyWorkflows([...listWorkflows(), entry])
   return entry
 }
@@ -62,11 +90,11 @@ export function updateWorkflow(id: string, patch: { name?: string; serverId?: st
 }
 
 /** Dosyayı yeniden okuyup özetini tazeler (kullanıcı ComfyUI'da yeniden dışa aktarıp yerine koyduysa) */
-export function replaceWorkflow(id: string, o: { file?: string; json?: string }): ComfyWorkflowEntry {
+export async function replaceWorkflow(id: string, o: { file?: string; json?: string }): Promise<ComfyWorkflowEntry> {
   const list = listWorkflows()
   const w = list.find((x) => x.id === id)
   if (!w) throw new Error('Workflow bulunamadı')
-  const text = (o.json ?? (o.file ? fs.readFileSync(o.file, 'utf8') : '')).replace(/^﻿/, '')
+  const text = await toApiText(o.json ?? (o.file ? fs.readFileSync(o.file, 'utf8') : ''))
   const next = { ...w, ...analyzeWorkflow(text), source: o.file ?? w.source }
   fs.writeFileSync(fileOf(id), text)
   saveComfyWorkflows(list.map((x) => (x.id === id ? next : x)))
@@ -130,12 +158,12 @@ export async function fitWorkflow(id: string): Promise<ComfyFit[]> {
 }
 
 /** Eski sürümlerin "varsayılan workflow" dosya yolu kitaplığa bir kez taşınır */
-export function migrateLegacyWorkflow(): void {
+export async function migrateLegacyWorkflow(): Promise<void> {
   const s = getSettings()
   if (!s.comfyWorkflow) return
   try {
     if (fs.existsSync(s.comfyWorkflow)) {
-      const w = importWorkflow({ file: s.comfyWorkflow })
+      const w = await importWorkflow({ file: s.comfyWorkflow })
       setDefaultWorkflow(w.id)
     }
     clearLegacyComfyWorkflow()

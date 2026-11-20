@@ -22,7 +22,11 @@ const VIEW = new Set([
   'agent:list',
   'agent:get',
   'mcp:status',
-  'web:me'
+  'web:me',
+  'batch:list',
+  'batch:report',
+  'comfy:pack:status',
+  'setup:status'
 ])
 
 const EDIT = new Set([
@@ -52,7 +56,11 @@ const EDIT = new Set([
   'agent:approve',
   'agent:stop',
   'agent:delete',
-  'comfy:wf:fit'
+  'comfy:wf:fit',
+  'run:estimate',
+  'batch:start',
+  'batch:stop',
+  'batch:retry'
 ])
 
 export function allowed(role: WebRole, channel: string): boolean {

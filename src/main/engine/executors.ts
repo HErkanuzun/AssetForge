@@ -43,6 +43,8 @@ export interface ExecCtx {
   projectDir: string
   dir: string
   feedback: string[]
+  /** Aday üretiminde kaçıncı aday (0 = ilk); sabit seed'ler buna göre kaydırılır */
+  candidate?: number
   signal: AbortSignal
   log: (m: string) => void
   progress: (p: number) => void
@@ -220,7 +222,7 @@ async function runComfy(ctx: ExecCtx, p: Params, opts: Omit<ComfyRunOptions, 'ur
 /** -1 = her çalıştırmada yeni; sabit seed kalite döngüsünde her denemede kaydırılır */
 function comfySeed(ctx: ExecCtx, p: Params): number {
   const fixed = num(p.seed, -1)
-  return fixed >= 0 ? fixed + ctx.feedback.length * 7919 : Math.floor(Math.random() * 2 ** 31)
+  return fixed >= 0 ? fixed + ctx.feedback.length * 7919 + (ctx.candidate ?? 0) * 104729 : Math.floor(Math.random() * 2 ** 31)
 }
 
 // ---------------------------------------------------------------------------
@@ -1197,8 +1199,9 @@ const executors: Record<string, Executor> = {
     const seedP = num(p.seed, -1)
     const fixedSeed = spec?.seed !== undefined && spec.seed >= 0 ? spec.seed : seedP
     // Sabit seed aynı hareketi tekrar üretir: yeniden denemede kaydır
-    const seed = fixedSeed >= 0 && retry ? fixedSeed + retry * 7919 : fixedSeed
-    if (fixedSeed >= 0 && retry) ctx.log(`Yeniden deneme: seed ${fixedSeed} → ${seed}`)
+    const shift = retry * 7919 + (ctx.candidate ?? 0) * 104729
+    const seed = fixedSeed >= 0 && shift ? fixedSeed + shift : fixedSeed
+    if (fixedSeed >= 0 && shift) ctx.log(`${retry ? 'Yeniden deneme' : 'Aday'}: seed ${fixedSeed} → ${seed}`)
     const req: KimodoRequest = { texts, durations, seed: seed >= 0 ? seed : undefined, steps: num(p.steps, 100) }
     if (spec) {
       const from = loadMotion(ctx.projectDir, spec.fromAssetId)?.poses?.last
