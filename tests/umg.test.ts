@@ -72,6 +72,7 @@ function sample(root = '/Game/Kule/'): Project {
         'popup',
         [
           { type: 'button', label: 'Devam', binding: '' },
+          { type: 'button', label: 'Yeniden Başla', binding: '' },
           { type: 'button', label: 'Ana menüye dön', binding: '' }
         ],
         ['m']
@@ -113,6 +114,8 @@ describe('UMG planı', () => {
     expect(buttonAction('Devam', pause, screens, asset)).toBe('start')
     expect(buttonAction('Ana menüye dön', pause, screens, asset)).toBe('open:WBP_m')
     expect(buttonAction('Envanter', m, screens, asset)).toBe('')
+    expect(buttonAction('Yeniden Başla', pause, screens, asset)).toBe('restart')
+    expect(buttonAction('Tekrar dene', m, screens, asset)).toBe('restart')
     expect(buttonAction('Tamam', pause, screens, asset)).toBe('start')
     // duraklatma: adından, yoksa HUD'dan geçilen ilk menü dışı ekran
     expect(pauseScreenOf(screens, m)!.id).toBe('p')
@@ -219,6 +222,8 @@ for _ in range(2):
     expect(dsl).toMatch(/onclicked\(btn_yenioyun\)/)
     expect(dsl).toMatch(/onclicked\(btn_ayarlar\)/)
     expect(dsl).toMatch(/quitgame/)
+    const pauseDsl = String(o.WBP_AF_Duraklatma.dsl).toLowerCase()
+    expect(pauseDsl).toMatch(/onclicked\(btn_yenidenbasla\)[\s\S]*openlevel/)
     expect(dsl).toMatch(/setinputmode_?uionly/)
     expect(dsl).toMatch(/createwidget/)
     const hudDsl = String(o.BP_AF_HUD.dsl).toLowerCase()

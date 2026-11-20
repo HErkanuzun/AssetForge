@@ -2,7 +2,7 @@
 # AssetForge — Tasarım sayfasındaki ekranlardan UMG Widget Blueprint'leri (Unreal 5.8 UMG Toolset).
 # HUD ekranları köşelere yerleşir (çubuklar / metin sol üst, liste / ikon sağ üst, düğmeler alt orta); menüler tam ekran
 # karartılmış arka plan üzerinde ortada, açılır pencereler ortada bir panel. Düğmeler planlanan eylemlere bağlanır
-# (başla / devam → oyuna dön, çıkış, başka ekrana geç). Menü ve açılır pencereler açılınca oyunu duraklatır, imleci
+# (başla / devam → oyuna dön, yeniden başla → seviyeyi baştan yükle, çıkış, başka ekrana geç). Menü ve açılır pencereler açılınca oyunu duraklatır, imleci
 # gösterir; HUD'dan açılan ekran HUD'u kapatmaz. BP_AF_HUD (HUD sınıfı) oyun başlarken HUD'ları ve ana menüyü açar,
 # oyun sırasında Esc / P duraklatma ekranını açar (duraklatılmışken aktörler tick almadığından üst üste açılmaz).
 # write_graph_dsl hata verince Python'a istisna atmaz (günlüğe yazıp grafiği geri alır): yazılan grafik geri okunup denetlenir.
@@ -215,6 +215,8 @@ def events_dsl(sc):
         head = "(event OnClicked(%s)" % w["name"]
         if act == "start":
             body = TO_GAME
+        elif act == "restart":
+            body = TO_GAME.replace("\n  (Widget|RemovefromParent)", "") + "\n  (Game|OpenLevel(byName) :LevelName (Game|GetCurrentLevelName :bRemovePrefixString true))"
         elif act == "quit":
             body = '\n  (Game|QuitGame :SpecificPlayer %s :QuitPreference "Quit")' % PC
         elif act.startswith("open:"):

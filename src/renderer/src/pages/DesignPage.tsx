@@ -24,10 +24,66 @@ import type { DesignGraph, DesignNodeType, DesignSection, GameDesign, UiScreen, 
 import { AsyncButton, Field, Select, TextArea, TextInput } from '../components/ui'
 import { useStore } from '../store'
 import { umgPlan, type UmgAction, type UmgPlan, type UmgResult } from '../../../shared/umg'
+import { GENRES, applyGenre, genreById, type GenreId } from '../../../shared/genres'
 import '../design.css'
 
+/** Tür başlangıç şablonu: boş tasarım alanlarını, başlangıç asset'lerini ve örnek oyun verisini doldurur */
+function GenreCard() {
+  const { project, update, toast } = useStore()
+  const [id, setId] = useState<GenreId>(() => GENRES.find((g) => project?.bible.genre && g.genre === project.bible.genre)?.id ?? 'tps')
+  if (!project) return null
+  const g = genreById(id)!
+  const { added } = applyGenre(project, id)
+  const parts = [
+    added.pillars && `${added.pillars} sütun`,
+    added.mechanics && `${added.mechanics} mekanik`,
+    added.loops && 'çekirdek döngü',
+    added.screens && `${added.screens} ekran`,
+    added.assets && `${added.assets} asset`,
+    added.items && `${added.items} eşya`,
+    added.enemies && `${added.enemies} düşman`
+  ].filter(Boolean)
+  const apply = () => {
+    update((pr) => applyGenre(pr, id).project)
+    toast(`${g.label}: ${parts.join(', ')} eklendi`, 'ok')
+  }
+  return (
+    <section className="card">
+      <div className="row between" style={{ alignItems: 'flex-start', gap: 16 }}>
+        <div style={{ flex: 1 }}>
+          <h2>Tür başlangıç şablonu</h2>
+          <p className="muted">
+            Seçilen türün tasarım sütunlarını, mekaniklerini, çekirdek döngüsünü, arayüz ekranlarını (ana menü, HUD, duraklatma, oyun sonu), başlangıç asset listesini ve örnek eşya / düşmanlarını
+            ekler. Yalnız boş olan doldurulur; yazdıklarınız ve aynı adlı asset’ler korunur.
+          </p>
+          <p className="small">
+            <b>{g.hint}.</b> {g.ueNote} Önerilen oynanış Blueprint’leri: {g.gameplay.join(', ')}.
+          </p>
+          <p className="small muted">{parts.length ? `Eklenecek: ${parts.join(' · ')}` : 'Bu şablondan eklenecek bir şey kalmadı.'}</p>
+        </div>
+        <div className="row" style={{ gap: 8 }}>
+          <div style={{ width: 220 }}>
+            <Select value={id} onChange={(v) => setId(v as GenreId)} options={GENRES.map((x) => ({ value: x.id, label: x.label }))} />
+          </div>
+          <button className="btn primary" disabled={!parts.length} onClick={apply}>
+            Uygula
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 const ACTION_LABEL = (a: UmgAction, plan: UmgPlan) =>
-  a === 'start' ? 'oyuna döner' : a === 'quit' ? 'oyundan çıkar' : a.startsWith('open:') ? `→ ${plan.screens.find((x) => x.asset === a.slice(5))?.name ?? a.slice(5)}` : 'bağlanmadı'
+  a === 'start'
+    ? 'oyuna döner'
+    : a === 'quit'
+      ? 'oyundan çıkar'
+      : a === 'restart'
+        ? 'seviyeyi baştan yükler'
+        : a.startsWith('open:')
+          ? `→ ${plan.screens.find((x) => x.asset === a.slice(5))?.name ?? a.slice(5)}`
+          : 'bağlanmadı'
 
 /** Tasarım ekranlarını UMG Widget Blueprint'leri olarak kurar; önce planı (asset adları, düğme eylemleri) gösterir */
 function UmgCard({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok' | 'error') => void }) {
@@ -203,6 +259,7 @@ export default function DesignPage() {
       </header>
 
       {tab !== 'unreal' && <AiBar section={tab} design={d} onResult={(data) => set(data)} />}
+      {tab === 'core' && <GenreCard />}
       {tab === 'core' && <CoreTab d={d} set={set} />}
       {tab === 'loops' && <LoopsTab d={d} set={set} />}
       {tab === 'story' && <StoryTab d={d} set={set} />}

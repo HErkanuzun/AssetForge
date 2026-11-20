@@ -3,7 +3,7 @@
 // geri, başka ekrana geç), çubuk renkleri. ue_umg.py bu planı kurar (UMG Toolset ile widget ağacı + olay grafiği).
 import type { Project, UiScreen, UiWidgetType } from './types'
 
-export type UmgAction = '' | 'start' | 'quit' | `open:${string}`
+export type UmgAction = '' | 'start' | 'quit' | 'restart' | `open:${string}`
 
 export interface UmgWidgetPlan {
   type: UiWidgetType
@@ -54,6 +54,7 @@ const PREFIX: Record<UiWidgetType, string> = { text: 'Txt', button: 'Btn', image
 const QUIT = /(çıkış|oyundan çık|masaüstüne|\bçık\b|quit|exit)/iu
 const BACK = /^(geri|kapat|iptal|vazgeç|tamam|back|close|cancel|ok)\b/iu
 const PAUSE = /(duraklat|duraklama|pause|esc\b)/iu
+const RESTART = /^(yeniden başla|baştan başla|tekrar dene|tekrar oyna|yeniden dene|restart|retry|try again|play again)/iu
 const START = /^(başla|oyna|yeni oyun|devam|sürdür|start|play|new game|continue|resume)/iu
 
 export function srgbToLinear(hex: string): [number, number, number] | null {
@@ -96,12 +97,13 @@ export function pauseScreenOf(screens: UiScreen[], main?: UiScreen): UiScreen | 
 }
 
 /**
- * Düğme eylemi: çıkış → oyunu kapat; geri → bu ekrana geçen menüye dön (HUD'dan açıldıysa oyuna dön);
+ * Düğme eylemi: çıkış → oyunu kapat; yeniden başla → seviyeyi baştan yükle; geri → bu ekrana geçen menüye dön (HUD'dan açıldıysa oyuna dön);
  * adı bir sonraki ekranın adını içeriyorsa o ekrana geç; başla / devam → menüyü kapatıp oyuna dön.
  */
 export function buttonAction(label: string, screen: UiScreen, screens: UiScreen[], assetOf: (s: UiScreen) => string): UmgAction {
   const l = low(label)
   if (QUIT.test(l)) return 'quit'
+  if (RESTART.test(l)) return 'restart'
   if (BACK.test(l)) {
     const parent = screens.find((s) => s.next.includes(screen.id) && s.layer !== 'hud')
     return parent ? `open:${assetOf(parent)}` : 'start'

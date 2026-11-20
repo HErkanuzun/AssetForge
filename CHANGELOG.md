@@ -6,10 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Genre starter templates.** Design → Özet → "Tür başlangıç şablonu" starts a project as one of five genres: third-person action, FPS, top-down, survival or racing.
+  - **What it adds:** design pillars, mechanics, a core loop and five UI screens (main menu, settings, HUD, pause, game over), shaped for the genre. HUDs differ: ammo for FPS, hunger and thirst for survival, speed, lap and position for racing.
+  - **Starter asset list:** 10–13 assets per genre with a suggested pipeline and priority, for example the hero, enemies, weapons, props, modular kit, SFX, VFX and music. Racing includes a drivable-vehicle asset.
+  - **Game data:** sample items and enemies with matching loot, plus a hint for which Unreal template character to use.
+  - **Nothing is overwritten:** only empty design fields are filled, assets with the same name and items or enemies with the same id are skipped, and applying a template twice adds nothing.
+  - The template's screens build straight into working UMG widgets.
 - **Game UI in Unreal (UMG).** Design → Unreal → "Arayüzü Unreal’da kur" builds every screen from the Arayüz tab as a Widget Blueprint under `<content root>/UI` (`WBP_AF_<Screen>`), using Unreal 5.8's UMG Toolset.
   - **Layout:** HUD screens put bars and text top-left, lists and icons top-right, and buttons bottom-centre. Menus are centred on a dimmed full-screen background with the game title. Pop-ups are a centred panel. Health, stamina, mana and XP bars get their own colours; other accents come from the Project Bible palette.
   - **Buttons work:**
     - Start, Continue and similar return to the game.
+    - Restart / Try again reloads the current level.
     - Quit closes the game.
     - Back returns to the menu that opened the screen.
     - A button named after a linked screen opens that screen.
