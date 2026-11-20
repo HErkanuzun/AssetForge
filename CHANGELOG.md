@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-20
+
 ### Added
 - **World page ("Evren")** with factions and regions. A region has a biome (13 types: desert, forest, jungle, snow, swamp, grassland, mountain, coast, volcanic, cave, modern city, ancient ruins, sci-fi base), time of day, density, faction, architecture and a description.
   - **Suggested assets per region:** ground textures, rocks in three sizes, plants, props, a modular building kit, an ambience loop, sound effects, a VFX, an exploration music track and a creature. A region with a faction also gets the faction's banner icon and a guard character. Each asset goes to its own pipeline, carries the region context in its description, and is skipped when it is already in the list. "Add to list" puts them in the asset list, ready for batch production.
