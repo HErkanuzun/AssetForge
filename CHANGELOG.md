@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-20
+
 ### Added
 - **Batch production** ("⚡ Toplu üret" on the Asset list): produce the whole list, the filtered rows or a selection in one go. Each asset runs its own pipeline (the one assigned to it, or the one suggested for its kind), or one pipeline for all.
   - **Estimate first:** expected and worst-case cost (Claude, Meshy credits and ElevenLabs characters, converted to dollars) and wall-clock time per pipeline. The estimate learns from this project's finished jobs after three runs of a step.
