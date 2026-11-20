@@ -45,6 +45,8 @@ import type {
 } from '../shared/types'
 import type { LedgerEntry } from '../shared/licenses'
 import type { PackOptions, PackResult } from '../shared/pack'
+import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
+import type { PromoOptions, PromoResult } from '../shared/promo'
 
 export interface ForgeApi {
   /** Tarayıcıdan (web sunucusu üzerinden) mı açıldı */
@@ -116,15 +118,29 @@ export interface ForgeApi {
       tables?: GameDataTable[]
     ): Promise<{ tables: { key: string; class: string; created: number; updated: number; missing_refs: string[] }[]; errors: string[]; notes: string[]; root: string; via: string }>
   }
-  /** Oynanış Blueprint şablonlarını açık Unreal projesine kurar (var olanlara dokunmaz; rebuild ile yeniden kurar) */
-  /** Yayın: köken ve lisans defteri, Steam AI beyanı */
+  /** Yayın: köken ve lisans defteri, Steam AI beyanı, satış paketi, oyun derlemesi */
   release: {
     ledger(project: Project): Promise<{ entries: LedgerEntry[]; steam: string }>
     /** release/ klasörüne ledger.md / .csv / .json ve steam_ai_disclosure.txt yazar */
     export(project: Project): Promise<string>
     /** Satış paketi: Source / Unreal / Previews, README, AI beyanı, ZIP'ler (release/packs/<ad>) */
     pack(project: Project, o: PackOptions): Promise<PackResult>
+    /** Derlenecek Unreal projesi: ayarlı .uproject ya da açık editör; motor, Blueprint / C++, kaydedilmemiş paketler */
+    ueProject(rs?: ReleaseSettings): Promise<UeProjectInfo>
+    /** Üretilmiş görseller (anahtar görsel seçimi için; Tanıtım kategorisi önce) */
+    images(project: Project): Promise<{ assetId: string; name: string; file: string; category: string }[]>
+    /** Mağaza görselleri: Steam / itch.io kapsülleri, kütüphane görselleri, saydam logo (release/store) */
+    promo(project: Project, o: PromoOptions): Promise<PromoResult>
+    /** Açık Unreal seviyesindeki her kameradan (yoksa görünümden) ekran görüntüsü → release/store/screenshots */
+    shots(o: { width: number; height: number; max?: number }): Promise<{ dir: string; files: { file: string; camera: string; w: number; h: number }[]; cameras: number; warnings: string[] }>
+    /** RunUAT BuildCookRun ile Win64 oyun derlemesi (release/builds/<ad>_<sürüm>_<yapılandırma>); Steam / itch betikleri */
+    build(project: Project, rs: ReleaseSettings, o: BuildOptions): Promise<BuildResult>
+    cancelBuild(): Promise<boolean>
+    buildRunning(): Promise<boolean>
+    onBuildLog(cb: (lines: string[]) => void): () => void
+    onBuildStage(cb: (stage: BuildStage) => void): () => void
   }
+  /** Oynanış Blueprint şablonlarını açık Unreal projesine kurar (var olanlara dokunmaz; rebuild ile yeniden kurar) */
   gameplay: {
     build(project: Project, o?: { only?: string[]; rebuild?: boolean }): Promise<{ blueprints: { name: string; path: string; status: string; compile?: string }[]; errors: string[]; via: string }>
   }

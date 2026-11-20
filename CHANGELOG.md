@@ -5,6 +5,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Game build (Release page → "Oyun derlemesi").** Packages the Unreal project for Win64 with one click.
+  - Uses the same RunUAT BuildCookRun command as the editor's "Package Project": cook, pak / IoStore, prerequisites, archive.
+  - Detects Blueprint-only and C++ projects. Blueprint-only projects use the engine's prebuilt binaries; C++ projects build their game target.
+  - Finds the engine from the open editor, the Epic Launcher install list, or the registry for source builds. You can also set the engine folder by hand.
+  - Warns about packages that have unsaved changes in the editor, because the cook uses what is on disk.
+  - Shows live stages and a log, and can be canceled (stops the whole process tree).
+  - Writes the build to `release/builds/<Game>_<version>_<config>/`, plus a ZIP (via Windows tar, zip64), a SteamPipe app build VDF with an upload script, an itch.io butler script, and BUILD_INFO.md with a store upload checklist.
+  - Verified live: an empty Blueprint project packaged with UE 5.8.4 in about two minutes.
+- **Store art (Release page → "Mağaza görselleri").** Turns one key art image into every Steam and itch.io capsule.
+  - 12 Steam assets (header, small, main, vertical, page background, library capsule / header / hero / logo, event cover / header, community icon) and itch.io cover and banner, at the exact sizes.
+  - Finds the subject automatically (saliency peak) or uses a point you click on the preview. Wide capsules put the subject on a third and the title on the other side; tall capsules put the title at the bottom.
+  - Draws the game title (Turkish characters supported) with an outline and shadow, or uses your transparent logo PNG. Library Hero and the page background stay text-free, as Steam requires.
+  - A new "Anahtar görsel (key art)" pipeline (`tpl_key_art`) makes a wide, text-free key art image from the Project Bible.
+- **Store screenshots from Unreal.** Captures one high-resolution screenshot from each camera in the open level, or from the current view if the level has none, in game view without editor icons.
+  - Puts the editor viewport camera back afterwards.
+  - Unreal does not render while it is in the background, so AssetForge turns off "Use Less CPU when in Background" during the capture (in memory only, never saved) and then restores it.
+
 ## [0.14.0] - 2026-11-20
 
 ### Added

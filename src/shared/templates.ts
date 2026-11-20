@@ -448,6 +448,29 @@ PIPELINE_TEMPLATES.push(
     [['terrain', 'model', 'export', 'subject']]
   ),
   chain(
+    'tpl_key_art',
+    'Tanıtım — Anahtar görsel (key art)',
+    'Mağaza kapsülleri için geniş anahtar görsel: Proje Kitabı’ndan sinematik prompt (metinsiz, konu sol üçte birde, başlık için sağda sakin alan) → OpenAI uyumlu görsel (1536×1024) → kalite kontrol. Sonra Yayın → Mağaza görselleri.',
+    [
+      ['asset', 'asset.input'],
+      [
+        'prompt',
+        'prompt.generate',
+        {
+          target: 'openai_image',
+          extra: 'Video game key art, wide cinematic composition, hero subject on the left third, calm area on the right for the title. Absolutely no text, letters, logo or watermark.'
+        }
+      ],
+      ['img', 'image.openai', { size: '1536x1024', quality: 'high' }],
+      ['qa', 'qa.review', { on_fail: 'continue' }]
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'img', 'prompt'],
+      ['img', 'image', 'qa', 'subject']
+    ]
+  ),
+  chain(
     'tpl_vfx_flipbook',
     'VFX — Flipbook + Niagara',
     'Efekt görseli → hareketli flipbook atlası (Blender) → flipbook materyali + Niagara sistemi. Davranış asset’in adından seçilir: ateş döngüsü, patlama, kıvılcım, toz, yağmur.',

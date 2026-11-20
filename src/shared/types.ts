@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Uygulamanın her katmanında (main, preload, arayüz) paylaşılan veri tipleri.
+import type { ReleaseSettings } from './build'
 
 export type AssetKind = 'model' | 'character' | 'creature' | 'vehicle' | 'weapon' | 'texture' | 'image' | 'sfx' | 'music' | 'vfx' | 'animation' | 'icon' | 'ui' | 'sprite' | 'tileset'
 
@@ -204,6 +205,8 @@ export interface Project {
   world?: World
   /** Oyun verisi: eşyalar, düşmanlar, görevler, diyalog */
   gameData?: GameData
+  /** Yayın: Unreal projesi, sürüm, mağaza kimlikleri, mağaza görselleri */
+  release?: ReleaseSettings
 }
 
 // ---------------------------------------------------------------------------

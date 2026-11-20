@@ -27,7 +27,8 @@ const VIEW = new Set([
   'batch:report',
   'comfy:pack:status',
   'setup:status',
-  'release:ledger'
+  'release:ledger',
+  'release:images'
 ])
 
 const EDIT = new Set([
@@ -69,6 +70,8 @@ const EDIT = new Set([
   'gameplay:build',
   'release:export',
   'release:pack',
+  'release:promo',
+  'release:shots',
   'world:scatter'
 ])
 

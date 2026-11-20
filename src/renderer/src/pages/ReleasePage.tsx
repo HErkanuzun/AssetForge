@@ -6,6 +6,8 @@ import { COMMERCIAL_LABEL, type Commercial, type LedgerEntry } from '../../../sh
 import type { PackResult } from '../../../shared/pack'
 import { AsyncButton, Toggle } from '../components/ui'
 import { useStore } from '../store'
+import BuildCard from './BuildCard'
+import StoreArtCard from './StoreArtCard'
 
 const PILL: Record<Commercial, string> = { yes: 's-done', conditional: 's-retrying', unknown: 's-canceled', no: 's-failed' }
 const PLANS = [
@@ -117,6 +119,10 @@ export default function ReleasePage() {
       </div>
 
       <PackCard entries={data?.entries ?? []} />
+
+      <StoreArtCard />
+
+      <BuildCard />
 
       <section className="card">
         <div className="row between">

@@ -64,7 +64,16 @@ export function createApi(b: ForgeBridge): ForgeApi {
     release: {
       ledger: (project) => call('release:ledger', project),
       export: (project) => call('release:export', project),
-      pack: (project, o) => call('release:pack', project, o)
+      pack: (project, o) => call('release:pack', project, o),
+      ueProject: (rs) => call('release:ueProject', rs),
+      images: (project) => call('release:images', project),
+      promo: (project, o) => call('release:promo', project, o),
+      shots: (o) => call('release:shots', o),
+      build: (project, rs, o) => call('release:build', project, rs, o),
+      cancelBuild: () => call('release:build:cancel'),
+      buildRunning: () => call('release:build:running'),
+      onBuildLog: (cb) => b.on('release:build:log', cb),
+      onBuildStage: (cb) => b.on('release:build:stage', cb)
     },
     jobs: () => call('jobs:list'),
     onNavigate: (cb) => b.on('nav:page', cb),

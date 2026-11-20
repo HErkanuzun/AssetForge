@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Mağaza görselleri: anahtar görsel + başlık / logo → Steam ve itch.io kapsülleri (Blender + numpy).
+import fs from 'node:fs'
+import path from 'node:path'
+import { promoReadme, STORE_ASSETS, type PromoOptions, type PromoResult, type StoreId } from '../../shared/promo'
+import type { Job, Project } from '../../shared/types'
+import { runBlenderScript } from '../integrations/blender'
+import { getSettings } from '../settings'
+
+/** Üretilmiş görseller (her asset'in son başarılı işinden), en yeni önce */
+export function producedImages(project: Project, jobs: Job[]): { assetId: string; name: string; file: string; category: string }[] {
+  const out: { assetId: string; name: string; file: string; category: string; at: number }[] = []
+  const seen = new Set<string>()
+  for (const j of [...jobs].filter((x) => x.status === 'done').sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))) {
+    if (seen.has(j.assetId)) continue
+    const asset = project.assets.find((a) => a.id === j.assetId)
+    if (!asset) continue
+    let file: string | undefined
+    for (const st of Object.values(j.nodes)) for (const a of Object.values(st.outputs ?? {})) if (a?.kind === 'image' && a.files[0]) file = a.files[0]
+    if (!file || !fs.existsSync(file)) continue
+    seen.add(j.assetId)
+    out.push({ assetId: asset.id, name: asset.name, file, category: asset.category, at: j.finishedAt ?? 0 })
+  }
+  // Tanıtım kategorisi önce
+  return out.sort((a, b) => Number(b.category === 'Tanıtım') - Number(a.category === 'Tanıtım') || b.at - a.at).map(({ at: _at, ...r }) => r)
+}
+
+export async function runPromo(project: Project, projectDir: string, o: PromoOptions, log: (m: string) => void = () => undefined): Promise<PromoResult> {
+  if (!o.keyArt || !fs.existsSync(o.keyArt)) throw new Error('Anahtar görsel seçilmedi ya da bulunamadı')
+  if (o.logo && !fs.existsSync(o.logo)) throw new Error(`Logo bulunamadı: ${o.logo}`)
+  if (!o.title.trim() && !o.logo) throw new Error('Oyun adı ya da logo PNG gerekli (kapsüllerde logo zorunlu)')
+  const stores: StoreId[] = o.stores.length ? o.stores : ['steam', 'itch']
+  const spec = STORE_ASSETS.filter((a) => stores.includes(a.store))
+  const dir = path.join(projectDir, 'release', 'store')
+  for (const s of stores) fs.rmSync(path.join(dir, s), { recursive: true, force: true })
+  fs.mkdirSync(dir, { recursive: true })
+  const specFile = path.join(dir, '_spec.json')
+  fs.writeFileSync(specFile, JSON.stringify(spec))
+  const accent = o.accent || project.bible.palette.find((p) => /^#?[0-9a-f]{6}$/i.test(p.hex))?.hex || '#ffc46b'
+  const args = [
+    '--key-art',
+    o.keyArt,
+    '--spec',
+    specFile,
+    '--out-dir',
+    dir,
+    '--title',
+    o.title.trim(),
+    '--accent',
+    accent.startsWith('#') ? accent : `#${accent}`,
+    '--focus',
+    o.focus?.trim() || 'auto'
+  ]
+  if (o.subtitle?.trim()) args.push('--subtitle', o.subtitle.trim())
+  if (o.logo) args.push('--logo', o.logo)
+  if (o.font) args.push('--font', o.font)
+  try {
+    const st = await runBlenderScript<{ files: { id: string; file: string; w: number; h: number }[]; focus: [number, number]; key_art: [number, number]; warnings: string[] }>({
+      blenderPath: getSettings().blenderPath,
+      script: 'blender_promo.py',
+      args,
+      stats: path.join(dir, '_stats.json'),
+      what: 'Mağaza görselleri',
+      log,
+      timeoutMs: 10 * 60 * 1000
+    })
+    const files = st.files.map((f) => {
+      const a = STORE_ASSETS.find((x) => x.id === f.id)!
+      return { id: f.id, label: a.label, store: a.store, file: f.file, w: f.w, h: f.h }
+    })
+    const warnings = [...st.warnings]
+    for (const f of files) {
+      const a = STORE_ASSETS.find((x) => x.id === f.id)!
+      if (a.logo !== 'only' && (f.w !== a.w || f.h !== a.h)) warnings.push(`${a.label} ${f.w}×${f.h} çıktı, ${a.w}×${a.h} bekleniyordu`)
+    }
+    const res: PromoResult = { dir, files, focus: st.focus, keyArt: st.key_art, warnings }
+    fs.writeFileSync(path.join(dir, 'STORE_ASSETS.md'), promoReadme(project, res))
+    return res
+  } finally {
+    fs.rmSync(specFile, { force: true })
+    fs.rmSync(path.join(dir, '_stats.json'), { force: true })
+  }
+}

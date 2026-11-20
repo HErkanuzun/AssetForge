@@ -39,6 +39,11 @@ import { clearCache } from './engine/nodeCache'
 import { checkPipelineLicenses } from './engine/provenance'
 import { buildPack } from './release/pack'
 import { runScatter, type ScatterOptions } from './world/scatter'
+import { buildRunning, cancelBuild, runBuild, ueProjectInfo } from './release/build'
+import { producedImages, runPromo } from './release/promo'
+import { captureScreenshots, type ShotOptions } from './release/shots'
+import type { PromoOptions } from '../shared/promo'
+import type { BuildOptions, ReleaseSettings } from '../shared/build'
 import type { PackOptions } from '../shared/pack'
 import { buildLedger, ledgerCsv, ledgerMarkdown, steamDisclosure } from '../shared/licenses'
 import { downloadPack, packStatus } from './integrations/comfyPack'
@@ -305,6 +310,34 @@ function registerIpc(): void {
   }
   handle('release:ledger', (project: Project) => ledgerOf(project))
   handle('release:pack', (project: Project, o: PackOptions) => buildPack(project, dir(), listJobs(dir(), 100000), { paidPlans: getSettings().paidPlans ?? [] }, o))
+  handle('release:ueProject', (rs?: ReleaseSettings) => ueProjectInfo(rs))
+  handle('release:images', (project: Project) => producedImages(project, listJobs(dir(), 100000)))
+  handle('release:promo', (project: Project, o: PromoOptions) => runPromo(project, dir(), o))
+  handle('release:shots', (o: ShotOptions) => captureScreenshots(dir(), o))
+  handle('release:build', async (project: Project, rs: ReleaseSettings, o: BuildOptions) => {
+    // UAT saniyede yüzlerce satır yazar: arayüze 250 ms'lik demetler halinde
+    let buf: string[] = []
+    const flush = () => {
+      if (buf.length) emit('release:build:log', buf)
+      buf = []
+    }
+    const timer = setInterval(flush, 250)
+    try {
+      return await runBuild(
+        project,
+        dir(),
+        rs,
+        o,
+        (l) => buf.push(l),
+        (s) => emit('release:build:stage', s)
+      )
+    } finally {
+      clearInterval(timer)
+      flush()
+    }
+  })
+  handle('release:build:cancel', () => cancelBuild())
+  handle('release:build:running', () => buildRunning())
   handle('release:export', (project: Project) => {
     const out = path.join(dir(), 'release')
     fs.mkdirSync(out, { recursive: true })

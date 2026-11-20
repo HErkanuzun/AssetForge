@@ -2583,3 +2583,69 @@ select.input {
   display: grid;
   gap: 6px;
 }
+
+/* Yayın: oyun derlemesi */
+.build-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.build-log {
+  max-height: 240px;
+  overflow: auto;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Yayın: mağaza görselleri */
+.promo-focus {
+  position: relative;
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: crosshair;
+  line-height: 0;
+}
+.promo-focus img {
+  width: 100%;
+  height: auto;
+}
+.promo-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.promo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+.promo-grid figure {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.promo-grid img {
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #111;
+}
+.promo-grid .promo-logo img {
+  background: repeating-conic-gradient(#2a2a2a 0% 25%, #3a3a3a 0% 50%) 50% / 16px 16px;
+}
