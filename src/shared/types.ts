@@ -526,6 +526,16 @@ export interface NodeRunState {
   ms?: number
   /** Kalite kontrol: aday puanları ve seçilen */
   candidates?: { score: number; chosen: boolean }[]
+  /** Köken: servis, model, workflow, seed (lisans defteri için) */
+  provenance?: Provenance
+}
+
+/** Bir adımın kökeni (licenses.ts SERVICES / MODELS anahtarları) */
+export interface Provenance {
+  service: string
+  model?: string
+  workflow?: string
+  seed?: number
 }
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled'
@@ -627,6 +637,10 @@ export interface SettingsPublic {
   concurrency: number
   parallelSteps: number
   nodeCache: boolean
+  /** Ticari mod: ticari kullanılamayan servis / modelle hat başlatılmaz */
+  commercialMode: boolean
+  /** Ücretli planı olan servisler (meshy, elevenlabs): lisans durumu buna göre */
+  paidPlans: string[]
   llmProviders: LlmProvider[]
   llmRoles: LlmRoles
   mcpServers: McpServerConfig[]
@@ -652,6 +666,8 @@ export interface SettingsPatch {
   concurrency?: number
   parallelSteps?: number
   nodeCache?: boolean
+  commercialMode?: boolean
+  paidPlans?: string[]
   mannyIkRig?: string
   wslDistro?: string
   kimodoUrl?: string

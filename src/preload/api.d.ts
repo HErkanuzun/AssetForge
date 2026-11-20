@@ -43,6 +43,7 @@ import type {
   WebStatus,
   WebUserPublic
 } from '../shared/types'
+import type { LedgerEntry } from '../shared/licenses'
 
 export interface ForgeApi {
   /** Tarayıcıdan (web sunucusu üzerinden) mı açıldı */
@@ -102,6 +103,12 @@ export interface ForgeApi {
     ): Promise<{ tables: { key: string; class: string; created: number; updated: number; missing_refs: string[] }[]; errors: string[]; notes: string[]; root: string; via: string }>
   }
   /** Oynanış Blueprint şablonlarını açık Unreal projesine kurar (var olanlara dokunmaz; rebuild ile yeniden kurar) */
+  /** Yayın: köken ve lisans defteri, Steam AI beyanı */
+  release: {
+    ledger(project: Project): Promise<{ entries: LedgerEntry[]; steam: string }>
+    /** release/ klasörüne ledger.md / .csv / .json ve steam_ai_disclosure.txt yazar */
+    export(project: Project): Promise<string>
+  }
   gameplay: {
     build(project: Project, o?: { only?: string[]; rebuild?: boolean }): Promise<{ blueprints: { name: string; path: string; status: string; compile?: string }[]; errors: string[]; via: string }>
   }

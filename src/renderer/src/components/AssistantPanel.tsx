@@ -175,6 +175,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
       design: 'Oyun Tasarımı',
       world: 'Evren',
       gamedata: 'Oyun Verisi',
+      release: 'Yayın',
       bible: 'Proje Kitabı',
       settings: 'Ayarlar'
     }[nav.page],

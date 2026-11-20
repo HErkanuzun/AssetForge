@@ -60,6 +60,10 @@ export function createApi(b: ForgeBridge): ForgeApi {
     gameplay: {
       build: (project, o) => call('gameplay:build', project, o)
     },
+    release: {
+      ledger: (project) => call('release:ledger', project),
+      export: (project) => call('release:export', project)
+    },
     jobs: () => call('jobs:list'),
     onNavigate: (cb) => b.on('nav:page', cb),
     onJobUpdate: (cb) => b.on('job:update', cb),

@@ -8,6 +8,7 @@ import BriefPage from './pages/BriefPage'
 import DesignPage from './pages/DesignPage'
 import WorldPage from './pages/WorldPage'
 import GameDataPage from './pages/GameDataPage'
+import ReleasePage from './pages/ReleasePage'
 import HomePage from './pages/HomePage'
 import JobsPage from './pages/JobsPage'
 import LibraryPage from './pages/LibraryPage'
@@ -18,7 +19,7 @@ import type { WebRole } from '../../shared/types'
 
 const ROLE_LABEL: Record<WebRole, string> = { owner: 'Sahip', editor: 'Editör', viewer: 'İzleyici' }
 
-export type Page = 'home' | 'library' | 'anim' | 'pipeline' | 'jobs' | 'design' | 'world' | 'gamedata' | 'bible' | 'settings'
+export type Page = 'home' | 'library' | 'anim' | 'pipeline' | 'jobs' | 'design' | 'world' | 'gamedata' | 'release' | 'bible' | 'settings'
 
 interface Nav {
   page: Page
@@ -43,6 +44,7 @@ const NAV2: { id: Page; label: string; icon: IconName }[] = [
   { id: 'design', label: 'Oyun Tasarımı', icon: 'spark' },
   { id: 'world', label: 'Evren', icon: 'globe' },
   { id: 'gamedata', label: 'Oyun Verisi', icon: 'list' },
+  { id: 'release', label: 'Yayın', icon: 'check' },
   { id: 'bible', label: 'Proje Kitabı', icon: 'book' },
   { id: 'settings', label: 'Ayarlar', icon: 'settings' }
 ]
@@ -55,6 +57,7 @@ const TITLES: Record<Page, string> = {
   design: 'Oyun Tasarımı',
   world: 'Evren',
   gamedata: 'Oyun Verisi',
+  release: 'Yayın',
   bible: 'Proje Kitabı',
   settings: 'Ayarlar'
 }
@@ -144,6 +147,8 @@ export default function App() {
           <WorldPage />
         ) : page === 'gamedata' ? (
           <GameDataPage />
+        ) : page === 'release' ? (
+          <ReleasePage />
         ) : page === 'bible' ? (
           <BiblePage />
         ) : page === 'pipeline' ? (

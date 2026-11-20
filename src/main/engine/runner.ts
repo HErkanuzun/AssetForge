@@ -4,6 +4,7 @@
 import path from 'node:path'
 import { NODE_DEF_MAP } from '../../shared/nodes'
 import type { Artifact, AssetSpec, Job, NodeRunState, Pipeline, Project } from '../../shared/types'
+import { nodeProvenance } from '../../shared/licenses'
 import { assetBaseName } from '../../shared/templates'
 import { saveJob } from '../project'
 import { ensureDir, newId } from '../util'
@@ -25,6 +26,8 @@ export interface RunnerConfig {
   concurrency: () => number
   parallelSteps?: () => number
   useCache?: () => boolean
+  /** Ticari mod: hat başlamadan lisans denetimi; blocked doluysa iş açılmaz, warnings işe yazılır */
+  licenseGate?: (pipeline: Pipeline) => { blocked: string[]; warnings: string[] }
 }
 
 type Snapshot = { pipeline: Pipeline; asset: AssetSpec; bible: Project['bible']; parent?: AssetSpec }
@@ -57,6 +60,9 @@ export class Runner {
     topoSort(pipeline) // döngü kontrolü
     const assets = assetIds.map((id) => project.assets.find((a) => a.id === id)).filter((a): a is AssetSpec => !!a)
     if (!assets.length) throw new Error('Çalıştırılacak asset seçilmedi')
+    const lic = this.cfg.licenseGate?.(pipeline)
+    if (lic?.blocked.length)
+      throw new Error(`Ticari mod açık: bu hat ticari kullanılamayan servis / model içeriyor — ${lic.blocked.join('; ')}. Hattı değiştirin ya da Ayarlar’da ticari modu kapatın.`)
 
     const jobs = assets.map((asset) => {
       const id = newId('job')
@@ -71,7 +77,7 @@ export class Runner {
         outDir: path.join(projectDir, 'output', assetBaseName(asset), id),
         nodes: Object.fromEntries(pipeline.nodes.map((n) => [n.id, freshState()])),
         cost: { claudeUsd: 0, meshyCredits: 0, audioChars: 0 },
-        warnings: [],
+        warnings: [...(lic?.warnings ?? [])],
         batchId: opts.batchId
       }
       const parent = asset.parentId ? project.assets.find((a) => a.id === asset.parentId) : undefined
@@ -276,6 +282,9 @@ export class Runner {
           job.warnings.push(m)
           state.logs.push(`⚠ ${m}`)
           this.push(job, true)
+        },
+        provenance: (p) => {
+          state.provenance = { ...(state.provenance ?? nodeProvenance(node.type, node.params)), ...p }
         }
       }
       this.push(job, true)
@@ -302,6 +311,7 @@ export class Runner {
       state.outputs = result.outputs
       state.progress = 100
       state.status = 'done'
+      state.provenance = { ...nodeProvenance(node.type, node.params), ...state.provenance }
       state.ms = (state.ms ?? 0) + (Date.now() - started)
       state.cost = {
         usd: (state.cost?.usd ?? 0) + nodeCost.usd,

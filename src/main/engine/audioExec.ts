@@ -8,6 +8,7 @@ import { estimateBpm, fade, LOUDNESS_TARGETS, loudness, makeLoop, normalizeLoudn
 import { castFor, speakerOf } from '../../shared/voices'
 import { toWav } from '../integrations/blender'
 import { resolveWorkflow } from '../integrations/comfyLibrary'
+import { comfyProvenance } from './provenance'
 import { withComfyServer } from '../integrations/comfyServers'
 import { comfyRun } from '../providers/comfyui'
 import { composeMusic, elevenSpeech } from '../providers/elevenlabs'
@@ -51,6 +52,7 @@ async function generateTrack(ctx: ExecCtx, p: Params, text: string, secs: number
   if (str(p.provider, 'elevenlabs') === 'comfy') {
     const wf = resolveWorkflow(str(p.workflow, 'builtin:ace_step_music'))
     ctx.log(`Workflow: ${wf.name}`)
+    ctx.provenance?.({ ...comfyProvenance(wf), seed })
     const r = await withComfyServer({ choice: str(p.server), workflowServer: wf.serverId, workflowPath: wf.path, log: ctx.log, warn: ctx.warn, signal: ctx.signal }, (srv) =>
       comfyRun({
         url: srv.url,

@@ -36,6 +36,8 @@ import { briefToAssets, createBrief, libraryThumbnails, sendBrief } from './prov
 import { Runner } from './engine/runner'
 import { BatchManager, listBatches, readReport, type StartOptions } from './engine/batch'
 import { clearCache } from './engine/nodeCache'
+import { checkPipelineLicenses } from './engine/provenance'
+import { buildLedger, ledgerCsv, ledgerMarkdown, steamDisclosure } from '../shared/licenses'
 import { downloadPack, packStatus } from './integrations/comfyPack'
 import { importAssetList } from './importers/assetList'
 import { resourcePath } from './util'
@@ -106,7 +108,8 @@ const runner = new Runner(
   {
     concurrency: () => getSettings().concurrency,
     parallelSteps: () => getSettings().parallelSteps ?? 3,
-    useCache: () => getSettings().nodeCache ?? true
+    useCache: () => getSettings().nodeCache ?? true,
+    licenseGate: (pl) => (getSettings().commercialMode ? checkPipelineLicenses(pl, { paidPlans: getSettings().paidPlans ?? [] }) : { blocked: [], warnings: [] })
   }
 )
 
@@ -292,6 +295,21 @@ function registerIpc(): void {
     const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
     if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı (Unreal 5.8 Editor Toolset eklentisi açık mı?)')
     return { ...(JSON.parse(line.slice(13)) as { blueprints: { name: string; path: string; status: string; compile?: string }[]; errors: string[] }), via: r.via }
+  })
+  const ledgerOf = (project: Project) => {
+    const entries = buildLedger(project, listJobs(dir(), 100000), { paidPlans: getSettings().paidPlans ?? [] })
+    return { entries, steam: steamDisclosure(entries) }
+  }
+  handle('release:ledger', (project: Project) => ledgerOf(project))
+  handle('release:export', (project: Project) => {
+    const out = path.join(dir(), 'release')
+    fs.mkdirSync(out, { recursive: true })
+    const { entries, steam } = ledgerOf(project)
+    fs.writeFileSync(path.join(out, 'ledger.md'), ledgerMarkdown(project, entries))
+    fs.writeFileSync(path.join(out, 'ledger.csv'), ledgerCsv(entries))
+    fs.writeFileSync(path.join(out, 'ledger.json'), JSON.stringify(entries, null, 2))
+    fs.writeFileSync(path.join(out, 'steam_ai_disclosure.txt'), steam + '\n')
+    return out
   })
   handle('design:exportMd', (project: Project) => {
     const file = path.join(dir(), 'design', 'GDD.md')

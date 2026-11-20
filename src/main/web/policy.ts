@@ -26,7 +26,8 @@ const VIEW = new Set([
   'batch:list',
   'batch:report',
   'comfy:pack:status',
-  'setup:status'
+  'setup:status',
+  'release:ledger'
 ])
 
 const EDIT = new Set([
@@ -65,7 +66,8 @@ const EDIT = new Set([
   'gamedata:generate',
   'gamedata:exportFiles',
   'gamedata:exportUe',
-  'gameplay:build'
+  'gameplay:build',
+  'release:export'
 ])
 
 export function allowed(role: WebRole, channel: string): boolean {

@@ -2,7 +2,7 @@
 // Her node tipinin çalıştırıcısı.
 import fs from 'node:fs'
 import path from 'node:path'
-import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, QAReport, VfxBehavior } from '../../shared/types'
+import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, Provenance, QAReport, VfxBehavior } from '../../shared/types'
 import { assetBaseName, parseSizeMeters } from '../../shared/templates'
 import { runAssembly, runBlender, runBlenderAnim, runBlenderPbr } from '../integrations/blender'
 import { planAssembly, reviewAssembly, RIGGER_GUIDE, toForgePlan, type LlmPlan } from '../agent/assemblyPlanner'
@@ -25,6 +25,7 @@ import { assetContext, bibleContext, generatePrompt, reviewAsset } from '../prov
 import { comfyRun, kindOfFile, type ComfyRunOptions } from '../providers/comfyui'
 import { runTaskAgent, walk, type AgentEngine } from '../agent/taskAgent'
 import { resolveWorkflow } from '../integrations/comfyLibrary'
+import { comfyProvenance } from './provenance'
 import { withComfyServer } from '../integrations/comfyServers'
 import { ensureBackend } from '../integrations/backends'
 import { gradioRun } from '../providers/gradio'
@@ -53,6 +54,8 @@ export interface ExecCtx {
   progress: (p: number) => void
   cost: (c: { usd?: number; credits?: number; chars?: number }) => void
   warn: (m: string) => void
+  /** Köken bilgisi (model, workflow, seed); lisans defterine yazılır */
+  provenance?: (p: Partial<Provenance>) => void
 }
 
 export interface ExecResult {
@@ -217,6 +220,7 @@ function openaiProvider(id: string): LlmProvider {
 async function runComfy(ctx: ExecCtx, p: Params, opts: Omit<ComfyRunOptions, 'url' | 'token' | 'apiKey' | 'workflowPath' | 'log' | 'warn' | 'signal'>) {
   const wf = resolveWorkflow(str(p.workflow))
   ctx.log(`Workflow: ${wf.name}`)
+  ctx.provenance?.({ ...comfyProvenance(wf), seed: typeof opts.values?.seed === 'number' ? opts.values.seed : undefined })
   return withComfyServer({ choice: str(p.server), workflowServer: wf.serverId, workflowPath: wf.path, log: ctx.log, warn: ctx.warn, signal: ctx.signal }, (srv) =>
     comfyRun({ ...opts, url: srv.url, token: srv.token, apiKey: getSecret('comfy'), workflowPath: wf.path, log: ctx.log, warn: ctx.warn, signal: ctx.signal })
   )

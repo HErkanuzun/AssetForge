@@ -34,6 +34,8 @@ interface SettingsFile {
   parallelSteps: number
   /** Aynı girdiyle tekrar çalışan düğümde önceki sonucu kullan */
   nodeCache: boolean
+  commercialMode: boolean
+  paidPlans: string[]
   mannyIkRig: string
   wslDistro: string
   kimodoUrl: string
@@ -86,6 +88,8 @@ function defaults(): SettingsFile {
     concurrency: 2,
     parallelSteps: 3,
     nodeCache: true,
+    commercialMode: false,
+    paidPlans: [],
     // GASP / Third Person şablonundaki Manny IK Rig'i
     mannyIkRig: '/Game/Characters/Mannequins/Rigs/IK_Mannequin',
     wslDistro: 'Ubuntu-24.04',
@@ -230,6 +234,8 @@ export function publicSettings(): SettingsPublic {
     concurrency: s.concurrency,
     parallelSteps: s.parallelSteps ?? 3,
     nodeCache: s.nodeCache ?? true,
+    commercialMode: s.commercialMode ?? false,
+    paidPlans: s.paidPlans ?? [],
     mannyIkRig: s.mannyIkRig,
     wslDistro: s.wslDistro,
     kimodoUrl: s.kimodoUrl,
