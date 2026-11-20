@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-20
+
 ### Added
 - **VFX flipbooks and Niagara** ("VFX Flipbook" node, new "VFX — Flipbook + Niagara" pipeline, now the default for VFX assets): one effect image becomes an animated flipbook atlas. AssetForge animates it (grow and fade, rise, flame flicker, pulse, spin, dissolve), slices a ready sprite sheet, or packs a frame sequence, and turns a black background into transparency. It runs locally in Blender and is free.
   - The asset name picks the behaviour: fire and auras loop in place, explosions and smoke burst once, sparks scatter, dust hangs in the air, rain and snow fall around the camera, blood and water spray in one direction. Additive or translucent blending is chosen the same way. Each can be overridden on the node.
