@@ -860,6 +860,45 @@ export const NODE_DEFS: NodeDef[] = [
     ]
   },
   {
+    type: 'world.terrain',
+    label: 'Arazi',
+    category: '3d',
+    description:
+      'Biyoma göre arazi üretir: fraktal yükseklik haritası (sırt, kum tepesi, volkan, kıyı, basamaklı plato), termal erozyon; Nanite’a hazır arazi mesh’i, Unreal Landscape için 16 bit PNG yükseklik haritası ve içe aktarma ölçekleri, katman maskesi (çimen / kaya / kum / kar), makro renk ve ayrıntı normal haritası. Yerel ve ücretsiz (Blender).',
+    inputs: [],
+    outputs: [{ id: 'model', label: 'Arazi', type: 'model' }],
+    params: [
+      {
+        id: 'biome',
+        label: 'Biyom',
+        type: 'select',
+        default: 'auto',
+        options: opts(
+          ['auto', 'Asset’ten (Evren)'],
+          ['grassland', 'Çimenlik'],
+          ['forest', 'Orman'],
+          ['jungle', 'Tropik orman'],
+          ['mountain', 'Dağ'],
+          ['snow', 'Karlı'],
+          ['desert', 'Çöl'],
+          ['coast', 'Kıyı'],
+          ['swamp', 'Bataklık'],
+          ['volcanic', 'Volkanik'],
+          ['ruins', 'Harabe'],
+          ['scifi', 'Bilimkurgu'],
+          ['urban', 'Şehir'],
+          ['cave', 'Kayalık']
+        )
+      },
+      { id: 'size', label: 'Kenar (m)', type: 'number', default: 2000 },
+      { id: 'height', label: 'Yükseklik (m)', type: 'number', default: 0, help: '0 = biyomun varsayılanı' },
+      { id: 'res', label: 'Yükseklik haritası', type: 'select', default: '1009', options: opts(['505', '505²'], ['1009', '1009²'], ['2017', '2017²'], ['4033', '4033² (yavaş)']) },
+      { id: 'mesh_res', label: 'Mesh ızgarası', type: 'number', default: 512, help: 'Kare sayısı; 512 ≈ 0,5 M üçgen (Nanite)' },
+      { id: 'erosion', label: 'Erozyon', type: 'text', default: 'auto', help: 'auto ya da adım sayısı (0-100)' },
+      { id: 'seed', label: 'Seed', type: 'number', default: 0, help: '0 = asset’e göre sabit' }
+    ]
+  },
+  {
     type: 'texture.pbr',
     label: 'PBR Haritaları',
     category: 'process',

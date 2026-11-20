@@ -26,6 +26,7 @@ import { comfyRun, kindOfFile, type ComfyRunOptions } from '../providers/comfyui
 import { runTaskAgent, walk, type AgentEngine } from '../agent/taskAgent'
 import { resolveWorkflow } from '../integrations/comfyLibrary'
 import { comfyProvenance } from './provenance'
+import { runTerrain } from './terrainExec'
 import { withComfyServer } from '../integrations/comfyServers'
 import { ensureBackend } from '../integrations/backends'
 import { gradioRun } from '../providers/gradio'
@@ -1048,6 +1049,7 @@ const executors: Record<string, Executor> = {
   'image.ui': async (ctx, p, inputs) => ({ outputs: { image: await runUiPrep(ctx, p, need(inputs, 'image', 'image')) } }),
   'image.icon_render': async (ctx, p, inputs) => ({ outputs: { image: await runIconRender(ctx, p, need(inputs, 'model', 'model')) } }),
   'kit.modular': async (ctx, p, inputs) => ({ outputs: { model: await runModularKit(ctx, p, inputs.image?.kind === 'image' ? inputs.image : undefined) } }),
+  'world.terrain': async (ctx, p) => ({ outputs: { model: await runTerrain(ctx, p) } }),
 
   'qa.review': async (ctx, p, inputs) => {
     const subject = inputs.subject
@@ -1336,7 +1338,16 @@ const executors: Record<string, Executor> = {
         textures,
         variant: str(p.material, 'Standard')
       }
-      if (!subject.rigged) {
+      if (subject.terrain) {
+        const tr = subject.terrain
+        Object.assign(item, { nanite: true, lods: [], collision: 'complex' })
+        const hm = copy(tr.heightmap, `H_${base}`)
+        copy(tr.splat, `${t.naming.texture}${base}_Splat`)
+        const l = tr.landscape
+        ctx.log(
+          `Arazi: Nanite statik mesh, karmaşık çarpışma${tr.water ? ', deniz seviyesi z = 0' : ''}. Landscape için: ${path.basename(hm)} → Landscape modu › Import from File, çözünürlük ${l.resolution}, ölçek X/Y ${l.scaleXyCm} · Z ${l.scaleZ}, konum Z ${l.locationZCm} cm`
+        )
+      } else if (!subject.rigged) {
         const setup = staticMeshSetup({ lods: str(p.lods, '0.5,0.25,0.1'), collision: str(p.collision, 'category'), nanite: str(p.nanite, 'category') }, categoryRule(ctx))
         Object.assign(item, setup)
         // Blender UCX parçaları varsa "auto" onları kullanır

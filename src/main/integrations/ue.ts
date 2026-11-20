@@ -247,12 +247,22 @@ export async function ueFindToolset(tool: string): Promise<string | null> {
   return null
 }
 
+/**
+ * MCP araçlarının çoğu kodu Unreal'ın ExecuteFile kipinde çalıştırır; bu kip komutta ilk ".py" geçen yere kadarını
+ * dosya yolu sanar (ör. yorumda "ue_import.py" geçen betik "Could not load Python file" hatası verir). Kod base64
+ * ile sarılır: base64 alfabesinde nokta olmadığından komutta ".py" geçemez.
+ */
+export function mcpSafeCode(code: string): string {
+  const b64 = Buffer.from(code, 'utf8').toString('base64')
+  return `import base64 as _af_b64\nexec(compile(_af_b64.b64decode("${b64}").decode("utf-8"), "<assetforge>", "exec"))`
+}
+
 /** Python'u Unreal MCP üzerinden çalıştırır; print çıktısı output'a gelir */
 export async function execInUeMcp(code: string, timeoutMs = 10 * 60 * 1000): Promise<UeExecResult> {
   const c = await ueMcp()
   const py = await mcpPythonTool(c)
   try {
-    const r = await ueTool(py.toolset, py.tool, { [py.arg]: code }, timeoutMs)
+    const r = await ueTool(py.toolset, py.tool, { [py.arg]: mcpSafeCode(code) }, timeoutMs)
     const out = typeof r === 'string' ? r : String((r as { returnValue?: unknown }).returnValue ?? JSON.stringify(r))
     return { success: !/^Traceback|\nTraceback \(most recent/m.test(out), result: '', output: out.replace(/\r\n?/g, '\n').replace(/\n\n/g, '\n') }
   } catch (e) {

@@ -253,6 +253,15 @@ function entries(region: Region, faction: Faction | undefined): Entry[] {
   const dense = region.density === 'dense'
   const v = sparse ? '1' : dense ? '3' : '2'
   const out: Entry[] = []
+  out.push({
+    key: 'terrain',
+    name: `${region.name} arazisi`,
+    kind: 'model',
+    category: 'Arazi',
+    desc: `${b.label} arazisi: yükseklik haritası, Nanite arazi mesh'i, katman maskesi (çimen / kaya / kum / kar)`,
+    role: 'terrain',
+    pipelineId: 'tpl_terrain'
+  })
   b.ground.slice(0, sparse ? 2 : 3).forEach((g, i) => out.push({ key: `ground${i}`, name: g, kind: 'texture', category: 'Zemin', desc: `Döşenebilir zemin dokusu: ${g.toLowerCase()}` }))
   for (const [i, size] of (sparse ? ['büyük', 'küçük'] : ['büyük', 'orta', 'küçük']).entries())
     out.push({ key: `rock${i}`, name: `${b.rock} (${size})`, kind: 'model', category: 'Kaya', desc: `${size} boy ${b.rock.toLowerCase()}`, variants: v })
@@ -319,7 +328,7 @@ export function planRegionAssets(world: World, region: Region, existing: AssetSp
       variants: e.variants ?? '',
       triBudget: 0,
       budgetNote: '',
-      priority: e.key === 'kit' || e.key.startsWith('ground') ? 'P0' : 'P1',
+      priority: e.key === 'kit' || e.key === 'terrain' || e.key.startsWith('ground') ? 'P0' : 'P1',
       status: '',
       source: 'Evren',
       extra: { Evren: key, Bölge: region.name, Biyom: b.label, ...(faction ? { Fraksiyon: faction.name } : {}) }
@@ -339,4 +348,14 @@ export function envFor(region: Region): EnvPreset & { time: Region['time']; name
 
 export function emptyWorld(): World {
   return { factions: [], regions: [] }
+}
+
+/** Unreal Landscape'in önerdiği yükseklik haritası çözünürlükleri */
+export const TERRAIN_SIZES = [505, 1009, 2017, 4033]
+
+/** Asset'in biyomu: extra.Biyom etiketinden (Evren sayfası yazar), yoksa çimenlik */
+export function biomeOf(asset: { extra?: Record<string, string> }): BiomeType {
+  const label = asset.extra?.Biyom
+  const hit = (Object.entries(BIOMES) as [BiomeType, BiomeDef][]).find(([k, b]) => b.label === label || k === label)
+  return hit ? hit[0] : 'grassland'
 }

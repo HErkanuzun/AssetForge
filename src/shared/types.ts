@@ -490,6 +490,8 @@ export type Artifact =
       parts?: { key: string; name: string; file: string; tris: number; collision: number }[]
       /** Modüler kit ızgarası (metre) */
       grid?: { module: number; height: number }
+      /** Arazi: yükseklik haritası, katman maskesi ve Unreal Landscape içe aktarma değerleri */
+      terrain?: TerrainMeta
     }
   /** target: istenen süre ve döngü (kalite kontrol karşılaştırır) */
   | { kind: 'audio'; files: string[]; target?: { seconds?: number; loop?: boolean }; meta?: AudioMeta }
@@ -498,6 +500,22 @@ export type Artifact =
   | { kind: 'audioset'; layers: { file: string; baseRpm: number; label: string }[]; dynamic: DynamicSoundSpec; target?: { seconds?: number; loop?: boolean } }
   | { kind: 'animation'; clip: string; bvh: string; fbx: string; seconds: number; rootMotion: string; loop?: boolean; motion?: ClipMotionInfo }
   | { kind: 'report'; report: QAReport }
+
+export interface TerrainMeta {
+  biome: string
+  /** 16 bit gri PNG (Unreal Landscape → Import from File) */
+  heightmap: string
+  /** RGBA katman ağırlıkları: R çimen, G kaya, B kum / kıyı, A kar */
+  splat: string
+  sizeM: number
+  heightM: number
+  water: boolean
+  /** Deniz seviyesi (en alçak noktaya göre, m); mesh'te deniz seviyesi z = 0 */
+  seaLevelM?: number
+  /** Landscape içe aktarma: çözünürlük, XY ölçeği (cm / kare), Z ölçeği, konum Z (cm) */
+  landscape: { resolution: number; scaleXyCm: number; scaleZ: number; locationZCm: number }
+  coverage: Record<string, number>
+}
 
 export interface AudioMeta {
   purpose?: 'music' | 'sfx' | 'voice' | 'ambience' | 'ui'

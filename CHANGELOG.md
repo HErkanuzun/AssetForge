@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Terrain ("Arazi" node, `tpl_terrain` pipeline).** Generates terrain in Blender to match the biome:
+  - Fractal heightmaps per biome (ridged mountains, asymmetric dunes, a volcano with a flat-floored crater, coastlines with sea level, terraced mesas and ruins, rolling hills, flat swamps) with thermal erosion.
+  - Outputs a Nanite-ready terrain mesh (sea level at z = 0), a **16-bit PNG heightmap** for Unreal Landscape with the matching import values (resolution, X/Y and Z scale, Z location), an RGBA layer mask (grass / rock / sand / snow), a macro colour map, a detail normal map (only the relief the mesh cannot carry) and a shaded relief preview.
+  - Unreal export imports it as a Nanite static mesh with complex collision and logs the Landscape import settings.
+  - Every World region now suggests a terrain asset (P0).
+
+### Fixed
+- **Unreal imports over MCP.** The MCP `ExecutePython` tool runs code in Unreal's ExecuteFile mode, which treats everything up to the first `.py` in the command as a file path. Large scripts that mention a `.py` file (such as the asset importer) failed with "Could not load Python file". Code sent over MCP is now wrapped in a base64 bootstrap that cannot contain `.py`.
+
 ## [0.13.0] - 2026-11-20
 
 ### Added

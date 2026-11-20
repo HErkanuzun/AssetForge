@@ -437,6 +437,17 @@ PIPELINE_TEMPLATES.push(
     ]
   ),
   chain(
+    'tpl_terrain',
+    'Arazi (biyom)',
+    'Bölgenin biyomuna göre Blender’da arazi: yükseklik haritası, erozyon, katman maskesi ve makro renk → Unreal: Nanite arazi mesh’i (karmaşık çarpışma); Landscape için 16 bit PNG ve içe aktarma ölçekleri export klasöründe.',
+    [
+      ['asset', 'asset.input'],
+      ['terrain', 'world.terrain'],
+      ['export', 'export.ue']
+    ],
+    [['terrain', 'model', 'export', 'subject']]
+  ),
+  chain(
     'tpl_vfx_flipbook',
     'VFX — Flipbook + Niagara',
     'Efekt görseli → hareketli flipbook atlası (Blender) → flipbook materyali + Niagara sistemi. Davranış asset’in adından seçilir: ateş döngüsü, patlama, kıvılcım, toz, yağmur.',

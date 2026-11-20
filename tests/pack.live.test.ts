@@ -25,7 +25,7 @@ describe.runIf(process.env.AF_UE_LIVE === '1')('Unreal (canlı)', () => {
     const { resolveUe } = await import('../src/main/release/pack')
     const count = async () => {
       const r = await runInUe(
-        'import unreal\nreg = unreal.AssetRegistryHelpers.get_asset_registry()\nprint("N", len(reg.get_assets(unreal.ARFilter(package_paths=["/Game"], recursive_paths=True, include_only_on_disk_assets=True))))',
+        'import unreal\nreg = unreal.AssetRegistryHelpers.get_asset_registry()\nprint("N", len(reg.get_assets(unreal.ARFilter(package_paths=["/Game/AssetForge"], recursive_paths=True, include_only_on_disk_assets=True))))',
         60000
       )
       return Number(/N (\d+)/.exec(r.output)?.[1] ?? -1)
