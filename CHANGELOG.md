@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-20
+
 ### Added
 - **Game build (Release page → "Oyun derlemesi").** Packages the Unreal project for Win64 with one click.
   - Uses the same RunUAT BuildCookRun command as the editor's "Package Project": cook, pak / IoStore, prerequisites, archive.
