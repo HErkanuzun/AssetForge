@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-20
+
 ### Added
 - **Game Data page ("Oyun Verisi")** with four tables: items, enemies, quests and branching dialogue.
   - **"Asset’lerden doldur"** fills the tables from the asset list and the world. Weapons and item models become items, and creatures and hostile characters become enemies with stats scaled by region. Each region gets a hunting quest chained to the previous one, with an offer / accept / decline / done conversation. Running it again only adds what is missing.
