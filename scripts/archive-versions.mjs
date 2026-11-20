@@ -48,15 +48,30 @@ function changelog(version) {
   }
 }
 
-/** Bölümün öne çıkanları: en üst düzey maddelerin kalın başlıkları */
+/** Bölümün öne çıkanları: "### Added" altındaki en üst düzey maddelerin kalın başlıkları (yoksa tüm bölüm) */
 function highlights(body, max = 6) {
-  const out = []
-  for (const l of body.split('\n')) {
-    const m = /^- \*\*(.+?)\*\*/.exec(l)
-    if (m) out.push(m[1].replace(/[.:]$/, ''))
-    if (out.length >= max) break
+  const pick = (lines) => {
+    const out = []
+    for (const l of lines) {
+      const m = /^- \*\*(.+?)\*\*/.exec(l)
+      if (m) out.push(m[1].replace(/[.:]$/, ''))
+      if (out.length >= max) break
+    }
+    return out
   }
-  return out
+  const lines = body.split('\n')
+  const start = lines.findIndex((l) => /^###\s+Added/i.test(l))
+  if (start < 0) return pick(lines)
+  const end = lines.findIndex((l, i) => i > start && l.startsWith('### '))
+  return pick(lines.slice(start + 1, end < 0 ? lines.length : end))
+}
+
+/** Yerel saatle "YYYY-MM-DD" (ve isteğe bağlı "HH:MM") */
+function localStamp(withTime = false) {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  return withTime ? `${day} ${p(d.getHours())}:${p(d.getMinutes())}` : day
 }
 
 async function fetchInstaller(version, target) {
@@ -128,7 +143,13 @@ const built = existsSync(DIST)
       .map((f) => /^AssetForge-Setup-(\d+\.\d+\.\d+)\.exe$/.exec(f)?.[1])
       .filter(Boolean)
   : []
-const all = [...new Set([...tags, ...built])].sort(byVersion)
+// Etiketler, dist/ içindeki derlemeler ve versions/ altında zaten klasörü olan sürümler (ör. etiketsiz v0.1.0)
+const archived = existsSync(VERSIONS)
+  ? readdirSync(VERSIONS)
+      .map((d) => /^v(\d+\.\d+\.\d+)$/.exec(d)?.[1])
+      .filter(Boolean)
+  : []
+const all = [...new Set([...tags, ...built, ...archived])].sort(byVersion)
 
 mkdirSync(VERSIONS, { recursive: true })
 const entries = []
@@ -194,7 +215,7 @@ writeFileSync(
   [
     '# AssetForge sürüm arşivi',
     '',
-    `Son güncelleme: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}. Tarayıcıda görmek için \`index.html\` dosyasını aç; geri dönme yolları README.md'de.`,
+    `Son güncelleme: ${localStamp(true)}. Tarayıcıda görmek için \`index.html\` dosyasını aç; geri dönme yolları README.md'de.`,
     '',
     '| Sürüm | Tarih | Kurulum | Kurmadan çalıştır | Kaynak kodu | Notlar |',
     '|---|---|---|---|---|---|',
@@ -277,7 +298,7 @@ ${CSS}
 <body>
 <div class="wrap">
 <h1><span>AssetForge</span> sürüm arşivi</h1>
-<p class="sub">${entries.length} sürüm. Her sürüm kendi klasöründe: kurulum, kurmadan çalıştırma, kaynak kodu ve notlar. Son güncelleme ${new Date().toISOString().slice(0, 10)}.</p>
+<p class="sub">${entries.length} sürüm. Her sürüm kendi klasöründe: kurulum, kurmadan çalıştırma, kaynak kodu ve notlar. Son güncelleme ${localStamp()}.</p>
 <div class="info">
   <div><b>Kur</b>Kurulu AssetForge'un yerine o sürümü kurar. Ayarların, şifreli anahtarların ve projelerin korunur (kaldırırken "ayarları da sil" sorusuna Hayır de).</div>
   <div><b>Kurmadan çalıştır</b>Tek dosyalık sürüm; kurulu olana dokunmadan açılır ve aynı ayarları kullanır. Eski bir sürümü denemenin en kolay yolu.</div>
