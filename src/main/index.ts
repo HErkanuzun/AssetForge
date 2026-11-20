@@ -38,6 +38,7 @@ import { BatchManager, listBatches, readReport, type StartOptions } from './engi
 import { clearCache } from './engine/nodeCache'
 import { checkPipelineLicenses } from './engine/provenance'
 import { buildPack } from './release/pack'
+import { runScatter, type ScatterOptions } from './world/scatter'
 import type { PackOptions } from '../shared/pack'
 import { buildLedger, ledgerCsv, ledgerMarkdown, steamDisclosure } from '../shared/licenses'
 import { downloadPack, packStatus } from './integrations/comfyPack'
@@ -346,6 +347,7 @@ function registerIpc(): void {
     if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı')
     return { ...(JSON.parse(line.slice(13)) as { notes: string[]; errors: string[] }), via: r.via }
   })
+  handle('world:scatter', (regionId: string, o?: ScatterOptions) => runScatter(loadProject(dir()), listJobs(dir(), 100000), regionId, o))
   handle('setup:status', () => ({ blender: !!getSettings().blenderPath && fs.existsSync(getSettings().blenderPath) }))
   handle('test:claude', () => testClaude())
   handle('test:meshy', () => balance())

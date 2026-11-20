@@ -50,7 +50,8 @@ export function createApi(b: ForgeBridge): ForgeApi {
     },
     clearCache: () => call('cache:clear'),
     world: {
-      env: (regionId) => call('world:env', regionId)
+      env: (regionId) => call('world:env', regionId),
+      scatter: (regionId, o) => call('world:scatter', regionId, o)
     },
     gameData: {
       generate: (project, tables, instruction, engine) => call('gamedata:generate', project, tables, instruction, engine),

@@ -152,6 +152,21 @@ export default function WorldPage() {
                 >
                   ☀ Unreal’da ortamı kur
                 </AsyncButton>
+                <AsyncButton
+                  title="Bölgenin arazisini ve üretilmiş kaya / bitki / dekor modellerini açık Unreal seviyesine yerleştirir: eğim, yükseklik ve katman maskesine göre, örneklenmiş mesh (HISM). Ctrl+Z ile geri alınır; seviyeyi kaydetmez."
+                  onClick={async () => {
+                    await saveNow()
+                    const r = await window.forge.world.scatter(region.id)
+                    const placed = r.layers.reduce((n, l) => n + l.placed, 0)
+                    const missing = r.layers.filter((l) => l.missing).length
+                    toast(
+                      `${r.actor}: ${placed} örnek, ${r.layers.length} katman${r.terrain ? ' · arazi kondu' : ''}${missing ? ` · ${missing} mesh Unreal’da yok` : ''}${r.skipped.length ? ` · üretilmemiş: ${r.skipped.length}` : ''}${r.errors.length ? ` · hata: ${r.errors.join('; ')}` : ''}`,
+                      r.errors.length ? 'error' : 'ok'
+                    )
+                  }}
+                >
+                  🌲 Unreal’da yerleştir
+                </AsyncButton>
                 <button className="btn ghost" onClick={() => setWorld((w) => ({ ...w, regions: w.regions.filter((x) => x.id !== region.id) }))}>
                   Bölgeyi sil
                 </button>

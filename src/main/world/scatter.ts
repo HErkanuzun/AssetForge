@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Bölge dağıtımı (main): bölgenin arazisini ve üretilmiş kaya / bitki / dekor modellerini bulur, yükseklik haritası ve
+// maskeden noktaları hesaplar, Unreal'da açık seviyeye örneklenmiş mesh olarak koyar.
+import fs from 'node:fs'
+import { regionScatterLayers, scatterPoints, sizedRule, type HeightField, type ScatterLayerPlan } from '../../shared/scatter'
+import { assetBaseName } from '../../shared/templates'
+import type { AssetSpec, Job, Project, TerrainMeta } from '../../shared/types'
+import { runInUe } from '../integrations/ue'
+import { resourcePath } from '../util'
+import { readPng } from './png'
+
+export interface ScatterOptions {
+  /** Yoğunluk çarpanı (1 = kural) */
+  density?: number
+  /** Önceki dağıtımı sil (varsayılan) */
+  rebuild?: boolean
+  /** Arazi seviyede yoksa koy (varsayılan) */
+  placeTerrain?: boolean
+  seed?: number
+}
+
+export interface ScatterPlan {
+  region: string
+  label: string
+  terrainMesh: string
+  terrain: TerrainMeta
+  layers: ScatterLayerPlan[]
+  skipped: string[]
+}
+
+const meshPathOf = (project: Project, a: AssetSpec) =>
+  `${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/${a.category || 'Misc'}/${project.bible.technical.naming.staticMesh}${assetBaseName(a)}`
+
+function latestModel(jobs: Job[], assetId: string) {
+  const done = jobs.filter((j) => j.assetId === assetId && j.status === 'done').sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))
+  for (const j of done) for (const st of Object.values(j.nodes)) for (const out of Object.values(st.outputs ?? {})) if (out?.kind === 'model') return out
+  return undefined
+}
+
+export function loadHeightField(t: TerrainMeta): HeightField {
+  const hm = readPng(t.heightmap)
+  if (hm.channels !== 1 || hm.width !== hm.height) throw new Error('Yükseklik haritası kare ve tek kanallı olmalı')
+  const max = hm.bits === 16 ? 65535 : 255
+  const h = new Float32Array(hm.data.length)
+  for (let i = 0; i < h.length; i++) h[i] = hm.data[i] / max
+  let splat: Uint8Array | undefined
+  if (t.splat && fs.existsSync(t.splat)) {
+    const sp = readPng(t.splat)
+    if (sp.channels === 4 && sp.bits === 8 && sp.width === hm.width) splat = sp.data as Uint8Array
+  }
+  return { res: hm.width, sizeM: t.sizeM, heightM: t.heightM, h, splat, seaLevelM: t.seaLevelM }
+}
+
+export function planScatter(project: Project, jobs: Job[], regionId: string, o: ScatterOptions = {}): ScatterPlan {
+  const region = project.world?.regions.find((r) => r.id === regionId)
+  if (!region) throw new Error('Bölge bulunamadı')
+  const tAsset = project.assets.find((a) => a.extra?.Evren === `${regionId}:terrain`)
+  const tModel = tAsset ? latestModel(jobs, tAsset.id) : undefined
+  if (!tAsset || !tModel?.terrain) throw new Error('Önce bölgenin arazisini üretin (Arazi hattı)')
+  const field = loadHeightField(tModel.terrain)
+  const produced = new Set(project.assets.filter((a) => latestModel(jobs, a.id)).map((a) => a.id))
+  const regionAssets = project.assets.filter((a) => a.extra?.Evren?.startsWith(`${regionId}:`) && a.kind === 'model')
+  const layers = regionScatterLayers(regionId, project.assets, produced, (a) => meshPathOf(project, a))
+  const skipped = regionAssets.filter((a) => !produced.has(a.id) && a.extra?.Evren !== `${regionId}:terrain` && a.role !== 'modular_kit').map((a) => a.name)
+  const k = Math.max(0.05, o.density ?? 1)
+  const plans: ScatterLayerPlan[] = layers.map((l, i) => {
+    const rule = sizedRule(l.rule, l.asset.name)
+    const scaled = { ...rule, density: rule.density * k }
+    return { assetId: l.asset.id, name: l.asset.name, category: l.asset.category, mesh: l.mesh, rule: scaled, points: scatterPoints(field, scaled, (o.seed ?? 1) * 1000 + i) }
+  })
+  const label = `AF_Dagitim_${assetBaseName({ id: '', name: region.name })}`
+  return { region: regionId, label, terrainMesh: meshPathOf(project, tAsset), terrain: tModel.terrain, layers: plans, skipped }
+}
+
+export async function runScatter(project: Project, jobs: Job[], regionId: string, o: ScatterOptions = {}) {
+  const plan = planScatter(project, jobs, regionId, o)
+  if (!plan.layers.length)
+    throw new Error(`Dağıtılacak model yok: bölgenin kaya / bitki / dekor asset’lerini üretip Unreal’a aktarın${plan.skipped.length ? ` (üretilmemiş: ${plan.skipped.join(', ')})` : ''}`)
+  const sc = {
+    region: regionId,
+    label: plan.label,
+    terrain: o.placeTerrain === false ? '' : plan.terrainMesh,
+    rebuild: o.rebuild !== false,
+    layers: plan.layers.map((l) => ({ mesh: l.mesh, slope_max: l.rule.slopeMax, align: l.rule.align, sink_cm: l.rule.sink * 100, points: l.points }))
+  }
+  const b64 = Buffer.from(JSON.stringify(sc), 'utf8').toString('base64')
+  const script = `import base64, json\nSC = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_scatter.py'), 'utf8')
+  const r = await runInUe(script, 10 * 60 * 1000)
+  const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+  if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı')
+  const res = JSON.parse(line.slice(13)) as { actor: string; terrain: string; layers: { mesh: string; placed: number; rejected: number; missing: boolean }[]; errors: string[]; notes: string[] }
+  return { ...res, planned: plan.layers.map((l) => ({ name: l.name, points: l.points.length })), skipped: plan.skipped, via: r.via }
+}

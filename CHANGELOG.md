@@ -11,6 +11,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Outputs a Nanite-ready terrain mesh (sea level at z = 0), a **16-bit PNG heightmap** for Unreal Landscape with the matching import values (resolution, X/Y and Z scale, Z location), an RGBA layer mask (grass / rock / sand / snow), a macro colour map, a detail normal map (only the relief the mesh cannot carry) and a shaded relief preview.
   - Unreal export imports it as a Nanite static mesh with complex collision and logs the Landscape import settings.
   - Every World region now suggests a terrain asset (P0).
+- **Region scatter ("Unreal’da yerleştir", World page).**
+  - Places a region's produced rocks, plants and props on its terrain in the open Unreal level as instanced meshes (HISM), plus the terrain mesh itself if it is not in the level yet.
+  - Points come from the heightmap and layer mask with per-category rules (slope, water, mask, spacing, scale, normal alignment, sinking). Big rocks are sparser and small rocks denser; rocks favour rocky slopes but still appear sparsely elsewhere.
+  - Unreal line-traces each point onto the terrain and re-checks the slope.
+  - Runs as one undo step and does not save the level. Rebuilding replaces the region's previous scatter.
+  - Deterministic: the same seed gives the same layout.
 
 ### Fixed
 - **Unreal imports over MCP.** The MCP `ExecutePython` tool runs code in Unreal's ExecuteFile mode, which treats everything up to the first `.py` in the command as a file path. Large scripts that mention a `.py` file (such as the asset importer) failed with "Could not load Python file". Code sent over MCP is now wrapped in a base64 bootstrap that cannot contain `.py`.

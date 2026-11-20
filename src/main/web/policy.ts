@@ -68,7 +68,8 @@ const EDIT = new Set([
   'gamedata:exportUe',
   'gameplay:build',
   'release:export',
-  'release:pack'
+  'release:pack',
+  'world:scatter'
 ])
 
 export function allowed(role: WebRole, channel: string): boolean {

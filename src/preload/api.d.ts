@@ -90,6 +90,19 @@ export interface ForgeApi {
   /** Evren: bölgenin ortamını (güneş, gökyüzü, sis) açık Unreal seviyesine kurar */
   world: {
     env(regionId: string): Promise<{ notes: string[]; errors: string[]; via: string }>
+    /** Bölgenin kaya / bitki / dekorunu araziye göre açık seviyeye örneklenmiş mesh olarak koyar (Ctrl+Z ile geri alınır) */
+    scatter(
+      regionId: string,
+      o?: { density?: number; rebuild?: boolean; placeTerrain?: boolean; seed?: number }
+    ): Promise<{
+      actor: string
+      terrain: string
+      layers: { mesh: string; placed: number; rejected: number; missing: boolean }[]
+      planned: { name: string; points: number }[]
+      skipped: string[]
+      errors: string[]
+      notes: string[]
+    }>
   }
   /** Oyun verisi: eşya, düşman, görev, diyalog tabloları */
   gameData: {

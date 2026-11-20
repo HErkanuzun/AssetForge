@@ -62,7 +62,7 @@ Kalite notu: Meshy / TRELLIS / Hunyuan3D gibi üreticilerin çıktısı arka pla
 oyunlar için yeterli. Topoloji dağınık, UV parçalı olur. Ana karakter ve kahraman prop'larda temizlik
 (remesh, UV kontrolü, texel density) şart. Asıl tutarlılığı Proje Kitabı + referans görsel sağlar.
 
-### Güncel durum (v0.13.0, 2026-11-20)
+### Güncel durum (v0.14.0, 2026-11-20)
 
 | Sürüm | Durum | Canlı doğrulama |
 |---|---|---|
@@ -73,11 +73,12 @@ oyunlar için yeterli. Topoloji dağınık, UV parçalı olur. Ana karakter ve k
 | v0.11.0 Dünya ve evren | Kısmen: Evren sayfası, bölgeden asset listesi, modüler kit, ortam / ışık ön ayarı. Arazi (heightmap + landscape), foliage rüzgârı / impostor ve PCG dağıtımı sonraki sürüme | Kit betiği canlı testli; ortam betiği UE'de canlı denenmedi |
 | v0.12.0 Oynanış iskeleti | Kısmen: Oyun Verisi (eşya, düşman, görev, diyalog) → Data Asset + StringTable; 5 oynanış Blueprint şablonu. Tür başlangıç şablonları, Behavior Tree'li düşman AI, UMG widget kurulumu ve video modelinden flipbook sonraki sürüme | Veri aktarımı ve Blueprint şablonları UE 5.8'de canlı testli (`AF_UE_LIVE=1`) |
 | v0.13.0 Satışa hazır | Kısmen: köken ve lisans defteri, ticari mod, Steam AI beyanı, satış paketi (Source + Unreal içeriği + önizleme + dönen tabla + README / AI beyanı + ZIP). Kapsül görseli, ekran görüntüsü, Sequencer fragmanı ve oyun derlemesi paketleme sonraki sürüme | Paket çözümleyici UE 5.8'de canlı testli (yalnızca okur, registry değişmez); önizleme ve dönen tabla Blender 5.2 ile canlı testli |
-| v0.14.0 → v1.0 | Sırada | |
+| v0.14.0 Dünya tamamlama | Kısmen: biyoma göre arazi (yükseklik haritası, erozyon, Nanite mesh, Landscape için 16 bit PNG ve ölçekler, katman maskesi), bölge dağıtımı (kaya / bitki / dekor → açık seviyeye HISM, ışınla oturtma); MCP üzerinden büyük betiklerin çalışmaması düzeltildi. Landscape aktörünü doğrudan kurma (Python API'si yok), foliage rüzgârı / impostor, Behavior Tree'li düşman AI, UMG ve tür şablonları sonraki sürüme | Arazi Blender 5.2'de ve UE 5.8 içe aktarmada canlı testli (Nanite, karmaşık çarpışma, materyal); dağıtım API'leri UE 5.8'de denetlendi, seviyeye yerleştirme canlı denenmedi (açık seviyeyi değiştirir) |
+| v0.15.0 → v1.0 | Sırada | |
 
 Güncel hazırlık (tahmini): müzik 60 %, SFX 75 %, konuşma 55 %, statik prop 75 %, doku 55 %,
-VFX 55 %, UI / 2D 45 %, dünya / seviye 30 %, oynanış 30 %, satışa hazırlık 60 %, **genel ~63 %**. Kalan büyük boşluklar
-arazi ve dağıtım, tür şablonları ve düşman AI, tanıtım görselleri ve oyun derlemesi.
+VFX 55 %, UI / 2D 45 %, dünya / seviye 30 %, oynanış 30 %, satışa hazırlık 60 %, **genel ~66 %** (dünya / seviye 30 → 50 %). Kalan büyük
+boşluklar tür şablonları ve düşman AI, UMG arayüz kurulumu, tanıtım görselleri ve oyun derlemesi.
 
 ---
 
