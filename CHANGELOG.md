@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-20
+
 ### Added
 - **Terrain ("Arazi" node, `tpl_terrain` pipeline).** Generates terrain in Blender to match the biome:
   - Fractal heightmaps per biome (ridged mountains, asymmetric dunes, a volcano with a flat-floored crater, coastlines with sea level, terraced mesas and ruins, rolling hills, flat swamps) with thermal erosion.
