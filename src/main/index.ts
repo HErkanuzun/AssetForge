@@ -41,6 +41,9 @@ import { importAssetList } from './importers/assetList'
 import { resourcePath } from './util'
 import { discoverUe, runInUe, ueStatus } from './integrations/ue'
 import { envFor } from '../shared/world'
+import { gameDataCsv, normalizeGameData, ueGameDataManifest } from '../shared/gamedata'
+import { generateGameData } from './providers/gamedata'
+import type { GameDataTable } from '../shared/types'
 import { deleteBrief, listBriefs, listJobs, loadBrief, loadProject, saveBrief } from './project'
 import { clientFor, extractBible, planAnimSystem, suggestMotion, testClaude } from './providers/claude'
 import { generateDesignSection } from './providers/design'
@@ -254,6 +257,34 @@ function registerIpc(): void {
     generateDesignSection({ project, section, instruction, engine, outDir: path.join(dir(), 'design', '.agent') })
   )
   handle('design:teachUe', (project: Project) => teachUe(project))
+  handle('gamedata:generate', (project: Project, tables: GameDataTable[], instruction: string, engine: AgentEngine) =>
+    generateGameData({ project, tables, instruction, engine, outDir: path.join(dir(), 'gamedata', '.agent') })
+  )
+  handle('gamedata:exportFiles', (project: Project) => {
+    const out = path.join(dir(), 'gamedata')
+    fs.mkdirSync(out, { recursive: true })
+    const d = normalizeGameData(project.gameData)
+    for (const [t, csv] of Object.entries(gameDataCsv(project, d))) fs.writeFileSync(path.join(out, `${t}.csv`), csv)
+    fs.writeFileSync(path.join(out, 'gamedata.json'), JSON.stringify(d, null, 2))
+    return out
+  })
+  handle('gamedata:exportUe', async (project: Project, tables?: GameDataTable[]) => {
+    const manifest = ueGameDataManifest(project, normalizeGameData(project.gameData), tables)
+    if (!manifest.tables.length) throw new Error('Aktarılacak oyun verisi yok')
+    const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
+    const script = `import base64, json\nGD = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_gamedata.py'), 'utf8')
+    fs.mkdirSync(path.join(dir(), 'gamedata'), { recursive: true })
+    fs.writeFileSync(path.join(dir(), 'gamedata', 'ue_gamedata.py'), script)
+    const r = await runInUe(script, 5 * 60 * 1000)
+    const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+    if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı')
+    const res = JSON.parse(line.slice(13)) as {
+      tables: { key: string; class: string; created: number; updated: number; missing_refs: string[] }[]
+      errors: string[]
+      notes: string[]
+    }
+    return { ...res, root: manifest.root, via: r.via }
+  })
   handle('design:exportMd', (project: Project) => {
     const file = path.join(dir(), 'design', 'GDD.md')
     fs.mkdirSync(path.dirname(file), { recursive: true })

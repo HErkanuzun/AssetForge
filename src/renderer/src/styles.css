@@ -2523,3 +2523,38 @@ select.input {
   gap: 6px;
   margin: 6px 0 10px;
 }
+
+/* Oyun verisi */
+.gd-wrap {
+  overflow-x: auto;
+}
+.gd-table td {
+  padding: 3px 4px;
+  vertical-align: middle;
+}
+.gd-in {
+  background: var(--bg-2, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 6px;
+  max-width: 100%;
+}
+.gd-text {
+  width: 100%;
+  margin-top: 6px;
+  resize: vertical;
+}
+.gd-block {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.gd-sub {
+  margin-top: 6px;
+  margin-left: 14px;
+}
+.gd-issues {
+  border-color: var(--warn, #c9a227);
+}

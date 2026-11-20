@@ -82,14 +82,17 @@ const SYSTEM = `You are a senior game designer and narrative designer helping an
 You write in Turkish (JSON keys and enum values stay English). Be specific to THIS game: use its setting, mood and existing assets; avoid generic filler.
 Design for fun and clarity: every element must support the design pillars. Keep scope realistic for a small team.`
 
-export interface DesignGenInput {
-  project: Project
-  section: DesignSection
-  instruction: string
+export interface JsonGenOpts {
   engine: AgentEngine
   outDir: string
   log?: (m: string) => void
   signal?: AbortSignal
+}
+
+export interface DesignGenInput extends JsonGenOpts {
+  project: Project
+  section: DesignSection
+  instruction: string
 }
 
 function context(p: Project, section: DesignSection, instruction: string): string {
@@ -120,14 +123,14 @@ function context(p: Project, section: DesignSection, instruction: string): strin
     .join('\n\n')
 }
 
-/** Şemaya uyan JSON'u API ya da CLI ajanıyla üretir */
-async function generateJson<S extends z.ZodType>(schema: S, prompt: string, o: DesignGenInput): Promise<{ data: z.infer<S>; usd: number }> {
+/** Şemaya uyan JSON'u API ya da CLI ajanıyla üretir (name: ajanın yazacağı dosyanın adı) */
+export async function generateJson<S extends z.ZodType>(schema: S, prompt: string, o: JsonGenOpts, name: string, system = SYSTEM): Promise<{ data: z.infer<S>; usd: number }> {
   if (o.engine === 'api') {
-    const r = await structured(schema, [{ type: 'text', text: SYSTEM }], [{ type: 'text', text: prompt }], 'high', 32000)
+    const r = await structured(schema, [{ type: 'text', text: system }], [{ type: 'text', text: prompt }], 'high', 32000)
     return { data: r.data, usd: r.usd }
   }
   ensureDir(o.outDir)
-  const file = path.join(o.outDir, `design_${o.section}.json`)
+  const file = path.join(o.outDir, `${name}.json`)
   fs.rmSync(file, { force: true })
   let usd = 0
   let lastError = ''
@@ -142,7 +145,7 @@ async function generateJson<S extends z.ZodType>(schema: S, prompt: string, o: D
       engine: o.engine,
       providerId: '',
       mcp: 'none',
-      system: SYSTEM,
+      system,
       task,
       images: [],
       readDirs: [],
@@ -172,7 +175,7 @@ async function generateJson<S extends z.ZodType>(schema: S, prompt: string, o: D
 /** Bir tasarım bölümünü üretir / geliştirir; yalnızca o bölümü içeren kısmi tasarım döner */
 export async function generateDesignSection(o: DesignGenInput): Promise<{ data: Partial<GameDesign>; usd: number }> {
   const prompt = context(o.project, o.section, o.instruction)
-  const { data, usd } = await generateJson(SCHEMAS[o.section], prompt, o)
+  const { data, usd } = await generateJson(SCHEMAS[o.section], prompt, o, `design_${o.section}`)
   return { data: toDesign(o.section, data), usd }
 }
 

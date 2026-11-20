@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
+  GameData,
+  GameDataTable,
   AnimSystem,
   BatchPlan,
   BatchRecord,
@@ -86,6 +88,18 @@ export interface ForgeApi {
   /** Evren: bölgenin ortamını (güneş, gökyüzü, sis) açık Unreal seviyesine kurar */
   world: {
     env(regionId: string): Promise<{ notes: string[]; errors: string[]; via: string }>
+  }
+  /** Oyun verisi: eşya, düşman, görev, diyalog tabloları */
+  gameData: {
+    /** Yapay zekâ ile tabloları yazar / geliştirir; birleştirilmiş veriyi döndürür (kaydetmez) */
+    generate(project: Project, tables: GameDataTable[], instruction: string, engine: 'api' | 'claude-code' | 'codex'): Promise<{ data: GameData; usd: number }>
+    /** CSV + JSON dışa aktarır; klasör yolunu döndürür */
+    exportFiles(project: Project): Promise<string>
+    /** Açık Unreal projesine veri sınıfları, Data Asset'ler ve diyalog StringTable'ı kurar */
+    exportUe(
+      project: Project,
+      tables?: GameDataTable[]
+    ): Promise<{ tables: { key: string; class: string; created: number; updated: number; missing_refs: string[] }[]; errors: string[]; notes: string[]; root: string; via: string }>
   }
   jobs(): Promise<Job[]>
   /** Görev çubuğu kısayolundan sayfa açma isteği */

@@ -166,7 +166,18 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
   }
 
   const ctxLabel = [
-    { home: 'Atölye', library: 'Kütüphane', anim: 'Animasyon', pipeline: 'Hatlar', jobs: 'Üretim', design: 'Oyun Tasarımı', world: 'Evren', bible: 'Proje Kitabı', settings: 'Ayarlar' }[nav.page],
+    {
+      home: 'Atölye',
+      library: 'Kütüphane',
+      anim: 'Animasyon',
+      pipeline: 'Hatlar',
+      jobs: 'Üretim',
+      design: 'Oyun Tasarımı',
+      world: 'Evren',
+      gamedata: 'Oyun Verisi',
+      bible: 'Proje Kitabı',
+      settings: 'Ayarlar'
+    }[nav.page],
     nav.briefId ? 'brief açık' : '',
     selectedAssets.length ? `${selectedAssets.length} seçili asset` : ''
   ]

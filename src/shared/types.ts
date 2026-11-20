@@ -202,7 +202,105 @@ export interface Project {
   design?: GameDesign
   /** Evren Kitabı: fraksiyonlar ve bölgeler */
   world?: World
+  /** Oyun verisi: eşyalar, düşmanlar, görevler, diyalog */
+  gameData?: GameData
 }
+
+// ---------------------------------------------------------------------------
+// Oyun verisi (Unreal'da Data Asset + StringTable olur)
+
+export type ItemType = 'weapon' | 'armor' | 'consumable' | 'material' | 'key' | 'quest' | 'misc'
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
+
+export interface GameItem {
+  /** Satır adı: küçük harf, ASCII, alt çizgi */
+  id: string
+  name: string
+  type: ItemType
+  rarity: Rarity
+  description: string
+  value: number
+  weight: number
+  maxStack: number
+  damage: number
+  armor: number
+  heal: number
+  /** Mesh (ve ikon) gelen asset (AssetSpec.id) */
+  asset?: string
+  /** Ayrı ikon asset'i (yoksa asset'in ikonu) */
+  icon?: string
+}
+
+export type EnemyBehavior = 'melee' | 'ranged' | 'caster' | 'swarm' | 'boss' | 'passive'
+
+export interface GameEnemy {
+  id: string
+  name: string
+  description: string
+  /** Region.id ('' = her yerde) */
+  region: string
+  level: number
+  health: number
+  damage: number
+  /** cm/s */
+  speed: number
+  xp: number
+  behavior: EnemyBehavior
+  /** GameItem.id */
+  drops: string[]
+  asset?: string
+}
+
+export type ObjectiveType = 'kill' | 'collect' | 'talk' | 'reach' | 'use'
+
+export interface QuestObjective {
+  type: ObjectiveType
+  /** kill → GameEnemy.id, collect / use → GameItem.id, talk → konuşmacı, reach → yer */
+  target: string
+  count: number
+  text: string
+}
+
+export interface GameQuest {
+  id: string
+  title: string
+  summary: string
+  region: string
+  giver: string
+  objectives: QuestObjective[]
+  rewardXp: number
+  rewardGold: number
+  rewardItems: string[]
+  /** Önce bitmesi gereken görev ('' = yok) */
+  requires: string
+  /** Görevi veren konuşmanın ilk satırı (DialogueLine.id) */
+  dialogue: string
+}
+
+export interface DialogueLine {
+  id: string
+  speaker: string
+  text: string
+  /** Seçenek yoksa sonraki satır ('' = konuşma biter) */
+  next: string
+  choices: { text: string; next: string }[]
+  /** İlgili görev */
+  quest: string
+  /** Oyunun tepki vereceği olay, ör. quest_accept, quest_complete, open_shop */
+  event: string
+  /** Seslendirme asset'i (AssetSpec.id) */
+  voice?: string
+}
+
+export interface GameData {
+  items: GameItem[]
+  enemies: GameEnemy[]
+  quests: GameQuest[]
+  dialogue: DialogueLine[]
+  updatedAt?: number
+}
+
+export type GameDataTable = 'items' | 'enemies' | 'quests' | 'dialogue'
 
 // ---------------------------------------------------------------------------
 // Evren Kitabı

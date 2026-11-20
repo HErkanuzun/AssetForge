@@ -61,7 +61,10 @@ const EDIT = new Set([
   'batch:start',
   'batch:stop',
   'batch:retry',
-  'world:env'
+  'world:env',
+  'gamedata:generate',
+  'gamedata:exportFiles',
+  'gamedata:exportUe'
 ])
 
 export function allowed(role: WebRole, channel: string): boolean {
