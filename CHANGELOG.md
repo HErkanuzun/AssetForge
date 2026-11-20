@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-20
+
 ### Added
 - **Provenance and licence ledger.** Every pipeline step now records its service, model, ComfyUI workflow and seed. The model is detected from the workflow's model files, e.g. FLUX.1 schnell/dev, SDXL, SD 3.5, Hunyuan3D 2.1, TRELLIS.2, ACE-Step, Stable Audio Open, Qwen-Image, Wan and HiDream. A built-in licence catalog gives each one a commercial status (yes / conditional / no / unknown) with a short note. Meshy and ElevenLabs depend on whether you have a paid plan. Older jobs without provenance are resolved from their pipeline.
 - **Release page ("Yayın"):**
