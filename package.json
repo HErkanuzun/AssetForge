@@ -50,6 +50,7 @@
     "start": "electron-vite preview",
     "dist": "electron-vite build && electron-builder --win && node scripts/archive-versions.mjs",
     "version": "node scripts/sync-version.mjs && git add README.md README.tr.md README.es.md README.zh-CN.md ROADMAP.md llms.txt CHANGELOG.md",
+    "postversion": "npm run dist",
     "release:patch": "npm version patch -m \"Release v%s\"",
     "release:minor": "npm version minor -m \"Release v%s\"",
     "release:major": "npm version major -m \"Release v%s\"",
@@ -103,10 +104,14 @@
     ],
     "win": {
       "target": [
-        "nsis"
+        "nsis",
+        "portable"
       ],
       "artifactName": "AssetForge-Setup-${version}.${ext}",
       "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "AssetForge-${version}-Portable.${ext}"
     },
     "nsis": {
       "oneClick": false,
