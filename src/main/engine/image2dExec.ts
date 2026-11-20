@@ -12,6 +12,44 @@ type Params = Record<string, ParamValue>
 type ImageArt = Extract<Artifact, { kind: 'image' }>
 type ModelArt = Extract<Artifact, { kind: 'model' }>
 
+export const KIT_PIECES = 'wall,wall_half,wall_door,wall_window,floor,pillar,stairs'
+
+/** Izgaraya oturan modüler yapı kiti (Blender); doku seti bağlıysa tüm parçalara aynı materyal */
+export async function runModularKit(ctx: ExecCtx, p: Params, img?: ImageArt): Promise<ModelArt> {
+  const name = `${ctx.bible.technical.naming.staticMesh}${assetBaseName(ctx.asset)}`
+  const r = await runBlenderScript<{ parts: NonNullable<ModelArt['parts']>; module: number; height: number }>({
+    blenderPath: getSettings().blenderPath,
+    script: 'blender_kit.py',
+    args: [
+      '--out-dir',
+      ctx.dir,
+      '--name',
+      name,
+      '--module',
+      String(Math.max(0.5, num(p.module, 4))),
+      '--height',
+      String(Math.max(1, num(p.height, 3))),
+      '--thickness',
+      String(Math.max(0.02, num(p.thickness, 0.2))),
+      '--pieces',
+      str(p.pieces, KIT_PIECES),
+      '--tile',
+      String(Math.max(0.1, num(p.tile, 2))),
+      '--bevel',
+      String(Math.max(0, num(p.bevel, 0.01)))
+    ],
+    stats: path.join(ctx.dir, `${name}_kit.json`),
+    what: 'Modüler kit üretilemedi',
+    log: ctx.log,
+    signal: ctx.signal
+  })
+  if (!r.parts.length) throw new Error('Modüler kitte parça yok (parça listesini kontrol edin)')
+  const textures = img?.maps && Object.keys(img.maps).length ? img.maps : img?.files[0] ? { BaseColor: img.files[0] } : undefined
+  ctx.log(`Kit: ${r.parts.map((x) => x.key).join(', ')} · ${r.module} m modül, ${r.height} m yükseklik${textures ? ` · doku: ${Object.keys(textures).join(', ')}` : ''}`)
+  ctx.progress(100)
+  return { kind: 'model', file: r.parts[0].file, parts: r.parts, grid: { module: r.module, height: r.height }, textures }
+}
+
 const str = (v: ParamValue | undefined, d = '') => (v === undefined || v === '' ? d : String(v))
 const num = (v: ParamValue | undefined, d = 0) => (v === undefined || v === '' ? d : Number(v))
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v)))

@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **World page ("Evren")** with factions and regions. A region has a biome (13 types: desert, forest, jungle, snow, swamp, grassland, mountain, coast, volcanic, cave, modern city, ancient ruins, sci-fi base), time of day, density, faction, architecture and a description.
+  - **Suggested assets per region:** ground textures, rocks in three sizes, plants, props, a modular building kit, an ambience loop, sound effects, a VFX, an exploration music track and a creature. A region with a faction also gets the faction's banner icon and a guard character. Each asset goes to its own pipeline, carries the region context in its description, and is skipped when it is already in the list. "Add to list" puts them in the asset list, ready for batch production.
+  - **"Unreal’da ortamı kur"** sets up the open level for the region: sun angle, intensity and colour temperature by time of day, sky atmosphere, real-time sky light, height fog density and colour by biome (volumetric when dense) and volumetric clouds when needed. Existing actors of these classes are updated; the level is not saved, so you can review it first.
+- **Modular building kit** ("Modüler Yapı Kiti" node and pipeline): Blender builds grid-snapped pieces: wall, half wall, wall with door, wall with window, floor, corner pillar and stairs, with a 2 to 5 m module, floor height and wall thickness. The pivot sits on the grid corner and UVs come from world space, so neighbouring pieces tile without seams. Every piece has UCX collision built from its own boxes; the stairs get a ramp so characters walk up smoothly. Unreal Export imports each piece as a static mesh and gives all of them one material from the connected texture set.
+
 ## [0.10.0] - 2026-11-20
 
 ### Added

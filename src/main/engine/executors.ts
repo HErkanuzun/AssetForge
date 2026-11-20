@@ -18,7 +18,7 @@ import { judgeMotion, measureMotion } from '../../shared/motionQa'
 import { loadMotion, motionInfo, saveMotion, type StoredMotion } from '../anim/store'
 import { runInUe } from '../integrations/ue'
 import { exportAssemblyToUe } from './ueAssembly'
-import { runFlipbook, runIconRender, runUiPrep } from './image2dExec'
+import { runFlipbook, runIconRender, runModularKit, runUiPrep } from './image2dExec'
 import { buildNiagara } from './ueNiagara'
 import { NIAGARA_TEMPLATE } from '../../shared/vfx'
 import { assetContext, bibleContext, generatePrompt, reviewAsset } from '../providers/claude'
@@ -1043,6 +1043,7 @@ const executors: Record<string, Executor> = {
   'vfx.flipbook': async (ctx, p, inputs) => ({ outputs: { image: await runFlipbook(ctx, p, need(inputs, 'image', 'image')) } }),
   'image.ui': async (ctx, p, inputs) => ({ outputs: { image: await runUiPrep(ctx, p, need(inputs, 'image', 'image')) } }),
   'image.icon_render': async (ctx, p, inputs) => ({ outputs: { image: await runIconRender(ctx, p, need(inputs, 'model', 'model')) } }),
+  'kit.modular': async (ctx, p, inputs) => ({ outputs: { model: await runModularKit(ctx, p, inputs.image?.kind === 'image' ? inputs.image : undefined) } }),
 
   'qa.review': async (ctx, p, inputs) => {
     const subject = inputs.subject
@@ -1291,7 +1292,34 @@ const executors: Record<string, Executor> = {
       return { outputs: {} }
     }
 
-    if (subject.kind === 'model') {
+    if (subject.kind === 'model' && subject.parts?.length) {
+      // Modüler kit: her parça ayrı statik mesh, UCX çarpışması Blender'dan, tek materyal hepsine
+      const kitDest = `${contentPath}/${base}`
+      const mi = `${t.naming.materialInstance}${base}`
+      const textures: Record<string, string> = {}
+      for (const [role, f] of Object.entries(subject.textures ?? {})) textures[role] = copy(f, `${t.naming.texture}${base}_${role}`)
+      const hasTex = Object.keys(textures).length > 0
+      subject.parts.forEach((part, i) => {
+        items.push({
+          file: copy(part.file, part.name),
+          dest: kitDest,
+          name: part.name,
+          type: 'static_mesh',
+          textures: i === 0 ? textures : {},
+          variant: str(p.material, 'Standard'),
+          mi_name: mi,
+          reuse_mi: i > 0 && hasTex ? mi : '',
+          lods: [],
+          collision: 'auto',
+          nanite: false,
+          hulls: part.collision
+        })
+      })
+      const g = subject.grid
+      ctx.log(
+        `Modüler kit: ${subject.parts.length} parça → ${kitDest}${g ? ` · ızgara ${g.module} m (Unreal’da Grid Snap ${Math.round(g.module * 100)}), yükseklik ${g.height} m` : ''}${hasTex ? ` · materyal ${mi}` : ''}`
+      )
+    } else if (subject.kind === 'model') {
       const prefix = subject.rigged ? t.naming.skeletalMesh : t.naming.staticMesh
       const name = prefix + base
       const textures: Record<string, string> = {}

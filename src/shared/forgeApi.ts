@@ -49,6 +49,9 @@ export function createApi(b: ForgeBridge): ForgeApi {
       onUpdate: (cb) => b.on('batch:update', cb)
     },
     clearCache: () => call('cache:clear'),
+    world: {
+      env: (regionId) => call('world:env', regionId)
+    },
     jobs: () => call('jobs:list'),
     onNavigate: (cb) => b.on('nav:page', cb),
     onJobUpdate: (cb) => b.on('job:update', cb),

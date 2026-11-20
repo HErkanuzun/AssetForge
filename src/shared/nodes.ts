@@ -843,6 +843,23 @@ export const NODE_DEFS: NodeDef[] = [
     ]
   },
   {
+    type: 'kit.modular',
+    label: 'Modüler Yapı Kiti',
+    category: '3d',
+    description:
+      'Izgaraya oturan modüler yapı parçaları üretir: düz ve yarım duvar, kapılı ve pencereli duvar, zemin, köşe sütunu, merdiven. Pivot ızgara köşesinde, UV dünya ölçeğinde (yan yana dizilen parçalarda doku kesintisiz), her parçanın çarpışması (UCX) hazır; merdivenin çarpışması rampa. Doku seti bağlanırsa tüm parçalara aynı materyal. Yerel ve ücretsiz (Blender).',
+    inputs: [{ id: 'image', label: 'Doku seti (PBR)', type: 'image', optional: true }],
+    outputs: [{ id: 'model', label: 'Kit', type: 'model' }],
+    params: [
+      { id: 'module', label: 'Modül (m)', type: 'select', default: '4', options: opts(['2', '2 m'], ['4', '4 m'], ['3', '3 m'], ['5', '5 m']) },
+      { id: 'height', label: 'Kat yüksekliği (m)', type: 'number', default: 3 },
+      { id: 'thickness', label: 'Duvar kalınlığı (m)', type: 'number', default: 0.2 },
+      { id: 'pieces', label: 'Parçalar', type: 'text', default: 'wall,wall_half,wall_door,wall_window,floor,pillar,stairs', help: 'wall, wall_half, wall_door, wall_window, floor, pillar, stairs' },
+      { id: 'tile', label: 'Doku tekrarı (m)', type: 'number', default: 2, help: 'Doku kaç metrede bir tekrarlansın' },
+      { id: 'bevel', label: 'Kenar pahı (m)', type: 'number', default: 0.01, help: '0 = keskin kenar' }
+    ]
+  },
+  {
     type: 'texture.pbr',
     label: 'PBR Haritaları',
     category: 'process',

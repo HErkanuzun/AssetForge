@@ -11,6 +11,7 @@ import type { ExecResult } from './executors'
 /** Önbelleğe alınabilen (pahalı ve yan etkisiz) düğümler. Unreal Export, HTTP ve Ajan Görevi her seferinde çalışır. */
 export const CACHEABLE = new Set([
   'vfx.flipbook',
+  'kit.modular',
   'image.ui',
   'image.icon_render',
   'prompt.generate',

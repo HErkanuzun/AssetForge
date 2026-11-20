@@ -83,6 +83,10 @@ export interface ForgeApi {
   }
   /** Düğüm önbelleğini siler; silinen kayıt sayısı */
   clearCache(): Promise<number>
+  /** Evren: bölgenin ortamını (güneş, gökyüzü, sis) açık Unreal seviyesine kurar */
+  world: {
+    env(regionId: string): Promise<{ notes: string[]; errors: string[]; via: string }>
+  }
   jobs(): Promise<Job[]>
   /** Görev çubuğu kısayolundan sayfa açma isteği */
   onNavigate(cb: (page: string) => void): () => void

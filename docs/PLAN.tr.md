@@ -62,7 +62,7 @@ Kalite notu: Meshy / TRELLIS / Hunyuan3D gibi üreticilerin çıktısı arka pla
 oyunlar için yeterli. Topoloji dağınık, UV parçalı olur. Ana karakter ve kahraman prop'larda temizlik
 (remesh, UV kontrolü, texel density) şart. Asıl tutarlılığı Proje Kitabı + referans görsel sağlar.
 
-### Güncel durum (v0.10.0, 2026-11-20)
+### Güncel durum (v0.11.0, 2026-11-20)
 
 | Sürüm | Durum | Canlı doğrulama |
 |---|---|---|
@@ -70,10 +70,12 @@ oyunlar için yeterli. Topoloji dağınık, UV parçalı olur. Ana karakter ve k
 | v0.8.0 Ses ve müzik stüdyosu | Tamam | Ses işleme testli; MetaSound / altyazı kurulumu UE'de canlı denenmedi |
 | v0.9.0 Hız ve ölçek | Tamam | Workflow paketi ComfyUI 0.44 `/prompt` ile doğrulandı (modeller indirilmeden); toplu üretim ve iş motoru testli |
 | v0.10.0 VFX, UI ve 2D | Tamam (UMG widget kurulumu ve video modelinden flipbook v0.12'ye kaldı) | Blender betikleri canlı testli; Niagara araç seti ve Paper2D kurulumu UE'de canlı denenmedi |
-| v0.11.0 → v1.0 | Sırada | |
+| v0.11.0 Dünya ve evren | Kısmen: Evren sayfası, bölgeden asset listesi, modüler kit, ortam / ışık ön ayarı. Arazi (heightmap + landscape), foliage rüzgârı / impostor ve PCG dağıtımı sonraki sürüme | Kit betiği canlı testli; ortam betiği UE'de canlı denenmedi |
+| v0.12.0 → v1.0 | Sırada | |
 
 Güncel hazırlık (tahmini): müzik 60 %, SFX 75 %, konuşma 55 %, statik prop 75 %, doku 55 %,
-VFX 55 %, UI / 2D 45 %, **genel ~50 %**. Kalan büyük boşluklar dünya, oynanış iskeleti ve satışa hazırlık.
+VFX 55 %, UI / 2D 45 %, dünya / seviye 30 %, **genel ~55 %**. Kalan büyük boşluklar arazi ve dağıtım, oynanış
+iskeleti ve satışa hazırlık.
 
 ---
 

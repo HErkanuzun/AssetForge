@@ -1139,11 +1139,16 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
         # Ayrı PBR dokular → master materyalden instance → mesh'in tüm yuvalarına
         tex_assets = import_textures(item.get("textures"), item["dest"] + "/Textures", entry)
         if tex_assets and item["type"] in ("static_mesh", "skeletal_mesh") and mesh:
-            mi = make_material_instance("MI_" + item["name"].split("_", 1)[-1], item["dest"], tex_assets, item.get("variant") or "Standard")
+            mi = make_material_instance(item.get("mi_name") or ("MI_" + item["name"].split("_", 1)[-1]), item["dest"], tex_assets, item.get("variant") or "Standard")
             if mi:
                 assign_material(mesh, mi, entry["notes"])
                 entry["imported"].append(mi.get_path_name())
                 entry["notes"].append("materyal: %s → %s" % (mi.get_name(), mi.get_editor_property("parent").get_name()))
+        # Modüler kit: sonraki parçalar ilk parçanın materyalini paylaşır
+        if item.get("reuse_mi") and mesh:
+            shared = unreal.load_asset(item["dest"] + "/" + item["reuse_mi"])
+            if shared:
+                assign_material(mesh, shared, entry["notes"])
     except Exception as e:  # noqa: BLE001
         entry["errors"].append(str(e))
     results.append(entry)

@@ -60,7 +60,8 @@ const EDIT = new Set([
   'run:estimate',
   'batch:start',
   'batch:stop',
-  'batch:retry'
+  'batch:retry',
+  'world:env'
 ])
 
 export function allowed(role: WebRole, channel: string): boolean {

@@ -45,6 +45,7 @@ const DEFAULTS: Record<string, (p: Params, audioSubject: boolean) => Partial<Cos
   'model.meshy.rig': () => ({ credits: 5, seconds: 90 }),
   'blender.process': () => ({ seconds: 30 }),
   'vfx.flipbook': () => ({ seconds: 15 }),
+  'kit.modular': () => ({ seconds: 20 }),
   'image.ui': () => ({ seconds: 10 }),
   'image.icon_render': () => ({ seconds: 30 }),
   'texture.pbr': () => ({ seconds: 20 }),

@@ -200,6 +200,41 @@ export interface Project {
   animSystems?: AnimSystem[]
   /** Oyun tasarımı: döngüler, hikâye, arayüz ekranları */
   design?: GameDesign
+  /** Evren Kitabı: fraksiyonlar ve bölgeler */
+  world?: World
+}
+
+// ---------------------------------------------------------------------------
+// Evren Kitabı
+
+export type BiomeType = 'desert' | 'forest' | 'jungle' | 'snow' | 'swamp' | 'grassland' | 'mountain' | 'coast' | 'volcanic' | 'cave' | 'urban' | 'ruins' | 'scifi'
+
+export interface Faction {
+  id: string
+  name: string
+  description: string
+  /** ör. "lacivert ve altın" */
+  colors: string
+  /** Görsel üslup: zırh, mimari, amblem */
+  style: string
+}
+
+export interface Region {
+  id: string
+  name: string
+  biome: BiomeType
+  description: string
+  time: 'day' | 'sunset' | 'night' | 'overcast'
+  /** Faction.id */
+  faction?: string
+  density: 'sparse' | 'normal' | 'dense'
+  /** Boş = biyomun tipik mimarisi */
+  architecture?: string
+}
+
+export interface World {
+  factions: Faction[]
+  regions: Region[]
 }
 
 // ---------------------------------------------------------------------------
@@ -353,6 +388,10 @@ export type Artifact =
       textured?: boolean
       /** Montaj ve hareket rigi sonucu (assembly.json): parçalar, soketler, hasar, klipler */
       assembly?: string
+      /** Modüler kit: her parça ayrı statik mesh (file ilk parçadır) */
+      parts?: { key: string; name: string; file: string; tris: number; collision: number }[]
+      /** Modüler kit ızgarası (metre) */
+      grid?: { module: number; height: number }
     }
   /** target: istenen süre ve döngü (kalite kontrol karşılaştırır) */
   | { kind: 'audio'; files: string[]; target?: { seconds?: number; loop?: boolean }; meta?: AudioMeta }

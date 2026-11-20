@@ -415,6 +415,28 @@ PIPELINE_TEMPLATES.push(
     ]
   ),
   chain(
+    'tpl_modular_kit',
+    'Modüler yapı kiti (ızgara)',
+    'Bölgenin mimarisine göre döşenebilir doku (ComfyUI) → PBR haritaları → Blender’da ızgaraya oturan duvar / kapı / pencere / zemin / sütun / merdiven parçaları (UCX çarpışmalı) → Unreal: her parça ayrı statik mesh, tek materyal.',
+    [
+      ['asset', 'asset.input'],
+      ['prompt', 'prompt.generate', { target: 'comfy_texture' }],
+      ['img', 'image.comfyui'],
+      ['qa', 'qa.review', { on_fail: 'continue' }],
+      ['pbr', 'texture.pbr'],
+      ['kit', 'kit.modular'],
+      ['export', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'img', 'prompt'],
+      ['img', 'image', 'qa', 'subject'],
+      ['qa', 'subject', 'pbr', 'image'],
+      ['pbr', 'image', 'kit', 'image'],
+      ['kit', 'model', 'export', 'subject']
+    ]
+  ),
+  chain(
     'tpl_vfx_flipbook',
     'VFX — Flipbook + Niagara',
     'Efekt görseli → hareketli flipbook atlası (Blender) → flipbook materyali + Niagara sistemi. Davranış asset’in adından seçilir: ateş döngüsü, patlama, kıvılcım, toz, yağmur.',

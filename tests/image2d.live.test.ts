@@ -74,6 +74,19 @@ describe.skipIf(!live)('Blender 2D (canlı)', () => {
     expect(r).toMatchObject({ cols: 8, rows: 4, width: 256, height: 128 })
   }, 120_000)
 
+  it('modüler kit: 7 parça, UCX çarpışmalı', async () => {
+    const r = await runBlenderScript<{ parts: { key: string; file: string; collision: number }[]; module: number }>({
+      ...common,
+      script: 'blender_kit.py',
+      args: ['--out-dir', path.join(dir, 'kit'), '--name', 'SM_Kit', '--module', '4', '--height', '3'],
+      stats: path.join(dir, 'kit.json')
+    })
+    expect(r.parts.map((x) => x.key)).toEqual(['wall', 'wall_half', 'wall_door', 'wall_window', 'floor', 'pillar', 'stairs'])
+    expect(r.parts.find((x) => x.key === 'wall_door')!.collision).toBe(3)
+    expect(r.parts.find((x) => x.key === 'stairs')!.collision).toBe(1)
+    for (const x of r.parts) expect(fs.existsSync(x.file)).toBe(true)
+  }, 120_000)
+
   it('modelden saydam arka planlı ikon render eder', async () => {
     const out = path.join(dir, 'icon.png')
     await runBlenderScript({ ...common, script: 'blender_icon.py', args: ['--in', path.join(dir, 'box.glb'), '--out', out, '--size', '256'], stats: path.join(dir, 'icon.json') })

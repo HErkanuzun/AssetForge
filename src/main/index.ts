@@ -38,7 +38,9 @@ import { BatchManager, listBatches, readReport, type StartOptions } from './engi
 import { clearCache } from './engine/nodeCache'
 import { downloadPack, packStatus } from './integrations/comfyPack'
 import { importAssetList } from './importers/assetList'
-import { discoverUe, ueStatus } from './integrations/ue'
+import { resourcePath } from './util'
+import { discoverUe, runInUe, ueStatus } from './integrations/ue'
+import { envFor } from '../shared/world'
 import { deleteBrief, listBriefs, listJobs, loadBrief, loadProject, saveBrief } from './project'
 import { clientFor, extractBible, planAnimSystem, suggestMotion, testClaude } from './providers/claude'
 import { generateDesignSection } from './providers/design'
@@ -274,6 +276,16 @@ function registerIpc(): void {
 
   handle('ue:discover', () => discoverUe())
   handle('ue:status', () => ueStatus())
+  handle('world:env', async (regionId: string) => {
+    const region = loadProject(dir()).world?.regions.find((r) => r.id === regionId)
+    if (!region) throw new Error('Bölge bulunamadı')
+    const b64 = Buffer.from(JSON.stringify(envFor(region)), 'utf8').toString('base64')
+    const script = `import base64, json\nENV = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_env.py'), 'utf8')
+    const r = await runInUe(script, 2 * 60 * 1000)
+    const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+    if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı')
+    return { ...(JSON.parse(line.slice(13)) as { notes: string[]; errors: string[] }), via: r.via }
+  })
   handle('setup:status', () => ({ blender: !!getSettings().blenderPath && fs.existsSync(getSettings().blenderPath) }))
   handle('test:claude', () => testClaude())
   handle('test:meshy', () => balance())
