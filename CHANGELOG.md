@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-20
+
 ### Added
 - **Game music** ("Müzik" node): music from a text description with ElevenLabs Music, or free on your own GPU with ComfyUI and the bundled ACE-Step workflow. The new "Oyun Müziği" prompt target writes the description from the project bible (genre, mood, instruments, tempo, key) and says whether the piece should loop.
   - **Adaptive music:** list game states such as "keşif, gerilim, savaş" and the node makes one loop per state with the same tempo and length. Unreal Export joins them in one MetaSound with a "State" input, so the game can fade between them with `SetFloatParameter("State", …)`.
