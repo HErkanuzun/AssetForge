@@ -133,7 +133,8 @@ export async function execInUe(code: string, target?: string, timeoutMs = 10 * 6
         type: 'command',
         source: nodeId,
         dest: ue.nodeId,
-        data: { command: code, unattended: true, exec_mode: 'ExecuteFile' }
+        // Remote Execution da ExecuteFile kipinde: aynı ".py" ve paylaşılan __main__ sorunları
+        data: { command: mcpSafeCode(code), unattended: true, exec_mode: 'ExecuteFile' }
       }
       conn.write(JSON.stringify(msg))
     })
@@ -254,7 +255,17 @@ export async function ueFindToolset(tool: string): Promise<string | null> {
  */
 export function mcpSafeCode(code: string): string {
   const b64 = Buffer.from(code, 'utf8').toString('base64')
-  return `import base64 as _af_b64\nexec(compile(_af_b64.b64decode("${b64}").decode("utf-8"), "<assetforge>", "exec"))`
+  // Kendi ad alanında çalışır ve sonunda boşaltılır: aksi halde betiğin genel değişkenleri (bp, mesh, …) her çağrıda
+  // paylaşılan __main__'de kalır, Unreal nesneleri GC'ye takılır ve asset'ler "in use" diye silinemez / adlandırılamaz.
+  return [
+    'import base64 as _af_b64',
+    '_af_ns = {"__name__": "__assetforge__", "__builtins__": __builtins__}',
+    'try:',
+    `    exec(compile(_af_b64.b64decode("${b64}").decode("utf-8"), "<assetforge>", "exec"), _af_ns)`,
+    'finally:',
+    '    _af_ns.clear()',
+    '    del _af_ns'
+  ].join('\n')
 }
 
 /** Python'u Unreal MCP üzerinden çalıştırır; print çıktısı output'a gelir */

@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- **Unreal assets stayed "in use" after AssetForge scripts.** Every script AssetForge ran in Unreal left its variables in the editor's shared Python namespace. That kept Unreal objects alive, so assets AssetForge touched could fail to delete or rename with "Blueprint … is in use".
+  - Scripts now run in their own namespace, which is emptied afterwards, even when the script fails.
+  - Remote Execution now uses the same wrapper as MCP, so it also handles scripts that mention ".py".
+
 ## [0.15.0] - 2026-11-20
 
 ### Added
