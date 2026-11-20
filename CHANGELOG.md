@@ -47,6 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - It is alpha-masked, two-sided, and uses Unreal's two-sided foliage shading, so light shows through the leaves.
   - Engine SimpleGrassWind drives World Position Offset. The base of the model stays still and the top moves most, measured from the model's own height, so it also works on scattered instances.
   - Material instances can tune it with `WindIntensity`, `WindSpeed` and `WindWeight`.
+  - **Distant plants keep their leaves.** With Nanite on, plant meshes use Nanite's Preserve Area shape preservation, so leaves don't thin out or vanish in the distance. This replaces impostor cards on Unreal 5.8.
   - The Unreal import node's "Materyal" setting now defaults to "Proje Kitabı kategorisinden": the Bitki category gets the foliage material and everything else stays opaque. The Project Bible category table has a new "Materyal" column to override this per category.
   - **Existing projects:** pipelines keep the material choice they already had. To use the new default, set "Materyal" to "Proje Kitabı kategorisinden" or "Bitki" in the Unreal import node.
 

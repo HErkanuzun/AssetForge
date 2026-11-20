@@ -66,4 +66,29 @@ print("FOLIAGE " + json.dumps({
     expect(o.model).toMatch(/TWO_SIDED_FOLIAGE/)
     expect(o.blend).toMatch(/MASKED/)
   }, 240_000)
+  it('bitki mesh’inde Nanite yaprak alanını korur, diğerlerinde dokunmaz', async () => {
+    const { runInUe } = await import('../src/main/integrations/ue')
+    const code =
+      'MANIFEST = {"forge_root": "/Game/__AFTest", "items": []}\n' +
+      fs.readFileSync(path.join(__dirname, '../resources/python/ue_import.py'), 'utf8') +
+      `
+out = {}
+for name, variant in (("SM_Leaf", "Foliage"), ("SM_Rock", "Standard")):
+    m = unreal.EditorAssetLibrary.duplicate_asset("/Engine/BasicShapes/Cube", "/Game/__AFTest/" + name)
+    notes = []
+    setup_static(m, {"nanite": True, "variant": variant}, notes)
+    ns = m.get_editor_property("nanite_settings")
+    out[name] = {"enabled": ns.enabled, "shape": str(ns.get_editor_property("shape_preservation")), "notes": notes}
+print("NANITE " + json.dumps(out))
+`
+    const r = await runInUe(code, 180_000)
+    const line = r.output.split('\n').find((l) => l.startsWith('NANITE '))
+    expect(line, r.result || r.output.slice(-600)).toBeTruthy()
+    const o = JSON.parse(line!.slice(7))
+    expect(o.SM_Leaf.enabled).toBe(true)
+    expect(o.SM_Leaf.shape).toMatch(/PRESERVE_AREA/)
+    expect(o.SM_Leaf.notes.join(' ')).toMatch(/yaprak alanı/)
+    expect(o.SM_Rock.enabled).toBe(true)
+    expect(o.SM_Rock.shape).toMatch(/NONE/)
+  }, 240_000)
 })

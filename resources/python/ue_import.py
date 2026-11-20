@@ -309,8 +309,16 @@ def setup_static(mesh, item, notes):
         try:
             ns = mesh.get_editor_property("nanite_settings")
             ns.set_editor_property("enabled", True)
+            foliage = item.get("variant") == "Foliage"
+            if foliage:
+                # Bitki: Nanite uzakta üçgen azaltırken yaprak yüzeyini korur (inceltip yok etmez); impostor'a gerek kalmaz
+                shape = getattr(getattr(unreal, "NaniteShapePreservation", None), "PRESERVE_AREA", None)
+                if shape is not None:
+                    ns.set_editor_property("shape_preservation", shape)
+                else:  # UE 5.6 ve öncesi
+                    ns.set_editor_property("b_preserve_area", True)
             mesh.set_editor_property("nanite_settings", ns)
-            notes.append("Nanite açık")
+            notes.append("Nanite açık" + (" (bitki: yaprak alanı korunur)" if foliage else ""))
         except Exception as e:  # noqa: BLE001
             notes.append("Nanite açılamadı: %s" % e)
     lods = item.get("lods") or []
