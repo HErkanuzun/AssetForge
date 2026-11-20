@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-20
+
 ### Added
 - **Game-ready static meshes in Unreal.** Props now arrive with LODs, collision and a material, so they can be dropped into a level and work.
   - **Collision:** "Blender Temizlik" adds convex collision pieces (`UCX_`) to the FBX. A model made of separate parts (a chair, a table) gets one piece per part; a single-piece model is split into a few convex clusters only when that fits it better, so a crate keeps one box. Unreal imports them as simple collision.
