@@ -13,6 +13,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - **Steam AI content disclosure draft** (English, grouped by content type).
   - **"Defteri dışa aktar"** writes `release/ledger.md`, `ledger.csv`, `ledger.json` and `steam_ai_disclosure.txt`.
 - **Commercial mode** (Settings or Release page): a pipeline that uses a service or model whose licence forbids commercial use does not start. Conditional licences, such as the Hunyuan3D region limits, Stability's revenue cap or Meshy's free-plan attribution, are written to the job as warnings.
+- **Sales pack ("Satış paketi", Release page).** Pick produced assets and build a store-ready pack in `release/packs/<Name>/`:
+  - `Source/<Category>/<Asset>/` holds the final engine-independent files: FBX / GLB, textures and PBR maps, audio, animation FBX.
+  - `Unreal/<Name>/` is a clean Unreal project (`.uproject` plus `Content/`) copied from the open editor. Unreal only resolves the asset packages and their dependencies inside the forge folder, read-only; AssetForge copies the files. Dependencies outside the forge folder, unsaved changes and assets not yet imported are listed as warnings.
+  - `Previews/` holds Blender preview renders and optional **turntable videos** (4 s MP4).
+  - Buyer docs: `README.md` (contents with triangle counts, folders, AI note, attributions such as Meshy free-plan CC BY 4.0), `AI_DISCLOSURE.md` (tool / model / licence per asset), `CONTENTS.csv`.
+  - Separate buyer ZIPs for Source and Unreal (built-in deflate writer).
+  - `SATICI_NOTLARI.md`: a Turkish seller checklist with skipped assets and warnings.
+  - Assets whose licence forbids commercial use are left out automatically; conditional licences become warnings.
+- **Turntable rendering** in the icon renderer (`--turntable <frames>`): camera and lights orbit 360° as a seamless loop, written as H.264 MP4 or as a transparent PNG sequence. Unreal collision meshes (UCX_/UBX_/USP_/UCP_) are now hidden and ignored for framing in icons and previews.
 
 ## [0.12.0] - 2026-11-20
 

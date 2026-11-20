@@ -37,6 +37,8 @@ import { Runner } from './engine/runner'
 import { BatchManager, listBatches, readReport, type StartOptions } from './engine/batch'
 import { clearCache } from './engine/nodeCache'
 import { checkPipelineLicenses } from './engine/provenance'
+import { buildPack } from './release/pack'
+import type { PackOptions } from '../shared/pack'
 import { buildLedger, ledgerCsv, ledgerMarkdown, steamDisclosure } from '../shared/licenses'
 import { downloadPack, packStatus } from './integrations/comfyPack'
 import { importAssetList } from './importers/assetList'
@@ -301,6 +303,7 @@ function registerIpc(): void {
     return { entries, steam: steamDisclosure(entries) }
   }
   handle('release:ledger', (project: Project) => ledgerOf(project))
+  handle('release:pack', (project: Project, o: PackOptions) => buildPack(project, dir(), listJobs(dir(), 100000), { paidPlans: getSettings().paidPlans ?? [] }, o))
   handle('release:export', (project: Project) => {
     const out = path.join(dir(), 'release')
     fs.mkdirSync(out, { recursive: true })

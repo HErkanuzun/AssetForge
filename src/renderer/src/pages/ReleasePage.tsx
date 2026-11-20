@@ -3,6 +3,7 @@
 // Steam AI içerik beyanı taslağı ve dışa aktarım.
 import { useEffect, useMemo, useState } from 'react'
 import { COMMERCIAL_LABEL, type Commercial, type LedgerEntry } from '../../../shared/licenses'
+import type { PackResult } from '../../../shared/pack'
 import { AsyncButton, Toggle } from '../components/ui'
 import { useStore } from '../store'
 
@@ -115,6 +116,8 @@ export default function ReleasePage() {
         </section>
       </div>
 
+      <PackCard entries={data?.entries ?? []} />
+
       <section className="card">
         <div className="row between">
           <h3>Defter</h3>
@@ -170,5 +173,109 @@ export default function ReleasePage() {
         )}
       </section>
     </div>
+  )
+}
+
+const PACK_OPTS: { key: 'unreal' | 'includeData' | 'previews' | 'turntable' | 'zip'; label: string; hint: string }[] = [
+  { key: 'unreal', label: 'Unreal içeriği', hint: 'Açık Unreal projesinden paket dosyaları kopyalanır (proje değişmez)' },
+  { key: 'includeData', label: 'Oyun verisi ve oynanış şablonları', hint: 'Data / Gameplay klasörleri' },
+  { key: 'previews', label: 'Önizleme görselleri', hint: 'Blender ile render' },
+  { key: 'turntable', label: 'Dönen tabla videosu', hint: 'Her model için 4 sn MP4 (yavaş)' },
+  { key: 'zip', label: 'ZIP', hint: 'Source ve Unreal için ayrı alıcı ZIP’leri' }
+]
+
+function PackCard({ entries }: { entries: LedgerEntry[] }) {
+  const { project, toast, saveNow } = useStore()
+  const produced = entries.filter((e) => e.produced)
+  const [name, setName] = useState(() => `${project?.name ?? 'Asset'} Pack`)
+  const [picked, setPicked] = useState<Set<string>>(() => new Set())
+  const [opts, setOpts] = useState({ unreal: true, includeData: false, previews: true, turntable: false, zip: true })
+  const [result, setResult] = useState<PackResult | null>(null)
+  if (!project) return null
+  const pickWhere = (f: (e: LedgerEntry) => boolean) => setPicked(new Set(produced.filter(f).map((e) => e.assetId)))
+  return (
+    <section className="card">
+      <div className="row between">
+        <h3>Satış paketi (Fab / mağaza)</h3>
+        <AsyncButton
+          className="primary"
+          disabled={!picked.size || !name.trim()}
+          onClick={async () => {
+            await saveNow()
+            const r = await window.forge.release.pack(project, { name: name.trim(), assetIds: [...picked], ...opts })
+            setResult(r)
+            toast(`Paket hazır: ${r.assets} asset`, r.warnings.length ? 'info' : 'ok')
+          }}
+        >
+          Paketi oluştur
+        </AsyncButton>
+      </div>
+      <p className="muted small">
+        Seçili asset’lerin dosyaları, önizlemeleri, README ve yapay zekâ beyanı tek klasörde toplanır. Ticari kullanılamayanlar pakete girmez; koşullu lisanslar satıcı notuna yazılır.
+      </p>
+      <div className="row" style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input className="gd-in" style={{ minWidth: 260 }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Paket adı" />
+        <button className="btn ghost small" onClick={() => pickWhere((e) => e.commercial === 'yes')}>
+          Ticari uygun olanlar
+        </button>
+        <button className="btn ghost small" onClick={() => pickWhere((e) => e.commercial !== 'no')}>
+          Tümü (ticari kullanılamayanlar hariç)
+        </button>
+        <button className="btn ghost small" onClick={() => setPicked(new Set())}>
+          Temizle
+        </button>
+        <span className="muted small">{picked.size} seçili</span>
+      </div>
+      <div className="pack-list">
+        {!produced.length && <p className="muted small">Henüz üretilmiş asset yok.</p>}
+        {produced.map((e) => (
+          <label key={e.assetId} className="pack-row small">
+            <input
+              type="checkbox"
+              checked={picked.has(e.assetId)}
+              disabled={e.commercial === 'no'}
+              onChange={(ev) => {
+                const next = new Set(picked)
+                if (ev.target.checked) next.add(e.assetId)
+                else next.delete(e.assetId)
+                setPicked(next)
+              }}
+            />
+            <span>{e.assetName}</span>
+            <span className="muted">{e.kind}</span>
+            <span className={`pill ${PILL[e.commercial]}`}>{COMMERCIAL_LABEL[e.commercial]}</span>
+          </label>
+        ))}
+      </div>
+      <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
+        {PACK_OPTS.map((o) => (
+          <label key={o.key} className="small" title={o.hint}>
+            <input type="checkbox" checked={opts[o.key]} onChange={(e) => setOpts({ ...opts, [o.key]: e.target.checked })} /> {o.label}
+          </label>
+        ))}
+      </div>
+      {result && (
+        <div className="pack-result">
+          <div className="small">
+            <b>{result.assets}</b> asset · {result.sourceFiles} kaynak dosya · {result.ueFiles} Unreal dosyası · {result.previews} önizleme · {result.zips.length} ZIP
+          </div>
+          <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+            <code className="small">{result.dir}</code>
+            <button className="btn ghost small" onClick={() => window.forge.openPath(result.dir)}>
+              Klasörü aç
+            </button>
+          </div>
+          {result.skipped.length > 0 && <div className="small muted">Dışarıda kalan: {result.skipped.map((s) => `${s.name} (${s.reason})`).join(', ')}</div>}
+          {result.warnings.length > 0 && (
+            <ul className="small gd-issues">
+              {result.warnings.map((w, i) => (
+                <li key={i}>⚠ {w}</li>
+              ))}
+            </ul>
+          )}
+          <div className="small muted">Satış öncesi kontrol listesi: SATICI_NOTLARI.md</div>
+        </div>
+      )}
+    </section>
   )
 }

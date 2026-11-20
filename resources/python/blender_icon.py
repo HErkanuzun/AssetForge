@@ -25,6 +25,7 @@ ap.add_argument("--stats", required=True)
 ap.add_argument("--size", type=int, default=1024)
 ap.add_argument("--angle", default="three_quarter")
 ap.add_argument("--engine", default="auto")
+ap.add_argument("--turntable", type=int, default=0)  # >0: kare sayısı, 360° dönen MP4 (30 fps)
 args = ap.parse_args(argv)
 
 ANGLES = {"three_quarter": (35, 24), "front": (0, 6), "side": (90, 6), "top": (20, 72)}
@@ -42,6 +43,11 @@ else:
 
 scene = bpy.context.scene
 meshes = [o for o in scene.objects if o.type == "MESH"]
+# Unreal çarpışma kutuları (UCX_ / UBX_ / USP_ / UCP_) görünmez ve çerçeveye katılmaz
+for o in meshes:
+    if o.name.upper().startswith(("UCX_", "UBX_", "USP_", "UCP_")):
+        o.hide_render = True
+meshes = [o for o in meshes if not o.hide_render]
 if not meshes:
     raise SystemExit("Modelde mesh yok")
 dg = bpy.context.evaluated_depsgraph_get()
@@ -107,6 +113,51 @@ try:
 except TypeError:
     pass
 
+TT = max(0, args.turntable)
+if TT:
+    # Dönen tabla: kamera ve ışıklar modelin merkezindeki boş nesneye bağlanıp 360° döner (ışık kameraya göre sabit)
+    pivot = bpy.data.objects.new("TurntablePivot", None)
+    scene.collection.objects.link(pivot)
+    pivot.location = center
+    bpy.context.view_layer.update()  # pivot.matrix_world güncel olmalı
+    for o in [cam] + [x for x in scene.objects if x.type == "LIGHT"]:
+        o.parent = pivot
+        o.matrix_parent_inverse = pivot.matrix_world.inverted()
+    scene.frame_start, scene.frame_end = 1, TT
+    r.fps = 30
+    pivot.rotation_euler = (0, 0, 0)
+    pivot.keyframe_insert("rotation_euler", index=2, frame=1)
+    # TT+1. kare 360°: 1..TT kareleri kesintisiz döngü olur
+    pivot.rotation_euler = (0, 0, math.radians(360))
+    pivot.keyframe_insert("rotation_euler", index=2, frame=TT + 1)
+    try:
+        for fc in pivot.animation_data.action.fcurves:
+            for k in fc.keyframe_points:
+                k.interpolation = "LINEAR"
+    except AttributeError:
+        # Blender 5: katmanlı eylemler
+        for layer in pivot.animation_data.action.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    for fc in bag.fcurves:
+                        for k in fc.keyframe_points:
+                            k.interpolation = "LINEAR"
+    r.resolution_x = r.resolution_y = max(64, args.size) // 2 * 2
+SEQ = TT and args.out.lower().endswith(".png")  # .png: saydam kare dizisi (ad_0001.png …)
+if TT and not SEQ:
+    r.film_transparent = False
+    try:
+        r.image_settings.media_type = "VIDEO"
+    except (AttributeError, TypeError):
+        pass
+    r.image_settings.file_format = "FFMPEG"
+    r.ffmpeg.format = "MPEG4"
+    r.ffmpeg.codec = "H264"
+    try:
+        r.ffmpeg.constant_rate_factor = "HIGH"
+    except TypeError:
+        pass
+
 engines = {"eevee": ["BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"], "cycles": ["CYCLES"]}
 order = engines.get(args.engine, engines["eevee"] + engines["cycles"])
 used = None
@@ -123,15 +174,37 @@ for eng in order:
             scene.eevee.taa_render_samples = 32
         except AttributeError:
             pass
-    r.filepath = args.out
+    r.filepath = os.path.splitext(args.out)[0] + "_" if TT else args.out
     try:
-        bpy.ops.render.render(write_still=True)
+        if SEQ:
+            bpy.ops.render.render(animation=True)
+            first = r.filepath + "%04d.png" % scene.frame_start
+            if not os.path.exists(first):
+                raise RuntimeError("kare dizisi yazılmadı")
+            if os.path.exists(args.out):
+                os.remove(args.out)
+            import shutil
+
+            shutil.copyfile(first, args.out)
+        elif TT:
+            bpy.ops.render.render(animation=True)
+            # Blender film adına kare aralığı ekleyebilir: üretileni bulup istenen ada taşı
+            stem = os.path.basename(r.filepath)
+            folder = os.path.dirname(args.out) or "."
+            made = sorted((f for f in os.listdir(folder) if f.startswith(stem) and f.lower().endswith((".mp4", ".mkv", ".avi"))), key=lambda f: os.path.getmtime(os.path.join(folder, f)))
+            if not made:
+                raise RuntimeError("film dosyası yazılmadı")
+            if os.path.exists(args.out):
+                os.remove(args.out)
+            os.replace(os.path.join(folder, made[-1]), args.out)
+        else:
+            bpy.ops.render.render(write_still=True)
         used = eng
         break
     except RuntimeError as e:
         log(f"{eng} çalışmadı: {e}")
 if not used or not os.path.exists(args.out):
     raise SystemExit("İkon render edilemedi")
-log(f"İkon: {args.size} px, {args.angle}, {used}")
+log(f"{'Dönen tabla: %d kare' % TT if TT else 'İkon'}: {args.size} px, {args.angle}, {used}")
 with open(args.stats, "w", encoding="utf-8") as f:
-    json.dump({"file": args.out, "engine": used, "radius": radius}, f)
+    json.dump({"file": args.out, "engine": used, "radius": radius, "frames": TT}, f)

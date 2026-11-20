@@ -44,6 +44,7 @@ import type {
   WebUserPublic
 } from '../shared/types'
 import type { LedgerEntry } from '../shared/licenses'
+import type { PackOptions, PackResult } from '../shared/pack'
 
 export interface ForgeApi {
   /** Tarayıcıdan (web sunucusu üzerinden) mı açıldı */
@@ -108,6 +109,8 @@ export interface ForgeApi {
     ledger(project: Project): Promise<{ entries: LedgerEntry[]; steam: string }>
     /** release/ klasörüne ledger.md / .csv / .json ve steam_ai_disclosure.txt yazar */
     export(project: Project): Promise<string>
+    /** Satış paketi: Source / Unreal / Previews, README, AI beyanı, ZIP'ler (release/packs/<ad>) */
+    pack(project: Project, o: PackOptions): Promise<PackResult>
   }
   gameplay: {
     build(project: Project, o?: { only?: string[]; rebuild?: boolean }): Promise<{ blueprints: { name: string; path: string; status: string; compile?: string }[]; errors: string[]; via: string }>

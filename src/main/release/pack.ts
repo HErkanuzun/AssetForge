@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Satış paketi oluşturma: kaynak dosyalar, önizleme render'ları ve dönen tabla videosu, açık Unreal projesinden
+// paketlerin kopyası (yalnızca okuma), alıcı belgeleri, satıcı kontrol listesi ve ZIP'ler.
+import fs from 'node:fs'
+import path from 'node:path'
+import type { PlanInfo } from '../../shared/licenses'
+import { packAiDisclosure, packContentsCsv, packFolderName, packReadme, packSellerNotes, planPack, type PackOptions, type PackResult, type PackUeInfo } from '../../shared/pack'
+import type { Job, Project } from '../../shared/types'
+import { runBlenderScript } from '../integrations/blender'
+import { runInUe } from '../integrations/ue'
+import { getSettings } from '../settings'
+import { resourcePath } from '../util'
+import { listFiles, writeZip } from './zip'
+
+interface UePackResult {
+  packages: string[]
+  files: { package: string; file: string; rel: string }[]
+  errors: string[]
+  missing: string[]
+  external: string[]
+  dirty: string[]
+  /** ör. 5.8.4-12345+++UE5+Release-5.8 */
+  engine: string
+}
+
+export async function resolveUe(project: Project, bases: string[], includeData: boolean): Promise<UePackResult> {
+  const root = project.bible.technical.ueContentRoot.replace(/\/$/, '')
+  const pk = { forge_root: root, bases, folders: includeData ? [`${root}/Data`, `${root}/Gameplay`] : [] }
+  const b64 = Buffer.from(JSON.stringify(pk), 'utf8').toString('base64')
+  const script = `import base64, json\nPK = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_pack.py'), 'utf8')
+  const r = await runInUe(script, 5 * 60 * 1000)
+  const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+  if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı')
+  return JSON.parse(line.slice(13)) as UePackResult
+}
+
+export async function buildPack(project: Project, projectDir: string, jobs: Job[], plans: PlanInfo, o: PackOptions, log: (m: string) => void = () => undefined): Promise<PackResult> {
+  const plan = planPack(project, jobs, plans, o.assetIds)
+  if (!plan.items.length) throw new Error(`Pakete girecek asset yok${plan.skipped.length ? `: ${plan.skipped.map((s) => `${s.name} (${s.reason})`).join(', ')}` : ''}`)
+  const folder = packFolderName(o.name)
+  const out = path.join(projectDir, 'release', 'packs', folder)
+  // Paket klasörü her seferinde baştan kurulur (yalnızca AssetForge'un yazdığı klasör)
+  fs.rmSync(out, { recursive: true, force: true })
+  fs.mkdirSync(out, { recursive: true })
+  const warnings: string[] = []
+  const res: PackResult = { dir: out, zips: [], assets: plan.items.length, sourceFiles: 0, ueFiles: 0, previews: 0, skipped: plan.skipped, warnings }
+
+  // 1) Motordan bağımsız dosyalar
+  for (const it of plan.items) {
+    const dest = path.join(out, 'Source', it.category, it.base)
+    for (const f of it.files) {
+      if (!fs.existsSync(f.src)) {
+        warnings.push(`${it.asset.name}: dosya bulunamadı — ${f.src}`)
+        continue
+      }
+      fs.mkdirSync(dest, { recursive: true })
+      fs.copyFileSync(f.src, path.join(dest, f.name))
+      res.sourceFiles++
+    }
+  }
+  log(`Kaynak dosyalar: ${res.sourceFiles}`)
+
+  // 2) Önizlemeler (mağaza sayfası için; alıcı ZIP'ine girmez)
+  if (o.previews || o.turntable) {
+    const prev = path.join(out, 'Previews')
+    fs.mkdirSync(prev, { recursive: true })
+    const blenderPath = getSettings().blenderPath
+    for (const it of plan.items) {
+      try {
+        if (it.previewModel && fs.existsSync(it.previewModel)) {
+          const render = async (file: string, extra: string[]) => {
+            await runBlenderScript({
+              blenderPath,
+              script: 'blender_icon.py',
+              args: ['--in', it.previewModel!, '--out', file, ...extra],
+              stats: path.join(prev, '.render.json'),
+              what: 'Önizleme render edilemedi',
+              log,
+              timeoutMs: 20 * 60 * 1000
+            })
+            res.previews++
+          }
+          if (o.previews) await render(path.join(prev, `${it.base}.png`), ['--size', '1600'])
+          if (o.turntable) await render(path.join(prev, `${it.base}_turntable.mp4`), ['--size', '1080', '--turntable', '120'])
+        } else if (o.previews && it.previewImage && fs.existsSync(it.previewImage)) {
+          fs.copyFileSync(it.previewImage, path.join(prev, `${it.base}${path.extname(it.previewImage)}`))
+          res.previews++
+        }
+      } catch (e) {
+        warnings.push(`${it.asset.name}: önizleme yapılamadı — ${(e as Error).message}`)
+      }
+    }
+    fs.rmSync(path.join(prev, '.render.json'), { force: true })
+    log(`Önizleme: ${res.previews}`)
+  }
+
+  // 3) Unreal içeriği: açık projeden paket dosyalarının kopyası
+  let ue: PackUeInfo | undefined
+  if (o.unreal) {
+    try {
+      const r = await resolveUe(
+        project,
+        plan.items.map((i) => i.base),
+        o.includeData
+      )
+      if (r.errors.length) warnings.push(...r.errors.map((e) => `Unreal: ${e}`))
+      if (r.missing.length) warnings.push(`Unreal’da bulunamadı (önce Unreal’a aktarın): ${r.missing.join(', ')}`)
+      if (r.dirty.length) warnings.push(`Unreal’da kaydedilmemiş değişiklik var; diskteki sürüm kopyalandı: ${r.dirty.join(', ')}`)
+      if (r.external.length)
+        warnings.push(`Paket dışı ${r.external.length} bağımlılık kopyalanmadı (alıcı projesinde eksik kalır): ${r.external.slice(0, 8).join(', ')}${r.external.length > 8 ? ' …' : ''}`)
+      if (r.files.length) {
+        const proj = path.join(out, 'Unreal', folder)
+        for (const f of r.files) {
+          const dest = path.join(proj, 'Content', ...f.rel.split('/'))
+          fs.mkdirSync(path.dirname(dest), { recursive: true })
+          fs.copyFileSync(f.file, dest)
+          res.ueFiles++
+        }
+        const engine = (r.engine.match(/^\d+\.\d+/) ?? ['5.4'])[0]
+        fs.writeFileSync(path.join(proj, `${folder}.uproject`), JSON.stringify({ FileVersion: 3, EngineAssociation: engine, Category: '', Description: o.name, Plugins: [] }, null, 2) + '\n')
+        const rootFolder = project.bible.technical.ueContentRoot.replace(/^\/Game\/?/, '').replace(/\/$/, '')
+        ue = { engine, folder: rootFolder, files: res.ueFiles }
+      }
+      log(`Unreal dosyaları: ${res.ueFiles}`)
+    } catch (e) {
+      warnings.push(`Unreal içeriği alınamadı (Unreal Editor açık mı?): ${(e as Error).message}`)
+    }
+  }
+
+  // 4) Belgeler
+  fs.writeFileSync(path.join(out, 'README.md'), packReadme(project, o, plan.items, ue))
+  fs.writeFileSync(path.join(out, 'AI_DISCLOSURE.md'), packAiDisclosure(plan.items))
+  fs.writeFileSync(path.join(out, 'CONTENTS.csv'), packContentsCsv(plan.items))
+
+  // 5) ZIP'ler: alıcı indirmeleri (önizlemeler ve satıcı notu girmez)
+  if (o.zip) {
+    const docs = ['README.md', 'AI_DISCLOSURE.md', 'CONTENTS.csv'].map((n) => ({ file: path.join(out, n), name: n }))
+    const src = listFiles(path.join(out, 'Source'), 'Source')
+    if (src.length) {
+      const z = path.join(out, `${folder}_Source.zip`)
+      writeZip(z, [...docs, ...src])
+      res.zips.push(z)
+    }
+    const un = listFiles(path.join(out, 'Unreal', folder), folder)
+    if (un.length) {
+      const z = path.join(out, `${folder}_Unreal.zip`)
+      writeZip(z, [...docs.map((d) => ({ ...d, name: `${folder}/${d.name}` })), ...un])
+      res.zips.push(z)
+    }
+    log(`ZIP: ${res.zips.length}`)
+  }
+  fs.writeFileSync(path.join(out, 'SATICI_NOTLARI.md'), packSellerNotes(o, plan, warnings))
+  return res
+}

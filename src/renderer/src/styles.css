@@ -2558,3 +2558,28 @@ select.input {
 .gd-issues {
   border-color: var(--warn, #c9a227);
 }
+
+/* Yayın: satış paketi */
+.pack-list {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin: 10px 0;
+}
+.pack-row {
+  display: grid;
+  grid-template-columns: 20px 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 3px 0;
+}
+.pack-result {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  gap: 6px;
+}

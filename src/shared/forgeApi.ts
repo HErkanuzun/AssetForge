@@ -62,7 +62,8 @@ export function createApi(b: ForgeBridge): ForgeApi {
     },
     release: {
       ledger: (project) => call('release:ledger', project),
-      export: (project) => call('release:export', project)
+      export: (project) => call('release:export', project),
+      pack: (project, o) => call('release:pack', project, o)
     },
     jobs: () => call('jobs:list'),
     onNavigate: (cb) => b.on('nav:page', cb),
