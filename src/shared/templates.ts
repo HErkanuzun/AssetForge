@@ -413,6 +413,137 @@ PIPELINE_TEMPLATES.push(
       ['img', 'image', 'qa', 'subject'],
       ['qa', 'subject', 'export', 'subject']
     ]
+  ),
+  chain(
+    'tpl_vfx_flipbook',
+    'VFX — Flipbook + Niagara',
+    'Efekt görseli → hareketli flipbook atlası (Blender) → flipbook materyali + Niagara sistemi. Davranış asset’in adından seçilir: ateş döngüsü, patlama, kıvılcım, toz, yağmur.',
+    [
+      ['asset', 'asset.input'],
+      ['prompt', 'prompt.generate', { target: 'vfx_sprite' }],
+      ['img', 'image.meshy', { remove_background: false, pose_mode: '' }],
+      ['qa', 'qa.review', { on_fail: 'continue' }],
+      ['step', 'vfx.flipbook'],
+      ['export', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'img', 'prompt'],
+      ['img', 'image', 'qa', 'subject'],
+      ['qa', 'subject', 'step', 'image'],
+      ['step', 'image', 'export', 'subject']
+    ]
+  ),
+  chain(
+    'tpl_icon_2d',
+    'İkon — 2D çizim',
+    'Eşya / yetenek ikonu: Proje Kitabı stilinde çizim → kalite kontrol → kare, 512/256/128 px → Unreal UI dokusu.',
+    [
+      ['asset', 'asset.input'],
+      ['prompt', 'prompt.generate', { target: 'icon_2d' }],
+      ['img', 'image.meshy', { remove_background: true, pose_mode: '' }],
+      ['qa', 'qa.review', { on_fail: 'continue' }],
+      ['step', 'image.ui', { use: 'icon' }],
+      ['export', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'img', 'prompt'],
+      ['img', 'image', 'qa', 'subject'],
+      ['qa', 'subject', 'step', 'image'],
+      ['step', 'image', 'export', 'subject']
+    ]
+  ),
+  chain(
+    'tpl_item_icon3d',
+    'Eşya — 3D model + ikon',
+    'Konsept → görselden 3D → Blender temizliği → Unreal; aynı modelden tutarlı ışık ve açıyla envanter ikonu da render edilip UI dokusu olarak eklenir.',
+    [
+      ['asset', 'asset.input'],
+      ['prompt', 'prompt.generate', { target: 'meshy_image_ref' }],
+      ['img', 'image.meshy'],
+      ['qa_img', 'qa.review', { min_score: 7 }],
+      ['gen', 'model.meshy.image3d'],
+      ['blender', 'blender.process'],
+      ['qa', 'qa.review'],
+      ['export', 'export.ue'],
+      ['icon', 'image.icon_render'],
+      ['icon_ui', 'image.ui', { use: 'icon' }],
+      ['export_icon', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'img', 'prompt'],
+      ['img', 'image', 'qa_img', 'subject'],
+      ['qa_img', 'subject', 'gen', 'image'],
+      ['prompt', 'prompt', 'gen', 'prompt'],
+      ['gen', 'model', 'blender', 'model'],
+      ['blender', 'model', 'qa', 'subject'],
+      ['qa', 'subject', 'export', 'subject'],
+      ['blender', 'model', 'icon', 'model'],
+      ['icon', 'image', 'icon_ui', 'image'],
+      ['icon_ui', 'image', 'export_icon', 'subject']
+    ]
+  ),
+  chain(
+    'tpl_ui_element',
+    'Arayüz öğesi (buton, panel, çerçeve)',
+    'Proje stilinde UI öğesi → arka planı ayıkla, kırp, 9-slice kenarlarını bul → Unreal UI dokusu + 9-slice fırça (UMG’de gerilebilir).',
+    [
+      ['asset', 'asset.input'],
+      ['prompt', 'prompt.generate', { target: 'ui_element' }],
+      ['img', 'image.meshy', { remove_background: false, pose_mode: '' }],
+      ['qa', 'qa.review', { on_fail: 'continue' }],
+      ['step', 'image.ui', { use: 'ui' }],
+      ['export', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'img', 'prompt'],
+      ['img', 'image', 'qa', 'subject'],
+      ['qa', 'subject', 'step', 'image'],
+      ['step', 'image', 'export', 'subject']
+    ]
+  ),
+  chain(
+    'tpl_sprite_2d',
+    '2D sprite (Paper2D)',
+    '2D oyun karakteri / nesnesi → arka planı ayıkla, kırp (piksel sanatında keskin ölçekleme) → Unreal Paper2D sprite.',
+    [
+      ['asset', 'asset.input'],
+      ['prompt', 'prompt.generate', { target: 'sprite_2d' }],
+      ['img', 'image.meshy', { remove_background: true, pose_mode: '' }],
+      ['qa', 'qa.review', { on_fail: 'continue' }],
+      ['step', 'image.ui', { use: 'sprite' }],
+      ['export', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'img', 'prompt'],
+      ['img', 'image', 'qa', 'subject'],
+      ['qa', 'subject', 'step', 'image'],
+      ['step', 'image', 'export', 'subject']
+    ]
+  ),
+  chain(
+    'tpl_tileset_2d',
+    '2D tileset (Paper2D)',
+    'Biyom / malzeme tileset’i → tam karo ızgarasına oturt → Unreal Paper2D tileset (Tile Map’te boyanabilir).',
+    [
+      ['asset', 'asset.input'],
+      ['prompt', 'prompt.generate', { target: 'tileset_2d' }],
+      ['img', 'image.meshy', { remove_background: false, pose_mode: '' }],
+      ['qa', 'qa.review', { on_fail: 'continue' }],
+      ['step', 'image.ui', { use: 'tileset', tile: 32 }],
+      ['export', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'img', 'prompt'],
+      ['img', 'image', 'qa', 'subject'],
+      ['qa', 'subject', 'step', 'image'],
+      ['step', 'image', 'export', 'subject']
+    ]
   )
 )
 
@@ -433,10 +564,19 @@ export function suggestPipeline(a: { kind: string; role?: string; dynamic?: unkn
     case 'texture':
       return 'tpl_texture_comfy'
     case 'vfx':
-      return 'tpl_vfx_sprite'
+      return 'tpl_vfx_flipbook'
+    case 'icon':
+      return 'tpl_icon_2d'
+    case 'ui':
+      return 'tpl_ui_element'
+    case 'sprite':
+      return 'tpl_sprite_2d'
+    case 'tileset':
+      return 'tpl_tileset_2d'
     case 'animation':
       return 'tpl_anim_kimodo'
     case 'weapon':
+      return 'tpl_item_icon3d'
     case 'model':
     default:
       return 'tpl_prop_concept3d'

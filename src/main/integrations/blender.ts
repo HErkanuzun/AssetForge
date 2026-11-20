@@ -178,6 +178,31 @@ export interface PbrResult {
 }
 
 /** blender_pbr.py: albedo → BaseColor, Normal, Roughness, AO, Height, ORM (+ Metallic) */
+/** Genel Blender betiği: istatistik JSON'unu yazar, [FORGE] satırları günlüğe gider */
+export async function runBlenderScript<T>(opts: {
+  blenderPath: string
+  script: string
+  args: string[]
+  stats: string
+  what: string
+  log: (m: string) => void
+  signal?: AbortSignal
+  timeoutMs?: number
+}): Promise<T> {
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error('Blender bulunamadı. Ayarlar → Blender yolu')
+  ensureDir(path.dirname(opts.stats))
+  fs.rmSync(opts.stats, { force: true })
+  const r = await run(opts.blenderPath, ['-b', '--factory-startup', '-P', resourcePath('python', opts.script), '--', ...opts.args, '--stats', opts.stats], {
+    log: (l) => {
+      if (l.startsWith('[FORGE]')) opts.log('Blender: ' + l.slice(8))
+    },
+    signal: opts.signal,
+    timeoutMs: opts.timeoutMs ?? 10 * 60 * 1000
+  })
+  if (r.code !== 0 || !fs.existsSync(opts.stats)) throw new Error(`${opts.what} (kod ${r.code}): ${r.out.slice(-600)}`)
+  return JSON.parse(fs.readFileSync(opts.stats, 'utf8')) as T
+}
+
 export async function runBlenderPbr(opts: {
   blenderPath: string
   input: string

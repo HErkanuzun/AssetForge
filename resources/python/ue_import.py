@@ -813,6 +813,194 @@ def import_kimodo_anim(item, entry):
         entry["notes"].append("retarget → %s: %d animasyon" % (tbase, len(made or [])))
 
 
+# ---------------------------------------------------------------------------
+# 2D: UI dokuları, 9-slice fırça, Paper2D sprite / tileset, VFX flipbook materyali ve Niagara sistemi
+
+
+def import_texture(item, entry):
+    paths = import_one(make_task(item["file"], item["dest"], item["name"]))
+    if not paths:
+        raise RuntimeError("doku içe aktarılamadı: " + item["file"])
+    entry["imported"] += paths
+    return unreal.load_asset(paths[0])
+
+
+def setup_ui_texture(tex, pixel=False, ui=True):
+    """UI / sprite dokusu: mip yok, akış yok, UI sıkıştırması; piksel sanatta en yakın komşu süzgeci"""
+    try:
+        if ui:
+            tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+            tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+            tex.set_editor_property("never_stream", True)
+        if pixel:
+            tex.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST)
+            if not ui:
+                tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_PIXELS2D)
+                tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+        unreal.EditorAssetLibrary.save_loaded_asset(tex)
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("UI doku ayarı: %s" % e)
+
+
+def make_slate_brush(name, dest, tex, nine, size):
+    """9-slice (Box) fırça: kenarlar gerilmez, orta bölge gerilir. Margin 0-1 oranı."""
+    factory = getattr(unreal, "SlateBrushAssetFactory", None)
+    asset, _ = _ensure_asset(dest, name, unreal.SlateBrushAsset, factory() if factory else None)
+    if asset is None:
+        raise RuntimeError("SlateBrushAsset oluşturulamadı")
+    w, h = max(1, size[0]), max(1, size[1])
+    brush = unreal.SlateBrush()
+    brush.set_editor_property("resource_object", tex)
+    brush.set_editor_property("draw_as", unreal.SlateBrushDrawType.BOX)
+    brush.set_editor_property("margin", unreal.Margin(nine[0] / w, nine[1] / h, nine[2] / w, nine[3] / h))
+    for vec in ("DeprecateSlateVector2D", "Vector2D"):
+        cls = getattr(unreal, vec, None)
+        if cls is None:
+            continue
+        try:
+            brush.set_editor_property("image_size", cls(w, h))
+            break
+        except Exception:  # noqa: BLE001
+            continue
+    asset.set_editor_property("brush", brush)
+    unreal.EditorAssetLibrary.save_loaded_asset(asset)
+    return asset
+
+
+def make_paper_sprite(name, dest, tex):
+    f = unreal.PaperSpriteFactory()
+    f.set_editor_property("initial_texture", tex)
+    path = dest + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    sprite = asset_tools.create_asset(name, dest, unreal.PaperSprite, f)
+    if sprite is None:
+        raise RuntimeError("PaperSprite oluşturulamadı (Paper2D eklentisi açık mı?)")
+    unreal.EditorAssetLibrary.save_loaded_asset(sprite)
+    return sprite
+
+
+def make_tileset(name, dest, tex, tile):
+    f = unreal.PaperTileSetFactory()
+    f.set_editor_property("initial_texture", tex)
+    path = dest + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    ts = asset_tools.create_asset(name, dest, unreal.PaperTileSet, f)
+    if ts is None:
+        raise RuntimeError("PaperTileSet oluşturulamadı (Paper2D eklentisi açık mı?)")
+    ts.set_editor_property("tile_size", unreal.IntPoint(tile, tile))
+    unreal.EditorAssetLibrary.save_loaded_asset(ts)
+    return ts
+
+
+FLIPBOOK_HLSL = """float n = max(1.0, Rows * Cols);
+float f = min(floor(frac(T * Loops) * n), n - 1.0);
+float c = fmod(f, Cols);
+float r = floor(f / Cols);
+return (UV + float2(c, r)) / float2(Cols, Rows);"""
+
+
+def ensure_fx_material(blend):
+    """M_AF_FX_Additive | M_AF_FX_Translucent: ışıksız parçacık materyali. Flipbook karesi parçacığın ömrüyle
+    (Particle Relative Time) ilerler, renk ve alfa Niagara'nın Particle Color'ıyla çarpılır."""
+    name = "M_AF_FX_" + ("Additive" if blend == "additive" else "Translucent")
+    dest = FORGE_ROOT + "/Materials"
+    path = dest + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.load_asset(path)
+    mat = asset_tools.create_asset(name, dest, unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE if blend == "additive" else unreal.BlendMode.BLEND_TRANSLUCENT)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    mat.set_editor_property("two_sided", True)
+    for flag in ("used_with_niagara_sprites", "used_with_particle_sprites"):
+        try:
+            mat.set_editor_property(flag, True)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def expr(cls, x, y):
+        return MEL.create_material_expression(mat, cls, x, y)
+
+    def scalar(pname, value, x, y):
+        e = expr(unreal.MaterialExpressionScalarParameter, x, y)
+        e.set_editor_property("parameter_name", pname)
+        e.set_editor_property("default_value", value)
+        return e
+
+    uv = expr(unreal.MaterialExpressionTextureCoordinate, -1100, -200)
+    t = expr(unreal.MaterialExpressionParticleRelativeTime, -1100, -100)
+    rows = scalar("Rows", 4.0, -1100, 0)
+    cols = scalar("Cols", 4.0, -1100, 100)
+    loops = scalar("Loops", 1.0, -1100, 200)
+    custom = expr(unreal.MaterialExpressionCustom, -800, 0)
+    custom.set_editor_property("code", FLIPBOOK_HLSL)
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+    custom.set_editor_property("description", "AF_Flipbook")
+    ins = []
+    for nm in ("UV", "T", "Rows", "Cols", "Loops"):
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", nm)
+        ins.append(ci)
+    custom.set_editor_property("inputs", ins)
+    for src, pin in ((uv, "UV"), (t, "T"), (rows, "Rows"), (cols, "Cols"), (loops, "Loops")):
+        MEL.connect_material_expressions(src, "", custom, pin)
+    tex = expr(unreal.MaterialExpressionTextureSampleParameter2D, -500, 0)
+    tex.set_editor_property("parameter_name", "Atlas")
+    tex.set_editor_property("texture", forge_texture("T_AF_White", (255, 255, 255), "BaseColor"))
+    MEL.connect_material_expressions(custom, "", tex, "UVs")
+    pc = expr(unreal.MaterialExpressionParticleColor, -500, 250)
+    boost = scalar("Emissive", 1.0 if blend != "additive" else 2.0, -500, 380)
+    col = expr(unreal.MaterialExpressionMultiply, -250, 0)
+    MEL.connect_material_expressions(tex, "RGB", col, "A")
+    MEL.connect_material_expressions(pc, "", col, "B")
+    em = expr(unreal.MaterialExpressionMultiply, -80, 0)
+    MEL.connect_material_expressions(col, "", em, "A")
+    MEL.connect_material_expressions(boost, "", em, "B")
+    MEL.connect_material_property(em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    if blend != "additive":
+        op = expr(unreal.MaterialExpressionMultiply, -250, 200)
+        MEL.connect_material_expressions(tex, "A", op, "A")
+        MEL.connect_material_expressions(pc, "A", op, "B")
+        MEL.connect_material_property(op, "", unreal.MaterialProperty.MP_OPACITY)
+    MEL.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(mat)
+    return mat
+
+
+def setup_flipbook(item, entry):
+    tex = import_texture(item, entry)
+    try:
+        tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_EFFECTS)
+        unreal.EditorAssetLibrary.save_loaded_asset(tex)
+    except Exception:  # noqa: BLE001
+        pass
+    parent = ensure_fx_material(item.get("blend") or "additive")
+    mi, _ = _ensure_asset(item["dest"], item["material"], unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(mi, parent)
+    MEL.set_material_instance_texture_parameter_value(mi, "Atlas", tex)
+    MEL.set_material_instance_scalar_parameter_value(mi, "Rows", float(item.get("rows") or 1))
+    MEL.set_material_instance_scalar_parameter_value(mi, "Cols", float(item.get("cols") or 1))
+    MEL.set_material_instance_scalar_parameter_value(mi, "Loops", float(item.get("loops") or 1))
+    MEL.update_material_instance(mi)
+    unreal.EditorAssetLibrary.save_loaded_asset(mi)
+    entry["imported"].append(mi.get_path_name())
+    entry["notes"].append("flipbook materyali: %s (%dx%d, %d kare, %s)" % (mi.get_name(), item.get("cols") or 1, item.get("rows") or 1, item.get("frames") or 1, parent.get_name()))
+    # Boş Niagara sistemi: emitter'ı AssetForge Niagara araç setiyle ekler (yoksa not düşer)
+    if item.get("niagara"):
+        try:
+            factory = unreal.NiagaraSystemFactoryNew()
+            ns, created = _ensure_asset(item["dest"], item["niagara"], unreal.NiagaraSystem, factory)
+            if ns is not None:
+                if created:
+                    unreal.EditorAssetLibrary.save_loaded_asset(ns)
+                entry["imported"].append(ns.get_path_name())
+                entry["niagara"] = {"system": ns.get_path_name(), "created": created}
+        except Exception as e:  # noqa: BLE001
+            entry["notes"].append("Niagara sistemi oluşturulamadı: %s" % e)
+
+
 for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
     entry = {"name": item["name"], "imported": [], "errors": [], "notes": []}
     try:
@@ -861,6 +1049,40 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
                 entry["notes"].append("uyarlanabilir müzik: State girişi → %s%s" % (labels, (" · %s BPM" % item["bpm"]) if item.get("bpm") else ""))
             except Exception as e:  # noqa: BLE001
                 entry["notes"].append("durum döngüleri ayrı SoundWave olarak kaldı; MetaSound kurulamadı: %s" % e)
+            results.append(entry)
+            continue
+        if item["type"] == "flipbook":
+            setup_flipbook(item, entry)
+            results.append(entry)
+            continue
+        if item["type"] == "ui_texture":
+            tex = import_texture(item, entry)
+            setup_ui_texture(tex, bool(item.get("pixel")))
+            if item.get("nine") and item.get("brush"):
+                try:
+                    b = make_slate_brush(item["brush"], item["dest"], tex, item["nine"], (item.get("width") or 0, item.get("height") or 0))
+                    entry["imported"].append(b.get_path_name())
+                    entry["notes"].append("9-slice fırça: %s (kenarlar %s px)" % (item["brush"], "/".join(str(v) for v in item["nine"])))
+                except Exception as e:  # noqa: BLE001
+                    entry["notes"].append("9-slice fırça kurulamadı (%s); UMG'de Draw As = Box, Margin %s px" % (e, "/".join(str(v) for v in item["nine"])))
+            else:
+                entry["notes"].append("UI dokusu: mip yok, UI sıkıştırması")
+            results.append(entry)
+            continue
+        if item["type"] == "paper_sprite":
+            tex = import_texture(item, entry)
+            setup_ui_texture(tex, bool(item.get("pixel")), ui=False)
+            sp = make_paper_sprite(item["sprite"], item["dest"], tex)
+            entry["imported"].append(sp.get_path_name())
+            entry["notes"].append("Paper2D sprite: %s" % item["sprite"])
+            results.append(entry)
+            continue
+        if item["type"] == "paper_tileset":
+            tex = import_texture(item, entry)
+            setup_ui_texture(tex, bool(item.get("pixel")), ui=False)
+            ts = make_tileset(item["tileset"], item["dest"], tex, int(item.get("tile") or 32))
+            entry["imported"].append(ts.get_path_name())
+            entry["notes"].append("Paper2D tileset: %s (%d px karo)" % (item["tileset"], int(item.get("tile") or 32)))
             results.append(entry)
             continue
         if item["type"] == "sound":

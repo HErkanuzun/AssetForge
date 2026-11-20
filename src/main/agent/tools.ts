@@ -70,7 +70,7 @@ function tool<S extends z.ZodObject>(def: {
   }
 }
 
-const KINDS = ['model', 'character', 'creature', 'vehicle', 'weapon', 'texture', 'image', 'sfx', 'music', 'vfx', 'animation'] as const
+const KINDS = ['model', 'character', 'creature', 'vehicle', 'weapon', 'texture', 'image', 'sfx', 'music', 'vfx', 'animation', 'icon', 'ui', 'sprite', 'tileset'] as const
 const PREFIX: Record<string, string> = {
   character: 'KAR',
   creature: 'YRT',

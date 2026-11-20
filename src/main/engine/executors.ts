@@ -2,7 +2,7 @@
 // Her node tipinin çalıştırıcısı.
 import fs from 'node:fs'
 import path from 'node:path'
-import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, QAReport } from '../../shared/types'
+import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, QAReport, VfxBehavior } from '../../shared/types'
 import { assetBaseName, parseSizeMeters } from '../../shared/templates'
 import { runAssembly, runBlender, runBlenderAnim, runBlenderPbr } from '../integrations/blender'
 import { planAssembly, reviewAssembly, RIGGER_GUIDE, toForgePlan, type LlmPlan } from '../agent/assemblyPlanner'
@@ -18,6 +18,9 @@ import { judgeMotion, measureMotion } from '../../shared/motionQa'
 import { loadMotion, motionInfo, saveMotion, type StoredMotion } from '../anim/store'
 import { runInUe } from '../integrations/ue'
 import { exportAssemblyToUe } from './ueAssembly'
+import { runFlipbook, runIconRender, runUiPrep } from './image2dExec'
+import { buildNiagara } from './ueNiagara'
+import { NIAGARA_TEMPLATE } from '../../shared/vfx'
 import { assetContext, bibleContext, generatePrompt, reviewAsset } from '../providers/claude'
 import { comfyRun, kindOfFile, type ComfyRunOptions } from '../providers/comfyui'
 import { runTaskAgent, walk, type AgentEngine } from '../agent/taskAgent'
@@ -1037,6 +1040,10 @@ const executors: Record<string, Executor> = {
     return { outputs: { image: { kind: 'image', files: [r.files.BaseColor, r.files.Normal], maps: r.files } } }
   },
 
+  'vfx.flipbook': async (ctx, p, inputs) => ({ outputs: { image: await runFlipbook(ctx, p, need(inputs, 'image', 'image')) } }),
+  'image.ui': async (ctx, p, inputs) => ({ outputs: { image: await runUiPrep(ctx, p, need(inputs, 'image', 'image')) } }),
+  'image.icon_render': async (ctx, p, inputs) => ({ outputs: { image: await runIconRender(ctx, p, need(inputs, 'model', 'model')) } }),
+
   'qa.review': async (ctx, p, inputs) => {
     const subject = inputs.subject
     if (!subject) throw new Error('İncelenecek girdi yok')
@@ -1257,6 +1264,7 @@ const executors: Record<string, Executor> = {
     const exportDir = ensureDir(path.join(ctx.projectDir, 'export', cat, assetBaseName(ctx.asset)))
     const base = assetBaseName(ctx.asset)
     const items: Record<string, unknown>[] = []
+    let niagara: { mi: string; behavior: VfxBehavior } | null = null
     const copy = (src: string, name: string) => {
       const dest = path.join(exportDir, name + path.extname(src))
       fs.copyFileSync(src, dest)
@@ -1339,6 +1347,45 @@ const executors: Record<string, Executor> = {
         targets
       })
       ctx.log(targets.length ? `Animasyon → ${targets[0].base} karakterine retarget edilecek` : 'Animasyon ortak SOMA iskeletine aktarılacak (bağlı karakter yok)')
+    } else if (subject.kind === 'image' && subject.flipbook) {
+      // VFX: atlas → flipbook materyali (MI) → Niagara sistemi
+      const fb = subject.flipbook
+      const tex = `${t.naming.texture}${base}_Flipbook`
+      const mi = `${t.naming.materialInstance}${base}`
+      items.push({ type: 'flipbook', file: copy(subject.files[0], tex), name: tex, dest: contentPath, material: mi, niagara: bool(p.niagara, true) ? `NS_${base}` : '', ...fb })
+      niagara = { mi: `${contentPath}/${mi}.${mi}`, behavior: fb.behavior }
+      ctx.log(`VFX: ${tex} → ${mi} → NS_${base} (${fb.frames} kare, ${fb.blend === 'additive' ? 'toplamalı' : 'saydam'})`)
+    } else if (subject.kind === 'image' && subject.ui) {
+      const ui = subject.ui
+      const pixel = !!ui.pixel
+      const tex = `${t.naming.texture}${base}`
+      if (ui.use === 'icon') {
+        subject.files.forEach((f, i) => {
+          const size = ui.sizes?.[i]
+          const name = `${tex}_Icon${size ? `_${size}` : ''}`
+          items.push({ type: 'ui_texture', file: copy(f, name), name, dest: contentPath, pixel })
+        })
+        ctx.log(`İkon: ${subject.files.length} boyut${ui.sizes ? ` (${ui.sizes.join(', ')} px)` : ''} → UI dokusu`)
+      } else if (ui.use === 'ui') {
+        items.push({
+          type: 'ui_texture',
+          file: copy(subject.files[0], tex),
+          name: tex,
+          dest: contentPath,
+          pixel,
+          nine: ui.nine ?? null,
+          width: ui.width,
+          height: ui.height,
+          brush: ui.nine ? `SB_${base}` : ''
+        })
+        ctx.log(`Arayüz öğesi: ${tex}${ui.nine ? ` + 9-slice fırça SB_${base} (kenarlar ${ui.nine.join('/')} px)` : ''}`)
+      } else if (ui.use === 'sprite') {
+        items.push({ type: 'paper_sprite', file: copy(subject.files[0], tex), name: tex, dest: contentPath, sprite: `SPR_${base}`, pixel })
+        ctx.log(`Paper2D sprite: SPR_${base}`)
+      } else {
+        items.push({ type: 'paper_tileset', file: copy(subject.files[0], tex), name: tex, dest: contentPath, tileset: `TS_${base}`, tile: ui.tile ?? 32, pixel })
+        ctx.log(`Paper2D tileset: TS_${base} (${ui.cols}×${ui.rows} karo, ${ui.tile} px)`)
+      }
     } else if (subject.kind === 'image' && subject.maps && Object.keys(subject.maps).length) {
       // PBR seti → dokular + master materyalden instance (Height yalnız doku olarak gelir)
       const textures: Record<string, string> = {}
@@ -1389,10 +1436,11 @@ const executors: Record<string, Executor> = {
         else {
           ctx.log(`Unreal'a import edildi → ${contentPath}`)
           try {
-            const res = JSON.parse(line ? line.slice(13) : '[]') as { name: string; errors: string[]; notes?: string[] }[]
+            const res = JSON.parse(line ? line.slice(13) : '[]') as { name: string; errors: string[]; notes?: string[]; niagara?: { system: string; created: boolean } }[]
             for (const e of res) {
               for (const n of e.notes ?? []) ctx.log(`  ✓ ${n}`)
               for (const er of e.errors) ctx.warn(`${e.name}: ${er}`)
+              if (e.niagara && niagara) await setupNiagara(ctx, e.niagara, niagara, base)
             }
           } catch {
             /* sonuç satırı yok */
@@ -1403,6 +1451,20 @@ const executors: Record<string, Executor> = {
       }
     }
     return { outputs: {} }
+  }
+}
+
+async function setupNiagara(ctx: ExecCtx, ns: { system: string; created: boolean }, fx: { mi: string; behavior: VfxBehavior }, base: string): Promise<void> {
+  const sys = ns.system.split('/').pop()?.split('.')[0] ?? ns.system
+  if (!ns.created) {
+    ctx.log(`  · ${sys} zaten vardı; emitter eklenmedi (yeniden kurmak için Unreal’da silin)`)
+    return
+  }
+  try {
+    for (const n of await buildNiagara({ system: ns.system, material: fx.mi, behavior: fx.behavior, emitterName: base })) ctx.log(`  ✓ ${n}`)
+  } catch (e) {
+    const tpl = NIAGARA_TEMPLATE[fx.behavior].split('.').pop()
+    ctx.warn(`Niagara emitter’ı kurulamadı (${(e as Error).message.slice(0, 200)}). Elle: ${sys} → emitter ekle “${tpl}” → Sprite Renderer → Material = ${fx.mi.split('.').pop()}`)
   }
 }
 

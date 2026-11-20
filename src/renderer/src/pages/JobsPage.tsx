@@ -5,6 +5,7 @@ import { StatusPill } from '../components/ui'
 import { forgeUrl, useStore } from '../store'
 import ModelViewer from '../components/ModelViewer'
 import BatchPanel from '../components/BatchPanel'
+import FlipbookPreview from '../components/FlipbookPreview'
 
 const VIEWABLE = /\.(glb|gltf|fbx|obj)$/i
 
@@ -67,6 +68,7 @@ function ArtifactView({ a }: { a: Artifact }) {
         </div>
       )
     case 'image':
+      if (a.flipbook && a.files[0]) return <FlipbookPreview file={a.files[0]} fb={a.flipbook} />
       return a.maps && Object.keys(a.maps).length ? (
         <div className="artifact thumbs">
           {Object.entries(a.maps).map(([role, f]) => (
@@ -77,10 +79,21 @@ function ArtifactView({ a }: { a: Artifact }) {
           ))}
         </div>
       ) : (
-        <div className="artifact thumbs">
-          {a.files.map((f) => (
-            <img key={f} src={forgeUrl(f)} onClick={() => window.forge.openPath(f)} title={f} />
-          ))}
+        <div className="artifact">
+          <div className={`thumbs ${a.ui ? 'checker' : ''}`}>
+            {a.files.map((f) => (
+              <img key={f} src={forgeUrl(f)} onClick={() => window.forge.openPath(f)} title={f} />
+            ))}
+          </div>
+          {a.ui && (
+            <div className="muted small">
+              {{ icon: 'İkon', ui: 'Arayüz öğesi', sprite: '2D sprite', tileset: 'Tileset' }[a.ui.use]} · {a.ui.width}×{a.ui.height} px
+              {a.ui.sizes ? ` · ${a.ui.sizes.join(' / ')} px` : ''}
+              {a.ui.nine ? ` · 9-slice kenarları ${a.ui.nine.join('/')} px` : ''}
+              {a.ui.tile ? ` · ${a.ui.cols}×${a.ui.rows} karo, ${a.ui.tile} px` : ''}
+              {a.ui.pixel ? ' · piksel sanatı' : ''}
+            </div>
+          )}
         </div>
       )
     case 'model':

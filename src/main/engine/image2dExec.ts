@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 2D adımları: VFX flipbook atlası, UI / ikon / sprite / tileset hazırlığı, 3D modelden ikon render (Blender)
+import path from 'node:path'
+import type { Artifact, FlipbookMeta, ParamValue, UiMeta, VfxBehavior } from '../../shared/types'
+import { assetBaseName } from '../../shared/templates'
+import { BEHAVIOR_LABEL, isLooping, vfxProfile } from '../../shared/vfx'
+import { runBlenderScript } from '../integrations/blender'
+import { getSettings } from '../settings'
+import type { ExecCtx } from './executors'
+
+type Params = Record<string, ParamValue>
+type ImageArt = Extract<Artifact, { kind: 'image' }>
+type ModelArt = Extract<Artifact, { kind: 'model' }>
+
+const str = (v: ParamValue | undefined, d = '') => (v === undefined || v === '' ? d : String(v))
+const num = (v: ParamValue | undefined, d = 0) => (v === undefined || v === '' ? d : Number(v))
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v)))
+
+const assetText = (ctx: ExecCtx) => [ctx.asset.name, ctx.asset.description, ctx.asset.category, ctx.asset.subcategory, ctx.asset.role ?? ''].join(' ')
+
+/** Proje Kitabı piksel sanatı diyorsa en yakın komşu ölçekleme */
+export function isPixelArt(ctx: ExecCtx, p: Params): boolean {
+  const v = str(p.pixel, 'auto')
+  if (v === 'yes' || v === 'true') return true
+  if (v === 'no' || v === 'false') return false
+  return /pixel|piksel|8-bit|16-bit|retro/i.test(`${ctx.bible.artDirection} ${ctx.bible.realism}`)
+}
+
+export async function runFlipbook(ctx: ExecCtx, p: Params, img: ImageArt): Promise<ImageArt> {
+  if (!img.files.length) throw new Error('Flipbook için görsel yok')
+  const prof = vfxProfile(assetText(ctx))
+  const behavior = (str(p.behavior, 'auto') === 'auto' ? prof.behavior : str(p.behavior)) as VfxBehavior
+  const motion = str(p.motion, 'auto') === 'auto' ? prof.motion : str(p.motion)
+  const blend = (str(p.blend, 'auto') === 'auto' ? prof.blend : str(p.blend)) as FlipbookMeta['blend']
+  const grid = /^\s*(\d+)\s*[x×]\s*(\d+)\s*$/i.exec(str(p.sheet_grid))
+  let mode = str(p.mode, 'auto')
+  if (mode === 'auto') mode = grid ? 'sheet' : 'procedural'
+  const files = mode === 'frames' ? img.files : img.files.slice(0, 1)
+  const name = `${ctx.bible.technical.naming.texture}${assetBaseName(ctx.asset)}_Flipbook`
+  const args = ['flipbook', ...files.flatMap((f) => ['--in', f]), '--out-dir', ctx.dir, '--name', name, '--mode', mode, '--motion', motion, '--blend', blend]
+  args.push('--frames', String(clamp(num(p.frames, 16), 1, 64)), '--size', String(clamp(num(p.size, 256), 32, 1024)), '--seed', String(7 + (ctx.candidate ?? 0) * 13))
+  if (grid) args.push('--cols', grid[1], '--rows', grid[2])
+  const r = await runBlenderScript<{ file: string; rows: number; cols: number; frames: number; mode: string }>({
+    blenderPath: getSettings().blenderPath,
+    script: 'blender_image2d.py',
+    args,
+    stats: path.join(ctx.dir, `${name}_flipbook.json`),
+    what: 'Flipbook atlası üretilemedi',
+    log: ctx.log,
+    signal: ctx.signal
+  })
+  const flipbook: FlipbookMeta = { rows: r.rows, cols: r.cols, frames: r.frames, blend, behavior, loop: isLooping(behavior), loops: Math.max(1, num(p.loops, 1)) }
+  ctx.log(`Flipbook: ${r.frames} kare (${r.cols}×${r.rows}) · Niagara: ${BEHAVIOR_LABEL[behavior]} · ${blend === 'additive' ? 'toplamalı (parlayan)' : 'saydam'} karışım`)
+  ctx.progress(100)
+  return { kind: 'image', files: [r.file], flipbook }
+}
+
+const USE_OF_KIND: Record<string, UiMeta['use']> = { icon: 'icon', ui: 'ui', sprite: 'sprite', tileset: 'tileset' }
+
+export async function runUiPrep(ctx: ExecCtx, p: Params, img: ImageArt): Promise<ImageArt> {
+  const src = img.files[0]
+  if (!src) throw new Error('Hazırlanacak görsel yok')
+  const use = (str(p.use, 'auto') === 'auto' ? (USE_OF_KIND[ctx.asset.kind] ?? 'ui') : str(p.use)) as UiMeta['use']
+  const pixel = isPixelArt(ctx, p)
+  const name = `${ctx.bible.technical.naming.texture}${assetBaseName(ctx.asset)}${use === 'icon' ? '_Icon' : ''}`
+  const common = { blenderPath: getSettings().blenderPath, script: 'blender_image2d.py', log: ctx.log, signal: ctx.signal }
+  if (use === 'tileset') {
+    const r = await runBlenderScript<{ files: string[]; tile: number; cols: number; rows: number; width: number; height: number }>({
+      ...common,
+      args: ['tiles', '--in', src, '--out-dir', ctx.dir, '--name', name, '--size', String(clamp(num(p.tile, 32), 8, 512)), '--grid', str(p.grid), '--pixel', pixel ? '1' : '0'],
+      stats: path.join(ctx.dir, `${name}_tiles.json`),
+      what: 'Tileset hazırlanamadı'
+    })
+    ctx.progress(100)
+    return { kind: 'image', files: r.files, ui: { use, width: r.width, height: r.height, tile: r.tile, cols: r.cols, rows: r.rows, pixel } }
+  }
+  const sizes = str(p.sizes, use === 'icon' ? '512,256,128' : '')
+  const r = await runBlenderScript<{ files: string[]; width: number; height: number; sizes?: number[]; nine?: number[]; keyed: boolean }>({
+    ...common,
+    args: [
+      'ui',
+      '--in',
+      src,
+      '--out-dir',
+      ctx.dir,
+      '--name',
+      name,
+      '--use',
+      use,
+      '--sizes',
+      sizes,
+      '--pad',
+      String(num(p.pad, -1)),
+      '--key',
+      str(p.key, 'auto'),
+      '--nine',
+      str(p.nine, 'auto'),
+      '--pixel',
+      pixel ? '1' : '0'
+    ],
+    stats: path.join(ctx.dir, `${name}_ui.json`),
+    what: 'Görsel hazırlanamadı'
+  })
+  const ui: UiMeta = { use, width: r.width, height: r.height, pixel }
+  if (r.sizes) ui.sizes = r.sizes
+  if (r.nine?.length === 4) ui.nine = r.nine as UiMeta['nine']
+  if (use === 'ui' && !ui.nine && str(p.nine, 'auto') === 'auto') ctx.log('9-slice: gerilebilir kenar bulunamadı; düz doku olarak kullanılacak')
+  ctx.progress(100)
+  return { kind: 'image', files: r.files, ui }
+}
+
+export async function runIconRender(ctx: ExecCtx, p: Params, model: ModelArt): Promise<ImageArt> {
+  const file = model.glb ?? model.file
+  if (!file) throw new Error('İkon için model dosyası yok')
+  const out = path.join(ctx.dir, `${ctx.bible.technical.naming.texture}${assetBaseName(ctx.asset)}_IconRender.png`)
+  await runBlenderScript({
+    blenderPath: getSettings().blenderPath,
+    script: 'blender_icon.py',
+    args: ['--in', file, '--out', out, '--size', String(clamp(num(p.size, 1024), 128, 4096)), '--angle', str(p.angle, 'three_quarter'), '--engine', str(p.engine, 'auto')],
+    stats: path.join(ctx.dir, 'icon_render.json'),
+    what: 'İkon render edilemedi',
+    log: ctx.log,
+    signal: ctx.signal
+  })
+  ctx.progress(100)
+  return { kind: 'image', files: [out] }
+}

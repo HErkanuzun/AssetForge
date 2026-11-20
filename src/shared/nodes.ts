@@ -238,7 +238,60 @@ export const PROMPT_TARGETS: Record<string, PromptTarget> = {
       'Write in English. A single particle sprite texture for a game VFX (smoke puff, dust cloud, spark, debris chunk, splash, flame).',
       'Isolated element centered on a pure black background, soft edges fading to black so it can be used additively or as alpha, no hard crop, nothing touching the borders.',
       'Orthographic, no scene, no ground, no text. Match the material colors described (e.g. dust tinted like the referenced sand/soil).',
-      'If a flipbook is requested, describe a 4x4 grid of evolving frames of the same element.'
+      'Describe a single frame only: AssetForge animates it into a flipbook (growth, fade, flicker) and builds the Niagara system. Only if a sprite-sheet grid is requested, describe a 4x4 grid of evolving frames of the same element.'
+    ]
+  },
+  ui_element: {
+    id: 'ui_element',
+    label: 'Arayüz Öğesi (UI)',
+    maxChars: 900,
+    usesNegative: false,
+    usesTexturePrompt: false,
+    usesDuration: false,
+    rules: [
+      'Write in English. One game UI element (button, panel, frame, health bar, slot, tooltip box, dialog window) matching the project art direction.',
+      'Flat front view, centered, on a plain solid light-gray background, nothing else in the image. No text, no letters, no numbers, no icons inside unless asked.',
+      'For buttons, panels and frames: a clear decorative border of even thickness on all sides and a plain, uniform center area so it can be 9-sliced and stretched.',
+      'State the material and style concretely (e.g. hammered bronze rim with rivets, dark leather center; or clean sci-fi glass with cyan edge glow).'
+    ]
+  },
+  icon_2d: {
+    id: 'icon_2d',
+    label: 'Eşya İkonu (2D)',
+    maxChars: 800,
+    usesNegative: false,
+    usesTexturePrompt: false,
+    usesDuration: false,
+    rules: [
+      'Write in English. A single inventory / ability icon of the item, painted in the project art direction, readable at 64 px.',
+      'The object fills most of the square, three-quarter view, strong silhouette, soft rim light, centered on a plain solid background. No frame, no text, no shadow on the ground.',
+      'Use the same lighting direction and rendering style for every icon so the set looks consistent.'
+    ]
+  },
+  sprite_2d: {
+    id: 'sprite_2d',
+    label: '2D Sprite',
+    maxChars: 900,
+    usesNegative: false,
+    usesTexturePrompt: false,
+    usesDuration: false,
+    rules: [
+      'Write in English. A single 2D game sprite (character, enemy, prop or pickup) for a side-view or top-down game, as stated in the project bible.',
+      'Full body, centered, plain solid background, no scene, no ground shadow, no text. Clean readable silhouette.',
+      'If the art direction is pixel art, say so explicitly with the target resolution (e.g. 64x64 pixel art, limited palette, no anti-aliasing).'
+    ]
+  },
+  tileset_2d: {
+    id: 'tileset_2d',
+    label: '2D Tileset',
+    maxChars: 900,
+    usesNegative: false,
+    usesTexturePrompt: false,
+    usesDuration: false,
+    rules: [
+      'Write in English. A 2D game tileset sheet: a regular square grid of tiles for one biome or material (ground, walls, edges, corners, decorations).',
+      'Orthographic, every tile the same size and aligned to the grid, tiles that connect seamlessly with their neighbours, no perspective, no text, no grid lines drawn.',
+      'If the art direction is pixel art, say so with the tile size (e.g. 32x32 pixel tiles).'
     ]
   },
   music_track: {
@@ -691,6 +744,105 @@ export const NODE_DEFS: NodeDef[] = [
     ]
   },
   {
+    type: 'vfx.flipbook',
+    label: 'VFX Flipbook',
+    category: 'process',
+    description:
+      'Efekt görselini Unreal’a hazır flipbook atlasına çevirir: tek görselden hareket üretir (büyüyüp sönme, titreyen alev, nabız, dönme, yükselme, dağılma), hazır sprite sheet’i dilimler ya da kare dizisini paketler. Siyah zemini saydamlığa çevirir. Davranış (döngü, patlama, kıvılcım, toz, yağmur) asset’in adından seçilir; Unreal Export flipbook materyalini ve Niagara sistemini kurar. Yerel ve ücretsiz (Blender).',
+    inputs: [{ id: 'image', label: 'Efekt görseli', type: 'image' }],
+    outputs: [{ id: 'image', label: 'Flipbook', type: 'image' }],
+    params: [
+      {
+        id: 'behavior',
+        label: 'Niagara davranışı',
+        type: 'select',
+        default: 'auto',
+        options: opts(
+          ['auto', 'Asset’ten seç'],
+          ['loop', 'Yerinde döngü (ateş, aura)'],
+          ['burst', 'Tek patlama (çarpma, duman)'],
+          ['sparks', 'Kıvılcım saçılması'],
+          ['ambient', 'Havada asılı (toz, sis)'],
+          ['weather', 'Hava durumu (yağmur, kar)'],
+          ['directional', 'Yönlü fışkırma (kan, su)']
+        )
+      },
+      {
+        id: 'motion',
+        label: 'Hareket (tek görselden)',
+        type: 'select',
+        default: 'auto',
+        options: opts(
+          ['auto', 'Asset’ten seç'],
+          ['grow_fade', 'Büyüyüp sönme'],
+          ['rise_fade', 'Yükselip sönme'],
+          ['flicker', 'Titreme (alev)'],
+          ['pulse', 'Nabız'],
+          ['spin', 'Dönme'],
+          ['dissolve', 'Dağılma'],
+          ['none', 'Hareketsiz (tek kare)']
+        )
+      },
+      {
+        id: 'mode',
+        label: 'Kaynak',
+        type: 'select',
+        default: 'auto',
+        options: opts(['auto', 'Otomatik'], ['procedural', 'Tek görselden hareket'], ['sheet', 'Hazır sprite sheet'], ['frames', 'Kare dizisi (her görsel bir kare)'])
+      },
+      { id: 'sheet_grid', label: 'Sprite sheet ızgarası', type: 'text', default: '', help: 'Hazır sheet için sütun×satır, ör. 4x4. Boş = tek görsel' },
+      { id: 'frames', label: 'Kare sayısı', type: 'number', default: 16, help: 'Tek görselden hareket için (2-64)' },
+      { id: 'size', label: 'Kare boyutu (px)', type: 'select', default: '256', options: opts(['128', '128'], ['256', '256'], ['512', '512']) },
+      {
+        id: 'blend',
+        label: 'Karışım',
+        type: 'select',
+        default: 'auto',
+        options: opts(['auto', 'Asset’ten seç'], ['additive', 'Toplamalı (parlayan: ateş, kıvılcım, büyü)'], ['translucent', 'Saydam (duman, toz, kan)'])
+      },
+      { id: 'loops', label: 'Ömür başına tur', type: 'number', default: 1, help: 'Flipbook parçacığın ömrü boyunca kaç kez oynasın' }
+    ]
+  },
+  {
+    type: 'image.ui',
+    label: 'UI / 2D Hazırlama',
+    category: 'process',
+    description:
+      'Görseli oyun arayüzüne ya da 2D oyuna hazırlar: düz arka planı saydamlaştırır, kırpar, ikonları kareye oturtup birkaç boyutta kaydeder, buton ve panellerde 9-slice kenarlarını bulur, tileset’i tam karo ızgarasına oturtur. Unreal Export UI dokusu + 9-slice fırça, Paper2D sprite ya da tileset olarak kurar. Yerel ve ücretsiz (Blender).',
+    inputs: [{ id: 'image', label: 'Görsel', type: 'image' }],
+    outputs: [{ id: 'image', label: 'Hazır görsel', type: 'image' }],
+    params: [
+      {
+        id: 'use',
+        label: 'Kullanım',
+        type: 'select',
+        default: 'auto',
+        options: opts(['auto', 'Asset türünden'], ['icon', 'İkon'], ['ui', 'Arayüz öğesi'], ['sprite', '2D sprite'], ['tileset', 'Tileset'])
+      },
+      { id: 'sizes', label: 'Boyutlar (px)', type: 'text', default: '', help: 'İkon: 512,256,128 (varsayılan). Diğerleri: en uzun kenar, boş = olduğu gibi' },
+      { id: 'nine', label: '9-slice kenarları', type: 'text', default: 'auto', help: 'auto = bul, off = yok, ya da sol,üst,sağ,alt piksel' },
+      { id: 'key', label: 'Düz arka planı saydamlaştır', type: 'select', default: 'auto', options: opts(['auto', 'Görselde saydamlık yoksa'], ['off', 'Hayır']) },
+      { id: 'pad', label: 'Kenar boşluğu (px)', type: 'number', default: -1, help: '-1 = kullanıma göre' },
+      { id: 'pixel', label: 'Piksel sanatı', type: 'select', default: 'auto', options: opts(['auto', 'Proje Kitabı’ndan'], ['yes', 'Evet (keskin ölçekleme)'], ['no', 'Hayır']) },
+      { id: 'tile', label: 'Karo boyutu (px)', type: 'number', default: 32, help: 'Tileset için' },
+      { id: 'grid', label: 'Karo ızgarası', type: 'text', default: '', help: 'Tileset için sütun×satır, ör. 8x8. Boş = görsel boyutundan' }
+    ]
+  },
+  {
+    type: 'image.icon_render',
+    label: 'Modelden İkon',
+    category: 'image',
+    description:
+      '3D modelden eşya ikonu render eder: her ikonda aynı kamera açısı ve üç noktalı ışık, saydam arka plan, böylece envanter seti tutarlı görünür. Ardından “UI / 2D Hazırlama” ile ikon boyutlarına getirin. Yerel ve ücretsiz (Blender Eevee).',
+    inputs: [{ id: 'model', label: 'Model', type: 'model' }],
+    outputs: [{ id: 'image', label: 'İkon render', type: 'image' }],
+    params: [
+      { id: 'angle', label: 'Açı', type: 'select', default: 'three_quarter', options: opts(['three_quarter', '3/4 (envanter)'], ['front', 'Önden'], ['side', 'Yandan'], ['top', 'Üstten']) },
+      { id: 'size', label: 'Boyut (px)', type: 'number', default: 1024 },
+      { id: 'engine', label: 'Render motoru', type: 'select', default: 'auto', options: opts(['auto', 'Eevee, olmazsa Cycles'], ['eevee', 'Eevee'], ['cycles', 'Cycles']) }
+    ]
+  },
+  {
     type: 'texture.pbr',
     label: 'PBR Haritaları',
     category: 'process',
@@ -881,6 +1033,7 @@ export const NODE_DEFS: NodeDef[] = [
     params: [
       { id: 'auto_import', label: "Unreal'a otomatik import", type: 'bool', default: true },
       { id: 'content_path', label: 'İçerik yolu', type: 'text', default: '', help: 'Boş = <UE kökü>/<kategori>' },
+      { id: 'niagara', label: 'VFX: Niagara sistemi kur', type: 'bool', default: true, help: 'Flipbook gelirse emitter şablonu + materyal (Unreal’da Niagara Toolsets eklentisi gerekir)' },
       { id: 'lods', label: 'LOD oranları', type: 'text', default: '0.5,0.25,0.1', help: 'Statik ve iskeletli mesh; boş = LOD yok. Proje Kitabı kategori kuralı varsa o kullanılır' },
       {
         id: 'collision',

@@ -1,7 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Uygulamanın her katmanında (main, preload, arayüz) paylaşılan veri tipleri.
 
-export type AssetKind = 'model' | 'character' | 'creature' | 'vehicle' | 'weapon' | 'texture' | 'image' | 'sfx' | 'music' | 'vfx' | 'animation'
+export type AssetKind = 'model' | 'character' | 'creature' | 'vehicle' | 'weapon' | 'texture' | 'image' | 'sfx' | 'music' | 'vfx' | 'animation' | 'icon' | 'ui' | 'sprite' | 'tileset'
+
+/** Niagara'da nasıl davranacağı: yerinde döngü, tek patlama, kıvılcım saçılması, havada asılı, hava durumu, yönlü fışkırma */
+export type VfxBehavior = 'loop' | 'burst' | 'sparks' | 'ambient' | 'weather' | 'directional'
+
+/** VFX atlası: satır satır, sol üstten; kare parçacığın ömrüyle ilerler */
+export interface FlipbookMeta {
+  rows: number
+  cols: number
+  frames: number
+  blend: 'additive' | 'translucent'
+  behavior: VfxBehavior
+  loop: boolean
+  /** Parçacık ömrü başına kaç tur */
+  loops: number
+}
+
+/** UI / 2D hazırlığı */
+export interface UiMeta {
+  use: 'ui' | 'icon' | 'sprite' | 'tileset'
+  width: number
+  height: number
+  /** ikon boyutları (dosyalar bu sırayla) */
+  sizes?: number[]
+  /** 9-slice kenarları, piksel: sol, üst, sağ, alt */
+  nine?: [number, number, number, number]
+  tile?: number
+  cols?: number
+  rows?: number
+  pixel?: boolean
+}
 
 export interface AssetSpec {
   id: string
@@ -307,7 +337,7 @@ export type Artifact =
   | { kind: 'asset'; asset: AssetSpec }
   | { kind: 'prompt'; prompt: GeneratedPrompt }
   /** maps: PBR seti (BaseColor, Normal, Roughness, AO, Height, ORM…) — Unreal'da materyal instance olur */
-  | { kind: 'image'; files: string[]; meshyTaskId?: string; meshyResource?: MeshyResource; maps?: Record<string, string> }
+  | { kind: 'image'; files: string[]; meshyTaskId?: string; meshyResource?: MeshyResource; maps?: Record<string, string>; flipbook?: FlipbookMeta; ui?: UiMeta }
   | {
       kind: 'model'
       file: string

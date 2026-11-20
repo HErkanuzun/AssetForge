@@ -40,6 +40,10 @@ function sheetKind(name: string): AssetKind | 'palette' | 'materials' | null {
   if (/muzik|music/.test(n)) return 'music'
   if (/doku|texture/.test(n)) return 'texture'
   if (/vfx|efekt/.test(n)) return 'vfx'
+  if (/ikon|icon/.test(n)) return 'icon'
+  if (/tileset|karo/.test(n)) return 'tileset'
+  if (/sprite/.test(n)) return 'sprite'
+  if (/arayuz|\bui\b|hud|menu/.test(n)) return 'ui'
   if (/model|prop|mesh|asset/.test(n)) return 'model'
   return null
 }

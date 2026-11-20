@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **VFX flipbooks and Niagara** ("VFX Flipbook" node, new "VFX — Flipbook + Niagara" pipeline, now the default for VFX assets): one effect image becomes an animated flipbook atlas. AssetForge animates it (grow and fade, rise, flame flicker, pulse, spin, dissolve), slices a ready sprite sheet, or packs a frame sequence, and turns a black background into transparency. It runs locally in Blender and is free.
+  - The asset name picks the behaviour: fire and auras loop in place, explosions and smoke burst once, sparks scatter, dust hangs in the air, rain and snow fall around the camera, blood and water spray in one direction. Additive or translucent blending is chosen the same way. Each can be overridden on the node.
+  - **Unreal Export** imports the atlas, creates the shared particle materials `M_AF_FX_Additive` / `M_AF_FX_Translucent` (the frame advances with the particle's life, colour and alpha come from Niagara's Particle Color) and a material instance with the grid. It then creates `NS_<asset>`, adds the matching engine emitter template (SingleLoopingParticle, SimpleSpriteBurst, OmnidirectionalBurst, HangingParticulates, RecycleParticlesInView, DirectionalBurst) and sets its sprite material. This uses UE 5.8's Niagara Toolsets plugin; without it the log says which template to add and which material to set.
+  - The Jobs page plays the flipbook.
+- **New asset kinds: icon, UI element, 2D sprite, tileset**, each with its own prompt target and pipeline. Excel sheets named "İkon", "Arayüz/UI/HUD", "Sprite" and "Tileset" import as these kinds.
+- **"UI / 2D Hazırlama" node:** removes a flat background, trims, pads, saves icons square at 512 / 256 / 128 px, finds the 9-slice borders of buttons and panels, and fits tilesets to an exact tile grid. Pixel art (from the project bible, or set on the node) scales with nearest neighbour.
+  - **Unreal Export** sets UI textures up for UI (no mips, no streaming, UI compression) and creates a 9-slice Slate brush (`SB_<asset>`) for buttons and panels, a Paper2D sprite (`SPR_<asset>`) or a Paper2D tile set (`TS_<asset>`).
+- **Icons from the 3D model** ("Modelden İkon" node and the new "Eşya — 3D model + ikon" pipeline, now the default for weapons): Blender renders every icon with the same camera angle and three-point light on a transparent background, so an inventory set looks consistent. The icon is exported next to the model.
+
+### Changed
+- The VFX sprite prompt now describes one frame; AssetForge animates it.
+
 ## [0.9.0] - 2026-11-20
 
 ### Added

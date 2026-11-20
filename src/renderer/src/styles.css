@@ -2474,3 +2474,31 @@ select.input {
   color: var(--ok);
   border-color: var(--ok);
 }
+
+/* 2D: flipbook önizleme, saydam görseller için dama zemin */
+.flipbook-view {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background-repeat: no-repeat;
+  cursor: pointer;
+  flex: none;
+}
+.flipbook-atlas {
+  max-width: 100%;
+  max-height: 320px;
+  margin-top: 8px;
+  background: #000;
+  border-radius: 6px;
+}
+.thumbs.checker img {
+  background-color: #2a2d34;
+  background-image:
+    linear-gradient(45deg, #3a3e47 25%, transparent 25%), linear-gradient(-45deg, #3a3e47 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #3a3e47 75%),
+    linear-gradient(-45deg, transparent 75%, #3a3e47 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+}

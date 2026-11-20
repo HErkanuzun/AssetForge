@@ -17,7 +17,11 @@ export const KIND_LABEL: Record<AssetKind, string> = {
   sfx: 'Ses efekti',
   music: 'Müzik',
   vfx: 'VFX',
-  animation: 'Animasyon'
+  animation: 'Animasyon',
+  icon: 'İkon',
+  ui: 'Arayüz öğesi',
+  sprite: '2D sprite',
+  tileset: 'Tileset'
 }
 
 export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs: () => void }) {

@@ -14,7 +14,11 @@ export const KIND_THEME: Record<AssetKind, { label: string; a: string; b: string
   sfx: { label: 'Ses', a: '#4dffb8', b: '#0f4d4a', glow: '#b8ffe4' },
   music: { label: 'Müzik', a: '#ff6ad5', b: '#4d136b', glow: '#ffc0ee' },
   vfx: { label: 'VFX', a: '#ff5a3c', b: '#3b0f2e', glow: '#ffc06a' },
-  animation: { label: 'Animasyon', a: '#ff4f9a', b: '#2b1a6e', glow: '#ffb3d4' }
+  animation: { label: 'Animasyon', a: '#ff4f9a', b: '#2b1a6e', glow: '#ffb3d4' },
+  icon: { label: 'İkon', a: '#ffd23f', b: '#5a3d00', glow: '#fff0a8' },
+  ui: { label: 'Arayüz', a: '#3fd6ff', b: '#0b2f4d', glow: '#b8f0ff' },
+  sprite: { label: '2D sprite', a: '#7cff6a', b: '#123d16', glow: '#d0ffc8' },
+  tileset: { label: 'Tileset', a: '#b48cff', b: '#26124d', glow: '#e2d4ff' }
 }
 
 function Figure({ kind, g }: { kind: AssetKind; g: string }) {

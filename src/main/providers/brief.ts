@@ -17,7 +17,7 @@ import { assetContext, bibleContext, callClaude, client, FALLBACK_MODELS, usageC
 type Msg = Anthropic.Beta.BetaMessageParam
 type Block = Anthropic.Beta.BetaContentBlockParam
 
-const KINDS = ['model', 'character', 'creature', 'vehicle', 'weapon', 'texture', 'image', 'sfx', 'music', 'vfx', 'animation'] as const
+const KINDS = ['model', 'character', 'creature', 'vehicle', 'weapon', 'texture', 'image', 'sfx', 'music', 'vfx', 'animation', 'icon', 'ui', 'sprite', 'tileset'] as const
 
 // ---------------------------------------------------------------------------
 // Araçlar
