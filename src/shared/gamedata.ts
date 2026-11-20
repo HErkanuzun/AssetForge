@@ -513,8 +513,28 @@ export const GAMEPLAY_BLUEPRINTS: GameplayBlueprint[] = [
   {
     name: 'BP_AF_EnemyBase',
     label: 'Düşman (temel)',
-    description: 'Oyuncuyu görünce kovalar (seviyede NavMesh gerekir), menzile girince aralıklarla hasar verir, ölünce yok olur. EnemyData alanı düşman Data Asset’ine bağlanır.',
-    vars: ['MaxHealth', 'AttackDamage', 'AttackRange', 'AttackCooldown', 'AggroRange', 'DeathSound', 'EnemyData']
+    description:
+      'Durum makinesi: evinin çevresinde devriye gezer; oyuncuyu görüş konisinde (ya da çok yakınında) ve görüş hattında görünce uyarı sesiyle kovalar, menzilde saldırır (animasyon, ses, hasar). Oyuncuyu kaybederse son görüldüğü yere gider, çevrede arar, sonra eve döner. Vurulunca saldırganın peşine düşer; ölünce ses ve ölüm animasyonuyla yok olur. Seviyede NavMesh gerekir. EnemyData alanı düşman Data Asset’ine bağlanır.',
+    vars: [
+      'MaxHealth',
+      'AttackDamage',
+      'AttackRange',
+      'AttackCooldown',
+      'AggroRange',
+      'SightAngle',
+      'HearingRange',
+      'PatrolRadius',
+      'PatrolSpeed',
+      'ChaseSpeed',
+      'LoseSightTime',
+      'SearchTime',
+      'AlertSound',
+      'AttackSound',
+      'DeathSound',
+      'AttackMontage',
+      'DeathMontage',
+      'EnemyData'
+    ]
   }
 ]
 

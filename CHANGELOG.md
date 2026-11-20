@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Enemy AI (`BP_AF_EnemyBase`).** The enemy template is now a state machine instead of "chase when near".
+  - **Patrol:** walks to random reachable points around where it was placed.
+  - **Sight:** sees the player inside a view cone (`SightAngle`, `AggroRange`) only with a clear line of sight. It also notices the player close by in any direction (`HearingRange`).
+  - **Chase and attack:** chases at `ChaseSpeed` with an alert sound, then attacks in range (attack montage, sound, damage) while turning to face the player.
+  - **Search:** when the player is lost, goes to where it last saw them (`LoseSightTime`), searches the area (`SearchTime`), then returns home at `PatrolSpeed`.
+  - **Being hit:** a hit while patrolling or searching makes it hunt the attacker.
+  - **Death:** stops, plays the death sound and montage, and is removed when the montage ends.
+  - **Game data:** when `EnemyData` points to an enemy Data Asset, its health, damage and speed are used. Its behavior sets the tuning: ranged and caster attack from a distance, a boss sees all around and gives up later, a swarm hears further, and a passive enemy never attacks.
+  - **Setup:** the AI controller takes over enemies that are placed in the level or spawned, and they turn toward where they walk. The level needs a NavMesh.
+  - **Existing projects:** an enemy Blueprint that is already installed is not changed. Use "Yeniden kur" on the Game Data page to get the new one.
+
 ### Fixed
 - **Unreal assets stayed "in use" after AssetForge scripts.** Every script AssetForge ran in Unreal left its variables in the editor's shared Python namespace. That kept Unreal objects alive, so assets AssetForge touched could fail to delete or rename with "Blueprint … is in use".
   - Scripts now run in their own namespace, which is emptied afterwards, even when the script fails.

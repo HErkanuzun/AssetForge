@@ -73,6 +73,38 @@ print("LINK", cdo.get_editor_property("EnemyData") == da, da.get_editor_property
         60_000
       )
       expect(check.output).toMatch(/LINK True swarm/)
+
+      // Düşman durum makinesi: uyarısız derlenir, CDO ayarları tutar (AI kendiliğinden ele geçirir, harekete döner)
+      const ai = await runInUe(
+        `import json, unreal
+from editor_toolset.toolsets.blueprint import BlueprintTools as BT
+bp = unreal.load_asset("${ROOT}/Gameplay/BP_AF_EnemyBase")
+warn = ""
+try:
+    BT.compile_blueprint(bp, True)
+except Exception as e:
+    warn = str(e)[:400]
+cdo = unreal.get_default_object(unreal.BlueprintEditorLibrary.generated_class(bp))
+mv = cdo.get_editor_property("character_movement")
+dsl = BT.read_graph_dsl(BT.get_graph(bp, "EventGraph")).lower()
+print("FORGE_RESULT " + json.dumps({
+    "warn": warn,
+    "possess": str(cdo.get_editor_property("auto_possess_ai")),
+    "yaw": cdo.get_editor_property("use_controller_rotation_yaw"),
+    "orient": mv.get_editor_property("orient_rotation_to_movement"),
+    "speed": mv.get_editor_property("max_walk_speed"),
+    "think": "custom|think" in dsl,
+    "nodes": [n for n in ["LineOfSightTo", "GetRandomReachablePointinRadius", "SimpleMovetoActor", "ClearTimerbyFunctionName", "PlayAnimMontage", "GetBehavior _EnemyData", "GetSpeed _EnemyData", "GetHealth _EnemyData"] if n.lower() not in dsl],
+    "sight": cdo.get_editor_property("SightAngle"),
+}))
+`,
+        60_000
+      )
+      const aiLine = ai.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+      expect(aiLine, ai.result || ai.output.slice(-600)).toBeTruthy()
+      const r = JSON.parse(aiLine!.slice(13))
+      expect(r).toMatchObject({ warn: '', yaw: false, orient: true, speed: 180, think: true, nodes: [], sight: 60 })
+      expect(r.possess).toMatch(/PLACED_IN_WORLD_OR_SPAWNED/)
     },
     15 * 60 * 1000
   )
