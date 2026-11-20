@@ -42,6 +42,8 @@ import { runScatter, type ScatterOptions } from './world/scatter'
 import { buildRunning, cancelBuild, runBuild, ueProjectInfo } from './release/build'
 import { producedImages, runPromo } from './release/promo'
 import { captureScreenshots, type ShotOptions } from './release/shots'
+import { buildTrailer, cancelTrailer, trailerRunning, trailerSounds } from './release/trailer'
+import type { TrailerOptions } from '../shared/trailer'
 import type { PromoOptions } from '../shared/promo'
 import type { BuildOptions, ReleaseSettings } from '../shared/build'
 import type { PackOptions } from '../shared/pack'
@@ -338,6 +340,10 @@ function registerIpc(): void {
   })
   handle('release:build:cancel', () => cancelBuild())
   handle('release:build:running', () => buildRunning())
+  handle('release:trailer', (project: Project, o: TrailerOptions) => buildTrailer(project, dir(), o, (m) => emit('release:trailer:progress', m)))
+  handle('release:trailer:cancel', () => cancelTrailer())
+  handle('release:trailer:running', () => trailerRunning())
+  handle('release:trailer:sounds', (project: Project) => trailerSounds(project))
   handle('release:export', (project: Project) => {
     const out = path.join(dir(), 'release')
     fs.mkdirSync(out, { recursive: true })

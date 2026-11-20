@@ -8,6 +8,7 @@ import { AsyncButton, Toggle } from '../components/ui'
 import { useStore } from '../store'
 import BuildCard from './BuildCard'
 import StoreArtCard from './StoreArtCard'
+import TrailerCard from './TrailerCard'
 
 const PILL: Record<Commercial, string> = { yes: 's-done', conditional: 's-retrying', unknown: 's-canceled', no: 's-failed' }
 const PLANS = [
@@ -121,6 +122,7 @@ export default function ReleasePage() {
       <PackCard entries={data?.entries ?? []} />
 
       <StoreArtCard />
+      <TrailerCard />
 
       <BuildCard />
 

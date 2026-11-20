@@ -28,6 +28,13 @@ export interface ReleaseSettings {
   /** "x,y" (0-1); boş = otomatik */
   focus?: string
   stores?: ('steam' | 'itch')[]
+  /** Fragman: çekim başına saniye */
+  trailerShot?: number
+  trailerFps?: 24 | 30 | 60
+  /** '' otomatik, 'none' sessiz, ya da Unreal ses asset yolu */
+  trailerMusic?: string
+  /** "1920x1080" */
+  trailerRes?: string
 }
 
 export interface BuildOptions {

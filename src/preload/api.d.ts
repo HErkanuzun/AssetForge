@@ -47,6 +47,7 @@ import type { LedgerEntry } from '../shared/licenses'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
 import type { PromoOptions, PromoResult } from '../shared/promo'
+import type { TrailerOptions, TrailerResult, TrailerSound } from '../shared/trailer'
 
 export interface ForgeApi {
   /** Tarayıcıdan (web sunucusu üzerinden) mı açıldı */
@@ -139,6 +140,13 @@ export interface ForgeApi {
     buildRunning(): Promise<boolean>
     onBuildLog(cb: (lines: string[]) => void): () => void
     onBuildStage(cb: (stage: BuildStage) => void): () => void
+    /** Fragman: seviye kameralarından (yoksa otomatik çekimlerden) Level Sequence; istenirse MP4 render (release/store/trailer) */
+    trailer(project: Project, o: TrailerOptions): Promise<TrailerResult>
+    cancelTrailer(): Promise<boolean>
+    trailerRunning(): Promise<boolean>
+    /** Unreal'a aktarılmış sesler (müzik seçimi; SC_Music önce) */
+    trailerSounds(project: Project): Promise<TrailerSound[]>
+    onTrailerProgress(cb: (msg: string) => void): () => void
   }
   /** Oynanış Blueprint şablonlarını açık Unreal projesine kurar (var olanlara dokunmaz; rebuild ile yeniden kurar) */
   gameplay: {

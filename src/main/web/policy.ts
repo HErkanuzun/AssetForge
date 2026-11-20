@@ -28,7 +28,9 @@ const VIEW = new Set([
   'comfy:pack:status',
   'setup:status',
   'release:ledger',
-  'release:images'
+  'release:images',
+  'release:trailer:running',
+  'release:trailer:sounds'
 ])
 
 const EDIT = new Set([
@@ -72,6 +74,8 @@ const EDIT = new Set([
   'release:pack',
   'release:promo',
   'release:shots',
+  'release:trailer',
+  'release:trailer:cancel',
   'world:scatter'
 ])
 

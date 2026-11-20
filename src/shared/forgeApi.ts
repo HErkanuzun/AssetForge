@@ -73,7 +73,12 @@ export function createApi(b: ForgeBridge): ForgeApi {
       cancelBuild: () => call('release:build:cancel'),
       buildRunning: () => call('release:build:running'),
       onBuildLog: (cb) => b.on('release:build:log', cb),
-      onBuildStage: (cb) => b.on('release:build:stage', cb)
+      onBuildStage: (cb) => b.on('release:build:stage', cb),
+      trailer: (project, o) => call('release:trailer', project, o),
+      cancelTrailer: () => call('release:trailer:cancel'),
+      trailerRunning: () => call('release:trailer:running'),
+      trailerSounds: (project) => call('release:trailer:sounds', project),
+      onTrailerProgress: (cb) => b.on('release:trailer:progress', cb)
     },
     jobs: () => call('jobs:list'),
     onNavigate: (cb) => b.on('nav:page', cb),
