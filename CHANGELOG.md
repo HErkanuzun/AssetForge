@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-20
+
 ### Added
 - **Genre starter templates.** Design → Özet → "Tür başlangıç şablonu" starts a project as one of five genres: third-person action, FPS, top-down, survival or racing.
   - **What it adds:** design pillars, mechanics, a core loop and five UI screens (main menu, settings, HUD, pause, game over), shaped for the genre. HUDs differ: ammo for FPS, hunger and thirst for survival, speed, lap and position for racing.
