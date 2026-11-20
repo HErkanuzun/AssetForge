@@ -48,6 +48,7 @@ import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
 import type { PromoOptions, PromoResult } from '../shared/promo'
 import type { TrailerOptions, TrailerResult, TrailerSound } from '../shared/trailer'
+import type { UmgResult } from '../shared/umg'
 
 export interface ForgeApi {
   /** Tarayıcıdan (web sunucusu üzerinden) mı açıldı */
@@ -151,6 +152,10 @@ export interface ForgeApi {
   /** Oynanış Blueprint şablonlarını açık Unreal projesine kurar (var olanlara dokunmaz; rebuild ile yeniden kurar) */
   gameplay: {
     build(project: Project, o?: { only?: string[]; rebuild?: boolean }): Promise<{ blueprints: { name: string; path: string; status: string; compile?: string }[]; errors: string[]; via: string }>
+  }
+  /** Tasarım sayfasındaki ekranları UMG Widget Blueprint'leri ve BP_AF_HUD olarak kurar (var olanlara dokunmaz) */
+  umg: {
+    build(project: Project, o?: { rebuild?: boolean }): Promise<UmgResult>
   }
   jobs(): Promise<Job[]>
   /** Görev çubuğu kısayolundan sayfa açma isteği */

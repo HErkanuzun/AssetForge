@@ -70,6 +70,7 @@ const EDIT = new Set([
   'gamedata:exportFiles',
   'gamedata:exportUe',
   'gameplay:build',
+  'umg:build',
   'release:export',
   'release:pack',
   'release:promo',

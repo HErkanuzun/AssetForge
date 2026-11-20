@@ -23,7 +23,106 @@ import { circleLayout, newId, NODE_TYPES, normalizeDesign, SCOPES, screenLayout 
 import type { DesignGraph, DesignNodeType, DesignSection, GameDesign, UiScreen, UiWidgetType } from '../../../shared/types'
 import { AsyncButton, Field, Select, TextArea, TextInput } from '../components/ui'
 import { useStore } from '../store'
+import { umgPlan, type UmgAction, type UmgPlan, type UmgResult } from '../../../shared/umg'
 import '../design.css'
+
+const ACTION_LABEL = (a: UmgAction, plan: UmgPlan) =>
+  a === 'start' ? 'oyuna döner' : a === 'quit' ? 'oyundan çıkar' : a.startsWith('open:') ? `→ ${plan.screens.find((x) => x.asset === a.slice(5))?.name ?? a.slice(5)}` : 'bağlanmadı'
+
+/** Tasarım ekranlarını UMG Widget Blueprint'leri olarak kurar; önce planı (asset adları, düğme eylemleri) gösterir */
+function UmgCard({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok' | 'error') => void }) {
+  const { project } = useStore()
+  const [res, setRes] = useState<UmgResult | null>(null)
+  if (!project) return null
+  const plan = umgPlan({ ...project, design: d })
+  const run = async (rebuild: boolean) => {
+    if (rebuild && !window.confirm('Arayüz widget’ları ve BP_AF_HUD silinip yeniden kurulacak; içlerinde yaptığınız değişiklikler kaybolur. Devam edilsin mi?')) return
+    try {
+      const r = await window.forge.umg.build({ ...project, design: d }, { rebuild })
+      setRes(r)
+      const made = r.widgets.filter((w) => w.status === 'created').length
+      toast(r.errors.length ? `Kısmen kuruldu: ${r.errors[0]}` : made ? `${made} widget kuruldu ve derlendi` : 'Widget’ların hepsi zaten projede', r.errors.length ? 'error' : 'ok')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
+  const status = (asset: string) => res?.widgets.find((w) => w.asset === asset)
+  return (
+    <section className="card">
+      <div className="row between">
+        <div>
+          <h2>Arayüzü Unreal’da kur (UMG)</h2>
+          <p className="muted">
+            Arayüz sekmesindeki her ekran {plan.root} altına bir Widget Blueprint olarak kurulur: HUD köşelere, menüler ortaya, düğmeler eylemlerine bağlı. Menüler açılınca oyun duraklar.{' '}
+            {plan.hud.name} oyun başlarken HUD’ları ve ana menüyü açar
+            {plan.hud.pause ? `, oyunda Esc / P ile ${plan.screens.find((x) => x.asset === plan.hud.pause)?.name ?? 'duraklatma'} ekranını açar` : ''}; kullanmak için GameMode’da HUD Class olarak
+            seçin. Var olan widget’lara dokunulmaz.
+          </p>
+        </div>
+        <div className="row" style={{ gap: 8 }}>
+          <AsyncButton className="ghost" title="Widget’ları silip baştan kurar" onClick={() => run(true)} disabled={!plan.screens.length}>
+            Yeniden kur
+          </AsyncButton>
+          <AsyncButton className="primary" onClick={() => run(false)} disabled={!plan.screens.length}>
+            Unreal’da kur
+          </AsyncButton>
+        </div>
+      </div>
+      {plan.screens.length ? (
+        <table className="table">
+          <tbody>
+            {plan.screens.map((sc) => {
+              const st = status(sc.asset)
+              const buttons = sc.widgets.filter((w) => w.type === 'button')
+              return (
+                <tr key={sc.id}>
+                  <td style={{ width: 210 }}>
+                    <b>{sc.name}</b>
+                    <div className="muted small">
+                      {sc.asset} · {sc.layer === 'hud' ? 'HUD' : sc.layer === 'popup' ? 'açılır' : 'menü'}
+                      {plan.hud.menu === sc.asset ? ' · ana menü' : ''}
+                    </div>
+                  </td>
+                  <td className="small">
+                    {sc.widgets.length} öğe
+                    {buttons.length > 0 && <div className="muted">{buttons.map((b) => `${b.label || b.name}: ${ACTION_LABEL(b.action, plan)}`).join(' · ')}</div>}
+                  </td>
+                  <td className="small" style={{ width: 110 }}>
+                    {st
+                      ? st.status === 'created'
+                        ? /UP_TO_DATE/.test(st.compile ?? '')
+                          ? 'kuruldu ✓'
+                          : `kuruldu (${(st.compile ?? '').replace(/^BS_/, '').toLowerCase()})`
+                        : st.status === 'exists'
+                          ? 'zaten var'
+                          : 'hata'
+                      : ''}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      ) : (
+        <p className="muted">Henüz ekran yok: Arayüz sekmesinde ekran ekleyin ya da yapay zekâya ürettirin.</p>
+      )}
+      {res && (res.errors.length > 0 || res.notes.length > 0) && (
+        <ul className="small">
+          {res.errors.map((e, i) => (
+            <li key={`e${i}`} className="danger">
+              {e}
+            </li>
+          ))}
+          {res.notes.map((n, i) => (
+            <li key={`n${i}`} className="muted">
+              {n}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
 
 type Tab = DesignSection | 'unreal'
 type Engine = 'api' | 'claude-code' | 'codex'
@@ -666,6 +765,7 @@ function UnrealTab({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok'
           Tasarımı ve kuralları Unreal’a gönder
         </AsyncButton>
       </section>
+      <UmgCard d={d} toast={toast} />
       <section className="card">
         <h2>Tasarım dokümanı</h2>
         <p className="muted">{counts}. Tüm tasarım tek bir Markdown GDD’ye yazılır (döngüler mermaid akış şeması olarak).</p>

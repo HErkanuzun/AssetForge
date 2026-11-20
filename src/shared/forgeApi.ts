@@ -61,6 +61,9 @@ export function createApi(b: ForgeBridge): ForgeApi {
     gameplay: {
       build: (project, o) => call('gameplay:build', project, o)
     },
+    umg: {
+      build: (project, o) => call('umg:build', project, o)
+    },
     release: {
       ledger: (project) => call('release:ledger', project),
       export: (project) => call('release:export', project),

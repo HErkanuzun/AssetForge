@@ -43,6 +43,7 @@ import { buildRunning, cancelBuild, runBuild, ueProjectInfo } from './release/bu
 import { producedImages, runPromo } from './release/promo'
 import { captureScreenshots, type ShotOptions } from './release/shots'
 import { buildTrailer, cancelTrailer, trailerRunning, trailerSounds } from './release/trailer'
+import { buildUmg } from './integrations/ueUmg'
 import type { TrailerOptions } from '../shared/trailer'
 import type { PromoOptions } from '../shared/promo'
 import type { BuildOptions, ReleaseSettings } from '../shared/build'
@@ -306,6 +307,7 @@ function registerIpc(): void {
     if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı (Unreal 5.8 Editor Toolset eklentisi açık mı?)')
     return { ...(JSON.parse(line.slice(13)) as { blueprints: { name: string; path: string; status: string; compile?: string }[]; errors: string[] }), via: r.via }
   })
+  handle('umg:build', (project: Project, o?: { rebuild?: boolean }) => buildUmg(project, o))
   const ledgerOf = (project: Project) => {
     const entries = buildLedger(project, listJobs(dir(), 100000), { paidPlans: getSettings().paidPlans ?? [] })
     return { entries, steam: steamDisclosure(entries) }

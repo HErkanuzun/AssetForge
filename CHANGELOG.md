@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Game UI in Unreal (UMG).** Design → Unreal → "Arayüzü Unreal’da kur" builds every screen from the Arayüz tab as a Widget Blueprint under `<content root>/UI` (`WBP_AF_<Screen>`), using Unreal 5.8's UMG Toolset.
+  - **Layout:** HUD screens put bars and text top-left, lists and icons top-right, and buttons bottom-centre. Menus are centred on a dimmed full-screen background with the game title. Pop-ups are a centred panel. Health, stamina, mana and XP bars get their own colours; other accents come from the Project Bible palette.
+  - **Buttons work:**
+    - Start, Continue and similar return to the game.
+    - Quit closes the game.
+    - Back returns to the menu that opened the screen.
+    - A button named after a linked screen opens that screen.
+  - **Pausing:** menus and pop-ups pause the game and show the cursor while open. A screen opened from the HUD keeps the HUD.
+  - **`BP_AF_HUD`:** a HUD class that opens the HUD screens and the main menu at start, and opens the pause screen on Esc or P during play. To use it, set it as HUD Class in your GameMode.
+  - Every widget is a variable, so Blueprints can set values such as bar percent and text.
+  - Existing widgets are left untouched. "Yeniden kur" rebuilds them.
+  - Verified live in Unreal 5.8: widgets and HUD compile, and button events are wired. Not yet played in PIE.
 - **Enemy AI (`BP_AF_EnemyBase`).** The enemy template is now a state machine instead of "chase when near".
   - **Patrol:** walks to random reachable points around where it was placed.
   - **Sight:** sees the player inside a view cone (`SightAngle`, `AggroRange`) only with a clear line of sight. It also notices the player close by in any direction (`HearingRange`).
