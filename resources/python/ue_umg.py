@@ -5,6 +5,7 @@
 # (başla / devam → oyuna dön, yeniden başla → seviyeyi baştan yükle, çıkış, başka ekrana geç). Menü ve açılır pencereler açılınca oyunu duraklatır, imleci
 # gösterir; HUD'dan açılan ekran HUD'u kapatmaz. BP_AF_HUD (HUD sınıfı) oyun başlarken HUD'ları ve ana menüyü açar,
 # oyun sırasında Esc / P duraklatma ekranını açar (duraklatılmışken aktörler tick almadığından üst üste açılmaz).
+# BP_AF_GameMode projenin varsayılan GameMode'undan türer ve HUD'u BP_AF_HUD yapar.
 # write_graph_dsl hata verince Python'a istisna atmaz (günlüğe yazıp grafiği geri alır): yazılan grafik geri okunup denetlenir.
 # Var olan widget'a dokunulmaz (sizin düzenlemeleriniz korunur); UM["rebuild"] ile baştan kurulur.
 # AssetForge bu dosyanın başına UM değişkenini ekler (src/shared/umg.ts → umgPlan), "out": sonuç JSON dosyası.
@@ -17,7 +18,7 @@ from editor_toolset.toolsets.blueprint import BlueprintTools as BT
 eal = unreal.EditorAssetLibrary
 ROOT = UM["root"].rstrip("/")  # noqa: F821 — UM üstte eklenir
 ACCENT = UM.get("accent") or [0.9, 0.45, 0.1]  # noqa: F821
-result = {"widgets": [], "hud": None, "errors": [], "notes": []}
+result = {"widgets": [], "hud": None, "game_mode": None, "errors": [], "notes": []}
 TOOLS = unreal.get_default_object(unreal.UMGToolSet)
 
 
@@ -338,6 +339,50 @@ if show or menu:
             result["hud"] = {"path": hpath, "status": "created", "compile": status_of(hbp), "shows": show, "menu": menu, "pause": pause}
     except Exception as e:  # noqa: BLE001
         result["errors"].append("HUD: %s" % e)
+
+
+def default_game_mode():
+    """Projenin varsayılan GameMode sınıfı (Project Settings → Maps & Modes); okunamazsa GameModeBase"""
+    try:
+        maps = unreal.get_default_object(unreal.GameMapsSettings)
+        path = str(maps.get_editor_property("global_default_game_mode"))
+        cls = unreal.load_object(None, path) if path and path != "None" else None
+        if cls and isinstance(cls, unreal.Class):
+            return cls, path
+    except Exception as e:  # noqa: BLE001
+        result["notes"].append("Varsayılan GameMode okunamadı: %s" % e)
+    return unreal.GameModeBase.static_class(), "/Script/Engine.GameModeBase"
+
+
+# BP_AF_GameMode: projenin varsayılan GameMode'undan türer (oyuncu karakteri ve kontrolcü aynen kalır), HUD = BP_AF_HUD.
+# Seviyenin World Settings → GameMode Override'ında seçmek yeterli.
+hud_asset = "%s/%s" % (ROOT, hud.get("name", "BP_AF_HUD"))
+gm_name = hud.get("game_mode") or "BP_AF_GameMode"
+gpath = "%s/%s" % (ROOT, gm_name)
+if eal.does_asset_exist(hud_asset):
+    try:
+        if eal.does_asset_exist(gpath) and not UM.get("rebuild"):  # noqa: F821
+            result["game_mode"] = {"path": gpath, "status": "exists"}
+        else:
+            if eal.does_asset_exist(gpath) and not fresh(gpath):
+                raise RuntimeError("var olan GameMode silinemedi")
+            parent, parent_path = default_game_mode()
+            gm = BT.create(ROOT, gm_name, parent)
+            hud_cls = unreal.load_object(None, class_path(hud.get("name", "BP_AF_HUD")))
+            if not hud_cls:
+                raise RuntimeError("BP_AF_HUD sınıfı yüklenemedi")
+            BT.get_default_object(gm).set_editor_property("hud_class", hud_cls)
+            BT.compile_blueprint(gm)
+            eal.save_loaded_asset(gm, False)
+            result["game_mode"] = {
+                "path": gpath,
+                "status": "created",
+                "compile": status_of(gm),
+                "parent": parent_path,
+                "hud_class": str(BT.get_default_object(gm).get_editor_property("hud_class").get_path_name()),
+            }
+    except Exception as e:  # noqa: BLE001
+        result["errors"].append("GameMode: %s" % e)
 
 out = json.dumps(result)
 if UM.get("out"):  # noqa: F821

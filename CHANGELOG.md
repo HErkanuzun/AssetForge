@@ -21,10 +21,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
     - Back returns to the menu that opened the screen.
     - A button named after a linked screen opens that screen.
   - **Pausing:** menus and pop-ups pause the game and show the cursor while open. A screen opened from the HUD keeps the HUD.
-  - **`BP_AF_HUD`:** a HUD class that opens the HUD screens and the main menu at start, and opens the pause screen on Esc or P during play. To use it, set it as HUD Class in your GameMode.
+  - **`BP_AF_HUD`:** a HUD class that opens the HUD screens and the main menu at start, and opens the pause screen on Esc or P during play.
+  - **`BP_AF_GameMode`:** inherits from your project's default GameMode, so your player character and controller stay the same, and uses `BP_AF_HUD`. Pick it in the level's World Settings → GameMode Override.
   - Every widget is a variable, so Blueprints can set values such as bar percent and text.
   - Existing widgets are left untouched. "Yeniden kur" rebuilds them.
-  - Verified live in Unreal 5.8: widgets and HUD compile, and button events are wired. Not yet played in PIE.
+  - Verified live in Unreal 5.8: widgets, HUD and GameMode compile, and button events are wired. Not yet played in PIE.
 - **Enemy AI (`BP_AF_EnemyBase`).** The enemy template is now a state machine instead of "chase when near".
   - **Patrol:** walks to random reachable points around where it was placed.
   - **Sight:** sees the player inside a view cone (`SightAngle`, `AggroRange`) only with a clear line of sight. It also notices the player close by in any direction (`HearingRange`).

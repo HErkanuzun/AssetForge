@@ -111,8 +111,8 @@ function UmgCard({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok' |
           <p className="muted">
             Arayüz sekmesindeki her ekran {plan.root} altına bir Widget Blueprint olarak kurulur: HUD köşelere, menüler ortaya, düğmeler eylemlerine bağlı. Menüler açılınca oyun duraklar.{' '}
             {plan.hud.name} oyun başlarken HUD’ları ve ana menüyü açar
-            {plan.hud.pause ? `, oyunda Esc / P ile ${plan.screens.find((x) => x.asset === plan.hud.pause)?.name ?? 'duraklatma'} ekranını açar` : ''}; kullanmak için GameMode’da HUD Class olarak
-            seçin. Var olan widget’lara dokunulmaz.
+            {plan.hud.pause ? `, oyunda Esc / P ile ${plan.screens.find((x) => x.asset === plan.hud.pause)?.name ?? 'duraklatma'} ekranını açar` : ''}. BP_AF_GameMode projenizin varsayılan
+            GameMode’undan türer ve bu HUD’u kullanır: seviyenin World Settings → GameMode Override’ında seçin. Var olan widget’lara dokunulmaz.
           </p>
         </div>
         <div className="row" style={{ gap: 8 }}>

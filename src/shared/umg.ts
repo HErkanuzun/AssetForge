@@ -181,6 +181,8 @@ export interface UmgWidgetResult {
 export interface UmgResult {
   widgets: UmgWidgetResult[]
   hud: { path: string; status: string; compile?: string; shows?: string[]; menu?: string | null; pause?: string | null } | null
+  /** BP_AF_GameMode: projenin varsayılan GameMode'undan türer, HUD sınıfı BP_AF_HUD */
+  game_mode?: { path: string; status: string; compile?: string; parent?: string; hud_class?: string } | null
   errors: string[]
   notes: string[]
   root: string
