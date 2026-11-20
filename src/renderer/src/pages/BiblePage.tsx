@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bible, CategoryRule, TextureRes } from '../../../shared/types'
+import type { Bible, CategoryRule, CollisionMode, TextureRes } from '../../../shared/types'
 import { AsyncButton, Field, NumberInput, Select, TextArea, TextInput, Toggle } from '../components/ui'
 import { useStore } from '../store'
 
@@ -8,6 +8,14 @@ const RES: { value: TextureRes; label: string }[] = [
   { value: '2k', label: '2K' },
   { value: '4k', label: '4K' },
   { value: '8k', label: '8K' }
+]
+
+const COLLISION: { value: CollisionMode; label: string }[] = [
+  { value: 'auto', label: 'Otomatik' },
+  { value: 'box', label: 'Kutu' },
+  { value: 'convex', label: 'Dışbükey' },
+  { value: 'complex', label: 'Karmaşık' },
+  { value: 'none', label: 'Yok' }
 ]
 
 const list = (s: string) =>
@@ -106,8 +114,14 @@ export default function BiblePage() {
           <Field label="UE içerik kökü">
             <TextInput value={b.technical.ueContentRoot} onChange={(v) => setTech({ ueContentRoot: v })} />
           </Field>
-          <Field label="Master materyal (opsiyonel)" help="Doluysa her model için MI_ oluşturulur. Parametre adları: BaseColor, Normal, Roughness, Metallic">
-            <TextInput value={b.technical.masterMaterial} onChange={(v) => setTech({ masterMaterial: v })} placeholder="/Game/Materials/M_Master" />
+          <Field
+            label="Master materyal"
+            help="Boş = AssetForge kendi M_AF_Standard materyalini kurar ve her model için MI_ oluşturur. Kendi materyalinde doku parametre adları rol adlarıyla aynı olmalı (BaseColor, Normal, Roughness, Metallic, AO, ORM, Emissive). “none” = FBX materyali kalsın"
+          >
+            <TextInput value={b.technical.masterMaterial} onChange={(v) => setTech({ masterMaterial: v })} placeholder="Boş = M_AF_Standard" />
+          </Field>
+          <Field label="Hedef texel yoğunluğu (px/m)" help="Kalite kontrol bunun yarısının altını uyarır. 0 = kontrol yok. Üçüncü şahıs oyunlar için 512 iyi bir başlangıç">
+            <NumberInput value={b.technical.texelDensity ?? 0} onChange={(v) => setTech({ texelDensity: v })} />
           </Field>
           {(Object.keys(b.technical.naming) as (keyof Bible['technical']['naming'])[]).map((k) => (
             <Field key={k} label={`Önek: ${{ staticMesh: 'Static mesh', skeletalMesh: 'Skeletal mesh', texture: 'Doku', materialInstance: 'Materyal inst.', sound: 'Ses' }[k]}`}>
@@ -135,6 +149,9 @@ export default function BiblePage() {
                 <th>Stil notları (İngilizce önerilir)</th>
                 <th style={{ width: 110 }}>Üçgen</th>
                 <th style={{ width: 80 }}>Doku</th>
+                <th style={{ width: 150 }}>Çarpışma</th>
+                <th style={{ width: 70 }}>Nanite</th>
+                <th style={{ width: 120 }}>LOD oranları</th>
                 <th style={{ width: 36 }} />
               </tr>
             </thead>
@@ -155,6 +172,15 @@ export default function BiblePage() {
                   </td>
                   <td>
                     <Select value={c.textureRes} onChange={(v) => setCat(i, { textureRes: v as TextureRes })} options={RES} />
+                  </td>
+                  <td>
+                    <Select value={c.collision ?? 'auto'} onChange={(v) => setCat(i, { collision: v as CollisionMode })} options={COLLISION} />
+                  </td>
+                  <td>
+                    <Toggle value={!!c.nanite} onChange={(v) => setCat(i, { nanite: v })} />
+                  </td>
+                  <td>
+                    <TextInput value={c.lods ?? ''} onChange={(v) => setCat(i, { lods: v })} placeholder="0.5,0.25,0.1" />
                   </td>
                   <td>
                     <button className="icon-btn" onClick={() => set({ categories: b.categories.filter((_, j) => j !== i) })}>

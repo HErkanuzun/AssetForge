@@ -44,7 +44,263 @@ TEX_SETTINGS = {
     "Normal": (unreal.TextureCompressionSettings.TC_NORMALMAP, False),
     "Roughness": (unreal.TextureCompressionSettings.TC_MASKS, False),
     "Metallic": (unreal.TextureCompressionSettings.TC_MASKS, False),
+    "AO": (unreal.TextureCompressionSettings.TC_MASKS, False),
+    "ORM": (unreal.TextureCompressionSettings.TC_MASKS, False),
+    "Height": (unreal.TextureCompressionSettings.TC_MASKS, False),
+    "Opacity": (unreal.TextureCompressionSettings.TC_MASKS, False),
 }
+
+# ---------------------------------------------------------------------------
+# AssetForge master materyalleri. Kullanıcı Proje Kitabı'nda kendi master materyalini vermezse
+# <içerik kökü>/_Forge/Materials altında bir kez kurulur. Parametreler doku rollerinin adını taşır:
+#   BaseColor (renk) × Tint, Normal, Roughness (G kanalı) × RoughnessScale, Metallic (B kanalı),
+#   AO (R kanalı), Emissive × EmissiveStrength, Tiling. Gri tonlu ayrı haritalar da (R=G=B) paketli
+#   ORM de aynı kanallardan doğru okunur.
+
+FORGE_ROOT = (MANIFEST.get("forge_root") or "/Game/AssetForge").rstrip("/") + "/_Forge"  # noqa: F821
+MEL = unreal.MaterialEditingLibrary
+
+
+def _png_bytes(rgb, size=4):
+    """Küçük düz renkli PNG (yalnız standart kütüphane)"""
+    import struct
+    import zlib
+
+    raw = b"".join(b"\x00" + bytes(rgb) * size for _ in range(size))
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
+
+def forge_texture(name, rgb, role):
+    """Varsayılan doku (ör. beyaz maske, düz normal): sampler türüyle uyumlu sıkıştırma ayarıyla"""
+    dest = FORGE_ROOT + "/Textures"
+    path = dest + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.load_asset(path)
+    import tempfile
+
+    f = os.path.join(tempfile.gettempdir(), name + ".png")
+    with open(f, "wb") as fh:
+        fh.write(_png_bytes(rgb))
+    paths = import_one(make_task(f, dest, name))
+    tex = unreal.load_asset(paths[0]) if paths else None
+    if tex and role in TEX_SETTINGS:
+        comp, srgb = TEX_SETTINGS[role]
+        tex.set_editor_property("compression_settings", comp)
+        tex.set_editor_property("srgb", srgb)
+        unreal.EditorAssetLibrary.save_loaded_asset(tex)
+    return tex
+
+
+def ensure_forge_material(variant="Standard"):
+    """M_AF_Standard (opak) | M_AF_Masked (alfa kesmeli, çift yüz: yaprak, çit, kumaş)"""
+    name = "M_AF_" + variant
+    dest = FORGE_ROOT + "/Materials"
+    path = dest + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.load_asset(path)
+    white = forge_texture("T_AF_White", (255, 255, 255), "BaseColor")
+    white_m = forge_texture("T_AF_WhiteMask", (255, 255, 255), "AO")
+    black_m = forge_texture("T_AF_BlackMask", (0, 0, 0), "Metallic")
+    black = forge_texture("T_AF_Black", (0, 0, 0), "BaseColor")
+    flat = forge_texture("T_AF_FlatNormal", (128, 128, 255), "Normal")
+    mat = asset_tools.create_asset(name, dest, unreal.Material, unreal.MaterialFactoryNew())
+    if variant == "Masked":
+        mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+        mat.set_editor_property("two_sided", True)
+    S = unreal.MaterialSamplerType
+
+    def expr(cls, x, y):
+        return MEL.create_material_expression(mat, cls, x, y)
+
+    def scalar(pname, value, x, y):
+        e = expr(unreal.MaterialExpressionScalarParameter, x, y)
+        e.set_editor_property("parameter_name", pname)
+        e.set_editor_property("default_value", value)
+        return e
+
+    uv = expr(unreal.MaterialExpressionTextureCoordinate, -1400, 0)
+    tiling = scalar("Tiling", 1.0, -1400, 120)
+    uvm = expr(unreal.MaterialExpressionMultiply, -1200, 40)
+    MEL.connect_material_expressions(uv, "", uvm, "A")
+    MEL.connect_material_expressions(tiling, "", uvm, "B")
+
+    def tex(pname, default, sampler, y):
+        e = expr(unreal.MaterialExpressionTextureSampleParameter2D, -900, y)
+        e.set_editor_property("parameter_name", pname)
+        e.set_editor_property("texture", default)
+        e.set_editor_property("sampler_type", sampler)
+        MEL.connect_material_expressions(uvm, "", e, "UVs")
+        return e
+
+    def mul(a, a_out, b, y):
+        m = expr(unreal.MaterialExpressionMultiply, -500, y)
+        MEL.connect_material_expressions(a, a_out, m, "A")
+        MEL.connect_material_expressions(b, "", m, "B")
+        return m
+
+    base = tex("BaseColor", white, S.SAMPLERTYPE_COLOR, -600)
+    tint = expr(unreal.MaterialExpressionVectorParameter, -700, -700)
+    tint.set_editor_property("parameter_name", "Tint")
+    tint.set_editor_property("default_value", unreal.LinearColor(1, 1, 1, 1))
+    MEL.connect_material_property(mul(base, "RGB", tint, -600), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    if variant == "Masked":
+        MEL.connect_material_property(base, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
+    normal = tex("Normal", flat, S.SAMPLERTYPE_NORMAL, -300)
+    MEL.connect_material_property(normal, "RGB", unreal.MaterialProperty.MP_NORMAL)
+    rough = tex("Roughness", white_m, S.SAMPLERTYPE_MASKS, 0)
+    MEL.connect_material_property(mul(rough, "G", scalar("RoughnessScale", 1.0, -700, 60), 0), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    metal = tex("Metallic", black_m, S.SAMPLERTYPE_MASKS, 300)
+    MEL.connect_material_property(mul(metal, "B", scalar("MetallicScale", 1.0, -700, 360), 300), "", unreal.MaterialProperty.MP_METALLIC)
+    ao = tex("AO", white_m, S.SAMPLERTYPE_MASKS, 600)
+    MEL.connect_material_property(ao, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+    emis = tex("Emissive", black, S.SAMPLERTYPE_COLOR, 900)
+    MEL.connect_material_property(mul(emis, "RGB", scalar("EmissiveStrength", 1.0, -700, 960), 900), "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    MEL.layout_material_expressions(mat)
+    MEL.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(mat)
+    return mat
+
+
+def master_material(variant="Standard"):
+    """Proje Kitabı'ndaki master materyal; boşsa AssetForge'unki; 'none' = FBX materyali kalsın"""
+    master = (MANIFEST.get("master_material") or "").strip()  # noqa: F821
+    if master.lower() == "none":
+        return None
+    if master:
+        m = unreal.load_asset(master)
+        if not m:
+            raise RuntimeError("master materyal bulunamadı: " + master)
+        return m
+    return ensure_forge_material(variant)
+
+
+# Doku rolü → master materyal parametresi. ORM paketi pürüzlülük ve metalik parametrelerine birlikte gider
+# (G ve B kanalları okunur); AO yalnızca ayrı AO haritası varsa bağlanır.
+ROLE_PARAMS = {"BaseColor": ["BaseColor"], "Normal": ["Normal"], "Roughness": ["Roughness"], "Metallic": ["Metallic"], "AO": ["AO"], "ORM": ["Roughness", "Metallic"], "Emissive": ["Emissive"]}
+
+
+def make_material_instance(name, dest, tex_assets, variant="Standard", params=None):
+    parent = master_material(variant)
+    if parent is None:
+        return None
+    mi = fresh_asset(name, dest, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(mi, parent)
+    custom = (MANIFEST.get("master_material") or "").strip() != ""  # noqa: F821
+    for role, tex in tex_assets.items():
+        # Kullanıcının kendi materyalinde parametre adları rol adlarıyla aynı kabul edilir
+        for pname in [role] if custom else ROLE_PARAMS.get(role, []):
+            MEL.set_material_instance_texture_parameter_value(mi, pname, tex)
+    for pname, value in (params or {}).items():
+        if isinstance(value, (list, tuple)):
+            MEL.set_material_instance_vector_parameter_value(mi, pname, unreal.LinearColor(*value))
+        else:
+            MEL.set_material_instance_scalar_parameter_value(mi, pname, float(value))
+    unreal.EditorAssetLibrary.save_loaded_asset(mi)
+    return mi
+
+
+def assign_material(mesh, mi, notes):
+    if isinstance(mesh, unreal.StaticMesh):
+        slots = len(mesh.get_editor_property("static_materials"))
+        for i in range(max(1, slots)):
+            mesh.set_material(i, mi)
+        if slots > 1:
+            notes.append("materyal %d yuvanın hepsine atandı (tek doku seti)" % slots)
+    elif isinstance(mesh, unreal.SkeletalMesh):
+        mats = mesh.get_editor_property("materials")
+        for m in mats:
+            m.set_editor_property("material_interface", mi)
+        mesh.set_editor_property("materials", mats)
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+
+
+def import_textures(textures, dest, entry):
+    out = {}
+    for role, path in (textures or {}).items():
+        if not os.path.exists(path):
+            continue
+        tname = os.path.splitext(os.path.basename(path))[0]
+        paths = import_one(make_task(path, dest, tname))
+        if not paths:
+            continue
+        tex = unreal.load_asset(paths[0])
+        if role in TEX_SETTINGS and tex:
+            comp, srgb = TEX_SETTINGS[role]
+            tex.set_editor_property("compression_settings", comp)
+            tex.set_editor_property("srgb", srgb)
+            unreal.EditorAssetLibrary.save_loaded_asset(tex)
+        out[role] = tex
+        entry["imported"] += paths
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Statik mesh: Nanite, LOD'lar ve çarpışma (StaticMeshEditorSubsystem; eski sürümlerde EditorStaticMeshLibrary)
+
+
+def _sm(fn, *a):
+    sub = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem) if hasattr(unreal, "StaticMeshEditorSubsystem") else None
+    if sub and hasattr(sub, fn):
+        return getattr(sub, fn)(*a)
+    return getattr(unreal.EditorStaticMeshLibrary, fn)(*a)
+
+
+def setup_static(mesh, item, notes):
+    if item.get("nanite"):
+        try:
+            ns = mesh.get_editor_property("nanite_settings")
+            ns.set_editor_property("enabled", True)
+            mesh.set_editor_property("nanite_settings", ns)
+            notes.append("Nanite açık")
+        except Exception as e:  # noqa: BLE001
+            notes.append("Nanite açılamadı: %s" % e)
+    lods = item.get("lods") or []
+    if lods and not item.get("nanite"):
+        try:
+            opts = unreal.StaticMeshReductionOptions() if hasattr(unreal, "StaticMeshReductionOptions") else unreal.EditorScriptingMeshReductionOptions()
+            settings = []
+            screen = 1.0
+            for pct in [1.0] + list(lods):
+                cls = unreal.StaticMeshReductionSettings if hasattr(unreal, "StaticMeshReductionSettings") else unreal.EditorScriptingMeshReductionSettings
+                s = cls()
+                s.set_editor_property("percent_triangles", float(pct))
+                s.set_editor_property("screen_size", screen)
+                settings.append(s)
+                screen *= 0.5
+            opts.set_editor_property("auto_compute_lod_screen_size", True)
+            opts.set_editor_property("reduction_settings", settings)
+            n = _sm("set_lods", mesh, opts)
+            notes.append("LOD: %d seviye (%s)" % (n, ", ".join("%d%%" % round(p * 100) for p in lods)))
+        except Exception as e:  # noqa: BLE001
+            notes.append("statik LOD kurulamadı: %s" % e)
+    mode = item.get("collision") or "auto"
+    try:
+        existing = _sm("get_simple_collision_count", mesh)
+        if mode == "none":
+            if existing:
+                _sm("remove_collisions", mesh)
+            notes.append("çarpışma yok")
+        elif mode == "complex":
+            body = mesh.get_editor_property("body_setup")
+            body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+            notes.append("çarpışma: karmaşık (mesh'in kendisi)")
+        elif mode == "box":
+            _sm("remove_collisions", mesh)
+            _sm("add_simple_collisions", mesh, unreal.ScriptCollisionShapeType.BOX)
+            notes.append("çarpışma: kutu")
+        elif mode == "convex" or (mode == "auto" and not existing):
+            hulls = int(item.get("hulls") or 6)
+            _sm("set_convex_decomposition_collisions", mesh, hulls, 16, 100000)
+            notes.append("çarpışma: %d dışbükey parçaya kadar (V-HACD)" % hulls)
+        else:
+            notes.append("çarpışma: %d UCX parçası (Blender)" % existing)
+    except Exception as e:  # noqa: BLE001
+        notes.append("çarpışma kurulamadı: %s" % e)
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
 
 # ---------------------------------------------------------------------------
 # Dinamik motor sesi: devir katmanları → MetaSound (RPM + Throttle girişli)
@@ -416,6 +672,15 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
             entry["notes"].append("MetaSound: %d devir katmanı, girişler RPM + Throttle + RPMAlpha (0-1)" % len(waves))
             results.append(entry)
             continue
+        if item["type"] == "material":
+            # Doku seti (ör. PBR haritaları) → master materyalden materyal instance
+            tex_assets = import_textures(item.get("textures"), item["dest"] + "/Textures", entry)
+            mi = make_material_instance(item["name"], item["dest"], tex_assets, item.get("variant") or "Standard", item.get("params"))
+            if mi:
+                entry["imported"].append(mi.get_path_name())
+                entry["notes"].append("materyal: %s (%s)" % (item["name"], ", ".join(sorted(tex_assets))))
+            results.append(entry)
+            continue
         options = None
         if item["file"].lower().endswith(".fbx") and item["type"] in ("static_mesh", "skeletal_mesh"):
             options = unreal.FbxImportUI()
@@ -430,9 +695,16 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
             if item["type"] == "static_mesh":
                 options.static_mesh_import_data.combine_meshes = True
                 options.static_mesh_import_data.generate_lightmap_u_vs = True
+                # UCX_ parçaları varsa onlar kullanılır; yoksa kurulumda karar verilir
+                options.static_mesh_import_data.auto_generate_collision = False
+                if item.get("nanite"):
+                    try:
+                        options.static_mesh_import_data.build_nanite = True
+                    except Exception:  # noqa: BLE001 — eski sürüm
+                        pass
         entry["imported"] += import_one(make_task(item["file"], item["dest"], item["name"], options))
+        mesh = unreal.load_asset(item["dest"] + "/" + item["name"])
         if item["type"] == "skeletal_mesh" and (item.get("lods") or item.get("ik_rig")):
-            mesh = unreal.load_asset(item["dest"] + "/" + item["name"])
             if isinstance(mesh, unreal.SkeletalMesh):
                 base = item["name"].split("_", 1)[-1]
                 paths, notes = setup_character(mesh, item["dest"], base, item.get("lods") or [], item.get("retarget_source_ik_rig") or "")
@@ -440,42 +712,17 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
                 entry["notes"] += notes
             else:
                 entry["errors"].append("iskelet mesh bulunamadı; LOD/IK atlandı")
+        if item["type"] == "static_mesh" and isinstance(mesh, unreal.StaticMesh):
+            setup_static(mesh, item, entry["notes"])
 
-        # Ayrı PBR dokular + opsiyonel materyal instance
-        tex_assets = {}
-        for role, path in (item.get("textures") or {}).items():
-            if not os.path.exists(path):
-                continue
-            tname = os.path.splitext(os.path.basename(path))[0]
-            paths = import_one(make_task(path, item["dest"] + "/Textures", tname))
-            if not paths:
-                continue
-            tex = unreal.load_asset(paths[0])
-            if role in TEX_SETTINGS and tex:
-                comp, srgb = TEX_SETTINGS[role]
-                tex.set_editor_property("compression_settings", comp)
-                tex.set_editor_property("srgb", srgb)
-                unreal.EditorAssetLibrary.save_loaded_asset(tex)
-            tex_assets[role] = tex
-            entry["imported"] += paths
-
-        master = MANIFEST.get("master_material") or ""  # noqa: F821 — MANIFEST üstte eklenir
-        if master and tex_assets and item["type"] in ("static_mesh", "skeletal_mesh"):
-            parent = unreal.load_asset(master)
-            if parent:
-                mi_name = "MI_" + item["name"].split("_", 1)[-1]
-                mi = asset_tools.create_asset(mi_name, item["dest"], unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-                unreal.MaterialEditingLibrary.set_material_instance_parent(mi, parent)
-                for role, tex in tex_assets.items():
-                    unreal.MaterialEditingLibrary.set_material_instance_texture_parameter_value(mi, role, tex)
-                unreal.EditorAssetLibrary.save_loaded_asset(mi)
-                mesh = unreal.load_asset(item["dest"] + "/" + item["name"])
-                if isinstance(mesh, unreal.StaticMesh):
-                    mesh.set_material(0, mi)
-                    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+        # Ayrı PBR dokular → master materyalden instance → mesh'in tüm yuvalarına
+        tex_assets = import_textures(item.get("textures"), item["dest"] + "/Textures", entry)
+        if tex_assets and item["type"] in ("static_mesh", "skeletal_mesh") and mesh:
+            mi = make_material_instance("MI_" + item["name"].split("_", 1)[-1], item["dest"], tex_assets, item.get("variant") or "Standard")
+            if mi:
+                assign_material(mesh, mi, entry["notes"])
                 entry["imported"].append(mi.get_path_name())
-            else:
-                entry["errors"].append("master materyal bulunamadı: " + master)
+                entry["notes"].append("materyal: %s → %s" % (mi.get_name(), mi.get_editor_property("parent").get_name()))
     except Exception as e:  # noqa: BLE001
         entry["errors"].append(str(e))
     results.append(entry)

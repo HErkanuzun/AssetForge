@@ -68,12 +68,20 @@ export interface MaterialEntry {
   priority: string
 }
 
+export type CollisionMode = 'auto' | 'box' | 'convex' | 'complex' | 'none'
+
 export interface CategoryRule {
   code: string
   name: string
   styleNotes: string
   triBudget: number
   textureRes: TextureRes
+  /** Unreal çarpışması: auto = Blender UCX parçaları, yoksa dışbükey ayrıştırma */
+  collision?: CollisionMode
+  /** Nanite açık (LOD üretilmez) */
+  nanite?: boolean
+  /** LOD oranları, ör. "0.5,0.25,0.1"; boş = düğümdeki değer */
+  lods?: string
 }
 
 export type TextureRes = '1k' | '2k' | '4k' | '8k'
@@ -104,8 +112,10 @@ export interface Bible {
     textureRes: TextureRes
     pbr: boolean
     ueContentRoot: string
-    /** Opsiyonel master materyal yolu (ör. /Game/Materials/M_Master) — boşsa FBX materyali kullanılır */
+    /** Master materyal yolu (ör. /Game/Materials/M_Master). Boş = AssetForge'un M_AF_Standard'ı, "none" = FBX materyali kalsın */
     masterMaterial: string
+    /** Hedef texel yoğunluğu (px/m); kalite kontrol bunun yarısının altını uyarır. 0 = kontrol yok */
+    texelDensity?: number
     naming: NamingRules
   }
 }
@@ -267,12 +277,24 @@ export interface ModelStats {
   rigged: boolean
   decimated: boolean
   scaled: number
+  /** Blender'ın çıkardığı UCX çarpışma parçası sayısı */
+  collisionHulls?: number
+  /** 0-1 karesinde kullanılan UV alanı (0-1) */
+  uvCoverage?: number
+  /** Üst üste binen UV alanı / kullanılan alan (0-1) */
+  uvOverlap?: number
+  /** px/m (doku çözünürlüğüne göre) */
+  texelDensity?: number
+  surfaceArea?: number
+  boundaryEdges?: number
+  nonManifoldEdges?: number
 }
 
 export type Artifact =
   | { kind: 'asset'; asset: AssetSpec }
   | { kind: 'prompt'; prompt: GeneratedPrompt }
-  | { kind: 'image'; files: string[]; meshyTaskId?: string; meshyResource?: MeshyResource }
+  /** maps: PBR seti (BaseColor, Normal, Roughness, AO, Height, ORM…) — Unreal'da materyal instance olur */
+  | { kind: 'image'; files: string[]; meshyTaskId?: string; meshyResource?: MeshyResource; maps?: Record<string, string> }
   | {
       kind: 'model'
       file: string

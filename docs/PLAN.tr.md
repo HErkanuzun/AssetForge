@@ -1,0 +1,193 @@
+# AssetForge → "Oyun Evreni Fabrikası" Planı
+
+Tarih: 2026-11-20 · Başlangıç sürümü: **v0.6.0**
+
+Hedef: tek bir tarif ya da evren dosyasından **müzik, ses, 3D, doku, VFX, UI, animasyon ve dünya**
+üretmek, bunları **oyuna hazır** şekilde Unreal Engine 5'e koymak ve ortaya çıkan oyunu ya da asset
+paketini **satılabilir** (lisansı temiz, AI beyanı hazır) hale getirmek.
+
+---
+
+## 1. Bugünkü durum (v0.6.0)
+
+### Güçlü olan
+
+- **Orkestrasyon çok iyi.** Node tabanlı hat, kuyruk, kalite kontrol + tekrar döngüsü, Brief sohbeti,
+  Proje Kitabı, Yapımcı asistanı, MCP sunucu/istemci, ajan görevi, çoklu ComfyUI sunucusu, Gradio ve
+  git deposundan özel arka uç, takım için web sunucusu. 25 test dosyası, 394 test geçiyor.
+- **Animasyon en olgun bölüm.** Blend Space 1D/2D, Montage, Aim Offset, zıplama durum makinesi,
+  Motion Matching; dikişsiz döngü, sync marker, UE 5.8'de doğrulanmış.
+- **Karakter hattı:** Meshy rig → Manny kemik adları, LOD, IK Rig, retarget.
+- **Dinamik motor sesi:** devir katmanları → MetaSound (RPM/Throttle girişli).
+
+### Kodda doğrulanan eksikler
+
+| Alan | Bulgu | Yer |
+|---|---|---|
+| Müzik | `music` türü var ama `tpl_sfx`'e (ElevenLabs ses efekti) yönleniyor; SFX promptu "no music" diyor. Fiilen **müzik üretimi yok**. | `src/shared/templates.ts` `suggestPipeline`, `src/shared/nodes.ts:211` |
+| Statik mesh LOD | LOD yalnızca iskelet mesh için kuruluyor. Statik mesh'te LOD yok. | `resources/python/ue_import.py` `setup_character` |
+| Çarpışma (collision) | UCX / convex collision üretimi yok. Prop'lar oyunda içinden geçilir. | `blender_process.py`, `ue_import.py` |
+| Nanite | Seçenek yok. | `ue_import.py` |
+| Materyal | Materyal instance yalnızca kullanıcı bir master materyal verirse kuruluyor, iskelet mesh'e hiç atanmıyor. AssetForge'un kendi master materyali yok. | `ue_import.py` (son bölüm) |
+| Doku | ComfyUI dokusu tek görsel (albedo). Normal / roughness / AO / height üretimi yok. | `comfy_texture` prompt tanımı |
+| VFX | "VFX" = Meshy text-to-image ile tek sprite. Flipbook dizisi ve Niagara sistemi kurulumu yok. | `tpl_vfx_sprite` |
+| UI / 2D | Asset türü yok (ikon, HUD, buton, sprite sheet, tileset). Tasarım sayfası ekran taslağı çiziyor ama UMG widget üretmiyor. | `AssetKind` |
+| Dünya / seviye | Arazi, foliage, modüler kit, gökyüzü, PCG, seviye yerleşimi yok. | — |
+| Oynanış | Blueprint / DataTable (eşya, düşman, diyalog) üretimi yok. | — |
+| Hız | Bağımsız adımlar aynı anda çalışmıyor (yol haritasında bekliyor). Hazır ComfyUI workflow'ları paketlenmemiş, yerel ücretsiz üretim için kullanıcı kendi workflow'unu getirmeli. Uygulamada 3D model önizleyici yok (yalnız BVH). | `ROADMAP.md`, `BvhViewer.tsx` |
+| Satış | Asset başına kaynak / model lisansı kaydı yok. Steam AI beyanı, Fab paketi dışa aktarımı yok. | — |
+| Ürün | İngilizce arayüz, imzalı kurulum, otomatik güncelleme yok. Kimodo canlı üretim ve UE araç kurulumu canlıda doğrulanmadı. | `ROADMAP.md` |
+
+### Hedefe göre hazırlık puanı (tahmini)
+
+| Asset türü | Hazırlık | Not |
+|---|---|---|
+| Animasyon sistemleri | 80 % | Kimodo canlı doğrulama kaldı |
+| Karakter | 70 % | Materyal atama eksik |
+| Dinamik motor sesi | 70 % | |
+| Statik prop / silah | 55 % | LOD, collision, materyal eksik |
+| Ses efekti (SFX) | 55 % | Varyant seti, attenuation, ses sınıfı yok |
+| Araç | 50 % | UE kurulumu canlı test edilmedi |
+| Doku / materyal | 30 % | Tam PBR seti yok |
+| Konuşma / diyalog | 25 % | TTS var; karakter sesi, altyazı, DataTable yok |
+| VFX | 15 % | |
+| Müzik | 10 % | |
+| UI / 2D | 5 % | |
+| Dünya / seviye | 5 % | |
+| Oynanış iskeleti | 5 % | |
+| Satışa hazırlık (lisans, beyan) | 15 % | |
+| **Genel (hedefe göre)** | **~30 %** | Altyapı hazır, içerik türleri eksik |
+
+Kalite notu: Meshy / TRELLIS / Hunyuan3D gibi üreticilerin çıktısı arka plan prop'ları ve indie
+oyunlar için yeterli. Topoloji dağınık, UV parçalı olur. Ana karakter ve kahraman prop'larda temizlik
+(remesh, UV kontrolü, texel density) şart. Asıl tutarlılığı Proje Kitabı + referans görsel sağlar.
+
+---
+
+## 2. Sürüm planı
+
+Her sürüm tek bir hedefe odaklanır ve bir **bitti ölçütü** vardır. Ölçütler gerçek bir projede
+(Kırılma_Proto) canlı denenir. Tarihler tek geliştirici için tahmindir.
+
+### v0.7.0 — Oyuna gerçekten hazır 3D (Aralık 2026)
+
+- Statik mesh LOD'ları (UE LOD grupları veya Blender decimate zinciri)
+- Collision: basit kutu/kapsül, convex decomposition (UCX) veya UE auto-convex, türe göre kural
+- Nanite seçeneği (Proje Kitabı'nda kategori kuralı)
+- AssetForge'un kendi master materyalleri: `M_AF_Opaque`, `M_AF_Masked`, `M_AF_Emissive`,
+  `M_AF_Character`; Python ile kurulur, MI her mesh'e (iskelet dahil) atanır
+- Tam PBR seti: albedo'dan normal / roughness / AO / height (ComfyUI workflow veya yerel algoritma),
+  ORM paketleme
+- Pivot / origin düzeltme (tabana oturt), gerçek ölçek kontrolü
+- Mesh kalite ölçümü: UV çakışması, texel density, non-manifold, açık kenar → QA puanına girer
+- Uygulama içi GLB önizleyici (three.js): döndür, wireframe, doku kanalları, **Kabul / Reddet**
+
+**Bitti ölçütü:** 10 prop'luk liste tek tıkla UE'ye girer; her biri LOD'lu, collision'lı, materyali
+atanmış, sahneye sürüklenince düzgün durur ve içinden geçilmez.
+
+### v0.8.0 — Ses ve müzik stüdyosu (Ocak 2027)
+
+- **Müzik hattı:** ACE-Step (yerel, ComfyUI hazır workflow), ElevenLabs Music, Stable Audio
+  seçenekleri. Müzik özelliği: BPM, ton, süre, ruh hali, enstrüman, döngülü mü
+- Döngü noktası bulma + crossfade, BPM / ton ölçümü, LUFS normalizasyonu (müzik, SFX, diyalog için
+  ayrı hedefler)
+- **Uyarlanabilir müzik:** yoğunluk katmanları (keşif / gerilim / savaş) → MetaSound + `Intensity`
+  parametresi
+- SFX varyant setleri (ör. 6 ayak sesi) → MetaSound random / Sound Cue, pitch-volume rastgeleliği
+- UE ses altyapısı: Sound Class, Submix, Attenuation, Concurrency hazır ayarları
+- Ambiyans katmanları ve UI ses paketi (tık, onay, hata, açılış)
+- **Karakter sesi:** Proje Kitabı'nda karakter başına sabit ses (TTS sesi / klon), diyalog
+  DataTable'ı, altyazı, isteğe bağlı lip-sync verisi
+
+**Bitti ölçütü:** "Karanlık orman bölümü" tarifinden 3 katmanlı uyarlanabilir müzik + 20 SFX + 10
+diyalog satırı üretilir, UE'de bir test sahnesinde doğru seviyede çalar.
+
+### v0.9.0 — Hız ve ölçek (Şubat 2027)
+
+- Bağımsız hat adımları aynı anda (3D bir sunucuda, ses diğerinde)
+- **Toplu üretim:** tüm asset listesi tek seferde; önce maliyet ve süre tahmini, bütçe tavanı
+- Aday üretimi: her asset için N varyant → QA ve görsel inceleme en iyisini seçer
+- Önbellek: aynı prompt + seed tekrar üretilmez
+- Hazır ComfyUI workflow paketi: TRELLIS.2, Hunyuan3D, Flux/SDXL doku, PBR haritaları, ACE-Step,
+  Stable Audio; tek tıkla kurulum
+- İlk açılış sihirbazı (anahtarlar, Blender, UE, ComfyUI tespiti)
+
+**Bitti ölçütü:** 50 asset'lik liste, gece boyunca gözetimsiz üretilir; sabah özet raporu ve
+reddedilenlerin listesi hazırdır.
+
+### v0.10.0 — VFX, UI ve 2D (Mart 2027)
+
+- Flipbook dizisi üretimi (video modeli veya kare kare) → atlas doku
+- **Niagara şablonları** Python ile kurulur: ateş, duman, kıvılcım, çarpma, büyü, toz, yağmur;
+  parçacık materyalleri dahil
+- Yeni asset türleri: `icon`, `ui`, `sprite`, `tileset`
+- Eşya ikonları: 3D modelden Blender'da otomatik render (tutarlı ışık ve açı)
+- HUD öğeleri, 9-slice butonlar, font önerisi; Tasarım sayfasındaki ekranlardan **UMG widget** kurulumu
+- 2D oyunlar için sprite sheet, tileset, Paper2D içe aktarma
+
+**Bitti ölçütü:** Tasarım sayfasındaki ana menü + HUD ekranı UE'de çalışan bir UMG widget olarak
+açılır; 5 Niagara efekti sahnede oynar.
+
+### v0.11.0 — Dünya ve evren üretici (Nisan 2027)
+
+- **Evren Kitabı:** fraksiyonlar, bölgeler, biyomlar, eşyalar, karakterler bir grafikte. Grafikten
+  otomatik asset listesi ("bu biyomda hangi kayalar, ağaçlar, sesler, müzikler var?")
+- Modüler kit üretimi: grid'e oturan duvar / zemin / kapı / pencere / merdiven (2 m / 4 m modül)
+- Foliage seti: ağaç, çalı, kaya, LOD + rüzgâr + impostor
+- Arazi: heightmap + katmanlı landscape materyali, biyoma göre
+- Gökyüzü / HDRI, decal'ler, ışık ön ayarları
+- UE'de seviye kurulumu: PCG grafiğiyle dağıtım, metinden blockout
+
+**Bitti ölçütü:** "Çöl kasabası" tarifinden 1 km² oynanabilir bir harita: arazi, 15 modüler bina
+parçası, dağıtılmış foliage, gökyüzü ve ambiyans.
+
+### v0.12.0 — Oynanış iskeleti (Mayıs 2027)
+
+- Tür başlangıç şablonları: üçüncü şahıs aksiyon, FPS, top-down, hayatta kalma, yarış (araç rigi ile)
+- Üretilen DataTable'lar: eşyalar, düşman istatistikleri, diyalog, görevler
+- Blueprint şablonları: toplanabilir eşya, kapı, etkileşim, düşman AI (Behavior Tree), sağlık / hasar
+- Tasarım sayfası (döngüler, hikâye) → UE proje iskeleti
+- Agent Skills ile Unreal tarafında ajan destekli kurulum
+
+**Bitti ölçütü:** Tarif → 15 dakikalık oynanabilir **dikey dilim** (bir bölge, bir görev, iki düşman
+türü, müzik, UI).
+
+### v0.13.0 — Satışa hazır (Haziran 2027)
+
+- **Köken ve lisans defteri:** her asset için servis, model, model lisansı, prompt, seed, tarih,
+  ücretli plan bilgisi
+- "Ticari mod": ticari kullanımı kısıtlayan model ve servisleri hatta engeller ya da uyarır
+- Steam AI içerik beyanı raporu (hangi içerik AI ile üretildi, nasıl denetlendi)
+- Fab / asset paketi dışa aktarıcı: temiz UE projesi, önizleme render'ları, turntable videosu,
+  dokümantasyon, AI etiketi
+- Tanıtım asset'leri: kapsül görselleri, ekran görüntüsü, Sequencer ile fragman çekimleri
+
+**Bitti ölçütü:** Bir paket ve bir oyun derlemesi, lisans raporu ve AI beyan metniyle birlikte
+mağazaya yüklemeye hazır çıkar.
+
+### v0.14.0 → v1.0.0 — Beta ve kararlı sürüm (Temmuz–Ağustos 2027)
+
+- İngilizce arayüz, imzalı kurulum, otomatik güncelleme, belge sitesi
+- Proje dosya biçimi ve MCP API dondurulur, 0.x projelerinden yükseltme yolu
+- 1.x: yerel Unreal Editor eklentisi, Godot / Unity dışa aktarımı, Linux / macOS araştırması
+
+---
+
+## 3. Satış için önemli uyarılar
+
+- **Model lisansları farklı.** Bazı açık modeller ticari kullanımı ya da belirli bölgeleri kısıtlar
+  (ör. Hunyuan3D topluluk lisansının bölge sınırları var). Ücretsiz servis planları çoğu zaman ticari
+  hak vermez ya da atıf ister. Her modelin güncel lisansı v0.13'teki defterde tutulmalı ve
+  kullanmadan önce kontrol edilmeli.
+- **Steam**, AI ile üretilmiş içerik için yayın formunda beyan istiyor. **Fab**, AI ile yapılmış
+  ürünlerin etiketlenmesini istiyor. Defter bu beyanları kolaylaştırır.
+- Ses klonlamada gerçek bir kişinin sesi yalnızca izinle kullanılmalı.
+
+---
+
+## 4. Çalışma şekli
+
+- Her sürüm ayrı bir dalda (`feat/v0.7-game-ready-3d` gibi) geliştirilir; `npm run check` geçmeden
+  birleştirilmez.
+- Her sürüm sonunda CHANGELOG, `ROADMAP.md` ve bu dosyadaki puan tablosu güncellenir.
+- Bitti ölçütü Kırılma_Proto'da canlı denenir, sonuç bu dosyaya not edilir.

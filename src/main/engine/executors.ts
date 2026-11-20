@@ -2,9 +2,9 @@
 // Her node tipinin çalıştırıcısı.
 import fs from 'node:fs'
 import path from 'node:path'
-import type { Artifact, AssetSpec, Bible, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, QAReport } from '../../shared/types'
+import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, QAReport } from '../../shared/types'
 import { assetBaseName, parseSizeMeters } from '../../shared/templates'
-import { runAssembly, runBlender, runBlenderAnim } from '../integrations/blender'
+import { runAssembly, runBlender, runBlenderAnim, runBlenderPbr } from '../integrations/blender'
 import { planAssembly, reviewAssembly, RIGGER_GUIDE, toForgePlan, type LlmPlan } from '../agent/assemblyPlanner'
 import { loadProject } from '../project'
 import { kimodoGenerate, type KimodoRequest } from '../integrations/kimodo'
@@ -79,6 +79,32 @@ function triBudget(ctx: ExecCtx, explicit: number): number {
   const cat = ctx.bible.categories.find((c) => c.code === ctx.asset.category)
   if (cat?.triBudget) return cat.triBudget
   return ctx.bible.technical.defaultTriBudget
+}
+
+function categoryRule(ctx: ExecCtx): CategoryRule | undefined {
+  return ctx.bible.categories.find((c) => c.code === ctx.asset.category)
+}
+
+/** Kategori → Proje Kitabı doku çözünürlüğü (px) */
+export function textureRes(bible: Bible, rule?: CategoryRule): number {
+  const r = rule?.textureRes || bible.technical.textureRes || '2k'
+  return { '1k': 1024, '2k': 2048, '4k': 4096, '8k': 8192 }[r] ?? 2048
+}
+
+/** "0.5, 0.25;0.1" → [0.5, 0.25, 0.1] (yalnız 0-1 arası) */
+export function parseLods(text: string): number[] {
+  return text
+    .split(/[\s,;]+/)
+    .map(Number)
+    .filter((x) => x > 0 && x < 1)
+}
+
+/** Unreal Export: düğüm seçimi → kategori kuralı → türe göre varsayılan */
+export function staticMeshSetup(params: { lods: string; collision: string; nanite: string }, rule: CategoryRule | undefined): { lods: number[]; collision: CollisionMode; nanite: boolean } {
+  const nanite = params.nanite === 'yes' ? true : params.nanite === 'no' ? false : !!rule?.nanite
+  const collision = (params.collision === 'category' || !params.collision ? rule?.collision || 'auto' : params.collision) as CollisionMode
+  const lods = nanite ? [] : parseLods(rule?.lods?.trim() ? rule.lods : params.lods)
+  return { lods, collision, nanite }
 }
 
 function localPath(ctx: ExecCtx, v: ParamValue | undefined): string {
@@ -195,6 +221,16 @@ function comfySeed(ctx: ExecCtx, p: Params): number {
 }
 
 // ---------------------------------------------------------------------------
+
+/** Mesh ölçümlerinden uyarılar (puanı düşürmez; görsel inceleme ve kullanıcı için) */
+export function meshWarnings(s: NonNullable<Extract<Artifact, { kind: 'model' }>['stats']>, targetDensity: number): string[] {
+  const out: string[] = []
+  if ((s.uvOverlap ?? 0) > 0.15) out.push(`UV’lerin %${Math.round((s.uvOverlap ?? 0) * 100)}'i üst üste biniyor: dokuda tekrar eden lekeler ve ışık haritası hataları olabilir`)
+  if (s.uvCoverage !== undefined && s.hasUV && s.uvCoverage < 0.25) out.push(`UV alanı dokunun yalnızca %${Math.round(s.uvCoverage * 100)}'ini kullanıyor: doku çözünürlüğü boşa gidiyor`)
+  if (targetDensity > 0 && s.texelDensity && s.texelDensity < targetDensity / 2) out.push(`Texel yoğunluğu düşük: ${s.texelDensity} px/m (hedef ${targetDensity}); yakından bulanık görünür`)
+  if ((s.nonManifoldEdges ?? 0) > 50) out.push(`${s.nonManifoldEdges} manifold olmayan kenar: gölge ve Nanite hatası çıkarabilir`)
+  return out
+}
 
 function writeReport(ctx: ExecCtx, report: QAReport): void {
   fs.writeFileSync(path.join(ctx.dir, `qa_report_${Date.now()}.json`), JSON.stringify(report, null, 2))
@@ -944,16 +980,43 @@ const executors: Record<string, Executor> = {
       origin: str(p.origin, 'bottom'),
       preview: bool(p.preview, true),
       skeleton: str(p.skeleton, 'none') === 'manny' ? 'manny' : 'none',
+      collision: str(p.collision, 'ucx') === 'ucx' ? 'ucx' : 'none',
+      maxHulls: num(p.max_hulls, 6),
+      texRes: textureRes(ctx.bible, categoryRule(ctx)),
       log: ctx.log,
       signal: ctx.signal
     })
     const s = res.stats
-    ctx.log(`Üçgen ${s.tris} (orijinal ${s.originalTris}) · ölçü ${s.dims.join('×')} m · UV ${s.hasUV ? 'var' : 'YOK'}`)
+    ctx.log(`Üçgen ${s.tris} (orijinal ${s.originalTris}) · ölçü ${s.dims.join('×')} m · UV ${s.hasUV ? 'var' : 'YOK'}${s.collisionHulls ? ` · ${s.collisionHulls} çarpışma parçası` : ''}`)
     return {
       outputs: {
         model: { ...m, kind: 'model', file: res.file, glb: res.file.endsWith('.glb') ? res.file : undefined, meshyTaskId: undefined, previews: res.previews, stats: s }
       }
     }
+  },
+
+  'texture.pbr': async (ctx, p, inputs) => {
+    const img = need(inputs, 'image', 'image')
+    const src = img.maps?.BaseColor ?? img.files[0]
+    if (!src) throw new Error('PBR için görsel yok')
+    const seam = str(p.seamless, 'auto')
+    const name = `${ctx.bible.technical.naming.texture}${assetBaseName(ctx.asset)}`
+    const r = await runBlenderPbr({
+      blenderPath: getSettings().blenderPath,
+      input: src,
+      outDir: path.join(ctx.dir, 'pbr'),
+      name,
+      seamless: seam === 'yes' ? 1 : seam === 'no' ? 0 : 2,
+      normalStrength: Math.min(20, Math.max(0.1, num(p.normal_strength, 4))),
+      roughness: Math.min(1, Math.max(0, num(p.roughness, 0.7))),
+      metallic: Math.min(1, Math.max(0, num(p.metallic, 0))),
+      size: num(p.size, 0),
+      log: ctx.log,
+      signal: ctx.signal
+    })
+    ctx.log(`PBR: ${Object.keys(r.files).join(', ')} · ${r.size.join('×')} px${r.seamless ? ` · döşenebilir yapıldı (dikiş ${r.seamBefore} → ${r.seamAfter})` : ''}`)
+    ctx.progress(100)
+    return { outputs: { image: { kind: 'image', files: [r.files.BaseColor, r.files.Normal], maps: r.files } } }
   },
 
   'qa.review': async (ctx, p, inputs) => {
@@ -976,8 +1039,13 @@ const executors: Record<string, Executor> = {
         technical.push(`UVs present: ${s.hasUV}`)
         technical.push(`Bounding box (m): ${s.dims.join(' x ')} — brief size: ${ctx.asset.size || 'n/a'}`)
         technical.push(`Mesh objects: ${s.objects}, materials: ${s.materials}, rigged: ${s.rigged}`)
+        if (s.uvCoverage !== undefined) technical.push(`UV coverage: ${Math.round(s.uvCoverage * 100)}%, UV overlap: ${Math.round((s.uvOverlap ?? 0) * 100)}%`)
+        if (s.texelDensity) technical.push(`Texel density: ${s.texelDensity} px/m`)
+        if (s.boundaryEdges !== undefined) technical.push(`Open edges: ${s.boundaryEdges}, non-manifold edges: ${s.nonManifoldEdges ?? 0}`)
+        if (s.collisionHulls !== undefined && !s.rigged) technical.push(`Collision hulls: ${s.collisionHulls}`)
         if (s.tris > budget * 1.5) hardFails.push(`Üçgen sayısı bütçenin çok üstünde (${s.tris} > ${budget})`)
         if (!s.hasUV) hardFails.push('UV yok')
+        for (const w of meshWarnings(s, ctx.bible.technical.texelDensity ?? 0)) ctx.warn(w)
       }
     }
 
@@ -1197,12 +1265,25 @@ const executors: Record<string, Executor> = {
       const name = prefix + base
       const textures: Record<string, string> = {}
       for (const [role, f] of Object.entries(subject.textures ?? {})) textures[role] = copy(f, `${t.naming.texture}${base}_${role}`)
-      const item: Record<string, unknown> = { file: copy(subject.file, name), dest: contentPath, name, type: subject.rigged ? 'skeletal_mesh' : 'static_mesh', textures }
+      const item: Record<string, unknown> = {
+        file: copy(subject.file, name),
+        dest: contentPath,
+        name,
+        type: subject.rigged ? 'skeletal_mesh' : 'static_mesh',
+        textures,
+        variant: str(p.material, 'Standard')
+      }
+      if (!subject.rigged) {
+        const setup = staticMeshSetup({ lods: str(p.lods, '0.5,0.25,0.1'), collision: str(p.collision, 'category'), nanite: str(p.nanite, 'category') }, categoryRule(ctx))
+        Object.assign(item, setup)
+        // Blender UCX parçaları varsa "auto" onları kullanır
+        if (subject.stats?.collisionHulls) item.hulls = subject.stats.collisionHulls
+        ctx.log(
+          `Statik mesh: ${setup.nanite ? 'Nanite' : setup.lods.length ? `LOD ${setup.lods.map((x) => `${Math.round(x * 100)}%`).join('/')}` : 'LOD yok'} · çarpışma ${setup.collision}${subject.stats?.collisionHulls ? ` (${subject.stats.collisionHulls} UCX)` : ''}`
+        )
+      }
       if (subject.rigged) {
-        const lods = str(p.lods, '0.5,0.25,0.1')
-          .split(/[\s,;]+/)
-          .map(Number)
-          .filter((x) => x > 0 && x < 1)
+        const lods = parseLods(categoryRule(ctx)?.lods?.trim() || str(p.lods, '0.5,0.25,0.1'))
         if (lods.length) item.lods = lods
         if (bool(p.ik_rig, true)) {
           item.ik_rig = true
@@ -1235,6 +1316,13 @@ const executors: Record<string, Executor> = {
         targets
       })
       ctx.log(targets.length ? `Animasyon → ${targets[0].base} karakterine retarget edilecek` : 'Animasyon ortak SOMA iskeletine aktarılacak (bağlı karakter yok)')
+    } else if (subject.kind === 'image' && subject.maps && Object.keys(subject.maps).length) {
+      // PBR seti → dokular + master materyalden instance (Height yalnız doku olarak gelir)
+      const textures: Record<string, string> = {}
+      for (const [role, f] of Object.entries(subject.maps)) textures[role] = copy(f, `${t.naming.texture}${base}_${role}`)
+      // ORM ile ayrı haritalar birlikteyse ayrı haritalar yeter; ORM yine doku olarak içe aktarılır
+      items.push({ type: 'material', name: `${t.naming.materialInstance}${base}`, dest: contentPath, file: '', textures, variant: str(p.material, 'Standard') })
+      ctx.log(`Materyal: ${t.naming.materialInstance}${base} ← ${Object.keys(textures).join(', ')}`)
     } else if (subject.kind === 'image') {
       subject.files.forEach((f, i) => {
         const name = `${t.naming.texture}${base}${subject.files.length > 1 ? `_${i + 1}` : ''}`
@@ -1250,7 +1338,7 @@ const executors: Record<string, Executor> = {
     }
 
     // Unreal import betiği: hem otomatik çalıştırılır hem elle çalıştırmak için saklanır
-    const manifest = { master_material: t.masterMaterial, items }
+    const manifest = { master_material: t.masterMaterial, forge_root: root, items }
     const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
     const script = `import base64, json\nMANIFEST = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_import.py'), 'utf8')
     const scriptFile = path.join(exportDir, `ue_import_${ctx.job.id}.py`)

@@ -23,6 +23,11 @@ export function runBlender(opts: {
   origin: string
   preview: boolean
   skeleton?: 'none' | 'manny'
+  /** ucx = dışbükey çarpışma parçaları (UCX_) FBX'e eklenir */
+  collision?: 'none' | 'ucx'
+  maxHulls?: number
+  /** Texel yoğunluğu hesabı için doku kenarı (px) */
+  texRes?: number
   log: (m: string) => void
   signal?: AbortSignal
 }): Promise<BlenderResult> {
@@ -58,7 +63,13 @@ export function runBlender(opts: {
     '--stats',
     statsFile,
     '--skeleton',
-    opts.skeleton ?? 'none'
+    opts.skeleton ?? 'none',
+    '--collision',
+    opts.collision ?? 'none',
+    '--max-hulls',
+    String(Math.max(1, Math.min(16, Math.round(opts.maxHulls ?? 6)))),
+    '--tex-res',
+    String(opts.texRes ?? 2048)
   ]
   return new Promise((resolve, reject) => {
     const proc = spawn(opts.blenderPath, args, { windowsHide: true })
@@ -156,4 +167,65 @@ export async function runAssembly(opts: {
     throw new Error(`Blender montaj adımı (${opts.cmd}) başarısız: ${err || r.out.slice(-400)}`)
   }
   return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>
+}
+
+export interface PbrResult {
+  files: Record<string, string>
+  size: [number, number]
+  seamBefore: number
+  seamAfter: number
+  seamless: boolean
+}
+
+/** blender_pbr.py: albedo → BaseColor, Normal, Roughness, AO, Height, ORM (+ Metallic) */
+export async function runBlenderPbr(opts: {
+  blenderPath: string
+  input: string
+  outDir: string
+  name: string
+  seamless: 0 | 1 | 2
+  normalStrength: number
+  roughness: number
+  metallic: number
+  size: number
+  log: (m: string) => void
+  signal?: AbortSignal
+}): Promise<PbrResult> {
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error('Blender bulunamadı. Ayarlar → Blender yolu')
+  ensureDir(opts.outDir)
+  const statsFile = path.join(opts.outDir, `${opts.name}_pbr.json`)
+  const args = [
+    '-b',
+    '--factory-startup',
+    '-P',
+    resourcePath('python', 'blender_pbr.py'),
+    '--',
+    '--in',
+    opts.input,
+    '--out-dir',
+    opts.outDir,
+    '--name',
+    opts.name,
+    '--stats',
+    statsFile,
+    '--seamless',
+    String(opts.seamless),
+    '--normal-strength',
+    String(opts.normalStrength),
+    '--roughness',
+    String(opts.roughness),
+    '--metallic',
+    String(opts.metallic),
+    '--size',
+    String(Math.max(0, Math.round(opts.size)))
+  ]
+  const r = await run(opts.blenderPath, args, {
+    log: (l) => {
+      if (l.startsWith('[FORGE]')) opts.log('Blender: ' + l.slice(8))
+    },
+    signal: opts.signal,
+    timeoutMs: 10 * 60 * 1000
+  })
+  if (r.code !== 0 || !fs.existsSync(statsFile)) throw new Error(`PBR haritaları üretilemedi (kod ${r.code}): ${r.out.slice(-600)}`)
+  return JSON.parse(fs.readFileSync(statsFile, 'utf8')) as PbrResult
 }

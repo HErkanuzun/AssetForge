@@ -148,20 +148,46 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_texture_comfy',
-    'Doku — ComfyUI (QA)',
-    'Malzeme/zemin dokusu: tileable prompt → yerel ComfyUI → kalite kontrol → Unreal.',
+    'Doku — ComfyUI → PBR Materyal (QA)',
+    'Malzeme/zemin dokusu: tileable prompt → yerel ComfyUI → kalite kontrol → PBR haritaları (normal, pürüzlülük, AO, yükseklik, ORM) → Unreal: dokular + materyal instance.',
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'comfy_texture' }],
       ['img', 'image.comfyui'],
       ['qa', 'qa.review'],
+      ['pbr', 'texture.pbr'],
       ['export', 'export.ue']
     ],
     [
       ['asset', 'asset', 'prompt', 'asset'],
       ['prompt', 'prompt', 'img', 'prompt'],
       ['img', 'image', 'qa', 'subject'],
-      ['qa', 'subject', 'export', 'subject']
+      ['qa', 'subject', 'pbr', 'image'],
+      ['pbr', 'image', 'export', 'subject']
+    ]
+  ),
+  chain(
+    'tpl_texture_openai',
+    'Doku — OpenAI Uyumlu Görsel → PBR Materyal',
+    'GPU’suz doku: tileable prompt → OpenAI uyumlu görsel (OpenAI, LocalAI, ağ geçidi) → kalite kontrol → döşenebilir PBR seti → Unreal materyal instance.',
+    [
+      ['asset', 'asset.input'],
+      [
+        'prompt',
+        'prompt.generate',
+        { target: 'openai_image', extra: 'Seamless tileable material texture, top-down orthographic, flat even lighting, no objects, no perspective, fills the whole frame.' }
+      ],
+      ['img', 'image.openai', { size: '1024x1024' }],
+      ['qa', 'qa.review', { on_fail: 'continue' }],
+      ['pbr', 'texture.pbr', { seamless: 'yes' }],
+      ['export', 'export.ue']
+    ],
+    [
+      ['asset', 'asset', 'prompt', 'asset'],
+      ['prompt', 'prompt', 'img', 'prompt'],
+      ['img', 'image', 'qa', 'subject'],
+      ['qa', 'subject', 'pbr', 'image'],
+      ['pbr', 'image', 'export', 'subject']
     ]
   ),
   chain(
@@ -352,6 +378,7 @@ export function defaultBible(): Bible {
       pbr: true,
       ueContentRoot: '/Game/AssetForge',
       masterMaterial: '',
+      texelDensity: 512,
       naming: { staticMesh: 'SM_', skeletalMesh: 'SK_', texture: 'T_', materialInstance: 'MI_', sound: 'S_' }
     }
   }

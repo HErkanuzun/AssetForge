@@ -28,6 +28,9 @@ ap.add_argument("--origin", default="bottom")
 ap.add_argument("--preview-dir", default="")
 ap.add_argument("--stats", required=True)
 ap.add_argument("--skeleton", default="none")  # none | manny
+ap.add_argument("--collision", default="none")  # none | ucx (dışbükey parçalar, Unreal UCX_ adlandırması)
+ap.add_argument("--max-hulls", type=int, default=6)
+ap.add_argument("--tex-res", type=int, default=2048)  # texel yoğunluğu hesabı için doku kenarı (px)
 args = ap.parse_args(argv)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -223,6 +226,21 @@ for mi, mat in enumerate(all_mats):
         log("doku: " + tname)
 
 has_uv = all(len(o.data.uv_layers) > 0 for o in meshes)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import forge_meshqa  # noqa: E402 — Blender betik klasörü yukarıda eklendi
+
+quality = forge_meshqa.mesh_quality(meshes, args.tex_res)
+log(
+    "kalite: UV kaplama %%%d, UV çakışma %%%d, texel %d px/m, açık kenar %d, manifold olmayan kenar %d"
+    % (round(quality["uvCoverage"] * 100), round(quality["uvOverlap"] * 100), quality["texelDensity"], quality["boundaryEdges"], quality["nonManifoldEdges"])
+)
+
+# Çarpışma: dışbükey parçalar (UCX_<mesh>_NN). Unreal FBX importu bunları basit çarpışma olarak alır.
+hulls = []
+if args.collision == "ucx" and not rigged:
+    hulls = forge_meshqa.make_ucx(scene, obj, args.name, args.max_hulls)
+    log("çarpışma: %d dışbükey parça (UCX)" % len(hulls))
+
 mats = set()
 for o in meshes:
     for s in o.material_slots:
@@ -292,6 +310,8 @@ stats = {
     "previews": previews,
     "bones": sum(len(a.data.bones) for a in armatures),
     "skeleton": skeleton_report,
+    "collisionHulls": len(hulls),
+    **quality,
 }
 with open(args.stats, "w", encoding="utf-8") as f:
     json.dump(stats, f)

@@ -663,7 +663,32 @@ export const NODE_DEFS: NodeDef[] = [
         default: 'none',
         options: opts(['none', 'Değiştirme'], ['manny', 'UE5 Manny/Quinn adları']),
         help: 'Rigli karakterlerde kemik adlarını Manny standardına çevirir; IK Rig ve retarget otomatik eşleşir'
-      }
+      },
+      {
+        id: 'collision',
+        label: 'Çarpışma parçaları',
+        type: 'select',
+        default: 'ucx',
+        options: opts(['ucx', 'Dışbükey parçalar (UCX)'], ['none', 'Üretme']),
+        help: 'Statik mesh için: ayrı parçalar ya da kümeler kendi dışbükey zarfını alır, Unreal bunları basit çarpışma olarak içe aktarır'
+      },
+      { id: 'max_hulls', label: 'En fazla parça', type: 'number', default: 6, help: '1-16; kutu gibi şekiller kendiliğinden tek parçada kalır' }
+    ]
+  },
+  {
+    type: 'texture.pbr',
+    label: 'PBR Haritaları',
+    category: 'process',
+    description:
+      'Tek renk dokudan (albedo) Unreal’a hazır PBR seti üretir: normal (DirectX), pürüzlülük, ortam kapanması, yükseklik ve paketli ORM. Dikiş belirginse dokuyu döşenebilir yapar. Yerel ve ücretsiz (Blender). Unreal Export bunları master materyalden bir materyal instance’ı olarak kurar.',
+    inputs: [{ id: 'image', label: 'Albedo', type: 'image' }],
+    outputs: [{ id: 'image', label: 'PBR seti', type: 'image' }],
+    params: [
+      { id: 'seamless', label: 'Döşenebilir yap', type: 'select', default: 'auto', options: opts(['auto', 'Dikiş belirginse'], ['yes', 'Her zaman'], ['no', 'Dokunma']) },
+      { id: 'normal_strength', label: 'Normal gücü', type: 'number', default: 4, help: 'Yüzey kabartmasının derinliği (1-10)' },
+      { id: 'roughness', label: 'Taban pürüzlülük (0-1)', type: 'number', default: 0.7 },
+      { id: 'metallic', label: 'Metalik (0-1)', type: 'number', default: 0 },
+      { id: 'size', label: 'Boyut (px)', type: 'number', default: 0, help: '0 = kaynağın boyutu; ör. 2048 kareye ölçekler' }
     ]
   },
   {
@@ -768,7 +793,38 @@ export const NODE_DEFS: NodeDef[] = [
     params: [
       { id: 'auto_import', label: "Unreal'a otomatik import", type: 'bool', default: true },
       { id: 'content_path', label: 'İçerik yolu', type: 'text', default: '', help: 'Boş = <UE kökü>/<kategori>' },
-      { id: 'lods', label: 'LOD oranları', type: 'text', default: '0.5,0.25,0.1', help: 'İskeletli mesh için; boş = LOD yok' },
+      { id: 'lods', label: 'LOD oranları', type: 'text', default: '0.5,0.25,0.1', help: 'Statik ve iskeletli mesh; boş = LOD yok. Proje Kitabı kategori kuralı varsa o kullanılır' },
+      {
+        id: 'collision',
+        label: 'Çarpışma',
+        type: 'select',
+        default: 'category',
+        options: opts(
+          ['category', 'Proje Kitabı kategorisinden (yoksa Otomatik)'],
+          ['auto', 'Otomatik: UCX parçaları, yoksa dışbükey ayrıştırma'],
+          ['box', 'Kutu'],
+          ['convex', 'Dışbükey ayrıştırma (V-HACD)'],
+          ['complex', 'Mesh’in kendisi (karmaşık)'],
+          ['none', 'Yok']
+        ),
+        help: 'Statik mesh için'
+      },
+      {
+        id: 'nanite',
+        label: 'Nanite',
+        type: 'select',
+        default: 'category',
+        options: opts(['category', 'Proje Kitabı kategorisinden'], ['yes', 'Açık'], ['no', 'Kapalı']),
+        help: 'Açıkken statik LOD üretilmez'
+      },
+      {
+        id: 'material',
+        label: 'Materyal',
+        type: 'select',
+        default: 'Standard',
+        options: opts(['Standard', 'Opak (M_AF_Standard)'], ['Masked', 'Alfa kesmeli, çift yüz (M_AF_Masked)']),
+        help: 'Proje Kitabı’nda master materyal boşsa AssetForge’un materyali kurulur ve dokular buna bağlanır'
+      },
       { id: 'ik_rig', label: 'IK Rig + Manny retarget', type: 'bool', default: true, help: 'İskeletli mesh için IK Rig ve Manny→karakter retargeter kurar' },
       { id: 'template', label: 'Araç şablonu', type: 'text', default: '', help: 'Montajlı araç için kopyalanacak araç Blueprint’i (/Game/...). Boş = projedeki KV şablonlarından uygun olanı' },
       { id: 'kit_wait', label: 'Kit seslerini bekle (dk)', type: 'number', default: 20, help: 'Montajlı araçta kapı / motor / korna sesleri hâlâ üretiliyorsa en fazla bu kadar beklenir' }

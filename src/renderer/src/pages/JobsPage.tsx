@@ -3,6 +3,48 @@ import { useState } from 'react'
 import type { Artifact, Job } from '../../../shared/types'
 import { StatusPill } from '../components/ui'
 import { forgeUrl, useStore } from '../store'
+import ModelViewer from '../components/ModelViewer'
+
+const VIEWABLE = /\.(glb|gltf|fbx|obj)$/i
+
+function ModelArtifact({ a }: { a: Extract<Artifact, { kind: 'model' }> }) {
+  const [open3d, setOpen3d] = useState(false)
+  const file = a.glb ?? a.file
+  const s = a.stats
+  return (
+    <div className="artifact">
+      {open3d && VIEWABLE.test(file) ? (
+        <ModelViewer url={forgeUrl(file)} file={file} />
+      ) : (
+        <div className="thumbs">
+          {(a.previews?.length ? a.previews : a.thumbnail ? [a.thumbnail] : []).map((f) => (
+            <img key={f} src={forgeUrl(f)} onClick={() => window.forge.openPath(f)} />
+          ))}
+        </div>
+      )}
+      {s && (
+        <div className="small muted">
+          {s.tris.toLocaleString('tr')} üçgen · {s.dims.join(' × ')} m · UV {s.hasUV ? '✓' : '✗'}
+          {s.decimated ? ' · azaltıldı' : ''}
+          {a.rigged ? ' · riglenmiş' : ''}
+          {s.collisionHulls ? ` · ${s.collisionHulls} çarpışma parçası` : ''}
+          {s.texelDensity ? ` · ${s.texelDensity} px/m` : ''}
+          {s.uvOverlap !== undefined ? ` · UV çakışma %${Math.round(s.uvOverlap * 100)}` : ''}
+        </div>
+      )}
+      <div className="row" style={{ gap: 10 }}>
+        {VIEWABLE.test(file) && (
+          <button className="link" onClick={() => setOpen3d((v) => !v)}>
+            {open3d ? '🖼 Render’lar' : '🧊 3D önizleme'}
+          </button>
+        )}
+        <button className="link" onClick={() => window.forge.showItem(a.file)}>
+          📁 {a.file.split(/[\\/]/).pop()}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 function ArtifactView({ a }: { a: Artifact }) {
   switch (a.kind) {
@@ -24,7 +66,16 @@ function ArtifactView({ a }: { a: Artifact }) {
         </div>
       )
     case 'image':
-      return (
+      return a.maps && Object.keys(a.maps).length ? (
+        <div className="artifact thumbs">
+          {Object.entries(a.maps).map(([role, f]) => (
+            <figure key={f} style={{ margin: 0, textAlign: 'center' }}>
+              <img src={forgeUrl(f)} onClick={() => window.forge.openPath(f)} title={f} />
+              <figcaption className="small muted">{role}</figcaption>
+            </figure>
+          ))}
+        </div>
+      ) : (
         <div className="artifact thumbs">
           {a.files.map((f) => (
             <img key={f} src={forgeUrl(f)} onClick={() => window.forge.openPath(f)} title={f} />
@@ -32,25 +83,7 @@ function ArtifactView({ a }: { a: Artifact }) {
         </div>
       )
     case 'model':
-      return (
-        <div className="artifact">
-          <div className="thumbs">
-            {(a.previews?.length ? a.previews : a.thumbnail ? [a.thumbnail] : []).map((f) => (
-              <img key={f} src={forgeUrl(f)} onClick={() => window.forge.openPath(f)} />
-            ))}
-          </div>
-          {a.stats && (
-            <div className="small muted">
-              {a.stats.tris.toLocaleString('tr')} üçgen · {a.stats.dims.join(' × ')} m · UV {a.stats.hasUV ? '✓' : '✗'}
-              {a.stats.decimated ? ' · azaltıldı' : ''}
-              {a.rigged ? ' · riglenmiş' : ''}
-            </div>
-          )}
-          <button className="link" onClick={() => window.forge.showItem(a.file)}>
-            📁 {a.file.split(/[\\/]/).pop()}
-          </button>
-        </div>
-      )
+      return <ModelArtifact a={a} />
     case 'audio':
       return (
         <div className="artifact">
