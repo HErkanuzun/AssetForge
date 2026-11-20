@@ -62,7 +62,7 @@ Kalite notu: Meshy / TRELLIS / Hunyuan3D gibi üreticilerin çıktısı arka pla
 oyunlar için yeterli. Topoloji dağınık, UV parçalı olur. Ana karakter ve kahraman prop'larda temizlik
 (remesh, UV kontrolü, texel density) şart. Asıl tutarlılığı Proje Kitabı + referans görsel sağlar.
 
-### Güncel durum (v0.15.0, 2026-11-20)
+### Güncel durum (v0.16.0, 2026-11-21)
 
 | Sürüm | Durum | Canlı doğrulama |
 |---|---|---|
@@ -75,11 +75,13 @@ oyunlar için yeterli. Topoloji dağınık, UV parçalı olur. Ana karakter ve k
 | v0.13.0 Satışa hazır | Kısmen: köken ve lisans defteri, ticari mod, Steam AI beyanı, satış paketi (Source + Unreal içeriği + önizleme + dönen tabla + README / AI beyanı + ZIP). Kapsül görseli, ekran görüntüsü, Sequencer fragmanı ve oyun derlemesi paketleme sonraki sürüme | Paket çözümleyici UE 5.8'de canlı testli (yalnızca okur, registry değişmez); önizleme ve dönen tabla Blender 5.2 ile canlı testli |
 | v0.14.0 Dünya tamamlama | Kısmen: biyoma göre arazi (yükseklik haritası, erozyon, Nanite mesh, Landscape için 16 bit PNG ve ölçekler, katman maskesi), bölge dağıtımı (kaya / bitki / dekor → açık seviyeye HISM, ışınla oturtma); MCP üzerinden büyük betiklerin çalışmaması düzeltildi. Landscape aktörünü doğrudan kurma (Python API'si yok), foliage rüzgârı / impostor, Behavior Tree'li düşman AI, UMG ve tür şablonları sonraki sürüme | Arazi Blender 5.2'de ve UE 5.8 içe aktarmada canlı testli (Nanite, karmaşık çarpışma, materyal); dağıtım API'leri UE 5.8'de denetlendi, seviyeye yerleştirme canlı denenmedi (açık seviyeyi değiştirir) |
 | v0.15.0 Mağaza ve derleme | Tamam: tek tıkla Win64 oyun derlemesi (RunUAT BuildCookRun, Blueprint / C++ algılama, aşamalar, iptal, ZIP), Steam (SteamPipe VDF + yükleme betiği) ve itch.io (butler) betikleri, mağaza görselleri (12 Steam + 2 itch.io görseli, otomatik odak, başlık / logo yerleşimi), anahtar görsel hattı, Unreal kameralarından ekran görüntüsü | Gerçek UE 5.8.4 ile boş Blueprint projesi paketlendi (~2 dk); mağaza görselleri Blender 5.2'de canlı testli; ekran görüntüsü Kırılma_Proto'da canlı testli (görünüm ve editör ayarı geri kondu) |
-| v0.16.0 → v1.0 | Sırada: Behavior Tree'li düşman AI, tür başlangıç şablonları, UMG arayüz kurulumu, Sequencer fragmanı, foliage rüzgârı / impostor | |
+| v0.16.0 Oynanabilir dilim | Tamam: düşman AI (Blueprint durum makinesi: devriye, görüş konisi + işitme, kovalama, saldırı, arama, ölüm; EnemyData'dan davranış), tür başlangıç şablonları (üçüncü şahıs, FPS, top-down, hayatta kalma, yarış: tasarım, 5 ekran, başlangıç asset'leri, örnek eşya / düşman), tasarım ekranlarından UMG widget'ları (düğmeler bağlı, menüler duraklatır, Esc / P duraklatma) + BP_AF_HUD + BP_AF_GameMode, Sequencer mağaza fragmanı (otomatik çekim, müzik, MP4 render), rüzgârlı bitki materyali ve Nanite alan koruma (impostor yerine) | Hepsi UE 5.8'de canlı testli (`AF_UE_LIVE=1`): düşman BP'si uyarılar hata sayılarak derlenir, fragman gerçek MP4 render etti, UMG widget / HUD / GameMode derlenir ve olay grafikleri geri okunup denetlenir, bitki materyali derlenir. PIE'de oynayarak denenmedi (açık seviyeyi değiştirir) |
+| v0.17.0 → v1.0 | Sırada: İngilizce arayüz, imzalı kurulum, otomatik güncelleme, belge sitesi, format dondurma; PIE'de uçtan uca dikey dilim testi | |
 
 Güncel hazırlık (tahmini): müzik 60 %, SFX 75 %, konuşma 55 %, statik prop 75 %, doku 55 %,
-VFX 55 %, UI / 2D 45 %, dünya / seviye 50 %, oynanış 30 %, satışa hazırlık 85 %, **genel ~70 %**. Kalan büyük
-boşluklar tür şablonları ve düşman AI, UMG arayüz kurulumu ve Sequencer fragmanı.
+VFX 55 %, UI / 2D 65 %, dünya / seviye 60 %, oynanış 55 %, satışa hazırlık 90 %, **genel ~75 %**. Kalan büyük
+boşluklar ürünleşme (İngilizce arayüz, imzalı kurulum, otomatik güncelleme, belgeler) ve PIE'de uçtan uca
+oynanabilir dilim doğrulaması; UMG widget'larının oyun verisine bağlanması (can çubuğu ↔ karakter) elle.
 
 ---
 
