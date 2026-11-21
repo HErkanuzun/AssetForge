@@ -72,7 +72,7 @@ AssetForge 是一款 **Windows 桌面应用，可将一段简短的文字描述�
 3. 打开 **设置（Ayarlar）**，填入需要使用的 API 密钥。密钥通过 Windows DPAPI 加密保存在本机。
 4. 选择项目文件夹，从 **工作台（Atölye）** 开始。
 
-> 目前界面为 **土耳其语**。英文界面计划在 0.6 版本推出（见 [ROADMAP.md](ROADMAP.md)）。
+> 界面支持 **英语** 和 **土耳其语**，默认跟随 Windows 语言；可在 Settings → General and project → Interface language 中更改。
 
 ### 系统要求
 

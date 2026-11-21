@@ -72,7 +72,7 @@ Está pensada para desarrolladores indie, artistas técnicos y estudiantes que q
 3. Abre **Ajustes (Ayarlar)** y añade las claves de API que vayas a usar. Se guardan cifradas con Windows DPAPI en tu equipo.
 4. Elige una carpeta de proyecto y empieza en el **Taller (Atölye)**.
 
-> La interfaz está actualmente en **turco**. La traducción al inglés está prevista para la versión 0.6 (ver [ROADMAP.md](ROADMAP.md)).
+> La interfaz está en **inglés** o **turco**. Por defecto sigue el idioma de Windows; se cambia en Ajustes → General y proyecto → Idioma de la interfaz.
 
 ### Requisitos
 

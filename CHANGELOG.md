@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **English interface.** Every page, dialog and component is available in English as well as Turkish.
+  - **Language:** follows the Windows language by default (Turkish if Windows is Turkish, otherwise English). Change it under Settings → General and project → Interface language.
+  - **Switching:** the interface reloads at once. If no job, build or trailer is running, AssetForge also restarts so background texts switch too; otherwise they switch on the next start.
+  - **Covered:** the node catalog and its parameters, genre, world, animation-system and pipeline templates, job logs, quality-check messages, batch reports, error messages, build notes (`BUILD_INFO.md`), store-art notes, the license ledger, pack checklists and the GDD export.
+  - **AI follows the language:** the Producer, brief director, prompt engineer, QA reviewer, game designer, game-data writer and rigger reply and write player-facing text in the interface language. The brief's "(Recommended)" option and "Send to production" button names match the interface.
+  - **Projects stay compatible:** stored values (asset status, extra field names, biome and category names) keep working whichever language created them. Rocks, plants and props from an English world are scattered like Turkish ones, and a Turkish biome label is still recognised in English.
+
+### Notes
+- Agent tool outputs (read only by the AI) and the Unreal agent skills are still in Turkish.
+
 ## [0.16.0] - 2026-11-20
 
 ### Added

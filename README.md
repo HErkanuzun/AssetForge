@@ -76,7 +76,7 @@ It is built for indie developers, technical artists and students who want **cons
 3. Open **Settings** and add the API keys you plan to use. Keys are stored encrypted with Windows DPAPI on your machine.
 4. Pick a project folder and start in the **Workshop** ("Ne üretelim?").
 
-> The interface is currently in **Turkish**. English UI is planned for v0.6 (see [ROADMAP.md](ROADMAP.md)), and contributions are welcome.
+> The interface is in **English** or **Turkish**. It follows the Windows language by default; change it under Settings → General and project → Interface language. Translations into other languages are welcome.
 
 ### Requirements
 
@@ -147,7 +147,7 @@ AssetForge uses [Semantic Versioning](https://semver.org). The current version i
 | Version | Target | Goal |
 |---|---|---|
 | 0.5 | Dec 2026 | Live Kimodo verified end to end, setup wizard |
-| 0.6 | Jan 2027 | English UI |
+| 0.6 | Jan 2027 | English UI (done in 0.17) |
 | 0.7 | Feb 2027 | Tests, CI checks, crash reporting |
 | 0.8 | Mar 2027 | Vehicle rig tier 3, Niagara VFX templates |
 | 0.9 | Apr 2027 | Beta: auto-update, signed installer |
