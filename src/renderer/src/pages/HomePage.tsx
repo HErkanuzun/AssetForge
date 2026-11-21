@@ -8,24 +8,33 @@ import { ago, jobProgress } from '../components/Thumb'
 import { useStore } from '../store'
 import SetupCard from '../components/SetupCard'
 
+import { L } from '../../../shared/i18n'
 const TILES: { kind: AssetKind; hint: string; start: string }[] = [
-  { kind: 'character', hint: 'Rig + LOD + Manny', start: 'Oyunum için bir karakter tasarlamak istiyorum.' },
-  { kind: 'vehicle', hint: 'Gövde, ses, toz, hasar', start: 'Oyunum için sürülebilir bir araç üretmek istiyorum.' },
-  { kind: 'creature', hint: 'Yaratık / hayvan', start: 'Oyunum için bir yaratık tasarlamak istiyorum.' },
-  { kind: 'weapon', hint: 'Silah + sesleri', start: 'Oyunum için bir silah üretmek istiyorum.' },
-  { kind: 'model', hint: 'Prop, yapı, çevre', start: 'Oyun dünyam için bir prop / yapı üretmek istiyorum.' },
-  { kind: 'texture', hint: 'Zemin, PBR, tileable', start: 'Oyun dünyam için bir zemin dokusu üretmek istiyorum.' },
-  { kind: 'sfx', hint: 'Dinamik motor, efekt', start: 'Oyunum için ses efektleri üretmek istiyorum.' },
-  { kind: 'vfx', hint: 'Duman, toz, kıvılcım', start: 'Oyunum için bir görsel efekt (VFX) üretmek istiyorum.' },
-  { kind: 'animation', hint: 'Metinden hareket', start: 'Karakterim için animasyon seti üretmek istiyorum.' },
-  { kind: 'music', hint: 'Döngü, ambiyans', start: 'Oyunum için müzik / ambiyans üretmek istiyorum.' }
+  { kind: 'character', hint: 'Rig + LOD + Manny', start: L('Oyunum için bir karakter tasarlamak istiyorum.', 'I want to design a character for my game.') },
+  {
+    kind: 'vehicle',
+    hint: L('Gövde, ses, toz, hasar', 'Body, sound, dust, damage'),
+    start: L('Oyunum için sürülebilir bir araç üretmek istiyorum.', 'I want to make a drivable vehicle for my game.')
+  },
+  { kind: 'creature', hint: L('Yaratık / hayvan', 'Creature / animal'), start: L('Oyunum için bir yaratık tasarlamak istiyorum.', 'I want to design a creature for my game.') },
+  { kind: 'weapon', hint: L('Silah + sesleri', 'Weapon + its sounds'), start: L('Oyunum için bir silah üretmek istiyorum.', 'I want to make a weapon for my game.') },
+  {
+    kind: 'model',
+    hint: L('Prop, yapı, çevre', 'Prop, building, environment'),
+    start: L('Oyun dünyam için bir prop / yapı üretmek istiyorum.', 'I want to make a prop / building for my game world.')
+  },
+  { kind: 'texture', hint: L('Zemin, PBR, tileable', 'Ground, PBR, tileable'), start: L('Oyun dünyam için bir zemin dokusu üretmek istiyorum.', 'I want to make a ground texture for my game world.') },
+  { kind: 'sfx', hint: L('Dinamik motor, efekt', 'Dynamic engine, effects'), start: L('Oyunum için ses efektleri üretmek istiyorum.', 'I want to make sound effects for my game.') },
+  { kind: 'vfx', hint: L('Duman, toz, kıvılcım', 'Smoke, dust, sparks'), start: L('Oyunum için bir görsel efekt (VFX) üretmek istiyorum.', 'I want to make a visual effect (VFX) for my game.') },
+  { kind: 'animation', hint: L('Metinden hareket', 'Motion from text'), start: L('Karakterim için animasyon seti üretmek istiyorum.', 'I want to make an animation set for my character.') },
+  { kind: 'music', hint: L('Döngü, ambiyans', 'Loops, ambience'), start: L('Oyunum için müzik / ambiyans üretmek istiyorum.', 'I want to make music / ambience for my game.') }
 ]
 
 const QUICK = [
-  'Çölde giden paslı bir pikap — toz, motor sesi, çarpışma',
-  'Low poly, sevimli bir köy çiftçisi karakteri',
-  'Sci-fi koridor için modüler duvar seti',
-  'Ormanda gezen kurt — yürüyüş ve uluma'
+  L('Çölde giden paslı bir pikap — toz, motor sesi, çarpışma', 'A rusty pickup driving through the desert — dust, engine sound, collision'),
+  L('Low poly, sevimli bir köy çiftçisi karakteri', 'A cute low-poly village farmer character'),
+  L('Sci-fi koridor için modüler duvar seti', 'A modular wall set for a sci-fi corridor'),
+  L('Ormanda gezen kurt — yürüyüş ve uluma', 'A wolf roaming the forest — walk and howl')
 ]
 
 function HeroArt() {
@@ -121,22 +130,25 @@ export default function HomePage() {
         <HeroArt />
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div className="hero-kicker">
-            <Icon name="bolt" size={14} /> Asset fabrikası · {project?.bible.projectName || 'Yeni proje'}
+            <Icon name="bolt" size={14} /> {L('Asset fabrikası', 'Asset factory')} · {project?.bible.projectName || L('Yeni proje', 'New project')}
           </div>
           <h1>
-            Ne üretelim?
+            {L('Ne üretelim?', 'What shall we make?')}
             <br />
-            <span className="grad-text">Anlat, gerisini fabrika yapsın.</span>
+            <span className="grad-text">{L('Anlat, gerisini fabrika yapsın.', 'Describe it, the factory does the rest.')}</span>
           </h1>
           <p>
-            Fikrini yaz ya da bir görsel bırak. Yönetmen sana birkaç soru sorar: stil, renk, poligon bütçesi, oyun dünyası. Sonra modelden sese, tozdan animasyona kadar bütün seti tek seferde üretir.
+            {L(
+              'Fikrini yaz ya da bir görsel bırak. Yönetmen sana birkaç soru sorar: stil, renk, poligon bütçesi, oyun dünyası. Sonra modelden sese, tozdan animasyona kadar bütün seti tek seferde üretir.',
+              'Write your idea or drop an image. The director asks you a few questions: style, colors, polygon budget, game world. Then it makes the whole set in one go, from the model to the sound, from dust to animation.'
+            )}
           </p>
           <div className="composer">
             <textarea
               ref={ta}
               rows={1}
               value={text}
-              placeholder="ör. Kumlu çölde giden, paslı ama sevimli bir pikap…"
+              placeholder={L('ör. Kumlu çölde giden, paslı ama sevimli bir pikap…', 'e.g. A rusty but cute pickup driving across a sandy desert…')}
               onChange={(e) => {
                 setText(e.target.value)
                 e.target.style.height = 'auto'
@@ -151,7 +163,7 @@ export default function HomePage() {
             />
             <button className="btn primary big" disabled={!text.trim() || busy} onClick={() => start(text)}>
               {busy ? <span className="spinner" /> : <Icon name="send" size={17} />}
-              Başla
+              {L('Başla', 'Start')}
             </button>
           </div>
           <div className="quick">
@@ -167,7 +179,7 @@ export default function HomePage() {
       <SetupCard />
 
       <div className="section-title">
-        Ne tür bir şey? <span className="muted">Bir karoya tıkla, yönetmen oradan başlasın</span>
+        {L('Ne tür bir şey?', 'What kind of thing?')} <span className="muted">{L('Bir karoya tıkla, yönetmen oradan başlasın', 'Click a tile and the director starts from there')}</span>
       </div>
       <div className="tiles">
         {TILES.map((t, i) => (
@@ -184,7 +196,7 @@ export default function HomePage() {
       {briefs.length > 0 && (
         <>
           <div className="section-title">
-            Brief'ler <span className="muted">{briefs.length} tasarım konuşması</span>
+            {L("Brief'ler", 'Briefs')} <span className="muted">{L(`${briefs.length} tasarım konuşması`, `${briefs.length} design conversations`)}</span>
           </div>
           <div className="cards-row">
             {briefs.slice(0, 9).map((b, i) => (
@@ -196,10 +208,10 @@ export default function HomePage() {
                   <b className="ellipsis" style={{ display: 'block' }}>
                     {b.spec.name || b.title}
                   </b>
-                  <div className="muted small ellipsis">{b.spec.style || b.spec.description || 'Tasarım konuşması'}</div>
+                  <div className="muted small ellipsis">{b.spec.style || b.spec.description || L('Tasarım konuşması', 'Design conversation')}</div>
                   <div className="row" style={{ marginTop: 8 }}>
                     <span className={`chip ${b.status === 'committed' ? 'ok' : b.status === 'ready' ? 'accent' : ''}`}>
-                      {b.status === 'committed' ? 'Üretime gitti' : b.status === 'ready' ? 'Hazır' : 'Taslak'}
+                      {b.status === 'committed' ? L('Üretime gitti', 'Sent to production') : b.status === 'ready' ? L('Hazır', 'Ready') : L('Taslak', 'Draft')}
                     </span>
                     {b.kit.length > 0 && <span className="chip">{b.kit.filter((k) => k.include).length} parça</span>}
                     <span className="dim small">{ago(b.updatedAt)}</span>
@@ -214,10 +226,10 @@ export default function HomePage() {
       {recent.length > 0 && (
         <>
           <div className="section-title">
-            Üretim bandı <span className="muted">{active.length ? `${active.length} iş sürüyor` : 'son işler'}</span>
+            {L('Üretim bandı', 'Production line')} <span className="muted">{active.length ? L(`${active.length} iş sürüyor`, `${active.length} jobs running`) : L('son işler', 'recent jobs')}</span>
             <span className="spacer" />
             <button className="btn ghost" onClick={() => nav.go('jobs')}>
-              Tümü <Icon name="chevron" size={14} />
+              {L('Tümü', 'All')} <Icon name="chevron" size={14} />
             </button>
           </div>
           <div className="job-strip">
@@ -226,7 +238,7 @@ export default function HomePage() {
                 <div className="row between">
                   <b className="ellipsis">{j.assetName}</b>
                   <span className={`chip ${j.status === 'done' ? 'ok' : j.status === 'failed' ? 'pink' : j.status === 'running' ? 'accent' : ''}`}>
-                    {{ queued: 'sırada', running: 'üretiliyor', done: 'hazır', failed: 'hata', canceled: 'iptal' }[j.status]}
+                    {{ queued: L('sırada', 'queued'), running: L('üretiliyor', 'generating'), done: L('hazır', 'ready'), failed: L('hata', 'failed'), canceled: L('iptal', 'canceled') }[j.status]}
                   </span>
                 </div>
                 <div className="muted small ellipsis">{j.pipelineName}</div>

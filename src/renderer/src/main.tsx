@@ -8,6 +8,9 @@ import './animsys.css'
 import App from './App'
 import { StoreProvider } from './store'
 import { installWebBridge } from './webBridge'
+import { getLang } from '../../shared/i18n'
+
+document.documentElement.lang = getLang()
 
 // Tarayıcıdan açıldıysa (web sunucusu) masaüstü köprüsünün yerine HTTP köprüsü
 installWebBridge()

@@ -6,20 +6,21 @@ import { useStore } from '../store'
 import { suggestPipeline } from '../../../shared/templates'
 import BatchDialog from '../components/BatchDialog'
 
+import { L, statusLabel } from '../../../shared/i18n'
 export const KIND_LABEL: Record<AssetKind, string> = {
   model: '3D model',
-  character: 'Karakter',
-  creature: 'Yaratık',
-  vehicle: 'Araç',
-  weapon: 'Silah',
-  texture: 'Doku',
-  image: 'Görsel',
-  sfx: 'Ses efekti',
-  music: 'Müzik',
+  character: L('Karakter', 'Character'),
+  creature: L('Yaratık', 'Creature'),
+  vehicle: L('Araç', 'Vehicle'),
+  weapon: L('Silah', 'Weapon'),
+  texture: L('Doku', 'Texture'),
+  image: L('Görsel', 'Image'),
+  sfx: L('Ses efekti', 'Sound effect'),
+  music: L('Müzik', 'Music'),
   vfx: 'VFX',
-  animation: 'Animasyon',
-  icon: 'İkon',
-  ui: 'Arayüz öğesi',
+  animation: L('Animasyon', 'Animation'),
+  icon: L('İkon', 'Icon'),
+  ui: L('Arayüz öğesi', 'UI element'),
   sprite: '2D sprite',
   tileset: 'Tileset'
 }
@@ -64,7 +65,7 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
   const runPipeline = pipelineId || suggested
 
   const importFile = async () => {
-    const [file] = await window.forge.pickFiles([{ name: 'Asset listesi', extensions: ['xlsx', 'csv', 'tsv'] }])
+    const [file] = await window.forge.pickFiles([{ name: L('Asset listesi', 'Asset list'), extensions: ['xlsx', 'csv', 'tsv'] }])
     if (!file) return
     try {
       const r = await window.forge.importAssets(file)
@@ -88,7 +89,7 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
         .filter((s) => s.rows)
         .map((s) => `${s.name}: ${s.rows}`)
         .join(' · ')
-      toast(`İçe aktarıldı — ${summary}`, 'ok')
+      toast(L(`İçe aktarıldı — ${summary}`, `Imported — ${summary}`), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -97,7 +98,7 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
   const run = async () => {
     await saveNow()
     const jobs = await window.forge.run.start(runPipeline, selectedAssets)
-    toast(`${jobs.length} iş kuyruğa eklendi`, 'ok')
+    toast(L(`${jobs.length} iş kuyruğa eklendi`, `${jobs.length} jobs queued`), 'ok')
     goJobs()
   }
 
@@ -116,52 +117,74 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
       <div className="split-main">
         <header className="page-head">
           <div>
-            <h1>Asset Listesi</h1>
+            <h1>{L('Asset Listesi', 'Asset List')}</h1>
             <p className="muted">
               {p.assets.length} asset · {filtered.length} gösteriliyor · {selectedAssets.length} seçili
             </p>
           </div>
           <div className="row">
             {p.assets.length > 0 && (
-              <button className="btn" title="Tüm listeyi (ya da filtredekileri) maliyet tahmini ve bütçe tavanıyla tek seferde üret" onClick={() => setBatchIds(filtered.map((a) => a.id))}>
-                ⚡ {filtered.length === p.assets.length ? 'Tümünü' : `Filtredeki ${filtered.length} asset’i`} toplu üret…
+              <button
+                className="btn"
+                title={L(
+                  'Tüm listeyi (ya da filtredekileri) maliyet tahmini ve bütçe tavanıyla tek seferde üret',
+                  'Generate the whole list (or the filtered rows) in one go, with a cost estimate and a budget cap'
+                )}
+                onClick={() => setBatchIds(filtered.map((a) => a.id))}
+              >
+                ⚡{' '}
+                {filtered.length === p.assets.length
+                  ? L('Tümünü toplu üret…', 'Batch generate all…')
+                  : L(`Filtredeki ${filtered.length} asset’i toplu üret…`, `Batch generate ${filtered.length} filtered assets…`)}
               </button>
             )}
-            <AsyncButton onClick={importFile}>📥 Excel / CSV içe aktar</AsyncButton>
+            <AsyncButton onClick={importFile}>📥 {L('Excel / CSV içe aktar', 'Import Excel / CSV')}</AsyncButton>
           </div>
         </header>
 
         <div className="toolbar">
-          <input className="input search" placeholder="Ara: ID, ad, açıklama…" value={q} onChange={(e) => setQ(e.target.value)} />
-          <Select value={kind} onChange={setKind} options={[{ value: '', label: 'Tüm türler' }, ...Object.entries(KIND_LABEL).map(([value, label]) => ({ value, label }))]} />
-          <Select value={prio} onChange={setPrio} options={[{ value: '', label: 'Tüm öncelikler' }, ...priorities.map((x) => ({ value: x, label: x }))]} />
-          <Select value={status} onChange={setStatus} options={[{ value: '', label: 'Tüm durumlar' }, ...statuses.map((x) => ({ value: x, label: x }))]} />
+          <input className="input search" placeholder={L('Ara: ID, ad, açıklama…', 'Search: ID, name, description…')} value={q} onChange={(e) => setQ(e.target.value)} />
+          <Select value={kind} onChange={setKind} options={[{ value: '', label: L('Tüm türler', 'All kinds') }, ...Object.entries(KIND_LABEL).map(([value, label]) => ({ value, label }))]} />
+          <Select value={prio} onChange={setPrio} options={[{ value: '', label: L('Tüm öncelikler', 'All priorities') }, ...priorities.map((x) => ({ value: x, label: x }))]} />
+          <Select value={status} onChange={setStatus} options={[{ value: '', label: L('Tüm durumlar', 'All statuses') }, ...statuses.map((x) => ({ value: x, label: statusLabel(x) }))]} />
         </div>
 
         {selectedAssets.length > 0 && (
           <div className="runbar">
             <span>
-              <b>{selectedAssets.length}</b> asset seçili
+              <b>{selectedAssets.length}</b> {L('asset seçili', 'assets selected')}
             </span>
-            <Select value={runPipeline} onChange={setPipelineId} options={p.pipelines.map((pl) => ({ value: pl.id, label: pl.name + (pl.id === suggested ? ' (önerilen)' : '') }))} />
+            <Select
+              value={runPipeline}
+              onChange={setPipelineId}
+              options={p.pipelines.map((pl) => ({ value: pl.id, label: pl.name + (pl.id === suggested ? L(' (önerilen)', ' (suggested)') : '') }))}
+            />
             <AsyncButton className="primary" onClick={run} disabled={!runPipeline}>
               ▶ Üret
             </AsyncButton>
-            <button className="btn" title="Her asset kendi önerilen hattıyla; maliyet tahmini ve bütçe tavanı" onClick={() => setBatchIds(selectedAssets)}>
-              ⚡ Toplu üret…
+            <button
+              className="btn"
+              title={L('Her asset kendi önerilen hattıyla; maliyet tahmini ve bütçe tavanı', 'Each asset with its own suggested pipeline; cost estimate and budget cap')}
+              onClick={() => setBatchIds(selectedAssets)}
+            >
+              ⚡ {L('Toplu üret…', 'Batch generate…')}
             </button>
             <button className="btn ghost" onClick={() => setSelectedAssets([])}>
-              Seçimi temizle
+              {L('Seçimi temizle', 'Clear selection')}
             </button>
           </div>
         )}
 
         {p.assets.length === 0 ? (
           <div className="empty-card">
-            <h3>Henüz asset yok</h3>
+            <h3>{L('Henüz asset yok', 'No assets yet')}</h3>
             <p className="muted">
-              Asset listenizi (ör. <span className="mono">Oyun_Asset_Listesi.xlsx</span>) içe aktarın. Modeller, Sesler, Karakterler, Yaratıklar sayfaları asset olarak; Palet ve Malzemeler sayfaları
-              Proje Kitabına aktarılır.
+              {L('Asset listenizi (ör. ', 'Import your asset list (e.g. ')}
+              <span className="mono">Oyun_Asset_Listesi.xlsx</span>
+              {L(
+                ') içe aktarın. Modeller, Sesler, Karakterler, Yaratıklar sayfaları asset olarak; Palet ve Malzemeler sayfaları Proje Kitabına aktarılır.',
+                '). Models, Sounds, Characters and Creatures sheets become assets; Palette and Materials sheets go into the Project Bible.'
+              )}
             </p>
             <AsyncButton className="primary" onClick={importFile}>
               📥 İçe aktar
@@ -183,12 +206,12 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
                   </th>
                   <th style={{ width: 100 }}>ID</th>
                   <th>Ad</th>
-                  <th style={{ width: 90 }}>Tür</th>
-                  <th style={{ width: 80 }}>Kategori</th>
-                  <th style={{ width: 110 }}>Boyut</th>
-                  <th style={{ width: 80 }}>Bütçe</th>
-                  <th style={{ width: 60 }}>Önc.</th>
-                  <th style={{ width: 100 }}>Durum</th>
+                  <th style={{ width: 90 }}>{L('Tür', 'Kind')}</th>
+                  <th style={{ width: 80 }}>{L('Kategori', 'Category')}</th>
+                  <th style={{ width: 110 }}>{L('Boyut', 'Size')}</th>
+                  <th style={{ width: 80 }}>{L('Bütçe', 'Budget')}</th>
+                  <th style={{ width: 60 }}>{L('Önc.', 'Prio.')}</th>
+                  <th style={{ width: 100 }}>{L('Durum', 'Status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -210,13 +233,13 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
                     <td className="small">{a.triBudget || ''}</td>
                     <td>{a.priority}</td>
                     <td>
-                      <span className={`status ${a.status === 'Üretildi' ? 'ok' : ''}`}>{a.status}</span>
+                      <span className={`status ${a.status === 'Üretildi' ? 'ok' : ''}`}>{statusLabel(a.status)}</span>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {filtered.length > 600 && <p className="muted center">İlk 600 satır gösteriliyor — filtreyi daraltın.</p>}
+            {filtered.length > 600 && <p className="muted center">{L('İlk 600 satır gösteriliyor — filtreyi daraltın.', 'Showing the first 600 rows — narrow the filter.')}</p>}
           </div>
         )}
       </div>
@@ -232,42 +255,42 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
           <Field label="Ad">
             <TextInput value={open.name} onChange={(v) => edit(open.id, { name: v })} />
           </Field>
-          <Field label="Tür">
+          <Field label={L('Tür', 'Kind')}>
             <Select value={open.kind} onChange={(v) => edit(open.id, { kind: v as AssetKind })} options={Object.entries(KIND_LABEL).map(([value, label]) => ({ value, label }))} />
           </Field>
           <div className="grid2">
-            <Field label="Kategori">
+            <Field label={L('Kategori', 'Category')}>
               <TextInput value={open.category} onChange={(v) => edit(open.id, { category: v })} />
             </Field>
-            <Field label="Alt kategori">
+            <Field label={L('Alt kategori', 'Subcategory')}>
               <TextInput value={open.subcategory} onChange={(v) => edit(open.id, { subcategory: v })} />
             </Field>
           </div>
-          <Field label="Tasarım notu / açıklama">
+          <Field label={L('Tasarım notu / açıklama', 'Design note / description')}>
             <TextArea rows={5} value={open.description} onChange={(v) => edit(open.id, { description: v })} />
           </Field>
           <div className="grid2">
-            <Field label="Boyut (m)" help="ör. 4x4x0.3 — Blender bu boyuta ölçekler">
+            <Field label={L('Boyut (m)', 'Size (m)')} help={L('ör. 4x4x0.3 — Blender bu boyuta ölçekler', 'e.g. 4x4x0.3 — Blender scales to this size')}>
               <TextInput value={open.size} onChange={(v) => edit(open.id, { size: v })} />
             </Field>
-            <Field label="Üçgen bütçesi" help={open.budgetNote}>
+            <Field label={L('Üçgen bütçesi', 'Triangle budget')} help={open.budgetNote}>
               <NumberInput value={open.triBudget} onChange={(v) => edit(open.id, { triBudget: v })} />
             </Field>
           </div>
-          <Field label="Renk / malzeme">
+          <Field label={L('Renk / malzeme', 'Color / material')}>
             <TextInput value={open.materials} onChange={(v) => edit(open.id, { materials: v })} />
           </Field>
           <div className="grid2">
-            <Field label="Öncelik">
+            <Field label={L('Öncelik', 'Priority')}>
               <TextInput value={open.priority} onChange={(v) => edit(open.id, { priority: v })} />
             </Field>
-            <Field label="Durum">
+            <Field label={L('Durum', 'Status')}>
               <TextInput value={open.status} onChange={(v) => edit(open.id, { status: v })} />
             </Field>
           </div>
           {Object.keys(open.extra).length > 0 && (
             <div className="extra">
-              <div className="field-label">Diğer sütunlar (prompt motoru bunları da okur)</div>
+              <div className="field-label">{L('Diğer sütunlar (prompt motoru bunları da okur)', 'Other columns (the prompt engine reads these too)')}</div>
               {Object.entries(open.extra).map(([k, v]) => (
                 <div key={k} className="kv">
                   <span>{k}</span>

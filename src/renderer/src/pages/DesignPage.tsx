@@ -27,6 +27,7 @@ import { umgPlan, type UmgAction, type UmgPlan, type UmgResult } from '../../../
 import { GENRES, applyGenre, genreById, type GenreId } from '../../../shared/genres'
 import '../design.css'
 
+import { L } from '../../../shared/i18n'
 /** Tür başlangıç şablonu: boş tasarım alanlarını, başlangıç asset'lerini ve örnek oyun verisini doldurur */
 function GenreCard() {
   const { project, update, toast } = useStore()
@@ -35,38 +36,42 @@ function GenreCard() {
   const g = genreById(id)!
   const { added } = applyGenre(project, id)
   const parts = [
-    added.pillars && `${added.pillars} sütun`,
-    added.mechanics && `${added.mechanics} mekanik`,
-    added.loops && 'çekirdek döngü',
-    added.screens && `${added.screens} ekran`,
+    added.pillars && L(`${added.pillars} sütun`, `${added.pillars} pillars`),
+    added.mechanics && L(`${added.mechanics} mekanik`, `${added.mechanics} mechanics`),
+    added.loops && L('çekirdek döngü', 'core loop'),
+    added.screens && L(`${added.screens} ekran`, `${added.screens} screens`),
     added.assets && `${added.assets} asset`,
-    added.items && `${added.items} eşya`,
-    added.enemies && `${added.enemies} düşman`
+    added.items && L(`${added.items} eşya`, `${added.items} items`),
+    added.enemies && L(`${added.enemies} düşman`, `${added.enemies} enemies`)
   ].filter(Boolean)
   const apply = () => {
     update((pr) => applyGenre(pr, id).project)
-    toast(`${g.label}: ${parts.join(', ')} eklendi`, 'ok')
+    toast(L(`${g.label}: ${parts.join(', ')} eklendi`, `${g.label}: added ${parts.join(', ')}`), 'ok')
   }
   return (
     <section className="card">
       <div className="row between" style={{ alignItems: 'flex-start', gap: 16 }}>
         <div style={{ flex: 1 }}>
-          <h2>Tür başlangıç şablonu</h2>
+          <h2>{L('Tür başlangıç şablonu', 'Genre starter template')}</h2>
           <p className="muted">
-            Seçilen türün tasarım sütunlarını, mekaniklerini, çekirdek döngüsünü, arayüz ekranlarını (ana menü, HUD, duraklatma, oyun sonu), başlangıç asset listesini ve örnek eşya / düşmanlarını
-            ekler. Yalnız boş olan doldurulur; yazdıklarınız ve aynı adlı asset’ler korunur.
+            {L(
+              'Seçilen türün tasarım sütunlarını, mekaniklerini, çekirdek döngüsünü, arayüz ekranlarını (ana menü, HUD, duraklatma, oyun sonu), başlangıç asset listesini ve örnek eşya / düşmanlarını ekler. Yalnız boş olan doldurulur; yazdıklarınız ve aynı adlı asset’ler korunur.',
+              'Adds the chosen genre’s design pillars, mechanics, core loop, UI screens (main menu, HUD, pause, game over), a starter asset list and sample items / enemies. Only empty parts are filled; what you wrote and assets with the same name are kept.'
+            )}
           </p>
           <p className="small">
-            <b>{g.hint}.</b> {g.ueNote} Önerilen oynanış Blueprint’leri: {g.gameplay.join(', ')}.
+            <b>{g.hint}.</b> {g.ueNote} {L('Önerilen oynanış Blueprint’leri:', 'Suggested gameplay Blueprints:')} {g.gameplay.join(', ')}.
           </p>
-          <p className="small muted">{parts.length ? `Eklenecek: ${parts.join(' · ')}` : 'Bu şablondan eklenecek bir şey kalmadı.'}</p>
+          <p className="small muted">
+            {parts.length ? L(`Eklenecek: ${parts.join(' · ')}`, `Will add: ${parts.join(' · ')}`) : L('Bu şablondan eklenecek bir şey kalmadı.', 'Nothing left to add from this template.')}
+          </p>
         </div>
         <div className="row" style={{ gap: 8 }}>
           <div style={{ width: 220 }}>
             <Select value={id} onChange={(v) => setId(v as GenreId)} options={GENRES.map((x) => ({ value: x.id, label: x.label }))} />
           </div>
           <button className="btn primary" disabled={!parts.length} onClick={apply}>
-            Uygula
+            {L('Uygula', 'Apply')}
           </button>
         </div>
       </div>
@@ -76,14 +81,14 @@ function GenreCard() {
 
 const ACTION_LABEL = (a: UmgAction, plan: UmgPlan) =>
   a === 'start'
-    ? 'oyuna döner'
+    ? L('oyuna döner', 'returns to the game')
     : a === 'quit'
-      ? 'oyundan çıkar'
+      ? L('oyundan çıkar', 'quits the game')
       : a === 'restart'
-        ? 'seviyeyi baştan yükler'
+        ? L('seviyeyi baştan yükler', 'reloads the level')
         : a.startsWith('open:')
           ? `→ ${plan.screens.find((x) => x.asset === a.slice(5))?.name ?? a.slice(5)}`
-          : 'bağlanmadı'
+          : L('bağlanmadı', 'not wired')
 
 /** Tasarım ekranlarını UMG Widget Blueprint'leri olarak kurar; önce planı (asset adları, düğme eylemleri) gösterir */
 function UmgCard({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok' | 'error') => void }) {
@@ -92,35 +97,52 @@ function UmgCard({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok' |
   if (!project) return null
   const plan = umgPlan({ ...project, design: d })
   const run = async (rebuild: boolean) => {
-    if (rebuild && !window.confirm('Arayüz widget’ları ve BP_AF_HUD silinip yeniden kurulacak; içlerinde yaptığınız değişiklikler kaybolur. Devam edilsin mi?')) return
+    if (
+      rebuild &&
+      !window.confirm(
+        L(
+          'Arayüz widget’ları ve BP_AF_HUD silinip yeniden kurulacak; içlerinde yaptığınız değişiklikler kaybolur. Devam edilsin mi?',
+          'The UI widgets and BP_AF_HUD will be deleted and rebuilt; any changes you made inside them will be lost. Continue?'
+        )
+      )
+    )
+      return
     try {
       const r = await window.forge.umg.build({ ...project, design: d }, { rebuild })
       setRes(r)
       const made = r.widgets.filter((w) => w.status === 'created').length
-      toast(r.errors.length ? `Kısmen kuruldu: ${r.errors[0]}` : made ? `${made} widget kuruldu ve derlendi` : 'Widget’ların hepsi zaten projede', r.errors.length ? 'error' : 'ok')
+      toast(
+        r.errors.length
+          ? L(`Kısmen kuruldu: ${r.errors[0]}`, `Partly built: ${r.errors[0]}`)
+          : made
+            ? L(`${made} widget kuruldu ve derlendi`, `${made} widgets built and compiled`)
+            : L('Widget’ların hepsi zaten projede', 'All widgets are already in the project'),
+        r.errors.length ? 'error' : 'ok'
+      )
     } catch (e) {
       toast((e as Error).message, 'error')
     }
   }
   const status = (asset: string) => res?.widgets.find((w) => w.asset === asset)
+  const pauseName = plan.screens.find((x) => x.asset === plan.hud.pause)?.name ?? L('duraklatma', 'pause')
   return (
     <section className="card">
       <div className="row between">
         <div>
-          <h2>Arayüzü Unreal’da kur (UMG)</h2>
+          <h2>{L('Arayüzü Unreal’da kur (UMG)', 'Build the UI in Unreal (UMG)')}</h2>
           <p className="muted">
-            Arayüz sekmesindeki her ekran {plan.root} altına bir Widget Blueprint olarak kurulur: HUD köşelere, menüler ortaya, düğmeler eylemlerine bağlı. Menüler açılınca oyun duraklar.{' '}
-            {plan.hud.name} oyun başlarken HUD’ları ve ana menüyü açar
-            {plan.hud.pause ? `, oyunda Esc / P ile ${plan.screens.find((x) => x.asset === plan.hud.pause)?.name ?? 'duraklatma'} ekranını açar` : ''}. BP_AF_GameMode projenizin varsayılan
-            GameMode’undan türer ve bu HUD’u kullanır: seviyenin World Settings → GameMode Override’ında seçin. Var olan widget’lara dokunulmaz.
+            {L(
+              `Arayüz sekmesindeki her ekran ${plan.root} altına bir Widget Blueprint olarak kurulur: HUD köşelere, menüler ortaya, düğmeler eylemlerine bağlı. Menüler açılınca oyun duraklar. ${plan.hud.name} oyun başlarken HUD’ları ve ana menüyü açar${plan.hud.pause ? `, oyunda Esc / P ile ${pauseName} ekranını açar` : ''}. BP_AF_GameMode projenizin varsayılan GameMode’undan türer ve bu HUD’u kullanır: seviyenin World Settings → GameMode Override’ında seçin. Var olan widget’lara dokunulmaz.`,
+              `Each screen on the UI tab is built as a Widget Blueprint under ${plan.root}: HUDs in the corners, menus in the center, buttons wired to their actions. The game pauses while a menu is open. ${plan.hud.name} opens the HUDs and the main menu when the game starts${plan.hud.pause ? ` and opens the ${pauseName} screen with Esc / P during play` : ''}. BP_AF_GameMode derives from your project’s default GameMode and uses this HUD: pick it in the level’s World Settings → GameMode Override. Existing widgets are left alone.`
+            )}
           </p>
         </div>
         <div className="row" style={{ gap: 8 }}>
-          <AsyncButton className="ghost" title="Widget’ları silip baştan kurar" onClick={() => run(true)} disabled={!plan.screens.length}>
-            Yeniden kur
+          <AsyncButton className="ghost" title={L('Widget’ları silip baştan kurar', 'Deletes the widgets and builds them again')} onClick={() => run(true)} disabled={!plan.screens.length}>
+            {L('Yeniden kur', 'Rebuild')}
           </AsyncButton>
           <AsyncButton className="primary" onClick={() => run(false)} disabled={!plan.screens.length}>
-            Unreal’da kur
+            {L('Unreal’da kur', 'Build in Unreal')}
           </AsyncButton>
         </div>
       </div>
@@ -135,23 +157,23 @@ function UmgCard({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok' |
                   <td style={{ width: 210 }}>
                     <b>{sc.name}</b>
                     <div className="muted small">
-                      {sc.asset} · {sc.layer === 'hud' ? 'HUD' : sc.layer === 'popup' ? 'açılır' : 'menü'}
-                      {plan.hud.menu === sc.asset ? ' · ana menü' : ''}
+                      {sc.asset} · {sc.layer === 'hud' ? 'HUD' : sc.layer === 'popup' ? L('açılır', 'popup') : L('menü', 'menu')}
+                      {plan.hud.menu === sc.asset ? L(' · ana menü', ' · main menu') : ''}
                     </div>
                   </td>
                   <td className="small">
-                    {sc.widgets.length} öğe
+                    {sc.widgets.length} {L('öğe', 'elements')}
                     {buttons.length > 0 && <div className="muted">{buttons.map((b) => `${b.label || b.name}: ${ACTION_LABEL(b.action, plan)}`).join(' · ')}</div>}
                   </td>
                   <td className="small" style={{ width: 110 }}>
                     {st
                       ? st.status === 'created'
                         ? /UP_TO_DATE/.test(st.compile ?? '')
-                          ? 'kuruldu ✓'
-                          : `kuruldu (${(st.compile ?? '').replace(/^BS_/, '').toLowerCase()})`
+                          ? L('kuruldu ✓', 'built ✓')
+                          : L(`kuruldu (${(st.compile ?? '').replace(/^BS_/, '').toLowerCase()})`, `built (${(st.compile ?? '').replace(/^BS_/, '').toLowerCase()})`)
                         : st.status === 'exists'
-                          ? 'zaten var'
-                          : 'hata'
+                          ? L('zaten var', 'already there')
+                          : L('hata', 'error')
                       : ''}
                   </td>
                 </tr>
@@ -160,7 +182,7 @@ function UmgCard({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok' |
           </tbody>
         </table>
       ) : (
-        <p className="muted">Henüz ekran yok: Arayüz sekmesinde ekran ekleyin ya da yapay zekâya ürettirin.</p>
+        <p className="muted">{L('Henüz ekran yok: Arayüz sekmesinde ekran ekleyin ya da yapay zekâya ürettirin.', 'No screens yet: add screens on the UI tab or have the AI create them.')}</p>
       )}
       {res && (res.errors.length > 0 || res.notes.length > 0) && (
         <ul className="small">
@@ -184,27 +206,27 @@ type Tab = DesignSection | 'unreal'
 type Engine = 'api' | 'claude-code' | 'codex'
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'core', label: 'Özet' },
-  { id: 'loops', label: 'Döngüler' },
-  { id: 'story', label: 'Hikâye' },
-  { id: 'screens', label: 'Arayüz' },
+  { id: 'core', label: L('Özet', 'Overview') },
+  { id: 'loops', label: L('Döngüler', 'Loops') },
+  { id: 'story', label: L('Hikâye', 'Story') },
+  { id: 'screens', label: L('Arayüz', 'UI') },
   { id: 'unreal', label: 'Unreal' }
 ]
 
 const ENGINES: { value: Engine; label: string }[] = [
-  { value: 'claude-code', label: 'Claude Code (aboneliğinle)' },
-  { value: 'codex', label: 'Codex CLI (aboneliğinle)' },
-  { value: 'api', label: 'API (Ayarlar’daki LLM)' }
+  { value: 'claude-code', label: L('Claude Code (aboneliğinle)', 'Claude Code (your subscription)') },
+  { value: 'codex', label: L('Codex CLI (aboneliğinle)', 'Codex CLI (your subscription)') },
+  { value: 'api', label: L('API (Ayarlar’daki LLM)', 'API (the LLM in Settings)') }
 ]
 
 const WIDGETS: { value: UiWidgetType; label: string }[] = [
-  { value: 'text', label: 'Metin' },
-  { value: 'button', label: 'Düğme' },
-  { value: 'bar', label: 'Çubuk' },
-  { value: 'image', label: 'Görsel' },
-  { value: 'icon', label: 'İkon' },
-  { value: 'list', label: 'Liste' },
-  { value: 'input', label: 'Giriş' },
+  { value: 'text', label: L('Metin', 'Text') },
+  { value: 'button', label: L('Düğme', 'Button') },
+  { value: 'bar', label: L('Çubuk', 'Bar') },
+  { value: 'image', label: L('Görsel', 'Image') },
+  { value: 'icon', label: L('İkon', 'Icon') },
+  { value: 'list', label: L('Liste', 'List') },
+  { value: 'input', label: L('Giriş', 'Input') },
   { value: 'panel', label: 'Panel' }
 ]
 
@@ -244,7 +266,7 @@ export default function DesignPage() {
     <div className="page design">
       <header className="page-head">
         <div>
-          <h1>Oyun Tasarımı</h1>
+          <h1>{L('Oyun Tasarımı', 'Game Design')}</h1>
           <p className="muted">{p.bible.projectName || p.name}: döngüler, hikâye ve arayüz. Brief yönetmeni ve Unreal’daki yapay zekâ bu tasarımı bilir; asset’ler oyunun ihtiyacına göre önerilir.</p>
         </div>
         <div className="seg">
@@ -273,10 +295,10 @@ export default function DesignPage() {
 // Yapay zekâ çubuğu
 
 const SECTION_HINT: Record<DesignSection, string> = {
-  core: 'Ör. "Sakin, keşif odaklı bir araç oyunu; çatışma yok"',
-  loops: 'Ör. "Çekirdek döngü sürüş ve teslimat olsun; meta döngüde garaj geliştirme"',
-  story: 'Ör. "Üç perde, sonunda ihanet; ana karakter kurye"',
-  screens: 'Ör. "Garaj ekranında araç parçaları değiştirilebilsin; HUD sade"'
+  core: L('Ör. "Sakin, keşif odaklı bir araç oyunu; çatışma yok"', 'E.g. "A calm, exploration-focused driving game; no combat"'),
+  loops: L('Ör. "Çekirdek döngü sürüş ve teslimat olsun; meta döngüde garaj geliştirme"', 'E.g. "Core loop is driving and delivery; garage upgrades in the meta loop"'),
+  story: L('Ör. "Üç perde, sonunda ihanet; ana karakter kurye"', 'E.g. "Three acts, betrayal at the end; the hero is a courier"'),
+  screens: L('Ör. "Garaj ekranında araç parçaları değiştirilebilsin; HUD sade"', 'E.g. "Vehicle parts can be swapped in the garage screen; minimal HUD"')
 }
 
 function hasContent(section: DesignSection, d: GameDesign): boolean {
@@ -292,12 +314,21 @@ function AiBar({ section, design, onResult }: { section: DesignSection; design: 
   const [engine, setEngine] = useState<Engine>(() => readPref<Engine>('forge.design.engine', 'claude-code'))
   const filled = hasContent(section, design)
   const run = async () => {
-    if (filled && !window.confirm('Bu bölüm yapay zekânın yeni sürümüyle değiştirilecek (mevcut içerik ona bağlam olarak verilir). Devam edilsin mi?')) return
-    toast('Tasarım yazılıyor… (1-3 dk)')
+    if (
+      filled &&
+      !window.confirm(
+        L(
+          'Bu bölüm yapay zekânın yeni sürümüyle değiştirilecek (mevcut içerik ona bağlam olarak verilir). Devam edilsin mi?',
+          'This section will be replaced by the AI’s new version (the current content is given to it as context). Continue?'
+        )
+      )
+    )
+      return
+    toast(L('Tasarım yazılıyor… (1-3 dk)', 'Writing the design… (1-3 min)'))
     try {
       const r = await window.forge.design.generate({ ...project!, design }, section, text, engine)
       onResult(r.data)
-      toast(`Hazır${r.usd ? ` ($${r.usd.toFixed(3)})` : ''}`, 'ok')
+      toast(L('Hazır', 'Done') + (r.usd ? ` ($${r.usd.toFixed(3)})` : ''), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -306,12 +337,15 @@ function AiBar({ section, design, onResult }: { section: DesignSection; design: 
     <section className="card ai-bar">
       <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
         <div style={{ flex: 1 }}>
-          <Field label={filled ? 'Yapay zekâ ile geliştir' : 'Yapay zekâ ile oluştur'} help="Proje Kitabı, kütüphane ve tasarımın diğer bölümleri bağlam olarak verilir">
+          <Field
+            label={filled ? L('Yapay zekâ ile geliştir', 'Improve with AI') : L('Yapay zekâ ile oluştur', 'Create with AI')}
+            help={L('Proje Kitabı, kütüphane ve tasarımın diğer bölümleri bağlam olarak verilir', 'The Project Bible, the library and the other design sections are given as context')}
+          >
             <TextInput value={text} onChange={setText} placeholder={SECTION_HINT[section]} />
           </Field>
         </div>
         <div style={{ width: 220 }}>
-          <Field label="Motor">
+          <Field label={L('Motor', 'Engine')}>
             <Select
               value={engine}
               onChange={(v) => {
@@ -323,7 +357,7 @@ function AiBar({ section, design, onResult }: { section: DesignSection; design: 
           </Field>
         </div>
         <AsyncButton className="primary" onClick={run}>
-          ✨ {filled ? 'Geliştir' : 'Oluştur'}
+          ✨ {filled ? L('Geliştir', 'Improve') : L('Oluştur', 'Create')}
         </AsyncButton>
       </div>
     </section>
@@ -340,35 +374,43 @@ function CoreTab({ d, set }: { d: GameDesign; set: SetFn }) {
   return (
     <>
       <section className="card">
-        <h2>Çekirdek fikir</h2>
+        <h2>{L('Çekirdek fikir', 'Core idea')}</h2>
         <div className="grid2">
-          <Field label="Tek cümlede oyun" wide>
-            <TextInput value={d.pitch} onChange={(v) => set({ pitch: v })} placeholder="Kum fırtınalarında yük taşıyan bir kuryenin hayatta kalma yolculuğu" />
+          <Field label={L('Tek cümlede oyun', 'The game in one sentence')} wide>
+            <TextInput
+              value={d.pitch}
+              onChange={(v) => set({ pitch: v })}
+              placeholder={L('Kum fırtınalarında yük taşıyan bir kuryenin hayatta kalma yolculuğu', 'A courier hauling cargo through sandstorms on a journey to survive')}
+            />
           </Field>
-          <Field label="Oyuncu fantezisi" wide help="Oynarken ne hissettiriyor?">
+          <Field label={L('Oyuncu fantezisi', 'Player fantasy')} wide help={L('Oynarken ne hissettiriyor?', 'How does it feel to play?')}>
             <TextArea value={d.fantasy} onChange={(v) => set({ fantasy: v })} />
           </Field>
-          <Field label="Hedef kitle / platform" wide>
+          <Field label={L('Hedef kitle / platform', 'Audience / platform')} wide>
             <TextInput value={d.audience} onChange={(v) => set({ audience: v })} />
           </Field>
-          <Field label="Tasarım sütunları (her satıra bir)" wide help="Her özellik bu kurallardan en az birine hizmet etmeli">
+          <Field
+            label={L('Tasarım sütunları (her satıra bir)', 'Design pillars (one per line)')}
+            wide
+            help={L('Her özellik bu kurallardan en az birine hizmet etmeli', 'Every feature should serve at least one of these rules')}
+          >
             <TextArea rows={5} value={d.pillars.join('\n')} onChange={(v) => set({ pillars: lines(v) })} />
           </Field>
         </div>
       </section>
       <section className="card">
         <div className="row between">
-          <h2>Mekanikler</h2>
+          <h2>{L('Mekanikler', 'Mechanics')}</h2>
           <button className="btn ghost" onClick={() => set({ mechanics: [...d.mechanics, { name: '', description: '' }] })}>
             + Mekanik
           </button>
         </div>
-        {d.mechanics.length === 0 && <p className="muted">Henüz mekanik yok.</p>}
+        {d.mechanics.length === 0 && <p className="muted">{L('Henüz mekanik yok.', 'No mechanics yet.')}</p>}
         {d.mechanics.map((m, i) => (
           <div key={i} className="design-row">
             <input className="input" style={{ width: 200 }} value={m.name} placeholder="Ad" onChange={(e) => setMech(i, { name: e.target.value })} />
-            <input className="input" style={{ flex: 1 }} value={m.description} placeholder="Nasıl çalışır" onChange={(e) => setMech(i, { description: e.target.value })} />
-            <button className="btn ghost" title="Sil" onClick={() => set({ mechanics: d.mechanics.filter((_, j) => j !== i) })}>
+            <input className="input" style={{ flex: 1 }} value={m.description} placeholder={L('Nasıl çalışır', 'How it works')} onChange={(e) => setMech(i, { description: e.target.value })} />
+            <button className="btn ghost" title={L('Sil', 'Delete')} onClick={() => set({ mechanics: d.mechanics.filter((_, j) => j !== i) })}>
               ✕
             </button>
           </div>
@@ -405,7 +447,14 @@ function LoopsTab({ d, set }: { d: GameDesign; set: SetFn }) {
   const setLoop = (patch: Partial<DesignGraph>) => loop && set({ loops: d.loops.map((l) => (l.id === loop.id ? { ...l, ...patch } : l)) })
   const add = (scope: DesignGraph['scope']) => {
     const base = circleLayout(
-      ['Eylem', 'Zorluk', 'Ödül', 'İlerleme'].map((label, i) => ({ id: newId('n'), label, type: (['action', 'challenge', 'reward', 'progress'] as const)[i], note: '', x: 0, y: 0 }))
+      [L('Eylem', 'Action'), L('Zorluk', 'Challenge'), L('Ödül', 'Reward'), L('İlerleme', 'Progress')].map((label, i) => ({
+        id: newId('n'),
+        label,
+        type: (['action', 'challenge', 'reward', 'progress'] as const)[i],
+        note: '',
+        x: 0,
+        y: 0
+      }))
     )
     const edges = base.map((n, i) => ({ id: newId('e'), from: n.id, to: base[(i + 1) % base.length].id, label: '' }))
     const g: DesignGraph = { id: newId('loop'), name: SCOPES.find((s) => s.value === scope)!.label, scope, description: '', nodes: base, edges }
@@ -415,10 +464,10 @@ function LoopsTab({ d, set }: { d: GameDesign; set: SetFn }) {
   return (
     <div className="loops">
       <aside className="card loop-list">
-        <h2>Döngüler</h2>
+        <h2>{L('Döngüler', 'Loops')}</h2>
         {d.loops.map((l) => (
           <button key={l.id} className={`loop-item ${loop?.id === l.id ? 'on' : ''}`} onClick={() => setSel(l.id)}>
-            <b>{l.name || 'Adsız'}</b>
+            <b>{l.name || L('Adsız', 'Untitled')}</b>
             <span className="muted small">{SCOPES.find((s) => s.value === l.scope)?.label}</span>
           </button>
         ))}
@@ -426,7 +475,7 @@ function LoopsTab({ d, set }: { d: GameDesign; set: SetFn }) {
           <Select
             value=""
             onChange={(v) => v && add(v as DesignGraph['scope'])}
-            options={[{ value: '', label: '+ Yeni döngü…' }, ...SCOPES.map((s) => ({ value: s.value, label: `${s.label} (${s.hint})` }))]}
+            options={[{ value: '', label: L('+ Yeni döngü…', '+ New loop…') }, ...SCOPES.map((s) => ({ value: s.value, label: `${s.label} (${s.hint})` }))]}
           />
         </div>
       </aside>
@@ -436,7 +485,9 @@ function LoopsTab({ d, set }: { d: GameDesign; set: SetFn }) {
         </ReactFlowProvider>
       ) : (
         <section className="card" style={{ flex: 1 }}>
-          <p className="muted">Henüz döngü yok. Yukarıdan yapay zekâya oluşturtun ya da soldan yeni bir döngü ekleyin.</p>
+          <p className="muted">
+            {L('Henüz döngü yok. Yukarıdan yapay zekâya oluşturtun ya da soldan yeni bir döngü ekleyin.', 'No loops yet. Have the AI create them above, or add a new loop on the left.')}
+          </p>
         </section>
       )}
     </div>
@@ -493,7 +544,7 @@ function LoopEditor({ loop, setLoop, onDelete }: { loop: DesignGraph; setLoop: (
   const edge = loop.edges.find((e) => e.id === selEdge)
   const setNode = (patch: Partial<DesignGraph['nodes'][number]>) => setLoop({ nodes: loop.nodes.map((n) => (n.id === selNode ? { ...n, ...patch } : n)) })
   const addNode = () => {
-    const n = { id: newId('n'), label: 'Yeni adım', type: 'action' as DesignNodeType, note: '', x: 40, y: 40 }
+    const n = { id: newId('n'), label: L('Yeni adım', 'New step'), type: 'action' as DesignNodeType, note: '', x: 40, y: 40 }
     setLoop({ nodes: [...loop.nodes, n] })
     setSelNode(n.id)
   }
@@ -504,10 +555,10 @@ function LoopEditor({ loop, setLoop, onDelete }: { loop: DesignGraph; setLoop: (
           <Field label="Ad">
             <TextInput value={loop.name} onChange={(v) => setLoop({ name: v })} />
           </Field>
-          <Field label="Kapsam">
+          <Field label={L('Kapsam', 'Scope')}>
             <Select value={loop.scope} onChange={(v) => setLoop({ scope: v as DesignGraph['scope'] })} options={SCOPES.map((s) => ({ value: s.value, label: `${s.label} (${s.hint})` }))} />
           </Field>
-          <Field label="Neden eğlenceli / neyi besliyor" wide>
+          <Field label={L('Neden eğlenceli / neyi besliyor', 'Why it is fun / what it feeds')} wide>
             <TextArea rows={2} value={loop.description} onChange={(v) => setLoop({ description: v })} />
           </Field>
         </div>
@@ -532,33 +583,38 @@ function LoopEditor({ loop, setLoop, onDelete }: { loop: DesignGraph; setLoop: (
           <button className="btn ghost" onClick={addNode}>
             + Adım
           </button>
-          <button className="btn ghost" onClick={() => setLoop({ nodes: circleLayout(loop.nodes) })} title="Düğümleri çembere diz">
+          <button className="btn ghost" onClick={() => setLoop({ nodes: circleLayout(loop.nodes) })} title={L('Düğümleri çembere diz', 'Arrange nodes in a circle')}>
             ◯ Diz
           </button>
-          <button className="btn ghost danger" onClick={() => window.confirm(`“${loop.name}” silinsin mi?`) && onDelete()}>
-            Döngüyü sil
+          <button className="btn ghost danger" onClick={() => window.confirm(L(`“${loop.name}” silinsin mi?`, `Delete “${loop.name}”?`)) && onDelete()}>
+            {L('Döngüyü sil', 'Delete loop')}
           </button>
         </div>
       </div>
       <section className="card loop-inspector">
         {node ? (
           <div className="grid2">
-            <Field label="Adım">
+            <Field label={L('Adım', 'Step')}>
               <TextInput value={node.label} onChange={(v) => setNode({ label: v })} />
             </Field>
-            <Field label="Tür">
+            <Field label={L('Tür', 'Type')}>
               <Select value={node.type} onChange={(v) => setNode({ type: v as DesignNodeType })} options={NODE_TYPES.map((t) => ({ value: t.value, label: t.label }))} />
             </Field>
-            <Field label="Ayrıntı (kurallar, sayılar, his)" wide>
+            <Field label={L('Ayrıntı (kurallar, sayılar, his)', 'Detail (rules, numbers, feel)')} wide>
               <TextArea rows={2} value={node.note} onChange={(v) => setNode({ note: v })} />
             </Field>
           </div>
         ) : edge ? (
-          <Field label="Geçiş koşulu" help="Ör. “görev tamamlanınca”, “yakıt bitince”">
+          <Field label={L('Geçiş koşulu', 'Transition condition')} help={L('Ör. “görev tamamlanınca”, “yakıt bitince”', 'E.g. “when the mission is done”, “when fuel runs out”')}>
             <TextInput value={edge.label} onChange={(v) => setLoop({ edges: loop.edges.map((e) => (e.id === edge.id ? { ...e, label: v } : e)) })} />
           </Field>
         ) : (
-          <p className="muted small">Bir adıma ya da oka tıklayın. Adımları bağlamak için alt noktadan sürükleyin; silmek için Delete.</p>
+          <p className="muted small">
+            {L(
+              'Bir adıma ya da oka tıklayın. Adımları bağlamak için alt noktadan sürükleyin; silmek için Delete.',
+              'Click a step or an arrow. Drag from the bottom dot to connect steps; press Delete to remove.'
+            )}
+          </p>
         )}
       </section>
     </div>
@@ -581,12 +637,12 @@ function StoryTab({ d, set }: { d: GameDesign; set: SetFn }) {
   return (
     <>
       <section className="card">
-        <h2>Öncül</h2>
+        <h2>{L('Öncül', 'Premise')}</h2>
         <div className="grid2">
-          <Field label="Hikâyenin özü" wide>
+          <Field label={L('Hikâyenin özü', 'The heart of the story')} wide>
             <TextArea rows={4} value={st.premise} onChange={(v) => setStory({ premise: v })} />
           </Field>
-          <Field label="Temalar (virgülle)" wide>
+          <Field label={L('Temalar (virgülle)', 'Themes (comma separated)')} wide>
             <TextInput
               value={st.themes.join(', ')}
               onChange={(v) =>
@@ -603,8 +659,11 @@ function StoryTab({ d, set }: { d: GameDesign; set: SetFn }) {
       </section>
       <section className="card">
         <div className="row between">
-          <h2>Perdeler ve olay örgüsü</h2>
-          <button className="btn ghost" onClick={() => setStory({ acts: [...st.acts, { id: newId('act'), title: `${st.acts.length + 1}. Perde`, summary: '', beats: [] }] })}>
+          <h2>{L('Perdeler ve olay örgüsü', 'Acts and plot')}</h2>
+          <button
+            className="btn ghost"
+            onClick={() => setStory({ acts: [...st.acts, { id: newId('act'), title: L(`${st.acts.length + 1}. Perde`, `Act ${st.acts.length + 1}`), summary: '', beats: [] }] })}
+          >
             + Perde
           </button>
         </div>
@@ -612,18 +671,23 @@ function StoryTab({ d, set }: { d: GameDesign; set: SetFn }) {
           <div key={a.id} className="design-block">
             <div className="design-row">
               <input className="input" style={{ width: 220, fontWeight: 600 }} value={a.title} onChange={(e) => setAct(i, { title: e.target.value })} />
-              <input className="input" style={{ flex: 1 }} value={a.summary} placeholder="Özet" onChange={(e) => setAct(i, { summary: e.target.value })} />
-              <button className="btn ghost" title="Sil" onClick={() => setStory({ acts: st.acts.filter((_, j) => j !== i) })}>
+              <input className="input" style={{ flex: 1 }} value={a.summary} placeholder={L('Özet', 'Summary')} onChange={(e) => setAct(i, { summary: e.target.value })} />
+              <button className="btn ghost" title={L('Sil', 'Delete')} onClick={() => setStory({ acts: st.acts.filter((_, j) => j !== i) })}>
                 ✕
               </button>
             </div>
-            <TextArea rows={Math.max(3, a.beats.length + 1)} value={a.beats.join('\n')} onChange={(v) => setAct(i, { beats: lines(v) })} placeholder="Olaylar, sırayla (her satıra bir)" />
+            <TextArea
+              rows={Math.max(3, a.beats.length + 1)}
+              value={a.beats.join('\n')}
+              onChange={(v) => setAct(i, { beats: lines(v) })}
+              placeholder={L('Olaylar, sırayla (her satıra bir)', 'Events in order (one per line)')}
+            />
           </div>
         ))}
       </section>
       <section className="card">
         <div className="row between">
-          <h2>Karakterler</h2>
+          <h2>{L('Karakterler', 'Characters')}</h2>
           <button className="btn ghost" onClick={() => setStory({ characters: [...st.characters, { id: newId('chr'), name: '', role: '', description: '', arc: '' }] })}>
             + Karakter
           </button>
@@ -632,13 +696,13 @@ function StoryTab({ d, set }: { d: GameDesign; set: SetFn }) {
           <div key={c.id} className="design-block">
             <div className="design-row">
               <input className="input" style={{ width: 180, fontWeight: 600 }} value={c.name} placeholder="Ad" onChange={(e) => setChr(i, { name: e.target.value })} />
-              <input className="input" style={{ width: 180 }} value={c.role} placeholder="Rol" onChange={(e) => setChr(i, { role: e.target.value })} />
-              <input className="input" style={{ flex: 1 }} value={c.description} placeholder="Tanım" onChange={(e) => setChr(i, { description: e.target.value })} />
-              <button className="btn ghost" title="Sil" onClick={() => setStory({ characters: st.characters.filter((_, j) => j !== i) })}>
+              <input className="input" style={{ width: 180 }} value={c.role} placeholder={L('Rol', 'Role')} onChange={(e) => setChr(i, { role: e.target.value })} />
+              <input className="input" style={{ flex: 1 }} value={c.description} placeholder={L('Tanım', 'Description')} onChange={(e) => setChr(i, { description: e.target.value })} />
+              <button className="btn ghost" title={L('Sil', 'Delete')} onClick={() => setStory({ characters: st.characters.filter((_, j) => j !== i) })}>
                 ✕
               </button>
             </div>
-            <input className="input" value={c.arc} placeholder="Gelişim (başta → sonda)" onChange={(e) => setChr(i, { arc: e.target.value })} />
+            <input className="input" value={c.arc} placeholder={L('Gelişim (başta → sonda)', 'Arc (start → end)')} onChange={(e) => setChr(i, { arc: e.target.value })} />
           </div>
         ))}
       </section>
@@ -663,7 +727,7 @@ function ScreensTab({ d, set }: { d: GameDesign; set: SetFn }) {
   }))
   const edges: Edge[] = d.screens.flatMap((x) => x.next.map((n) => ({ id: `${x.id}-${n}`, source: x.id, target: n, markerEnd: { type: MarkerType.ArrowClosed } })))
   const add = () => {
-    const n: UiScreen = { id: newId('scr'), name: 'Yeni ekran', purpose: '', when: '', layer: 'menu', widgets: [], next: [] }
+    const n: UiScreen = { id: newId('scr'), name: L('Yeni ekran', 'New screen'), purpose: '', when: '', layer: 'menu', widgets: [], next: [] }
     set({ screens: [...d.screens, n] })
     setSel(n.id)
   }
@@ -671,7 +735,7 @@ function ScreensTab({ d, set }: { d: GameDesign; set: SetFn }) {
     <div className="screens">
       <section className="card screen-flow">
         <div className="row between">
-          <h2>Ekran akışı</h2>
+          <h2>{L('Ekran akışı', 'Screen flow')}</h2>
           <button className="btn ghost" onClick={add}>
             + Ekran
           </button>
@@ -690,35 +754,38 @@ function ScreensTab({ d, set }: { d: GameDesign; set: SetFn }) {
             <h2>{s.name}</h2>
             <button
               className="btn ghost danger"
-              onClick={() => window.confirm(`“${s.name}” silinsin mi?`) && set({ screens: d.screens.filter((x) => x.id !== s.id).map((x) => ({ ...x, next: x.next.filter((n) => n !== s.id) })) })}
+              onClick={() =>
+                window.confirm(L(`“${s.name}” silinsin mi?`, `Delete “${s.name}”?`)) &&
+                set({ screens: d.screens.filter((x) => x.id !== s.id).map((x) => ({ ...x, next: x.next.filter((n) => n !== s.id) })) })
+              }
             >
-              Sil
+              {L('Sil', 'Delete')}
             </button>
           </div>
           <div className="grid2">
             <Field label="Ad">
               <TextInput value={s.name} onChange={(v) => setScreen({ name: v })} />
             </Field>
-            <Field label="Katman">
+            <Field label={L('Katman', 'Layer')}>
               <Select
                 value={s.layer}
                 onChange={(v) => setScreen({ layer: v as UiScreen['layer'] })}
                 options={[
-                  { value: 'hud', label: 'HUD (oyunun üstünde)' },
-                  { value: 'menu', label: 'Menü (tam ekran)' },
-                  { value: 'popup', label: 'Açılır pencere' }
+                  { value: 'hud', label: L('HUD (oyunun üstünde)', 'HUD (over the game)') },
+                  { value: 'menu', label: L('Menü (tam ekran)', 'Menu (full screen)') },
+                  { value: 'popup', label: L('Açılır pencere', 'Popup') }
                 ]}
               />
             </Field>
-            <Field label="Amaç" wide>
+            <Field label={L('Amaç', 'Purpose')} wide>
               <TextInput value={s.purpose} onChange={(v) => setScreen({ purpose: v })} />
             </Field>
-            <Field label="Ne zaman görünür" wide>
-              <TextInput value={s.when} onChange={(v) => setScreen({ when: v })} placeholder="Ör. Esc ile, sürüş sırasında, görev bitince" />
+            <Field label={L('Ne zaman görünür', 'When it shows')} wide>
+              <TextInput value={s.when} onChange={(v) => setScreen({ when: v })} placeholder={L('Ör. Esc ile, sürüş sırasında, görev bitince', 'E.g. on Esc, while driving, when a mission ends')} />
             </Field>
           </div>
           <div className="row between" style={{ marginTop: 10 }}>
-            <h3 style={{ margin: 0 }}>Öğeler</h3>
+            <h3 style={{ margin: 0 }}>{L('Öğeler', 'Elements')}</h3>
             <button className="btn ghost" onClick={() => setScreen({ widgets: [...s.widgets, { type: 'text', label: '', binding: '' }] })}>
               + Öğe
             </button>
@@ -732,22 +799,22 @@ function ScreensTab({ d, set }: { d: GameDesign; set: SetFn }) {
                 className="input"
                 style={{ flex: 1 }}
                 value={w.label}
-                placeholder="Etiket"
+                placeholder={L('Etiket', 'Label')}
                 onChange={(e) => setScreen({ widgets: s.widgets.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })}
               />
               <input
                 className="input"
                 style={{ width: 220 }}
                 value={w.binding}
-                placeholder="Veri (ör. Player.Health)"
+                placeholder={L('Veri (ör. Player.Health)', 'Data (e.g. Player.Health)')}
                 onChange={(e) => setScreen({ widgets: s.widgets.map((x, j) => (j === i ? { ...x, binding: e.target.value } : x)) })}
               />
-              <button className="btn ghost" title="Sil" onClick={() => setScreen({ widgets: s.widgets.filter((_, j) => j !== i) })}>
+              <button className="btn ghost" title={L('Sil', 'Delete')} onClick={() => setScreen({ widgets: s.widgets.filter((_, j) => j !== i) })}>
                 ✕
               </button>
             </div>
           ))}
-          <h3>Geçişler</h3>
+          <h3>{L('Geçişler', 'Transitions')}</h3>
           <div className="row wrap" style={{ gap: 6 }}>
             {d.screens
               .filter((x) => x.id !== s.id)
@@ -764,7 +831,7 @@ function ScreensTab({ d, set }: { d: GameDesign; set: SetFn }) {
         </section>
       ) : (
         <section className="card">
-          <p className="muted">Bir ekran seçin ya da yapay zekâya arayüzü oluşturtun.</p>
+          <p className="muted">{L('Bir ekran seçin ya da yapay zekâya arayüzü oluşturtun.', 'Select a screen or have the AI create the UI.')}</p>
         </section>
       )}
     </div>
@@ -784,56 +851,61 @@ function UnrealTab({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok'
       toast((e as Error).message, 'error')
     }
   }
-  const counts = `${d.loops.length} döngü · ${d.story.acts.length} perde · ${d.story.characters.length} karakter · ${d.screens.length} ekran`
+  const counts = L(
+    `${d.loops.length} döngü · ${d.story.acts.length} perde · ${d.story.characters.length} karakter · ${d.screens.length} ekran`,
+    `${d.loops.length} loops · ${d.story.acts.length} acts · ${d.story.characters.length} characters · ${d.screens.length} screens`
+  )
   return (
     <>
       <section className="card">
-        <h2>Bağlantı</h2>
+        <h2>{L('Bağlantı', 'Connection')}</h2>
         <div className="row" style={{ gap: 10 }}>
           <AsyncButton className="primary" onClick={check}>
-            Unreal’ı kontrol et
+            {L('Unreal’ı kontrol et', 'Check Unreal')}
           </AsyncButton>
           {status && (
             <span className="muted">
               {status.remote.length ? `Remote Execution: ${status.remote.map((n) => `${n.projectName} (UE ${n.engineVersion})`).join(', ')} · ` : ''}
-              {status.mcp ? `MCP bağlı${status.python ? ` · Python: ${status.python}` : ''}` : 'MCP yok'}
-              {!status.remote.length && !status.mcp && ' — Unreal Editor açık değil'}
+              {status.mcp ? L('MCP bağlı', 'MCP connected') + (status.python ? ` · Python: ${status.python}` : '') : L('MCP yok', 'no MCP')}
+              {!status.remote.length && !status.mcp && L(' — Unreal Editor açık değil', ' — Unreal Editor is not open')}
             </span>
           )}
         </div>
       </section>
       <section className="card">
-        <h2>Unreal’daki yapay zekâya öğret</h2>
+        <h2>{L('Unreal’daki yapay zekâya öğret', 'Teach the AI in Unreal')}</h2>
         <p className="muted">
-          Oyunun tasarımı ve AssetForge’un asset kuralları (klasörler, adlandırma, araç kurulumu, ezilme hedefleri, optimizasyon) Unreal’a Agent Skill olarak yazılır. Unreal MCP’ye bağlanan her yapay
-          zekâ oyuna bir şey eklerken, UI kurarken ya da içe aktarılan asset’leri optimize ederken bunları kullanır. Tasarım değişince yeniden gönderin.
+          {L(
+            'Oyunun tasarımı ve AssetForge’un asset kuralları (klasörler, adlandırma, araç kurulumu, ezilme hedefleri, optimizasyon) Unreal’a Agent Skill olarak yazılır. Unreal MCP’ye bağlanan her yapay zekâ oyuna bir şey eklerken, UI kurarken ya da içe aktarılan asset’leri optimize ederken bunları kullanır. Tasarım değişince yeniden gönderin.',
+            'The game design and AssetForge’s asset rules (folders, naming, vehicle setup, crush targets, optimization) are written into Unreal as an Agent Skill. Any AI connected to Unreal MCP uses them when it adds something to the game, builds UI or optimizes imported assets. Send again when the design changes.'
+          )}
         </p>
         <AsyncButton
           className="primary"
           onClick={async () => {
             try {
               const done = await window.forge.design.teachUe(project!)
-              toast(`Unreal’a öğretildi: ${done.join(' · ')}`, 'ok')
+              toast(L(`Unreal’a öğretildi: ${done.join(' · ')}`, `Taught to Unreal: ${done.join(' · ')}`), 'ok')
             } catch (e) {
               toast((e as Error).message, 'error')
             }
           }}
         >
-          Tasarımı ve kuralları Unreal’a gönder
+          {L('Tasarımı ve kuralları Unreal’a gönder', 'Send the design and rules to Unreal')}
         </AsyncButton>
       </section>
       <UmgCard d={d} toast={toast} />
       <section className="card">
-        <h2>Tasarım dokümanı</h2>
+        <h2>{L('Tasarım dokümanı', 'Design document')}</h2>
         <p className="muted">{counts}. Tüm tasarım tek bir Markdown GDD’ye yazılır (döngüler mermaid akış şeması olarak).</p>
         <AsyncButton
           onClick={async () => {
             const f = await window.forge.design.exportMd(project!)
-            toast(`GDD yazıldı: ${f}`, 'ok')
+            toast(L(`GDD yazıldı: ${f}`, `GDD written: ${f}`), 'ok')
             await window.forge.openPath(f)
           }}
         >
-          GDD’yi dışa aktar ve aç
+          {L('GDD’yi dışa aktar ve aç', 'Export and open the GDD')}
         </AsyncButton>
       </section>
     </>

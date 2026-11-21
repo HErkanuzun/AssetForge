@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { LangSetting } from './i18n'
 // Uygulamanın her katmanında (main, preload, arayüz) paylaşılan veri tipleri.
 import type { ReleaseSettings } from './build'
 
@@ -633,6 +634,8 @@ export interface BatchRecord {
 
 export interface SettingsPublic {
   claudeModel: string
+  /** Arayüz dili: 'auto' = sistem dili */
+  language: LangSetting
   hasKeys: { anthropic: boolean; meshy: boolean; elevenlabs: boolean; huggingface: boolean; comfy: boolean }
   /** Manny/Quinn IK Rig yolu (retarget kaynağı) */
   mannyIkRig: string
@@ -676,6 +679,7 @@ export interface SettingsPublic {
 
 export interface SettingsPatch {
   claudeModel?: string
+  language?: LangSetting
   comfyServers?: ComfyServer[]
   comfyDefaultServer?: string
   comfyDefaultWorkflow?: string

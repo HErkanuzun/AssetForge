@@ -25,6 +25,7 @@ import { ForgeNode, RunStateCtx, type ForgeRFNode } from '../components/ForgeNod
 import { Field, NumberInput, Select, TextArea, TextInput, Toggle, AsyncButton } from '../components/ui'
 import { useStore } from '../store'
 
+import { L } from '../../../shared/i18n'
 const nodeTypes = { forge: ForgeNode }
 
 const portType = (nodeType: string | undefined, port: string | null | undefined, dir: 'in' | 'out') => {
@@ -46,52 +47,61 @@ function paramOptions(pd: ParamDef, settings: SettingsPublic | null, current = '
     const lib = settings?.comfyWorkflows ?? []
     const def = lib.find((w) => w.id === settings?.comfyDefaultWorkflow)
     const list = [
-      { value: '', label: `Varsayılan (${def?.name ?? 'yerleşik SDXL'})` },
+      { value: '', label: L(`Varsayılan (${def?.name ?? 'yerleşik SDXL'})`, `Default (${def?.name ?? 'built-in SDXL'})`) },
       ...lib.map((w) => ({ value: w.id, label: w.produces.length ? `${w.name} · ${w.produces.map((k) => KIND_LABEL[k]).join(', ')}` : w.name })),
       ...BUILTIN_WORKFLOWS.map((w) => ({ value: w.id, label: `${w.name} · ${KIND_LABEL[w.kind]}` }))
     ]
     // Eski sürümlerde yazılmış dosya yolu ya da silinmiş bir workflow
-    if (current && !lib.some((w) => w.id === current) && !current.startsWith('builtin:')) list.push({ value: current, label: /[\\/]/.test(current) ? `Dosya: ${current}` : `(silinmiş workflow)` })
+    if (current && !lib.some((w) => w.id === current) && !current.startsWith('builtin:'))
+      list.push({ value: current, label: /[\\/]/.test(current) ? L(`Dosya: ${current}`, `File: ${current}`) : L('(silinmiş workflow)', '(deleted workflow)') })
     return list
   }
   if (pd.source === 'openaiProvider') {
     // Kimlik alanı her sağlayıcının anahtarını kullanabilir; görsel/ses düğümleri yalnızca OpenAI uyumluları
     const all = (settings?.llmProviders ?? []).filter((l) => !l.builtin && (pd.id === 'auth' || l.kind === 'openai'))
     return [
-      { value: '', label: pd.id === 'auth' ? 'Kimlik yok' : all.length ? `İlk OpenAI uyumlu (${all[0].name})` : 'Yok — Ayarlar → Yapay zeka modelleri’nden ekleyin' },
-      ...all.map((l) => ({ value: l.id, label: `${l.name}${l.baseUrl ? ` · ${l.baseUrl.replace(/^https?:\/\//, '').slice(0, 40)}` : ''}${l.hasKey ? '' : ' (anahtarsız)'}` })),
-      ...(current && !all.some((l) => l.id === current) ? [{ value: current, label: '(silinmiş sağlayıcı)' }] : [])
+      {
+        value: '',
+        label:
+          pd.id === 'auth'
+            ? L('Kimlik yok', 'No credentials')
+            : all.length
+              ? L(`İlk OpenAI uyumlu (${all[0].name})`, `First OpenAI-compatible (${all[0].name})`)
+              : L('Yok — Ayarlar → Yapay zeka modelleri’nden ekleyin', 'None — add one in Settings → AI models')
+      },
+      ...all.map((l) => ({ value: l.id, label: `${l.name}${l.baseUrl ? ` · ${l.baseUrl.replace(/^https?:\/\//, '').slice(0, 40)}` : ''}${l.hasKey ? '' : L(' (anahtarsız)', ' (no key)')}` })),
+      ...(current && !all.some((l) => l.id === current) ? [{ value: current, label: L('(silinmiş sağlayıcı)', '(deleted provider)') }] : [])
     ]
   }
   if (pd.source === 'backend') {
     const list = settings?.customBackends ?? []
     return [
-      { value: '', label: 'Yok (adresi aşağıya yazın)' },
+      { value: '', label: L('Yok (adresi aşağıya yazın)', 'None (type the address below)') },
       ...list.map((b) => ({ value: b.id, label: `${b.name} · ${b.recipe.api === 'gradio' ? 'Gradio' : 'HTTP'}` })),
-      ...(current && !list.some((b) => b.id === current) ? [{ value: current, label: '(kaldırılmış arka uç)' }] : [])
+      ...(current && !list.some((b) => b.id === current) ? [{ value: current, label: L('(kaldırılmış arka uç)', '(removed backend)') }] : [])
     ]
   }
   if (pd.source === 'comfyServer') {
     const servers = settings?.comfyServers ?? []
     const def = servers.find((x) => x.id === settings?.comfyDefaultServer)
     return [
-      { value: '', label: `Workflow’un / Ayarlar’ın seçimi (${def?.name ?? 'Otomatik'})` },
-      { value: 'auto', label: 'Otomatik' },
-      ...servers.map((x) => ({ value: x.id, label: x.enabled ? x.name : `${x.name} (kapalı)` })),
-      ...(current && current !== 'auto' && !servers.some((x) => x.id === current) ? [{ value: current, label: '(silinmiş sunucu → Otomatik)' }] : [])
+      { value: '', label: L(`Workflow’un / Ayarlar’ın seçimi (${def?.name ?? 'Otomatik'})`, `Workflow / Settings choice (${def?.name ?? 'Automatic'})`) },
+      { value: 'auto', label: L('Otomatik', 'Automatic') },
+      ...servers.map((x) => ({ value: x.id, label: x.enabled ? x.name : L(`${x.name} (kapalı)`, `${x.name} (off)`) })),
+      ...(current && current !== 'auto' && !servers.some((x) => x.id === current) ? [{ value: current, label: L('(silinmiş sunucu → Otomatik)', '(deleted server → Automatic)') }] : [])
     ]
   }
   if (pd.source === 'llm')
     return [
-      { value: '', label: 'Yapımcı asistanının modeli' },
+      { value: '', label: L('Yapımcı asistanının modeli', 'Producer assistant’s model') },
       { value: 'claude', label: 'Claude (Anthropic)' },
       ...(settings?.llmProviders ?? []).map((l) => ({ value: l.id, label: `${l.name} · ${l.model}` }))
     ]
   if (pd.source === 'mcp')
     return [
-      { value: '', label: 'Tüm etkin sunucular' },
-      { value: 'none', label: 'Hiçbiri' },
-      ...(settings?.mcpServers ?? []).map((m) => ({ value: m.id, label: m.enabled ? m.name : `${m.name} (kapalı)` }))
+      { value: '', label: L('Tüm etkin sunucular', 'All enabled servers') },
+      { value: 'none', label: L('Hiçbiri', 'None') },
+      ...(settings?.mcpServers ?? []).map((m) => ({ value: m.id, label: m.enabled ? m.name : L(`${m.name} (kapalı)`, `${m.name} (off)`) }))
     ]
   return pd.options ?? []
 }
@@ -208,8 +218,8 @@ function Editor({ goJobs }: { goJobs: () => void }) {
   const createFrom = (tplId: string) => {
     const tpl = tplId === 'empty' ? null : (PIPELINE_TEMPLATES.find((t) => t.id === tplId) ?? p.pipelines.find((t) => t.id === tplId))
     const pl: Pipeline = tpl
-      ? { ...structuredClone(tpl), id: newPipelineId(), name: tpl.name + ' (kopya)' }
-      : { id: newPipelineId(), name: 'Yeni hat', description: '', nodes: [{ id: 'asset', type: 'asset.input', position: { x: 40, y: 150 }, params: {} }], edges: [] }
+      ? { ...structuredClone(tpl), id: newPipelineId(), name: tpl.name + L(' (kopya)', ' (copy)') }
+      : { id: newPipelineId(), name: L('Yeni hat', 'New pipeline'), description: '', nodes: [{ id: 'asset', type: 'asset.input', position: { x: 40, y: 150 }, params: {} }], edges: [] }
     update((pr) => ({ ...pr, pipelines: [...pr.pipelines, pl] }))
     setPipelineId(pl.id)
   }
@@ -232,7 +242,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
     return [...m.entries()]
   }, [])
 
-  if (!pipeline) return <div className="empty">Pipeline yok</div>
+  if (!pipeline) return <div className="empty">{L('Pipeline yok', 'No pipeline')}</div>
 
   return (
     <div className="pipeline">
@@ -248,14 +258,14 @@ function Editor({ goJobs }: { goJobs: () => void }) {
           value=""
           onChange={(v) => v && createFrom(v)}
           options={[
-            { value: '', label: '+ Yeni hat…' },
-            { value: 'empty', label: 'Boş hat' },
-            ...PIPELINE_TEMPLATES.map((t) => ({ value: t.id, label: 'Şablon: ' + t.name })),
-            { value: pipelineId, label: 'Bu hattı kopyala' }
+            { value: '', label: L('+ Yeni hat…', '+ New pipeline…') },
+            { value: 'empty', label: L('Boş hat', 'Empty pipeline') },
+            ...PIPELINE_TEMPLATES.map((t) => ({ value: t.id, label: L('Şablon: ', 'Template: ') + t.name })),
+            { value: pipelineId, label: L('Bu hattı kopyala', 'Copy this pipeline') }
           ]}
         />
         <button className="btn ghost" onClick={removePipeline} disabled={p.pipelines.length <= 1}>
-          Sil
+          {L('Sil', 'Delete')}
         </button>
         <div className="spacer" />
         {pipelineJobs.length > 0 && <Select value={shownJob?.id ?? ''} onChange={setJobId} options={pipelineJobs.slice(0, 30).map((j) => ({ value: j.id, label: `${j.assetName} — ${j.status}` }))} />}
@@ -338,12 +348,19 @@ function Editor({ goJobs }: { goJobs: () => void }) {
             </>
           ) : (
             <div className="muted small">
-              <p>Bir node seçin ya da soldaki listeden ekleyin.</p>
+              <p>{L('Bir node seçin ya da soldaki listeden ekleyin.', 'Select a node or add one from the list on the left.')}</p>
               <p>
-                Portları sürükleyerek bağlayın. Renkler veri tipini gösterir; uyumsuz portlar bağlanmaz. Silmek için <b>Delete</b>.
+                {L(
+                  'Portları sürükleyerek bağlayın. Renkler veri tipini gösterir; uyumsuz portlar bağlanmaz. Silmek için ',
+                  'Drag between ports to connect them. Colors show the data type; incompatible ports do not connect. To delete, press '
+                )}
+                <b>Delete</b>.
               </p>
               <p>
-                <b>Kalite Kontrol</b> node'u başarısız olursa kendisine en yakın <b>Prompt Motoru</b>na geri bildirim gönderir ve aradaki adımlar yeniden çalışır.
+                {L(
+                  'Kalite Kontrol node’u başarısız olursa kendisine en yakın Prompt Motoru’na geri bildirim gönderir ve aradaki adımlar yeniden çalışır.',
+                  'If a Quality Check node fails, it sends feedback to the nearest Prompt Engine and the steps in between run again.'
+                )}
               </p>
             </div>
           )}
@@ -357,7 +374,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
           onRun={async (ids) => {
             await saveNow()
             const started = await window.forge.run.start(pipelineId, ids)
-            toast(`${started.length} iş başladı`, 'ok')
+            toast(L(`${started.length} iş başladı`, `${started.length} jobs started`), 'ok')
             setJobId(started[0]?.id ?? '')
             setShowRun(false)
             if (started.length > 1) goJobs()
@@ -376,8 +393,8 @@ function RunDialog({ onClose, onRun, preselected }: { onClose: () => void; onRun
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h2>Hangi asset(ler) üretilsin?</h2>
-        <input className="input" autoFocus placeholder="Ara…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <h2>{L('Hangi asset(ler) üretilsin?', 'Which asset(s) should be generated?')}</h2>
+        <input className="input" autoFocus placeholder={L('Ara…', 'Search…')} value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="modal-list">
           {assets.map((a) => (
             <label key={a.id} className="modal-row">
@@ -385,13 +402,13 @@ function RunDialog({ onClose, onRun, preselected }: { onClose: () => void; onRun
               <span className="mono">{a.id}</span> {a.name}
             </label>
           ))}
-          {!assets.length && <p className="muted">Asset yok — önce Asset Listesi'nden içe aktarın.</p>}
+          {!assets.length && <p className="muted">{L("Asset yok — önce Asset Listesi'nden içe aktarın.", 'No assets — import some in the Asset List first.')}</p>}
         </div>
         <div className="row between">
           <span className="muted">{ids.length} seçili</span>
           <div className="row">
             <button className="btn ghost" onClick={onClose}>
-              Vazgeç
+              {L('Vazgeç', 'Cancel')}
             </button>
             <AsyncButton className="primary" disabled={!ids.length} onClick={() => onRun(ids)}>
               ▶ Başlat

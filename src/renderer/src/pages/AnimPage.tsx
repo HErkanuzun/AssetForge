@@ -9,6 +9,7 @@ import { AssetThumb, hashSeed, jobProgress } from '../components/Thumb'
 import { Select, Toggle } from '../components/ui'
 import { forgeUrl, useStore } from '../store'
 
+import { L } from '../../../shared/i18n'
 const PIPELINE = 'tpl_anim_kimodo'
 
 interface Draft {
@@ -81,7 +82,7 @@ function KimodoPanel() {
     setLines((x) => [...x, `▶ ${id}`])
     try {
       await window.forge.kimodo.step(id)
-      toast(`Kimodo: ${id} tamam`, 'ok')
+      toast(L(`Kimodo: ${id} tamam`, `Kimodo: ${id} done`), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -98,7 +99,7 @@ function KimodoPanel() {
         <Icon name="cube" size={16} />
         <h3>NVIDIA Kimodo</h3>
         <span className="spacer" />
-        <span className="chip">{st?.backend === 'wsl' ? 'WSL2 + Docker' : 'Yerel Windows'}</span>
+        <span className="chip">{st?.backend === 'wsl' ? 'WSL2 + Docker' : L('Yerel Windows', 'Native Windows')}</span>
         <button className="btn ghost" style={{ height: 28, padding: '0 6px' }} onClick={refresh}>
           <Icon name="refresh" size={14} />
         </button>
@@ -107,18 +108,20 @@ function KimodoPanel() {
         <div className="svc">
           <span className={`led ${led}`} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <b>{st?.healthy ? 'Servis hazır' : st?.running ? 'Servis açılıyor…' : 'Servis kapalı'}</b>
+            <b>{st?.healthy ? L('Servis hazır', 'Service ready') : st?.running ? L('Servis açılıyor…', 'Service starting…') : L('Servis kapalı', 'Service stopped')}</b>
             <div className="muted small ellipsis">
-              {st?.healthy ? `${st.model ?? 'Kimodo'} · ${st.device ?? ''}${st.busy ? ' · üretiyor' : ''}` : (st?.error ?? 'Metinden hareket üretimi (yerel GPU)')}
+              {st?.healthy
+                ? `${st.model ?? 'Kimodo'} · ${st.device ?? ''}${st.busy ? L(' · üretiyor', ' · generating') : ''}`
+                : (st?.error ?? L('Metinden hareket üretimi (yerel GPU)', 'Motion generation from text (local GPU)'))}
             </div>
           </div>
           {st?.healthy || st?.running ? (
             <button className="btn" disabled={!!busyStep} onClick={() => step('stop')}>
-              Durdur
+              {L('Durdur', 'Stop')}
             </button>
           ) : (
             <button className="btn primary" disabled={!!busyStep || (st?.steps.some((s) => s.id !== 'start' && !s.done) ?? true)} onClick={() => step('start')}>
-              <Icon name="play" size={13} /> Başlat
+              <Icon name="play" size={13} /> {L('Başlat', 'Start')}
             </button>
           )}
         </div>
@@ -132,11 +135,11 @@ function KimodoPanel() {
               </div>
               {s.id === 'token' && !settings?.hasKeys.huggingface ? (
                 <button className="btn" onClick={() => nav.go('settings')}>
-                  Anahtar
+                  {L('Anahtar', 'Key')}
                 </button>
               ) : (
                 <button className={`btn ${next?.id === s.id ? 'primary' : ''}`} disabled={!!busyStep} onClick={() => step(s.id)} style={{ height: 28 }}>
-                  {busyStep === s.id ? <span className="spinner" /> : s.done ? 'Tekrar' : 'Kur'}
+                  {busyStep === s.id ? <span className="spinner" /> : s.done ? L('Tekrar', 'Again') : L('Kur', 'Install')}
                 </button>
               )}
             </div>
@@ -147,9 +150,9 @@ function KimodoPanel() {
             BIOS’ta sanallaştırma (SVM / VT-x) kapalı. WSL yolu için açılmalı — ya da Ayarlar’dan “Yerel Windows” arka ucunu seç.
           </p>
         )}
-        <div className="console">{lines.length ? lines.join('\n') : 'Kurulum çıktısı burada görünecek.'}</div>
+        <div className="console">{lines.length ? lines.join('\n') : L('Kurulum çıktısı burada görünecek.', 'Setup output will appear here.')}</div>
         <button className="btn ghost" style={{ marginTop: 6 }} onClick={async () => setLines((await window.forge.kimodo.logs()).split(/\r?\n/).slice(-200))}>
-          <Icon name="terminal" size={14} /> Servis günlüğü
+          <Icon name="terminal" size={14} /> {L('Servis günlüğü', 'Service log')}
         </button>
       </div>
     </section>
@@ -216,7 +219,7 @@ export default function AnimPage() {
   const produce = async () => {
     if (!char) return
     const segs = d.segments.length ? d.segments : d.idea.trim() ? [{ text: d.idea.trim(), seconds: 4 }] : []
-    if (!segs.length) return toast('Önce ne yapacağını yaz', 'error')
+    if (!segs.length) return toast(L('Önce ne yapacağını yaz', 'First write what it should do'), 'error')
     const used = new Set(p.assets.map((a) => a.id))
     let id = d.id
     if (!id) {
@@ -257,7 +260,7 @@ export default function AnimPage() {
     const charBusy = jobs.some((j) => j.assetId === char.id && (j.status === 'running' || j.status === 'queued'))
     try {
       await startRun(PIPELINE, [id], charBusy ? char.id : undefined)
-      toast(charBusy ? 'Karakter üretimi bitince animasyon başlayacak' : 'Kimodo üretimi başladı', 'ok')
+      toast(charBusy ? L('Karakter üretimi bitince animasyon başlayacak', 'The animation starts when the character is done') : L('Kimodo üretimi başladı', 'Kimodo generation started'), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -273,10 +276,12 @@ export default function AnimPage() {
     return (
       <div className="stage-empty" style={{ position: 'relative', flex: 1 }}>
         <div>
-          <h2>Henüz karakter yok</h2>
-          <p className="muted">Kimodo insan iskeletiyle (SOMA → Manny) çalışır. Önce Atölye’de bir karakter üret.</p>
+          <h2>{L('Henüz karakter yok', 'No characters yet')}</h2>
+          <p className="muted">
+            {L('Kimodo insan iskeletiyle (SOMA → Manny) çalışır. Önce Atölye’de bir karakter üret.', 'Kimodo works with a human skeleton (SOMA → Manny). Make a character in the Workshop first.')}
+          </p>
           <button className="btn primary" onClick={() => nav.go('home')}>
-            <Icon name="spark" size={15} /> Karakter üret
+            <Icon name="spark" size={15} /> {L('Karakter üret', 'Make a character')}
           </button>
         </div>
       </div>
@@ -286,13 +291,17 @@ export default function AnimPage() {
     <div className="anim-tabs">
       <div className="seg">
         <button className={mode === 'systems' ? 'on' : ''} onClick={() => setMode('systems')}>
-          <Icon name="grid" size={13} /> Sistemler <span className="n">{(p.animSystems ?? []).length}</span>
+          <Icon name="grid" size={13} /> {L('Sistemler', 'Systems')} <span className="n">{(p.animSystems ?? []).length}</span>
         </button>
         <button className={mode === 'clips' ? 'on' : ''} onClick={() => setMode('clips')}>
-          <Icon name="anim" size={13} /> Tek klipler
+          <Icon name="anim" size={13} /> {L('Tek klipler', 'Single clips')}
         </button>
       </div>
-      <span className="dim small">{mode === 'systems' ? 'Blend Space, Montage, Aim Offset, durum makinesi, Motion Matching — senkron klip setleri' : 'Serbest tarifle tek animasyon üret'}</span>
+      <span className="dim small">
+        {mode === 'systems'
+          ? L('Blend Space, Montage, Aim Offset, durum makinesi, Motion Matching — senkron klip setleri', 'Blend Space, Montage, Aim Offset, state machine, Motion Matching — synchronized clip sets')
+          : L('Serbest tarifle tek animasyon üret', 'Make a single animation from a free description')}
+      </span>
     </div>
   )
 
@@ -311,7 +320,7 @@ export default function AnimPage() {
         <section className="panel">
           <div className="panel-head">
             <Icon name="anim" size={16} />
-            <h3>Karakterler</h3>
+            <h3>{L('Karakterler', 'Characters')}</h3>
           </div>
           <div className="panel-body">
             {characters.map((c) => (
@@ -330,9 +339,9 @@ export default function AnimPage() {
               </div>
             ))}
             <div className="section-title" style={{ margin: '18px 4px 8px', fontSize: 12.5 }}>
-              Klipler
+              {L('Klipler', 'Clips')}
               <span className="spacer" />
-              <button className="btn ghost" style={{ height: 26, padding: '0 6px' }} onClick={() => setD(EMPTY)} title="Yeni klip">
+              <button className="btn ghost" style={{ height: 26, padding: '0 6px' }} onClick={() => setD(EMPTY)} title={L('Yeni klip', 'New clip')}>
                 <Icon name="plus" size={14} />
               </button>
             </div>
@@ -349,18 +358,18 @@ export default function AnimPage() {
                         .split(',')
                         .filter(Boolean)
                         .reduce((s, x) => s + Number(x), 0) || '?'}{' '}
-                      sn
+                      {L('sn', 's')}
                     </span>
                     <span>
                       {j
                         ? {
-                            queued: 'sırada',
+                            queued: L('sırada', 'queued'),
                             running: `%${jobProgress(j)}`,
-                            done: 'hazır',
-                            failed: 'hata',
-                            canceled: 'iptal'
+                            done: L('hazır', 'ready'),
+                            failed: L('hata', 'failed'),
+                            canceled: L('iptal', 'canceled')
                           }[j.status]
-                        : 'üretilmedi'}
+                        : L('üretilmedi', 'not generated')}
                     </span>
                   </div>
                 </div>
@@ -368,7 +377,7 @@ export default function AnimPage() {
             })}
             {!clips.length && (
               <p className="dim small" style={{ padding: '0 4px' }}>
-                Bu karakterin henüz klibi yok.
+                {L('Bu karakterin henüz klibi yok.', 'This character has no clips yet.')}
               </p>
             )}
           </div>
@@ -382,37 +391,48 @@ export default function AnimPage() {
               <div className="stage-empty">
                 <div>
                   <Icon name="anim" size={42} style={{ color: '#ff4f9a' }} />
-                  <h2 style={{ marginTop: 10 }}>Hareketi tarif et</h2>
-                  <p className="muted">“Yorgun adımlarla yürür, durur ve etrafına bakınır” gibi. Üretilen hareket burada 3B oynar.</p>
+                  <h2 style={{ marginTop: 10 }}>{L('Hareketi tarif et', 'Describe the motion')}</h2>
+                  <p className="muted">
+                    {L(
+                      '“Yorgun adımlarla yürür, durur ve etrafına bakınır” gibi. Üretilen hareket burada 3B oynar.',
+                      'For example “walks with tired steps, stops and looks around”. The generated motion plays here in 3D.'
+                    )}
+                  </p>
                 </div>
               </div>
             </div>
           )}
           <div style={{ padding: 14, borderTop: '1px solid var(--line)' }}>
             <div className="row" style={{ marginBottom: 8 }}>
-              <input className="input" style={{ flex: 1 }} placeholder="Klip adı (ör. Yürüyüş döngüsü)" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
+              <input
+                className="input"
+                style={{ flex: 1 }}
+                placeholder={L('Klip adı (ör. Yürüyüş döngüsü)', 'Clip name (e.g. Walk loop)')}
+                value={d.name}
+                onChange={(e) => setD({ ...d, name: e.target.value })}
+              />
               <div style={{ width: 160 }}>
                 <Select
                   value={d.rootMotion}
                   onChange={(v) => setD({ ...d, rootMotion: v })}
                   options={[
                     { value: 'root', label: 'Root motion' },
-                    { value: 'inplace', label: 'Yerinde' },
-                    { value: 'raw', label: 'Ham' }
+                    { value: 'inplace', label: L('Yerinde', 'In place') },
+                    { value: 'raw', label: L('Ham', 'Raw') }
                   ]}
                 />
               </div>
-              <Toggle value={d.loop} onChange={(v) => setD({ ...d, loop: v })} label="Döngü" />
+              <Toggle value={d.loop} onChange={(v) => setD({ ...d, loop: v })} label={L('Döngü', 'Loop')} />
             </div>
             <div className="composer" style={{ maxWidth: 'none' }}>
               <textarea
                 rows={2}
-                placeholder="Ne yapsın? Türkçe yazabilirsin — Claude Kimodo’nun anlayacağı segmentlere çevirir."
+                placeholder={L('Ne yapsın? Türkçe yazabilirsin — Claude Kimodo’nun anlayacağı segmentlere çevirir.', 'What should it do? Claude turns your text into segments Kimodo understands.')}
                 value={d.idea}
                 onChange={(e) => setD({ ...d, idea: e.target.value })}
               />
-              <button className="btn" disabled={suggesting || !d.idea.trim()} onClick={suggest} title="Claude ile segmentlere çevir">
-                {suggesting ? <span className="spinner" /> : <Icon name="wand" size={15} />} Segmentle
+              <button className="btn" disabled={suggesting || !d.idea.trim()} onClick={suggest} title={L('Claude ile segmentlere çevir', 'Split into segments with Claude')}>
+                {suggesting ? <span className="spinner" /> : <Icon name="wand" size={15} />} {L('Segmentle', 'Segment')}
               </button>
             </div>
             {d.segments.length > 0 && (
@@ -469,14 +489,17 @@ export default function AnimPage() {
                       })
                     }
                   >
-                    <Icon name="plus" size={13} /> Segment ekle
+                    <Icon name="plus" size={13} /> {L('Segment ekle', 'Add segment')}
                   </button>
                 </div>
               </>
             )}
             <div className="row" style={{ marginTop: 12 }}>
               <span className="muted small">
-                {d.segments.length ? `${d.segments.length} segment · ${total.toFixed(1)} sn` : 'Segment yoksa açıklama tek parça kullanılır'} · {char?.name} iskeletine otomatik retarget
+                {d.segments.length
+                  ? L(`${d.segments.length} segment · ${total.toFixed(1)} sn`, `${d.segments.length} segments · ${total.toFixed(1)} s`)
+                  : L('Segment yoksa açıklama tek parça kullanılır', 'Without segments, the description is used as one piece')}{' '}
+                · {L(`${char?.name} iskeletine otomatik retarget`, `auto-retarget to the ${char?.name} skeleton`)}
               </span>
               <span className="spacer" />
               {curJob && (curJob.status === 'running' || curJob.status === 'queued') ? (
@@ -485,7 +508,7 @@ export default function AnimPage() {
                 </span>
               ) : (
                 <button className="btn primary big" disabled={!d.idea.trim() && !d.segments.length} onClick={produce}>
-                  <Icon name="bolt" size={16} /> {d.id ? 'Yeniden üret' : 'Üret'}
+                  <Icon name="bolt" size={16} /> {d.id ? L('Yeniden üret', 'Regenerate') : L('Üret', 'Generate')}
                 </button>
               )}
             </div>

@@ -6,11 +6,14 @@ import crypto from 'node:crypto'
 import { setLogSecrets } from './log'
 import type { ComfyServer, ComfyWorkflowEntry, CustomBackend, LlmProvider, LlmRoles, McpExpose, McpServerConfig, SettingsPatch, SettingsPublic, WebConfig } from '../shared/types'
 import { migrateComfyServers } from '../shared/comfyServers'
+import { langFromSetting, setLang, type LangSetting } from '../shared/i18n'
 
 type SecretName = 'anthropic' | 'meshy' | 'elevenlabs' | 'huggingface' | 'comfy' | `llm:${string}` | `comfy:${string}`
 
 interface SettingsFile {
   claudeModel: string
+  /** Arayüz dili: 'auto' = sistem dili */
+  language: LangSetting
   /** Eski tek adres (yalnızca geçiş için okunur) */
   comfyUrl?: string
   /** Eski varsayılan workflow yolu (kitaplığa taşınınca boşalır) */
@@ -73,6 +76,7 @@ function detectBlender(): string {
 function defaults(): SettingsFile {
   return {
     claudeModel: 'claude-opus-5-5',
+    language: 'auto',
     comfyServers: [],
     comfyDefaultServer: 'auto',
     comfyWorkflows: [],
@@ -137,6 +141,8 @@ export function getSettings(): SettingsFile {
   // Kimodo ve ComfyUI ile aynı büyük diske
   if (!loaded.backendsHome) cache.backendsHome = path.join(path.dirname(cache.kimodoHome), 'backends')
   if (!loaded.comfyHome) cache.comfyHome = path.join(path.dirname(cache.kimodoHome), 'comfyui')
+  if (cache.language !== 'tr' && cache.language !== 'en') cache.language = 'auto'
+  setLang(langFromSetting(cache.language))
   if (!loaded.mcpExpose) persist() // MCP token'ı bir kez üretilip saklansın
   refreshLogSecrets()
   return cache
@@ -206,6 +212,7 @@ export function setSettings(patch: SettingsPatch): void {
   }
   if (rest.llmProviders) rest.llmProviders = rest.llmProviders.filter((p) => !p.builtin).map(({ hasKey: _h, builtin: _b, ...p }) => p)
   Object.assign(s, Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)))
+  if (rest.language) setLang(langFromSetting(s.language))
   if (secrets) {
     for (const [k, v] of Object.entries(secrets) as [SecretName, string | undefined][]) {
       if (v === undefined) continue
@@ -220,6 +227,7 @@ export function publicSettings(): SettingsPublic {
   const s = getSettings()
   return {
     claudeModel: s.claudeModel,
+    language: s.language,
     comfyServers: s.comfyServers.map((x) => ({ ...x, hasToken: !!getSecret(`comfy:${x.id}`) })),
     comfyDefaultServer: s.comfyDefaultServer,
     comfyWorkflows: s.comfyWorkflows,

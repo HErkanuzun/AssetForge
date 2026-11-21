@@ -10,6 +10,7 @@ import { Select } from '../components/ui'
 import { useStore } from '../store'
 import AssetsPage from './AssetsPage'
 
+import { L, statusLabel } from '../../../shared/i18n'
 const STATUS_COLOR: Record<string, string> = { Üretildi: 'var(--ok)', Brief: 'var(--accent2)' }
 
 export default function LibraryPage() {
@@ -37,14 +38,14 @@ export default function LibraryPage() {
     return (
       <div className="library">
         <div className="lib-head">
-          <h1 style={{ margin: 0 }}>Kütüphane</h1>
+          <h1 style={{ margin: 0 }}>{L('Kütüphane', 'Library')}</h1>
           <span className="spacer" />
           <div className="seg">
             <button onClick={() => setView('gallery')}>
-              <Icon name="grid" size={14} /> Galeri
+              <Icon name="grid" size={14} /> {L('Galeri', 'Gallery')}
             </button>
             <button className="on">
-              <Icon name="list" size={14} /> Tablo
+              <Icon name="list" size={14} /> {L('Tablo', 'Table')}
             </button>
           </div>
         </div>
@@ -57,26 +58,26 @@ export default function LibraryPage() {
   return (
     <div className="library" style={{ position: 'relative' }}>
       <div className="lib-head">
-        <h1 style={{ margin: 0 }}>Kütüphane</h1>
+        <h1 style={{ margin: 0 }}>{L('Kütüphane', 'Library')}</h1>
         <span className="muted">{p.assets.length} asset</span>
         <span className="spacer" />
         <div className="composer" style={{ padding: '2px 4px 2px 12px', maxWidth: 280, borderRadius: 12 }}>
           <Icon name="search" size={15} style={{ color: 'var(--muted)', alignSelf: 'center' }} />
-          <input className="input" style={{ border: 0, background: 'none', boxShadow: 'none', flex: 1 }} placeholder="Ara…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input" style={{ border: 0, background: 'none', boxShadow: 'none', flex: 1 }} placeholder={L('Ara…', 'Search…')} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="seg">
           <button className="on">
-            <Icon name="grid" size={14} /> Galeri
+            <Icon name="grid" size={14} /> {L('Galeri', 'Gallery')}
           </button>
           <button onClick={() => setView('table')}>
-            <Icon name="list" size={14} /> Tablo
+            <Icon name="list" size={14} /> {L('Tablo', 'Table')}
           </button>
         </div>
       </div>
       <div className="row wrap" style={{ marginBottom: 14 }}>
         <div className="seg" style={{ flexWrap: 'wrap' }}>
           <button className={kind === '' ? 'on' : ''} onClick={() => setKind('')}>
-            Tümü <span className="n">{p.assets.length}</span>
+            {L('Tümü', 'All')} <span className="n">{p.assets.length}</span>
           </button>
           {(Object.keys(KIND_THEME) as AssetKind[])
             .filter((k) => counts[k])
@@ -92,10 +93,12 @@ export default function LibraryPage() {
       {list.length === 0 ? (
         <div className="stage-empty" style={{ position: 'relative', flex: 1 }}>
           <div>
-            <h2>Burası henüz boş</h2>
-            <p className="muted">Atölye’de bir brief başlat ya da Tablo görünümünden asset listesi (Excel/CSV) içe aktar.</p>
+            <h2>{L('Burası henüz boş', 'Nothing here yet')}</h2>
+            <p className="muted">
+              {L('Atölye’de bir brief başlat ya da Tablo görünümünden asset listesi (Excel/CSV) içe aktar.', 'Start a brief in the Workshop, or import an asset list (Excel/CSV) from the Table view.')}
+            </p>
             <button className="btn primary" onClick={() => nav.go('home')}>
-              <Icon name="spark" size={15} /> Atölye’ye git
+              <Icon name="spark" size={15} /> {L('Atölye’ye git', 'Go to Workshop')}
             </button>
           </div>
         </div>
@@ -114,7 +117,7 @@ export default function LibraryPage() {
                 <AssetThumb id={a.id} kind={a.kind} seed={hashSeed(a.id)} />
                 <span className="st chip" style={{ background: 'rgba(0,0,0,.55)' }}>
                   {runningIds.has(a.id) ? <span className="pulse" /> : <span className="st-dot" style={{ background: STATUS_COLOR[a.status] ?? 'var(--dim)', marginRight: 0 }} />}
-                  {runningIds.has(a.id) ? 'üretiliyor' : a.status || 'bekliyor'}
+                  {runningIds.has(a.id) ? L('üretiliyor', 'generating') : statusLabel(a.status) || L('bekliyor', 'pending')}
                 </span>
                 <span className="tick">{sel.has(a.id) && <Icon name="check" size={13} strokeWidth={3} />}</span>
               </div>
@@ -145,14 +148,14 @@ export default function LibraryPage() {
                   pl,
                   selAssets.map((a) => a.id)
                 )
-                toast(`${selAssets.length} iş başlatıldı`, 'ok')
+                toast(L(`${selAssets.length} iş başlatıldı`, `${selAssets.length} jobs started`), 'ok')
                 setSelectedAssets([])
               } catch (e) {
                 toast((e as Error).message, 'error')
               }
             }}
           >
-            <Icon name="bolt" size={15} /> Üret
+            <Icon name="bolt" size={15} /> {L('Üret', 'Generate')}
           </button>
           <button className="btn ghost" onClick={() => setSelectedAssets([])}>
             <Icon name="x" size={14} />

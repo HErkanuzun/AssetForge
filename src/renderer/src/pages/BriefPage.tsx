@@ -7,12 +7,13 @@ import KindArt, { KIND_THEME } from '../components/KindArt'
 import { AssetThumb, hashSeed } from '../components/Thumb'
 import { forgeUrl, useStore } from '../store'
 
+import { L, locale } from '../../../shared/i18n'
 const GROUPS: { id: KitItem['group']; label: string; icon: 'cube' | 'texture' | 'sound' | 'fire' | 'anim' }[] = [
-  { id: 'model', label: 'Modeller', icon: 'cube' },
-  { id: 'doku', label: 'Dokular', icon: 'texture' },
-  { id: 'ses', label: 'Sesler', icon: 'sound' },
-  { id: 'vfx', label: 'Efektler', icon: 'fire' },
-  { id: 'animasyon', label: 'Animasyonlar', icon: 'anim' }
+  { id: 'model', label: L('Modeller', 'Models'), icon: 'cube' },
+  { id: 'doku', label: L('Dokular', 'Textures'), icon: 'texture' },
+  { id: 'ses', label: L('Sesler', 'Sounds'), icon: 'sound' },
+  { id: 'vfx', label: L('Efektler', 'Effects'), icon: 'fire' },
+  { id: 'animasyon', label: L('Animasyonlar', 'Animations'), icon: 'anim' }
 ]
 const IMG_EXT = /\.(png|jpe?g|webp|gif|bmp)$/i
 const DRAG_TYPE = 'application/x-forge-asset'
@@ -56,7 +57,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
       const b = await window.forge.brief.send(id, input)
       setBrief(b)
     } catch (e) {
-      toast('Yönetmen yanıt veremedi: ' + (e as Error).message, 'error')
+      toast(L('Yönetmen yanıt veremedi: ', 'The director could not reply: ') + (e as Error).message, 'error')
       window.forge.brief.get(id).then((b) => b && setBrief(b))
     } finally {
       setBusy(false)
@@ -67,7 +68,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
 
   useEffect(() => {
     window.forge.brief.get(id).then((b) => {
-      if (!b) return toast('Brief bulunamadı', 'error')
+      if (!b) return toast(L('Brief bulunamadı', 'Brief not found'), 'error')
       setBrief(b)
       if (firstMessage && !sentFirst.current && b.view.length === 0) {
         sentFirst.current = true
@@ -112,15 +113,15 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
     const assetId = e.dataTransfer.getData(DRAG_TYPE)
     if (assetId) return addLink(assetId)
     const files = [...e.dataTransfer.files].filter((f) => IMG_EXT.test(f.name))
-    if (!files.length) return toast('Yalnızca görsel dosyaları veya kütüphane asset’leri bırakılabilir')
+    if (!files.length) return toast(L('Yalnızca görsel dosyaları veya kütüphane asset’leri bırakılabilir', 'Only image files or library assets can be dropped'))
     Promise.all(files.map(async (f) => ({ path: await window.forge.dropFile(f), preview: URL.createObjectURL(f) }))).then(
       (list) => setImages((cur) => [...cur, ...list]),
-      (err: Error) => toast('Görsel eklenemedi: ' + err.message, 'error')
+      (err: Error) => toast(L('Görsel eklenemedi: ', 'Could not add the image: ') + err.message, 'error')
     )
   }
 
   const pickImages = async () => {
-    const files = await window.forge.pickFiles([{ name: 'Görseller', extensions: ['png', 'jpg', 'jpeg', 'webp'] }], true)
+    const files = await window.forge.pickFiles([{ name: L('Görseller', 'Images'), extensions: ['png', 'jpg', 'jpeg', 'webp'] }], true)
     setImages((cur) => [...cur, ...files.map((p) => ({ path: p }))])
   }
 
@@ -138,7 +139,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
       const prev = (brief.committedAssetIds ?? []).map((x) => assetsById.get(x)).filter((a): a is AssetSpec => !!a)
       const rerun = brief.status === 'committed' && prev.length > 0
       const assets = rerun ? prev : await window.forge.brief.toAssets(id)
-      if (!assets.length) throw new Error('Üretilecek bir şey yok — kitten en az bir parça seç')
+      if (!assets.length) throw new Error(L('Üretilecek bir şey yok — kitten en az bir parça seç', 'Nothing to generate — pick at least one item from the kit'))
       const newIds = new Set(assets.map((a) => a.id))
       if (!rerun) update((p) => ({ ...p, assets: [...p.assets.filter((a) => !newIds.has(a.id)), ...assets] }))
       await saveNow()
@@ -158,7 +159,11 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
       }
       for (const [pl, ids] of now) await startRun(pl, ids)
       setBrief(await window.forge.brief.patch(id, { status: 'committed', committedAssetIds: assets.map((a) => a.id) }))
-      toast(`🔥 ${assets.length} asset üretime girdi${waiting ? ` (${waiting} animasyon karakteri bekliyor)` : ''}`, 'ok')
+      toast(
+        L(`🔥 ${assets.length} asset üretime girdi`, `🔥 ${assets.length} assets went into production`) +
+          (waiting ? L(` (${waiting} animasyon karakteri bekliyor)`, ` (${waiting} animations wait for their character)`) : ''),
+        'ok'
+      )
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -166,7 +171,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
     }
   }
 
-  if (!brief || !project) return <div className="stage-empty">Yükleniyor…</div>
+  if (!brief || !project) return <div className="stage-empty">{L('Yükleniyor…', 'Loading…')}</div>
 
   const spec = brief.spec
   const kind = spec.kind || 'model'
@@ -195,16 +200,18 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
         onDrop={onDrop}
       >
         <div className="chat-head">
-          <button className="btn ghost" onClick={onBack} title="Atölye">
+          <button className="btn ghost" onClick={onBack} title={L('Atölye', 'Workshop')}>
             <Icon name="back" size={16} />
           </button>
           <div style={{ minWidth: 0, flex: 1 }}>
             <h2 className="ellipsis">{spec.name || brief.title}</h2>
-            <div className="muted small">Yönetmenle tasarım konuşması · {brief.view.filter((v) => v.kind === 'question').length} soru</div>
+            <div className="muted small">
+              {L('Yönetmenle tasarım konuşması', 'Design conversation with the director')} · {brief.view.filter((v) => v.kind === 'question').length} {L('soru', 'questions')}
+            </div>
           </div>
           {brief.costUsd > 0 && <span className="chip">${brief.costUsd.toFixed(3)}</span>}
           <button className={`btn ${drawer ? 'primary' : ''}`} onClick={() => setDrawer(!drawer)}>
-            <Icon name="library" size={15} /> Kütüphane
+            <Icon name="library" size={15} /> {L('Kütüphane', 'Library')}
           </button>
         </div>
 
@@ -213,8 +220,8 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
             <div className="stage-empty" style={{ position: 'relative', minHeight: 300 }}>
               <div>
                 <ForgeMark size={56} />
-                <h2 style={{ marginTop: 14 }}>Ne düşünüyorsun?</h2>
-                <p className="muted">Fikrini yaz, referans görsel ya da kütüphaneden bir asset sürükle.</p>
+                <h2 style={{ marginTop: 14 }}>{L('Ne düşünüyorsun?', 'What do you have in mind?')}</h2>
+                <p className="muted">{L('Fikrini yaz, referans görsel ya da kütüphaneden bir asset sürükle.', 'Write your idea, or drag in a reference image or an asset from the library.')}</p>
               </div>
             </div>
           )}
@@ -285,9 +292,9 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                 {live && q.multi && (
                   <div className="row" style={{ marginTop: 10 }}>
                     <button className="btn primary" disabled={!multi.length} onClick={() => submit(multi.join(', '))}>
-                      <Icon name="check" size={15} /> Seçimleri gönder ({multi.length})
+                      <Icon name="check" size={15} /> {L('Seçimleri gönder', 'Send choices')} ({multi.length})
                     </button>
-                    <span className="muted small">ya da aşağıya kendi cevabını yaz</span>
+                    <span className="muted small">{L('ya da aşağıya kendi cevabını yaz', 'or type your own answer below')}</span>
                   </div>
                 )}
                 {v.answer && <div className="q-answer">→ {v.answer}</div>}
@@ -306,7 +313,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
             <div className="typing">
               <i />
               <i />
-              <i /> {thinking ? 'Yönetmen düşünüyor…' : 'Yönetmen yazıyor…'}
+              <i /> {thinking ? L('Yönetmen düşünüyor…', 'The director is thinking…') : L('Yönetmen yazıyor…', 'The director is writing…')}
             </div>
           )}
         </div>
@@ -342,14 +349,20 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
             </div>
           )}
           <div className="composer">
-            <button className="btn ghost" title="Referans görsel ekle" onClick={pickImages}>
+            <button className="btn ghost" title={L('Referans görsel ekle', 'Add a reference image')} onClick={pickImages}>
               <Icon name="image" size={17} />
             </button>
             <textarea
               rows={1}
               value={text}
               disabled={busy}
-              placeholder={pending ? 'Kendi cevabını yaz ya da yukarıdan seç…' : lastQ ? 'Ekle, değiştir, sor… (Enter gönderir)' : 'Fikrini anlat…'}
+              placeholder={
+                pending
+                  ? L('Kendi cevabını yaz ya da yukarıdan seç…', 'Type your own answer or pick one above…')
+                  : lastQ
+                    ? L('Ekle, değiştir, sor… (Enter gönderir)', 'Add, change, ask… (Enter sends)')
+                    : L('Fikrini anlat…', 'Describe your idea…')
+              }
               onChange={(e) => {
                 setText(e.target.value)
                 e.target.style.height = 'auto'
@@ -368,18 +381,18 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
           </div>
         </div>
 
-        {drag && <div className="dropzone">Bırak — görsel referans ya da kütüphane asset’i olarak eklenecek</div>}
+        {drag && <div className="dropzone">{L('Bırak — görsel referans ya da kütüphane asset’i olarak eklenecek', 'Drop — it will be added as a reference image or a library asset')}</div>}
 
         {drawer && (
           <aside className="drawer" onDragOver={(e) => e.stopPropagation()}>
             <div className="drawer-head">
               <div className="row between" style={{ marginBottom: 8 }}>
-                <b>Kütüphane</b>
+                <b>{L('Kütüphane', 'Library')}</b>
                 <button className="btn ghost" onClick={() => setDrawer(false)}>
                   <Icon name="x" size={14} />
                 </button>
               </div>
-              <input className="input" style={{ width: '100%' }} placeholder="Ara…" value={libQ} onChange={(e) => setLibQ(e.target.value)} />
+              <input className="input" style={{ width: '100%' }} placeholder={L('Ara…', 'Search…')} value={libQ} onChange={(e) => setLibQ(e.target.value)} />
               <div className="dim small" style={{ marginTop: 6 }}>
                 Sohbete sürükle ya da tıkla — yönetmen onu bağlam olarak kullanır (ör. kum dokusu → uygun toz efekti).
               </div>
@@ -405,7 +418,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                   </div>
                 </div>
               ))}
-              {!libList.length && <div className="dim small">Kütüphane boş.</div>}
+              {!libList.length && <div className="dim small">{L('Kütüphane boş.', 'The library is empty.')}</div>}
             </div>
           </aside>
         )}
@@ -420,29 +433,29 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
               <div className="row wrap">
                 <span className="chip accent">{KIND_THEME[kind]?.label ?? kind}</span>
                 {spec.tier && <span className="chip cyan">{spec.tier}</span>}
-                {brief.status === 'committed' && <span className="chip ok">Üretimde</span>}
+                {brief.status === 'committed' && <span className="chip ok">{L('Üretimde', 'In production')}</span>}
               </div>
-              <h2>{spec.name || <span className="placeholder">İsim bekleniyor…</span>}</h2>
+              <h2>{spec.name || <span className="placeholder">{L('İsim bekleniyor…', 'Waiting for a name…')}</span>}</h2>
             </div>
           </div>
 
           <div className="sheet-sec">
-            <h4>Brief kartı</h4>
-            {spec.description ? <p style={{ fontSize: 12.5 }}>{spec.description}</p> : <p className="placeholder small">Konuştukça burası dolacak.</p>}
+            <h4>{L('Brief kartı', 'Brief card')}</h4>
+            {spec.description ? <p style={{ fontSize: 12.5 }}>{spec.description}</p> : <p className="placeholder small">{L('Konuştukça burası dolacak.', 'This fills in as you talk.')}</p>}
             <div className="kv2">
-              <span>Stil</span>
+              <span>{L('Stil', 'Style')}</span>
               <span>{spec.style || <i className="placeholder">—</i>}</span>
-              <span>Kategori</span>
+              <span>{L('Kategori', 'Category')}</span>
               <span>{spec.category || <i className="placeholder">—</i>}</span>
-              <span>Boyut</span>
+              <span>{L('Boyut', 'Size')}</span>
               <span>{spec.size || <i className="placeholder">—</i>}</span>
-              <span>Malzeme</span>
+              <span>{L('Malzeme', 'Material')}</span>
               <span>{spec.materials || <i className="placeholder">—</i>}</span>
-              <span>Oyun dünyası</span>
+              <span>{L('Oyun dünyası', 'Game world')}</span>
               <span>{spec.world || <i className="placeholder">—</i>}</span>
               {spec.notes && (
                 <>
-                  <span>Notlar</span>
+                  <span>{L('Notlar', 'Notes')}</span>
                   <span>{spec.notes}</span>
                 </>
               )}
@@ -451,11 +464,11 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
 
           {spec.triBudget > 0 && (
             <div className="sheet-sec">
-              <h4>Poligon bütçesi</h4>
+              <h4>{L('Poligon bütçesi', 'Polygon budget')}</h4>
               <div className="row between">
-                <b style={{ fontSize: 18, fontFamily: 'var(--font-display)' }}>{spec.triBudget.toLocaleString('tr-TR')}</b>
+                <b style={{ fontSize: 18, fontFamily: 'var(--font-display)' }}>{spec.triBudget.toLocaleString(locale())}</b>
                 <span className="muted small">
-                  üçgen · LOD1 {Math.round(spec.triBudget * 0.5).toLocaleString('tr-TR')} · LOD2 {Math.round(spec.triBudget * 0.25).toLocaleString('tr-TR')}
+                  {L('üçgen', 'tris')} · LOD1 {Math.round(spec.triBudget * 0.5).toLocaleString(locale())} · LOD2 {Math.round(spec.triBudget * 0.25).toLocaleString(locale())}
                 </span>
               </div>
               <div className="budget">
@@ -466,9 +479,9 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                   />
                 </div>
                 <div className="budget-scale">
-                  <span>500 · mobil</span>
+                  <span>{L('500 · mobil', '500 · mobile')}</span>
                   <span>15k · NPC</span>
-                  <span>60k · kahraman</span>
+                  <span>{L('60k · kahraman', '60k · hero')}</span>
                   <span>150k</span>
                 </div>
               </div>
@@ -477,7 +490,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
 
           {spec.palette.length > 0 && (
             <div className="sheet-sec">
-              <h4>Renk paleti</h4>
+              <h4>{L('Renk paleti', 'Color palette')}</h4>
               <div className="sw-row">
                 {spec.palette.map((c) => {
                   const hex = resolveColor(c)
@@ -497,7 +510,14 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
             <h4>
               Üretim kiti · {included.length}/{brief.kit.length}
             </h4>
-            {!brief.kit.length && <p className="placeholder small">Yönetmen tasarımı netleştirince modelin yanında gereken her şeyi (ses, toz, doku, animasyon…) burada önerecek.</p>}
+            {!brief.kit.length && (
+              <p className="placeholder small">
+                {L(
+                  'Yönetmen tasarımı netleştirince modelin yanında gereken her şeyi (ses, toz, doku, animasyon…) burada önerecek.',
+                  'Once the design is clear, the director suggests everything the model needs here (sound, dust, textures, animation…).'
+                )}
+              </p>
+            )}
             {GROUPS.map((g) => {
               const items = brief.kit.filter((k) => k.group === g.id)
               if (!items.length) return null
@@ -521,10 +541,11 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                           )}
                           {k.motion && (
                             <span className="chip pink">
-                              {k.motion.seconds} sn{k.motion.loop ? ' · döngü' : ''}
+                              {k.motion.seconds} {L('sn', 's')}
+                              {k.motion.loop ? L(' · döngü', ' · loop') : ''}
                             </span>
                           )}
-                          {k.existingId && <span className="chip ok">kütüphanede var</span>}
+                          {k.existingId && <span className="chip ok">{L('kütüphanede var', 'in library')}</span>}
                           {k.priority && <span className="chip">{k.priority}</span>}
                         </div>
                       </div>
@@ -538,15 +559,17 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
         <div className="sheet-foot">
           {brief.status === 'committed' ? (
             <div className="row between">
-              <span className="muted small">{brief.committedAssetIds?.length ?? 0} asset üretim kuyruğuna gönderildi.</span>
+              <span className="muted small">
+                {brief.committedAssetIds?.length ?? 0} {L('asset üretim kuyruğuna gönderildi.', 'assets sent to the production queue.')}
+              </span>
               <button className="btn" onClick={commit} disabled={committing}>
-                <Icon name="refresh" size={14} /> Yeniden gönder
+                <Icon name="refresh" size={14} /> {L('Yeniden gönder', 'Send again')}
               </button>
             </div>
           ) : (
             <button className="btn primary big" style={{ width: '100%' }} disabled={committing || busy || (!spec.name && !brief.kit.length)} onClick={commit}>
               {committing ? <span className="spinner" /> : <Icon name="bolt" size={17} />}
-              Üretime gönder {included.length ? `· ${included.length + 1} asset` : ''}
+              {L('Üretime gönder', 'Send to production')} {included.length ? `· ${included.length + 1} asset` : ''}
             </button>
           )}
         </div>

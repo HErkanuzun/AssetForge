@@ -4,12 +4,13 @@
 import type { ForgeApi } from '../../preload/api'
 import { createApi } from '../../shared/forgeApi'
 
+import { L } from '../../shared/i18n'
 // Düz HTTP (yerel ağ) sayfalarında crypto.randomUUID yok
 const clientId = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
 
 function toLogin(): never {
   location.href = '/login'
-  throw new Error('Oturum kapandı; yeniden giriş yapın')
+  throw new Error(L('Oturum kapandı; yeniden giriş yapın', 'Your session ended; please sign in again'))
 }
 
 async function call<T>(channel: string, ...args: unknown[]): Promise<T> {
@@ -71,7 +72,8 @@ function pickFiles(filters: { name: string; extensions: string[] }[], multi = fa
 }
 
 const fileUrl = (p: string) => '/files/' + encodeURIComponent(p)
-const hostOnly = (what: string) => () => Promise.reject(new Error(`${what} yalnızca AssetForge’un çalıştığı bilgisayarda yapılabilir`))
+const hostOnly = (what: string) => () =>
+  Promise.reject(new Error(L(`${what} yalnızca AssetForge’un çalıştığı bilgisayarda yapılabilir`, `${what} is only possible on the computer running AssetForge`)))
 
 export function installWebBridge(): void {
   if ('forge' in window && window.forge) return
@@ -105,11 +107,11 @@ export function installWebBridge(): void {
     a.click()
     return 'AssetForge-tanilama.txt'
   }
-  api.diag.openLogs = hostOnly('Günlük klasörünü açmak')
-  api.project.pickDir = hostOnly('Proje klasörünü değiştirmek')
-  api.comfy.open = hostOnly('ComfyUI düğüm editörünü açmak')
-  api.comfy.wf.show = hostOnly('Workflow dosyasını Gezgin’de göstermek')
-  api.web.headless = hostOnly('Pencereyi kapatmak')
+  api.diag.openLogs = hostOnly(L('Günlük klasörünü açmak', 'Opening the log folder'))
+  api.project.pickDir = hostOnly(L('Proje klasörünü değiştirmek', 'Changing the project folder'))
+  api.comfy.open = hostOnly(L('ComfyUI düğüm editörünü açmak', 'Opening the ComfyUI node editor'))
+  api.comfy.wf.show = hostOnly(L('Workflow dosyasını Gezgin’de göstermek', 'Showing the workflow file in Explorer'))
+  api.web.headless = hostOnly(L('Pencereyi kapatmak', 'Closing the window'))
   window.forge = api
 }
 

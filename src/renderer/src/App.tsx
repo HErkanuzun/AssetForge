@@ -17,7 +17,8 @@ import SettingsPage from './pages/SettingsPage'
 import { useStore } from './store'
 import type { WebRole } from '../../shared/types'
 
-const ROLE_LABEL: Record<WebRole, string> = { owner: 'Sahip', editor: 'Editör', viewer: 'İzleyici' }
+import { L } from '../../shared/i18n'
+const ROLE_LABEL: Record<WebRole, string> = { owner: L('Sahip', 'Owner'), editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
 
 export type Page = 'home' | 'library' | 'anim' | 'pipeline' | 'jobs' | 'design' | 'world' | 'gamedata' | 'release' | 'bible' | 'settings'
 
@@ -34,32 +35,32 @@ const NavCtx = createContext<Nav | null>(null)
 export const useNav = (): Nav => useContext(NavCtx)!
 
 const NAV: { id: Page; label: string; icon: IconName }[] = [
-  { id: 'home', label: 'Atölye', icon: 'home' },
-  { id: 'library', label: 'Kütüphane', icon: 'library' },
-  { id: 'anim', label: 'Animasyon', icon: 'anim' },
-  { id: 'pipeline', label: 'Hatlar', icon: 'flow' },
-  { id: 'jobs', label: 'Üretim', icon: 'jobs' }
+  { id: 'home', label: L('Atölye', 'Workshop'), icon: 'home' },
+  { id: 'library', label: L('Kütüphane', 'Library'), icon: 'library' },
+  { id: 'anim', label: L('Animasyon', 'Animation'), icon: 'anim' },
+  { id: 'pipeline', label: L('Hatlar', 'Pipelines'), icon: 'flow' },
+  { id: 'jobs', label: L('Üretim', 'Production'), icon: 'jobs' }
 ]
 const NAV2: { id: Page; label: string; icon: IconName }[] = [
-  { id: 'design', label: 'Oyun Tasarımı', icon: 'spark' },
-  { id: 'world', label: 'Evren', icon: 'globe' },
-  { id: 'gamedata', label: 'Oyun Verisi', icon: 'list' },
-  { id: 'release', label: 'Yayın', icon: 'check' },
-  { id: 'bible', label: 'Proje Kitabı', icon: 'book' },
-  { id: 'settings', label: 'Ayarlar', icon: 'settings' }
+  { id: 'design', label: L('Oyun Tasarımı', 'Game Design'), icon: 'spark' },
+  { id: 'world', label: L('Evren', 'World'), icon: 'globe' },
+  { id: 'gamedata', label: L('Oyun Verisi', 'Game Data'), icon: 'list' },
+  { id: 'release', label: L('Yayın', 'Release'), icon: 'check' },
+  { id: 'bible', label: L('Proje Kitabı', 'Project Bible'), icon: 'book' },
+  { id: 'settings', label: L('Ayarlar', 'Settings'), icon: 'settings' }
 ]
 const TITLES: Record<Page, string> = {
-  home: 'Atölye',
-  library: 'Kütüphane',
-  anim: 'Animasyon Stüdyosu',
-  pipeline: 'Üretim Hatları',
-  jobs: 'Üretim Kuyruğu',
-  design: 'Oyun Tasarımı',
-  world: 'Evren',
-  gamedata: 'Oyun Verisi',
-  release: 'Yayın',
-  bible: 'Proje Kitabı',
-  settings: 'Ayarlar'
+  home: L('Atölye', 'Workshop'),
+  library: L('Kütüphane', 'Library'),
+  anim: L('Animasyon Stüdyosu', 'Animation Studio'),
+  pipeline: L('Üretim Hatları', 'Production Pipelines'),
+  jobs: L('Üretim Kuyruğu', 'Production Queue'),
+  design: L('Oyun Tasarımı', 'Game Design'),
+  world: L('Evren', 'World'),
+  gamedata: L('Oyun Verisi', 'Game Data'),
+  release: L('Yayın', 'Release'),
+  bible: L('Proje Kitabı', 'Project Bible'),
+  settings: L('Ayarlar', 'Settings')
 }
 
 export default function App() {
@@ -133,8 +134,8 @@ export default function App() {
   )
 
   let body
-  if (!project) body = <div className="stage-empty">Yükleniyor…</div>
-  else if (page === 'settings' && !canSettings) body = <div className="stage-empty">Ayarlar yalnızca proje sahibine açık.</div>
+  if (!project) body = <div className="stage-empty">{L('Yükleniyor…', 'Loading…')}</div>
+  else if (page === 'settings' && !canSettings) body = <div className="stage-empty">{L('Ayarlar yalnızca proje sahibine açık.', 'Only the project owner can open Settings.')}</div>
   else if (page === 'home') body = brief ? <BriefPage key={brief.id} id={brief.id} firstMessage={brief.first} onBack={() => setBrief(null)} /> : <HomePage />
   else if (page === 'library') body = <LibraryPage />
   else if (page === 'anim') body = <AnimPage />
@@ -179,34 +180,41 @@ export default function App() {
         </aside>
         <div className="main">
           <header className="topbar">
-            <span className="crumb">{page === 'home' && brief ? 'Atölye · Brief' : TITLES[page]}</span>
+            <span className="crumb">{page === 'home' && brief ? L('Atölye · Brief', 'Workshop · Brief') : TITLES[page]}</span>
             <span className="proj" title={settings?.projectDir}>
               <Icon name="folder" size={14} />
               {project?.bible.projectName || project?.name || '…'}
             </span>
             <span className="spacer" />
             {readOnly && (
-              <span className="chip pink" title="Proje sahibi size izleyici rolü verdi: değişiklikler kaydedilmez, üretim başlatılamaz">
-                Yalnızca görüntüleme
+              <span
+                className="chip pink"
+                title={L(
+                  'Proje sahibi size izleyici rolü verdi: değişiklikler kaydedilmez, üretim başlatılamaz',
+                  'The project owner gave you the viewer role: changes are not saved and production cannot be started'
+                )}
+              >
+                {L('Yalnızca görüntüleme', 'View only')}
               </span>
             )}
             {(running > 0 || deferredCount > 0) && (
               <span className="queue-chip" onClick={() => setPage('jobs')}>
                 <span className="pulse" />
-                {running} iş üretimde{deferredCount ? ` · ${deferredCount} bekliyor` : ''}
+                {L(`${running} iş üretimde`, `${running} in production`)}
+                {deferredCount ? L(` · ${deferredCount} bekliyor`, ` · ${deferredCount} waiting`) : ''}
               </span>
             )}
-            <button className={`as-toggle ${assistant ? 'on' : ''}`} onClick={() => setAssistant(!assistant)} title="Yapımcı asistanı (Ctrl+J)">
-              <Icon name="spark" size={15} /> Yapımcı
+            <button className={`as-toggle ${assistant ? 'on' : ''}`} onClick={() => setAssistant(!assistant)} title={L('Yapımcı asistanı (Ctrl+J)', 'Producer assistant (Ctrl+J)')}>
+              <Icon name="spark" size={15} /> {L('Yapımcı', 'Producer')}
             </button>
             {me?.web && (
-              <span className="web-user" title={`Tarayıcıdan bağlısınız (${ROLE_LABEL[me.role]})`}>
+              <span className="web-user" title={L(`Tarayıcıdan bağlısınız (${ROLE_LABEL[me.role]})`, `Connected from a browser (${ROLE_LABEL[me.role]})`)}>
                 <span className="web-avatar">{me.name.slice(0, 1).toLocaleUpperCase('tr')}</span>
                 <span className="small">
                   {me.name} · <span className="muted">{ROLE_LABEL[me.role]}</span>
                 </span>
                 <a className="btn ghost" href="/logout">
-                  Çıkış
+                  {L('Çıkış', 'Sign out')}
                 </a>
               </span>
             )}

@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Arayüz dili. Kaynak metin Türkçe, İngilizcesi hemen yanında: L('Kaydet', 'Save').
+// Böylece eksik çeviri olmaz ve değişkenli metinler iki dilde de doğal yazılır.
+// Dil süreç başında bir kez belirlenir (modül düzeyindeki etiketler de doğru dilde oluşsun diye);
+// dil değişince arayüz yeniden yüklenir.
+
+export type Lang = 'tr' | 'en'
+/** Ayarlardaki seçim: 'auto' = sistem dili (Türkçe ise Türkçe, değilse İngilizce) */
+export type LangSetting = Lang | 'auto'
+
+export const LANG_STORAGE_KEY = 'forge.lang'
+
+/** Sistem yereli → arayüz dili */
+export function systemLang(locale: string | undefined): Lang {
+  return /^tr\b/i.test(locale ?? '') ? 'tr' : 'en'
+}
+
+export function resolveLang(setting: LangSetting | undefined, locale: string | undefined): Lang {
+  return setting === 'tr' || setting === 'en' ? setting : systemLang(locale)
+}
+
+function systemLocale(): string {
+  try {
+    const nav = (globalThis as { navigator?: { language?: string } }).navigator
+    return nav?.language || Intl.DateTimeFormat().resolvedOptions().locale
+  } catch {
+    return ''
+  }
+}
+
+function initial(): Lang {
+  try {
+    // Yalnız tarayıcı / renderer: son seçilen dil, ayarlar gelmeden ilk çizimde de doğru olsun
+    const w = (globalThis as { window?: { localStorage?: { getItem(k: string): string | null } } }).window
+    const saved = w?.localStorage?.getItem(LANG_STORAGE_KEY)
+    if (saved === 'tr' || saved === 'en') return saved
+  } catch {
+    /* depolama kapalı */
+  }
+  return systemLang(systemLocale())
+}
+
+let current: Lang = initial()
+
+export function setLang(l: Lang): void {
+  current = l
+}
+
+export function getLang(): Lang {
+  return current
+}
+
+/** Ayardaki seçimi bu sürecin sistem diliyle çözer */
+export function langFromSetting(setting: LangSetting | undefined): Lang {
+  return resolveLang(setting, systemLocale())
+}
+
+/** Türkçe metin, İngilizce karşılığı */
+export function L(tr: string, en: string): string {
+  return current === 'en' ? en : tr
+}
+
+/** Tarih / sayı biçimi için yerel kodu */
+export function locale(): string {
+  return current === 'en' ? 'en-US' : 'tr-TR'
+}
+
+/** Asset listelerinden gelen serbest durum metinleri; bilinenlerin İngilizcesi gösterilir (veri değişmez) */
+const STATUS_EN: Record<string, string> = {
+  Üretildi: 'Generated',
+  Bekliyor: 'Pending',
+  bekliyor: 'pending',
+  Taslak: 'Draft',
+  Üretiliyor: 'Generating',
+  Hazır: 'Ready',
+  Tamamlandı: 'Done',
+  İptal: 'Canceled'
+}
+
+export function statusLabel(s: string): string {
+  return current === 'en' ? (STATUS_EN[s] ?? s) : s
+}

@@ -2,6 +2,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Job, Project, SettingsPublic, WebMe } from '../../shared/types'
 
+import { L } from '../../shared/i18n'
+import { syncLanguage } from './lang'
 interface Toast {
   id: number
   text: string
@@ -107,7 +109,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(saveTimer.current)
       pending.current = true
       saveTimer.current = window.setTimeout(() => {
-        persist(next).catch((e: Error) => toast('Kaydedilemedi: ' + e.message, 'error'))
+        persist(next).catch((e: Error) => toast(L('Kaydedilemedi: ', 'Could not save: ') + e.message, 'error'))
       }, 500)
     },
     [toast, persist]
@@ -136,6 +138,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     const [p, s, j, who] = await Promise.all([window.forge.project.load(), window.forge.settings.get(), window.forge.jobs(), window.forge.web.me()])
+    if (syncLanguage(s.language)) return
     setProject(p)
     setSettings(s)
     setJobs(j)
@@ -152,7 +155,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (pending.current && latest.current && !readOnlyRef.current) {
         // Kaydedilmemiş yerel düzenleme var: hemen kaydet; sunucu iki tarafı birleştirip döndürür
         window.clearTimeout(saveTimer.current)
-        persist(latest.current).catch((e: Error) => toast('Kaydedilemedi: ' + e.message, 'error'))
+        persist(latest.current).catch((e: Error) => toast(L('Kaydedilemedi: ', 'Could not save: ') + e.message, 'error'))
         return
       }
       externalSeq.current++
@@ -164,22 +167,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       lastStatus.current.set(job.id, job.status)
       if (job.status === 'done' && prev !== 'done') {
         update((p) => ({ ...p, assets: p.assets.map((a) => (a.id === job.assetId ? { ...a, status: 'Üretildi' } : a)) }))
-        toast(`✓ ${job.assetName} hazır (${job.pipelineName})`, 'ok')
+        toast(L(`✓ ${job.assetName} hazır (${job.pipelineName})`, `✓ ${job.assetName} is ready (${job.pipelineName})`), 'ok')
         window.forge.library.thumbs().then(setThumbs, () => undefined)
         const waiting = deferred.current.get(job.assetId)
         if (waiting) {
           deferred.current.delete(job.assetId)
           countDeferred()
-          for (const w of waiting) window.forge.run.start(w.pipelineId, w.assetIds).catch((e: Error) => toast('Bekleyen iş başlatılamadı: ' + e.message, 'error'))
+          for (const w of waiting)
+            window.forge.run.start(w.pipelineId, w.assetIds).catch((e: Error) => toast(L('Bekleyen iş başlatılamadı: ', 'Could not start the waiting job: ') + e.message, 'error'))
         }
       }
       if ((job.status === 'failed' || job.status === 'canceled') && prev !== job.status && deferred.current.has(job.assetId)) {
         const n = deferred.current.get(job.assetId)!.reduce((m, x) => m + x.assetIds.length, 0)
         deferred.current.delete(job.assetId)
         countDeferred()
-        toast(`${job.assetName} bitmediği için ${n} bekleyen animasyon işi iptal edildi`, 'error')
+        toast(L(`${job.assetName} bitmediği için ${n} bekleyen animasyon işi iptal edildi`, `${job.assetName} did not finish, so ${n} waiting animation job(s) were cancelled`), 'error')
       }
-      if (job.status === 'failed' && prev !== 'failed') toast(`✗ ${job.assetName}: ${job.error ?? 'hata'}`, 'error')
+      if (job.status === 'failed' && prev !== 'failed') toast(`✗ ${job.assetName}: ${job.error ?? L('hata', 'error')}`, 'error')
       setJobs((list) => (list.some((j) => j.id === job.id) ? list.map((j) => (j.id === job.id ? job : j)) : [job, ...list]))
     })
     return () => {
