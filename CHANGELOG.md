@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-21
+
 ### Added
 - **English interface.** Every page, dialog and component is available in English as well as Turkish.
   - **Language:** follows the Windows language by default (Turkish if Windows is Turkish, otherwise English). Change it under Settings → General and project → Interface language.
