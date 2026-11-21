@@ -7,9 +7,10 @@ import { keyArtAsset, nextPromoId, STORE_ASSETS, type PromoResult, type StoreId 
 import { AsyncButton, Field, TextInput } from '../components/ui'
 import { forgeUrl, useStore } from '../store'
 
+import { L } from '../../../shared/i18n'
 const STORES: { id: StoreId; label: string }[] = [
-  { id: 'steam', label: `Steam (${STORE_ASSETS.filter((a) => a.store === 'steam').length} görsel)` },
-  { id: 'itch', label: `itch.io (${STORE_ASSETS.filter((a) => a.store === 'itch').length} görsel)` }
+  { id: 'steam', label: L(`Steam (${STORE_ASSETS.filter((a) => a.store === 'steam').length} görsel)`, `Steam (${STORE_ASSETS.filter((a) => a.store === 'steam').length} images)`) },
+  { id: 'itch', label: L(`itch.io (${STORE_ASSETS.filter((a) => a.store === 'itch').length} görsel)`, `itch.io (${STORE_ASSETS.filter((a) => a.store === 'itch').length} images)`) }
 ]
 
 export default function StoreArtCard() {
@@ -47,7 +48,7 @@ export default function StoreArtCard() {
   return (
     <section className="card">
       <div className="row between">
-        <h3>Mağaza görselleri (Steam / itch.io)</h3>
+        <h3>{L('Mağaza görselleri (Steam / itch.io)', 'Store art (Steam / itch.io)')}</h3>
         <AsyncButton
           className="primary"
           disabled={!rs.keyArt || (!title.trim() && !rs.logo)}
@@ -56,22 +57,24 @@ export default function StoreArtCard() {
             const r = await window.forge.release.promo(project, { keyArt: rs.keyArt!, title, subtitle: rs.subtitle, logo: rs.logo, font: rs.font, accent: rs.accent, focus: rs.focus, stores })
             setResult(r)
             setStamp(Date.now())
-            toast(`${r.files.length} mağaza görseli hazır`, r.warnings.length ? 'info' : 'ok')
+            toast(L(`${r.files.length} mağaza görseli hazır`, `${r.files.length} store images ready`), r.warnings.length ? 'info' : 'ok')
           }}
         >
-          Görselleri üret
+          {L('Görselleri üret', 'Make images')}
         </AsyncButton>
       </div>
       <p className="muted small">
-        Tek anahtar görselden tüm kapsüller: konu üçte bire, oyun adı karşı tarafa yerleşir; dikey kapsüllerde ad alta iner. Library Hero ve sayfa arka planı metinsizdir, logo ayrıca saydam PNG olarak
-        çıkar. En iyi sonuç için en az 3840×2160 anahtar görsel.
+        {L(
+          'Tek anahtar görselden tüm kapsüller: konu üçte bire, oyun adı karşı tarafa yerleşir; dikey kapsüllerde ad alta iner. Library Hero ve sayfa arka planı metinsizdir, logo ayrıca saydam PNG olarak çıkar. En iyi sonuç için en az 3840×2160 anahtar görsel.',
+          'All capsules from one key art image: the subject sits on a third and the game name on the other side; in vertical capsules the name moves to the bottom. Library Hero and the page background have no text, and the logo comes out as a separate transparent PNG. For best results, use key art of at least 3840×2160.'
+        )}
       </p>
       <div className="grid2">
         <div>
-          <Field label="Anahtar görsel" help="Üretilmiş görsellerden seçin ya da dosya verin">
+          <Field label={L('Anahtar görsel', 'Key art')} help={L('Üretilmiş görsellerden seçin ya da dosya verin', 'Pick from generated images or give a file')}>
             <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
               <select className="gd-in" value={images.some((i) => i.file === rs.keyArt) ? rs.keyArt : ''} onChange={(e) => e.target.value && set({ keyArt: e.target.value, focus: '' })}>
-                <option value="">{rs.keyArt && !images.some((i) => i.file === rs.keyArt) ? rs.keyArt.split(/[\\/]/).pop() : '— üretilmiş görsel seçin —'}</option>
+                <option value="">{rs.keyArt && !images.some((i) => i.file === rs.keyArt) ? rs.keyArt.split(/[\\/]/).pop() : L('— üretilmiş görsel seçin —', '— pick a generated image —')}</option>
                 {images.map((i) => (
                   <option key={i.file} value={i.file}>
                     {i.name} ({i.category})
@@ -81,22 +84,25 @@ export default function StoreArtCard() {
               <button
                 className="btn ghost small"
                 onClick={async () => {
-                  const [f] = await window.forge.pickFiles([{ name: 'Görsel', extensions: ['png', 'jpg', 'jpeg', 'webp', 'tga', 'exr'] }])
+                  const [f] = await window.forge.pickFiles([{ name: L('Görsel', 'Image'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'tga', 'exr'] }])
                   if (f) set({ keyArt: f, focus: '' })
                 }}
               >
-                Dosya
+                {L('Dosya', 'File')}
               </button>
               {!hasKeyArtAsset && (
                 <button
                   className="btn ghost small"
-                  title="Proje Kitabı’ndan metinsiz, geniş bir anahtar görsel asset’i ekler (OpenAI uyumlu görsel hattı). Asset’ler sayfasından üretin."
+                  title={L(
+                    'Proje Kitabı’ndan metinsiz, geniş bir anahtar görsel asset’i ekler (OpenAI uyumlu görsel hattı). Asset’ler sayfasından üretin.',
+                    'Adds a wide, text-free key art asset from the Project Bible (OpenAI-compatible image pipeline). Generate it from the Assets page.'
+                  )}
                   onClick={() => {
                     update((p) => ({ ...p, assets: [...p.assets, keyArtAsset(p, nextPromoId(p.assets))] }))
-                    toast('“Anahtar görsel (key art)” asset’i eklendi; Asset’ler sayfasından üretin', 'ok')
+                    toast(L('“Anahtar görsel (key art)” asset’i eklendi; Asset’ler sayfasından üretin', '“Key art” asset added; generate it from the Assets page'), 'ok')
                   }}
                 >
-                  + Anahtar görsel üret
+                  {L('+ Anahtar görsel üret', '+ Make key art')}
                 </button>
               )}
             </div>
@@ -104,7 +110,7 @@ export default function StoreArtCard() {
           {rs.keyArt && previewOk && (
             <div
               className="promo-focus"
-              title="Konunun üzerine tıklayın: kırpma ona göre yapılır"
+              title={L('Konunun üzerine tıklayın: kırpma ona göre yapılır', 'Click on the subject: crops are centered on it')}
               onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect()
                 const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))
@@ -120,20 +126,20 @@ export default function StoreArtCard() {
             <span className="muted">Odak: {rs.focus ? rs.focus : 'otomatik'}</span>
             {rs.focus && (
               <button className="btn ghost small" onClick={() => set({ focus: '' })}>
-                Otomatik
+                {L('Otomatik', 'Automatic')}
               </button>
             )}
           </div>
         </div>
         <div>
-          <Field label="Oyun adı" help="Logo PNG verilmezse bu ad çizilir (uzun adlar iki satıra bölünür)">
+          <Field label={L('Oyun adı', 'Game name')} help={L('Logo PNG verilmezse bu ad çizilir (uzun adlar iki satıra bölünür)', 'Drawn when no logo PNG is given (long names split over two lines)')}>
             <TextInput value={title} onChange={(v) => set({ title: v })} />
           </Field>
-          <Field label="Alt başlık" help="İsteğe bağlı; küçük kapsüllerde okunmayabilir">
-            <TextInput value={rs.subtitle ?? ''} placeholder="ör. Bir kule, bin gölge" onChange={(v) => set({ subtitle: v })} />
+          <Field label={L('Alt başlık', 'Subtitle')} help={L('İsteğe bağlı; küçük kapsüllerde okunmayabilir', 'Optional; may be unreadable on small capsules')}>
+            <TextInput value={rs.subtitle ?? ''} placeholder={L('ör. Bir kule, bin gölge', 'e.g. One tower, a thousand shadows')} onChange={(v) => set({ subtitle: v })} />
           </Field>
           <div className="row" style={{ gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-            <Field label="Logo PNG" help="Saydam logo; verilirse ad yerine kullanılır">
+            <Field label="Logo PNG" help={L('Saydam logo; verilirse ad yerine kullanılır', 'Transparent logo; used instead of the name when given')}>
               <div className="row" style={{ gap: 6 }}>
                 <span className="small muted">{rs.logo ? rs.logo.split(/[\\/]/).pop() : 'yok'}</span>
                 <button
@@ -143,35 +149,38 @@ export default function StoreArtCard() {
                     if (f) set({ logo: f })
                   }}
                 >
-                  Seç
+                  {L('Seç', 'Choose')}
                 </button>
                 {rs.logo && (
                   <button className="btn ghost small" onClick={() => set({ logo: '' })}>
-                    Kaldır
+                    {L('Kaldır', 'Remove')}
                   </button>
                 )}
               </div>
             </Field>
-            <Field label="Yazı tipi" help="Boş = Blender’ın açık lisanslı yazı tipi; kendi fontunuzun lisansına dikkat">
+            <Field
+              label={L('Yazı tipi', 'Font')}
+              help={L('Boş = Blender’ın açık lisanslı yazı tipi; kendi fontunuzun lisansına dikkat', 'Empty = Blender’s openly licensed font; mind your own font’s license')}
+            >
               <div className="row" style={{ gap: 6 }}>
-                <span className="small muted">{rs.font ? rs.font.split(/[\\/]/).pop() : 'varsayılan'}</span>
+                <span className="small muted">{rs.font ? rs.font.split(/[\\/]/).pop() : L('varsayılan', 'default')}</span>
                 <button
                   className="btn ghost small"
                   onClick={async () => {
-                    const [f] = await window.forge.pickFiles([{ name: 'Yazı tipi', extensions: ['ttf', 'otf'] }])
+                    const [f] = await window.forge.pickFiles([{ name: L('Yazı tipi', 'Font'), extensions: ['ttf', 'otf'] }])
                     if (f) set({ font: f })
                   }}
                 >
-                  Seç
+                  {L('Seç', 'Choose')}
                 </button>
                 {rs.font && (
                   <button className="btn ghost small" onClick={() => set({ font: '' })}>
-                    Kaldır
+                    {L('Kaldır', 'Remove')}
                   </button>
                 )}
               </div>
             </Field>
-            <Field label="Vurgu rengi">
+            <Field label={L('Vurgu rengi', 'Accent color')}>
               <input type="color" value={rs.accent || '#ffc46b'} onChange={(e) => set({ accent: e.target.value })} />
             </Field>
           </div>
@@ -196,10 +205,14 @@ export default function StoreArtCard() {
         <div className="pack-result">
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>
             <span className="small">
-              {result.files.length} görsel · anahtar görsel {result.keyArt[0]}×{result.keyArt[1]} · odak {result.focus.map((v) => v.toFixed(2)).join(', ')}
+              {L(
+                `${result.files.length} görsel · anahtar görsel ${result.keyArt[0]}×${result.keyArt[1]} · odak`,
+                `${result.files.length} images · key art ${result.keyArt[0]}×${result.keyArt[1]} · focus`
+              )}{' '}
+              {result.focus.map((v) => v.toFixed(2)).join(', ')}
             </span>
             <button className="btn ghost small" onClick={() => window.forge.openPath(result.dir)}>
-              Klasörü aç
+              {L('Klasörü aç', 'Open folder')}
             </button>
           </div>
           <div className="promo-grid">
@@ -220,38 +233,46 @@ export default function StoreArtCard() {
               ))}
             </ul>
           )}
-          <div className="small muted">Yükleme yerleri ve kontrol listesi: STORE_ASSETS.md</div>
+          <div className="small muted">{L('Yükleme yerleri ve kontrol listesi: STORE_ASSETS.md', 'Where to upload and checklist: STORE_ASSETS.md')}</div>
         </div>
       )}
       <div className="row between" style={{ marginTop: 14 }}>
-        <h4 style={{ margin: 0 }}>Ekran görüntüleri (Unreal)</h4>
+        <h4 style={{ margin: 0 }}>{L('Ekran görüntüleri (Unreal)', 'Screenshots (Unreal)')}</h4>
         <div className="row" style={{ gap: 8, alignItems: 'center' }}>
           <select className="gd-in" value={shotRes} onChange={(e) => setShotRes(e.target.value)}>
-            <option value="1920x1080">1920×1080 (Steam en az)</option>
+            <option value="1920x1080">{L('1920×1080 (Steam en az)', '1920×1080 (Steam minimum)')}</option>
             <option value="2560x1440">2560×1440</option>
             <option value="3840x2160">3840×2160</option>
           </select>
           <AsyncButton
-            title="Açık seviyedeki her CameraActor / CineCameraActor’dan bir görüntü (kamera yoksa mevcut görünüm). Görünüm kamerası sonra eski yerine konur; seviye değişmez."
+            title={L(
+              'Açık seviyedeki her CameraActor / CineCameraActor’dan bir görüntü (kamera yoksa mevcut görünüm). Görünüm kamerası sonra eski yerine konur; seviye değişmez.',
+              'One image from every CameraActor / CineCameraActor in the open level (the current view if there are no cameras). The viewport camera is put back afterwards; the level is not changed.'
+            )}
             onClick={async () => {
               const [w, h] = shotRes.split('x').map(Number)
               const r = await window.forge.release.shots({ width: w, height: h })
               setShots(r)
               setStamp(Date.now())
-              toast(`${r.files.length} ekran görüntüsü alındı`, r.warnings.length ? 'info' : 'ok')
+              toast(L(`${r.files.length} ekran görüntüsü alındı`, `${r.files.length} screenshots taken`), r.warnings.length ? 'info' : 'ok')
             }}
           >
-            Görüntüleri al
+            {L('Görüntüleri al', 'Take screenshots')}
           </AsyncButton>
         </div>
       </div>
-      <p className="muted small">Seviyeye mağaza açılarından kameralar koyun (en az 5); her kameradan oyun görünümünde, editör simgeleri olmadan bir görüntü alınır.</p>
+      <p className="muted small">
+        {L(
+          'Seviyeye mağaza açılarından kameralar koyun (en az 5); her kameradan oyun görünümünde, editör simgeleri olmadan bir görüntü alınır.',
+          'Place cameras in the level at store-worthy angles (at least 5); one image is taken from each in game view, without editor icons.'
+        )}
+      </p>
       {shots && (
         <div className="pack-result">
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-            <span className="small">{shots.files.length} görüntü</span>
+            <span className="small">{L(`${shots.files.length} görüntü`, `${shots.files.length} images`)}</span>
             <button className="btn ghost small" onClick={() => window.forge.openPath(shots.dir)}>
-              Klasörü aç
+              {L('Klasörü aç', 'Open folder')}
             </button>
           </div>
           <div className="promo-grid">

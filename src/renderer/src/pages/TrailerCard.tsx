@@ -7,11 +7,12 @@ import type { TrailerResult, TrailerSound } from '../../../shared/trailer'
 import { AsyncButton, Field, NumberInput } from '../components/ui'
 import { forgeUrl, useStore } from '../store'
 
+import { L } from '../../../shared/i18n'
 const RES = [
-  { v: '1920x1080', label: '1920×1080 (Steam önerisi)' },
+  { v: '1920x1080', label: L('1920×1080 (Steam önerisi)', '1920×1080 (Steam recommended)') },
   { v: '2560x1440', label: '2560×1440' },
   { v: '3840x2160', label: '3840×2160' },
-  { v: '1280x720', label: '1280×720 (hızlı deneme)' }
+  { v: '1280x720', label: L('1280×720 (hızlı deneme)', '1280×720 (quick test)') }
 ]
 
 export default function TrailerCard() {
@@ -49,7 +50,12 @@ export default function TrailerCard() {
       const r = await window.forge.release.trailer(project, { shot, fps, music, render, width, height })
       setResult(r)
       setStamp(Date.now())
-      toast(render ? `Fragman render edildi (${r.duration} sn)` : `Fragman sekansı kuruldu: ${r.shots.length} çekim, ${r.duration} sn`, r.warnings.length ? 'info' : 'ok')
+      toast(
+        render
+          ? L(`Fragman render edildi (${r.duration} sn)`, `Trailer rendered (${r.duration} s)`)
+          : L(`Fragman sekansı kuruldu: ${r.shots.length} çekim, ${r.duration} sn`, `Trailer sequence built: ${r.shots.length} shots, ${r.duration} s`),
+        r.warnings.length ? 'info' : 'ok'
+      )
     } finally {
       setBusy(false)
       setProgress('')
@@ -59,37 +65,49 @@ export default function TrailerCard() {
   return (
     <section className="card">
       <div className="row between">
-        <h3>Fragman (Unreal Sequencer)</h3>
+        <h3>{L('Fragman (Unreal Sequencer)', 'Trailer (Unreal Sequencer)')}</h3>
         <div className="row" style={{ gap: 8 }}>
           {busy && (
             <button className="btn ghost" onClick={() => window.forge.release.cancelTrailer()}>
-              İptal
+              {L('İptal', 'Cancel')}
             </button>
           )}
-          <AsyncButton disabled={busy} className="ghost" title="Level Sequence’i kurar; Sequencer’da açıp düzenleyebilirsiniz" onClick={() => run(false)}>
-            Sekansı kur
+          <AsyncButton
+            disabled={busy}
+            className="ghost"
+            title={L('Level Sequence’i kurar; Sequencer’da açıp düzenleyebilirsiniz', 'Builds the Level Sequence; you can open and edit it in Sequencer')}
+            onClick={() => run(false)}
+          >
+            {L('Sekansı kur', 'Build sequence')}
           </AsyncButton>
-          <AsyncButton disabled={busy} className="primary" title="Sekansı kurar ve Movie Render Queue ile MP4’e render eder" onClick={() => run(true)}>
-            {busy ? 'Çalışıyor…' : 'Kur ve MP4 render et'}
+          <AsyncButton
+            disabled={busy}
+            className="primary"
+            title={L('Sekansı kurar ve Movie Render Queue ile MP4’e render eder', 'Builds the sequence and renders it to MP4 with Movie Render Queue')}
+            onClick={() => run(true)}
+          >
+            {busy ? L('Çalışıyor…', 'Working…') : L('Kur ve MP4 render et', 'Build and render MP4')}
           </AsyncButton>
         </div>
       </div>
       <p className="muted small">
-        Açık seviyedeki her kameradan bir çekim (yavaş ileri itme), kamera kesmeleri, siyahtan açılış / kapanış ve müzik. Seviyede kamera yoksa seviyenin sınırlarına göre otomatik çekimler kurulur.
-        Kameralar sekansın içindedir; seviyeye aktör eklenmez. Render sırasında Unreal seviyeyi oyun görünümünde oynatır.
+        {L(
+          'Açık seviyedeki her kameradan bir çekim (yavaş ileri itme), kamera kesmeleri, siyahtan açılış / kapanış ve müzik. Seviyede kamera yoksa seviyenin sınırlarına göre otomatik çekimler kurulur. Kameralar sekansın içindedir; seviyeye aktör eklenmez. Render sırasında Unreal seviyeyi oyun görünümünde oynatır.',
+          'One shot from every camera in the open level (slow push-in), camera cuts, fade from / to black and music. If the level has no cameras, shots are built automatically from the level bounds. The cameras live inside the sequence; no actors are added to the level. While rendering, Unreal plays the level in game view.'
+        )}
       </p>
       <div className="grid2">
-        <Field label="Çekim süresi (sn)" help="Kamera başına; Steam fragmanı 2 dakikadan kısa olmalı">
+        <Field label={L('Çekim süresi (sn)', 'Shot length (s)')} help={L('Kamera başına; Steam fragmanı 2 dakikadan kısa olmalı', 'Per camera; a Steam trailer should be shorter than 2 minutes')}>
           <NumberInput value={shot} step={0.5} onChange={(v) => set({ trailerShot: Math.max(1.5, Math.min(15, v || 4)) })} />
         </Field>
-        <Field label="Kare hızı">
+        <Field label={L('Kare hızı', 'Frame rate')}>
           <select className="gd-in" value={fps} onChange={(e) => set({ trailerFps: Number(e.target.value) as 24 | 30 | 60 })}>
             <option value={24}>24</option>
             <option value={30}>30</option>
             <option value={60}>60</option>
           </select>
         </Field>
-        <Field label="Çözünürlük">
+        <Field label={L('Çözünürlük', 'Resolution')}>
           <select className="gd-in" value={res} onChange={(e) => set({ trailerRes: e.target.value })}>
             {RES.map((r) => (
               <option key={r.v} value={r.v}>
@@ -98,11 +116,11 @@ export default function TrailerCard() {
             ))}
           </select>
         </Field>
-        <Field label="Müzik" help="Otomatik: Unreal’a aktarılmış müziklerden (SC_Music) en uzunu">
+        <Field label={L('Müzik', 'Music')} help={L('Otomatik: Unreal’a aktarılmış müziklerden (SC_Music) en uzunu', 'Automatic: the longest music imported into Unreal (SC_Music)')}>
           <div className="row" style={{ gap: 6 }}>
             <select className="gd-in" value={music} onChange={(e) => set({ trailerMusic: e.target.value })}>
-              <option value="">Otomatik</option>
-              <option value="none">Sessiz</option>
+              <option value="">{L('Otomatik', 'Automatic')}</option>
+              <option value="none">{L('Sessiz', 'Silent')}</option>
               {music && music !== 'none' && !sounds?.some((s) => s.path === music) && <option value={music}>{music.split('/').pop()}</option>}
               {sounds?.map((s) => (
                 <option key={s.path} value={s.path}>
@@ -113,14 +131,14 @@ export default function TrailerCard() {
             </select>
             <AsyncButton
               className="ghost small"
-              title="Unreal projesindeki sesleri listeler"
+              title={L('Unreal projesindeki sesleri listeler', 'Lists the sounds in the Unreal project')}
               onClick={async () => {
                 const r = await window.forge.release.trailerSounds(project)
                 setSounds(r)
-                if (!r.length) toast('Unreal’da aktarılmış ses yok', 'info')
+                if (!r.length) toast(L('Unreal’da aktarılmış ses yok', 'No sounds imported in Unreal'), 'info')
               }}
             >
-              Listele
+              {L('Listele', 'List')}
             </AsyncButton>
           </div>
         </Field>
@@ -129,7 +147,8 @@ export default function TrailerCard() {
       {result && (
         <div className="pack-result">
           <div className="small">
-            <code>{result.sequence}</code> — {result.shots.length} çekim, {result.duration} sn, {result.fps} fps{result.music ? `, müzik: ${result.music.split('/').pop()}` : ', sessiz'}
+            <code>{result.sequence}</code> — {L(`${result.shots.length} çekim, ${result.duration} sn, ${result.fps} fps`, `${result.shots.length} shots, ${result.duration} s, ${result.fps} fps`)}
+            {result.music ? L(`, müzik: ${result.music.split('/').pop()}`, `, music: ${result.music.split('/').pop()}`) : L(', sessiz', ', silent')}
           </div>
           <ol className="small">
             {result.shots.map((s, i) => (
@@ -143,7 +162,7 @@ export default function TrailerCard() {
               <video src={`${forgeUrl(result.video)}?t=${stamp}`} controls style={{ width: '100%', maxWidth: 720, borderRadius: 6 }} />
               <div className="row" style={{ gap: 8 }}>
                 <button className="btn ghost small" onClick={() => window.forge.openPath(result.video!.replace(/[\\/][^\\/]+$/, ''))}>
-                  Klasörü aç
+                  {L('Klasörü aç', 'Open folder')}
                 </button>
               </div>
             </>

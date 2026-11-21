@@ -267,7 +267,13 @@ export default function DesignPage() {
       <header className="page-head">
         <div>
           <h1>{L('Oyun Tasarımı', 'Game Design')}</h1>
-          <p className="muted">{p.bible.projectName || p.name}: döngüler, hikâye ve arayüz. Brief yönetmeni ve Unreal’daki yapay zekâ bu tasarımı bilir; asset’ler oyunun ihtiyacına göre önerilir.</p>
+          <p className="muted">
+            {p.bible.projectName || p.name}
+            {L(
+              ': döngüler, hikâye ve arayüz. Brief yönetmeni ve Unreal’daki yapay zekâ bu tasarımı bilir; asset’ler oyunun ihtiyacına göre önerilir.',
+              ': loops, story and UI. The brief director and the AI in Unreal know this design; assets are suggested by what the game needs.'
+            )}
+          </p>
         </div>
         <div className="seg">
           {TABS.map((t) => (
@@ -581,7 +587,7 @@ function LoopEditor({ loop, setLoop, onDelete }: { loop: DesignGraph; setLoop: (
         </ReactFlow>
         <div className="loop-tools">
           <button className="btn ghost" onClick={addNode}>
-            + Adım
+            {L('+ Adım', '+ Step')}
           </button>
           <button className="btn ghost" onClick={() => setLoop({ nodes: circleLayout(loop.nodes) })} title={L('Düğümleri çembere diz', 'Arrange nodes in a circle')}>
             ◯ Diz
@@ -787,7 +793,7 @@ function ScreensTab({ d, set }: { d: GameDesign; set: SetFn }) {
           <div className="row between" style={{ marginTop: 10 }}>
             <h3 style={{ margin: 0 }}>{L('Öğeler', 'Elements')}</h3>
             <button className="btn ghost" onClick={() => setScreen({ widgets: [...s.widgets, { type: 'text', label: '', binding: '' }] })}>
-              + Öğe
+              {L('+ Öğe', '+ Element')}
             </button>
           </div>
           {s.widgets.map((w, i) => (
@@ -897,7 +903,10 @@ function UnrealTab({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok'
       <UmgCard d={d} toast={toast} />
       <section className="card">
         <h2>{L('Tasarım dokümanı', 'Design document')}</h2>
-        <p className="muted">{counts}. Tüm tasarım tek bir Markdown GDD’ye yazılır (döngüler mermaid akış şeması olarak).</p>
+        <p className="muted">
+          {counts}
+          {L('. Tüm tasarım tek bir Markdown GDD’ye yazılır (döngüler mermaid akış şeması olarak).', '. The whole design is written to one Markdown GDD (loops as mermaid flowcharts).')}
+        </p>
         <AsyncButton
           onClick={async () => {
             const f = await window.forge.design.exportMd(project!)

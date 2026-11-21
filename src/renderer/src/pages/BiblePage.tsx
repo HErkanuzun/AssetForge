@@ -3,6 +3,7 @@ import type { Bible, CategoryRule, CollisionMode, MaterialVariant, TextureRes, V
 import { AsyncButton, Field, NumberInput, Select, TextArea, TextInput, Toggle } from '../components/ui'
 import { useStore } from '../store'
 
+import { L } from '../../../shared/i18n'
 const RES: { value: TextureRes; label: string }[] = [
   { value: '1k', label: '1K' },
   { value: '2k', label: '2K' },
@@ -11,18 +12,18 @@ const RES: { value: TextureRes; label: string }[] = [
 ]
 
 const MATERIAL: { value: '' | MaterialVariant; label: string }[] = [
-  { value: '', label: 'Otomatik' },
-  { value: 'Standard', label: 'Opak' },
-  { value: 'Masked', label: 'Alfa kesmeli' },
-  { value: 'Foliage', label: 'Bitki (rüzgâr)' }
+  { value: '', label: L('Otomatik', 'Automatic') },
+  { value: 'Standard', label: L('Opak', 'Opaque') },
+  { value: 'Masked', label: L('Alfa kesmeli', 'Alpha masked') },
+  { value: 'Foliage', label: L('Bitki (rüzgâr)', 'Foliage (wind)') }
 ]
 
 const COLLISION: { value: CollisionMode; label: string }[] = [
-  { value: 'auto', label: 'Otomatik' },
-  { value: 'box', label: 'Kutu' },
-  { value: 'convex', label: 'Dışbükey' },
-  { value: 'complex', label: 'Karmaşık' },
-  { value: 'none', label: 'Yok' }
+  { value: 'auto', label: L('Otomatik', 'Automatic') },
+  { value: 'box', label: L('Kutu', 'Box') },
+  { value: 'convex', label: L('Dışbükey', 'Convex') },
+  { value: 'complex', label: L('Karmaşık', 'Complex') },
+  { value: 'none', label: L('Yok', 'None') }
 ]
 
 const list = (s: string) =>
@@ -46,11 +47,11 @@ export default function BiblePage() {
   const extract = async () => {
     const pdfs = await window.forge.pickFiles([{ name: 'PDF', extensions: ['pdf'] }], true)
     if (!pdfs.length) return
-    toast(`Claude ${pdfs.length} belgeyi okuyor… (1-3 dk sürebilir)`)
+    toast(L(`Claude ${pdfs.length} belgeyi okuyor… (1-3 dk sürebilir)`, `Claude is reading ${pdfs.length} documents… (may take 1-3 min)`))
     try {
       const { data, usd } = await window.forge.extractBible(pdfs, b, usedCategories.join(', '))
       set({ ...data, technical: { ...b.technical, ...data.technical } })
-      toast(`Proje Kitabı güncellendi ($${usd.toFixed(3)})`, 'ok')
+      toast(L(`Proje Kitabı güncellendi ($${usd.toFixed(3)})`, `Project Bible updated ($${usd.toFixed(3)})`), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -66,75 +67,96 @@ export default function BiblePage() {
     <div className="page">
       <header className="page-head">
         <div>
-          <h1>Proje Kitabı</h1>
-          <p className="muted">Prompt motoru ve kalite kontrol her üretimde bu bilgileri kullanır. Ne kadar net olursa çıktı o kadar tutarlı olur.</p>
+          <h1>{L('Proje Kitabı', 'Project Bible')}</h1>
+          <p className="muted">
+            {L(
+              'Prompt motoru ve kalite kontrol her üretimde bu bilgileri kullanır. Ne kadar net olursa çıktı o kadar tutarlı olur.',
+              'The prompt engine and quality check use this in every generation. The clearer it is, the more consistent the output.'
+            )}
+          </p>
         </div>
         <div className="row">
-          <AsyncButton className="primary" onClick={extract} title="Evren el kitabı / GDD PDF'lerini seç">
-            📄 PDF'lerden doldur (Claude)
+          <AsyncButton className="primary" onClick={extract} title={L("Evren el kitabı / GDD PDF'lerini seç", 'Choose world handbook / GDD PDFs')}>
+            📄 {L("PDF'lerden doldur (Claude)", 'Fill from PDFs (Claude)')}
           </AsyncButton>
         </div>
       </header>
 
       <section className="card">
-        <h2>Kimlik ve atmosfer</h2>
+        <h2>{L('Kimlik ve atmosfer', 'Identity and atmosphere')}</h2>
         <div className="grid2">
-          <Field label="Proje adı">
+          <Field label={L('Proje adı', 'Project name')}>
             <TextInput value={b.projectName} onChange={(v) => set({ projectName: v })} />
           </Field>
-          <Field label="Tür">
-            <TextInput value={b.genre} onChange={(v) => set({ genre: v })} placeholder="Coop TPS hayatta kalma" />
+          <Field label={L('Tür', 'Genre')}>
+            <TextInput value={b.genre} onChange={(v) => set({ genre: v })} placeholder={L('Coop TPS hayatta kalma', 'Coop TPS survival')} />
           </Field>
-          <Field label="Mekân / dönem" wide>
+          <Field label={L('Mekân / dönem', 'Setting / era')} wide>
             <TextArea value={b.setting} onChange={(v) => set({ setting: v })} />
           </Field>
-          <Field label="Lore özeti (görsel/işitsel tasarımı etkileyen)" wide>
+          <Field label={L('Lore özeti (görsel/işitsel tasarımı etkileyen)', 'Lore summary (what shapes the look and sound)')} wide>
             <TextArea rows={5} value={b.loreSummary} onChange={(v) => set({ loreSummary: v })} />
           </Field>
-          <Field label="Sanat yönü (İngilizce önerilir)" wide help="Şekil dili, yapım mantığı, yıpranma, ışık atmosferi, referanslar">
+          <Field
+            label={L('Sanat yönü (İngilizce önerilir)', 'Art direction (English recommended)')}
+            wide
+            help={L('Şekil dili, yapım mantığı, yıpranma, ışık atmosferi, referanslar', 'Shape language, construction logic, wear, lighting mood, references')}
+          >
             <TextArea rows={5} value={b.artDirection} onChange={(v) => set({ artDirection: v })} />
           </Field>
-          <Field label="Gerçekçilik seviyesi">
+          <Field label={L('Gerçekçilik seviyesi', 'Realism level')}>
             <TextInput value={b.realism} onChange={(v) => set({ realism: v })} />
           </Field>
-          <Field label="Atmosfer kelimeleri" help="Virgülle ayırın">
+          <Field label={L('Atmosfer kelimeleri', 'Mood words')} help={L('Virgülle ayırın', 'Separate with commas')}>
             <TextInput value={b.moodKeywords.join(', ')} onChange={(v) => set({ moodKeywords: list(v) })} />
           </Field>
-          <Field label="Yasaklar" help="Asla görünmemesi gerekenler, virgülle">
+          <Field label={L('Yasaklar', 'Forbidden')} help={L('Asla görünmemesi gerekenler, virgülle', 'Things that must never appear, comma separated')}>
             <TextInput value={b.forbidden.join(', ')} onChange={(v) => set({ forbidden: list(v) })} />
           </Field>
-          <Field label="Ses yönü">
+          <Field label={L('Ses yönü', 'Audio direction')}>
             <TextArea value={b.audioDirection} onChange={(v) => set({ audioDirection: v })} />
           </Field>
         </div>
       </section>
 
       <section className="card">
-        <h2>Teknik kurallar</h2>
+        <h2>{L('Teknik kurallar', 'Technical rules')}</h2>
         <div className="grid4">
-          <Field label="Varsayılan üçgen bütçesi">
+          <Field label={L('Varsayılan üçgen bütçesi', 'Default triangle budget')}>
             <NumberInput value={b.technical.defaultTriBudget} onChange={(v) => setTech({ defaultTriBudget: v })} />
           </Field>
-          <Field label="Doku çözünürlüğü">
+          <Field label={L('Doku çözünürlüğü', 'Texture resolution')}>
             <Select value={b.technical.textureRes} onChange={(v) => setTech({ textureRes: v as TextureRes })} options={RES} />
           </Field>
           <Field label="PBR">
             <Toggle value={b.technical.pbr} onChange={(v) => setTech({ pbr: v })} />
           </Field>
-          <Field label="UE içerik kökü">
+          <Field label={L('UE içerik kökü', 'UE content root')}>
             <TextInput value={b.technical.ueContentRoot} onChange={(v) => setTech({ ueContentRoot: v })} />
           </Field>
           <Field
-            label="Master materyal"
-            help="Boş = AssetForge kendi M_AF_Standard materyalini kurar ve her model için MI_ oluşturur. Kendi materyalinde doku parametre adları rol adlarıyla aynı olmalı (BaseColor, Normal, Roughness, Metallic, AO, ORM, Emissive). “none” = FBX materyali kalsın"
+            label={L('Master materyal', 'Master material')}
+            help={L(
+              'Boş = AssetForge kendi M_AF_Standard materyalini kurar ve her model için MI_ oluşturur. Kendi materyalinde doku parametre adları rol adlarıyla aynı olmalı (BaseColor, Normal, Roughness, Metallic, AO, ORM, Emissive). “none” = FBX materyali kalsın',
+              'Empty = AssetForge builds its own M_AF_Standard material and makes an MI_ per model. In your own material, texture parameter names must match the role names (BaseColor, Normal, Roughness, Metallic, AO, ORM, Emissive). “none” = keep the FBX material'
+            )}
           >
-            <TextInput value={b.technical.masterMaterial} onChange={(v) => setTech({ masterMaterial: v })} placeholder="Boş = M_AF_Standard" />
+            <TextInput value={b.technical.masterMaterial} onChange={(v) => setTech({ masterMaterial: v })} placeholder={L('Boş = M_AF_Standard', 'Empty = M_AF_Standard')} />
           </Field>
-          <Field label="Hedef texel yoğunluğu (px/m)" help="Kalite kontrol bunun yarısının altını uyarır. 0 = kontrol yok. Üçüncü şahıs oyunlar için 512 iyi bir başlangıç">
+          <Field
+            label={L('Hedef texel yoğunluğu (px/m)', 'Target texel density (px/m)')}
+            help={L(
+              'Kalite kontrol bunun yarısının altını uyarır. 0 = kontrol yok. Üçüncü şahıs oyunlar için 512 iyi bir başlangıç',
+              'Quality check warns below half of this. 0 = no check. 512 is a good start for third-person games'
+            )}
+          >
             <NumberInput value={b.technical.texelDensity ?? 0} onChange={(v) => setTech({ texelDensity: v })} />
           </Field>
           {(Object.keys(b.technical.naming) as (keyof Bible['technical']['naming'])[]).map((k) => (
-            <Field key={k} label={`Önek: ${{ staticMesh: 'Static mesh', skeletalMesh: 'Skeletal mesh', texture: 'Doku', materialInstance: 'Materyal inst.', sound: 'Ses' }[k]}`}>
+            <Field
+              key={k}
+              label={`${L('Önek', 'Prefix')}: ${{ staticMesh: 'Static mesh', skeletalMesh: 'Skeletal mesh', texture: L('Doku', 'Texture'), materialInstance: L('Materyal inst.', 'Material inst.'), sound: L('Ses', 'Sound') }[k]}`}
+            >
               <TextInput value={b.technical.naming[k]} onChange={(v) => setTech({ naming: { ...b.technical.naming, [k]: v } })} />
             </Field>
           ))}
@@ -143,24 +165,26 @@ export default function BiblePage() {
 
       <section className="card">
         <div className="row between">
-          <h2>Ses kadrosu</h2>
+          <h2>{L('Ses kadrosu', 'Voice cast')}</h2>
           <button className="btn" onClick={() => setVoices([...voices, { character: '', provider: 'elevenlabs', voice: '' }])}>
             + Karakter sesi
           </button>
         </div>
         <p className="muted small">
-          Her karakter hep aynı sesle konuşur. Asset listesinde “Karakter” (ya da Konuşan / Speaker) sütunu ya da kit üyesinin ana karakteri eşleşir. OpenAI uyumlu için ses adı (alloy, nova,
-          af_bella…), ElevenLabs için voice ID.
+          {L(
+            'Her karakter hep aynı sesle konuşur. Asset listesinde “Karakter” (ya da Konuşan / Speaker) sütunu ya da kit üyesinin ana karakteri eşleşir. OpenAI uyumlu için ses adı (alloy, nova, af_bella…), ElevenLabs için voice ID.',
+            'Each character always speaks with the same voice. The “Karakter” (or Konuşan / Speaker) column in the asset list, or the kit member’s main character, is matched. For OpenAI-compatible, use a voice name (alloy, nova, af_bella…); for ElevenLabs, a voice ID.'
+          )}
         </p>
         {voices.length > 0 && (
           <table className="table">
             <thead>
               <tr>
-                <th style={{ width: 180 }}>Karakter</th>
-                <th style={{ width: 150 }}>Sağlayıcı</th>
-                <th style={{ width: 200 }}>Ses</th>
+                <th style={{ width: 180 }}>{L('Karakter', 'Character')}</th>
+                <th style={{ width: 150 }}>{L('Sağlayıcı', 'Provider')}</th>
+                <th style={{ width: 200 }}>{L('Ses', 'Voice')}</th>
                 <th style={{ width: 160 }}>Model</th>
-                <th>Söyleyiş talimatı</th>
+                <th>{L('Söyleyiş talimatı', 'Delivery instructions')}</th>
                 <th style={{ width: 36 }} />
               </tr>
             </thead>
@@ -168,7 +192,7 @@ export default function BiblePage() {
               {voices.map((v, i) => (
                 <tr key={i}>
                   <td>
-                    <TextInput value={v.character} onChange={(x) => setVoice(i, { character: x })} placeholder="ör. Kaptan Arda" />
+                    <TextInput value={v.character} onChange={(x) => setVoice(i, { character: x })} placeholder={L('ör. Kaptan Arda', 'e.g. Captain Arda')} />
                   </td>
                   <td>
                     <Select
@@ -176,7 +200,7 @@ export default function BiblePage() {
                       onChange={(x) => setVoice(i, { provider: x as VoiceCast['provider'] })}
                       options={[
                         { value: 'elevenlabs', label: 'ElevenLabs' },
-                        { value: 'openai', label: 'OpenAI uyumlu' }
+                        { value: 'openai', label: L('OpenAI uyumlu', 'OpenAI-compatible') }
                       ]}
                     />
                   </td>
@@ -184,10 +208,14 @@ export default function BiblePage() {
                     <TextInput value={v.voice} onChange={(x) => setVoice(i, { voice: x })} placeholder={v.provider === 'elevenlabs' ? 'voice ID' : 'alloy'} />
                   </td>
                   <td>
-                    <TextInput value={v.model ?? ''} onChange={(x) => setVoice(i, { model: x })} placeholder="varsayılan" />
+                    <TextInput value={v.model ?? ''} onChange={(x) => setVoice(i, { model: x })} placeholder={L('varsayılan', 'default')} />
                   </td>
                   <td>
-                    <TextInput value={v.instructions ?? ''} onChange={(x) => setVoice(i, { instructions: x })} placeholder="ör. yorgun, kısık sesli yaşlı asker" />
+                    <TextInput
+                      value={v.instructions ?? ''}
+                      onChange={(x) => setVoice(i, { instructions: x })}
+                      placeholder={L('ör. yorgun, kısık sesli yaşlı asker', 'e.g. tired old soldier with a hoarse voice')}
+                    />
                   </td>
                   <td>
                     <button className="icon-btn" onClick={() => setVoices(voices.filter((_, j) => j !== i))}>
@@ -203,27 +231,38 @@ export default function BiblePage() {
 
       <section className="card">
         <div className="row between">
-          <h2>Kategori kuralları</h2>
+          <h2>{L('Kategori kuralları', 'Category rules')}</h2>
           <button className="btn" onClick={addMissingCategories} disabled={!usedCategories.length}>
-            + Asset listesindeki kategorileri ekle
+            {L('+ Asset listesindeki kategorileri ekle', '+ Add categories from the asset list')}
           </button>
         </div>
         {b.categories.length === 0 ? (
-          <p className="muted">Henüz kategori yok. Asset listesini içe aktarıp yukarıdaki butona basın ya da PDF'lerden doldurun.</p>
+          <p className="muted">
+            {L(
+              "Henüz kategori yok. Asset listesini içe aktarıp yukarıdaki butona basın ya da PDF'lerden doldurun.",
+              'No categories yet. Import the asset list and press the button above, or fill them from PDFs.'
+            )}
+          </p>
         ) : (
           <table className="table">
             <thead>
               <tr>
-                <th style={{ width: 80 }}>Kod</th>
+                <th style={{ width: 80 }}>{L('Kod', 'Code')}</th>
                 <th style={{ width: 180 }}>Ad</th>
-                <th>Stil notları (İngilizce önerilir)</th>
-                <th style={{ width: 110 }}>Üçgen</th>
-                <th style={{ width: 80 }}>Doku</th>
-                <th style={{ width: 150 }}>Çarpışma</th>
+                <th>{L('Stil notları (İngilizce önerilir)', 'Style notes (English recommended)')}</th>
+                <th style={{ width: 110 }}>{L('Üçgen', 'Tris')}</th>
+                <th style={{ width: 80 }}>{L('Doku', 'Texture')}</th>
+                <th style={{ width: 150 }}>{L('Çarpışma', 'Collision')}</th>
                 <th style={{ width: 70 }}>Nanite</th>
-                <th style={{ width: 120 }}>LOD oranları</th>
-                <th style={{ width: 130 }} title="AssetForge master materyali. Otomatik: Bitki kategorisi rüzgârlı bitki materyali, diğerleri opak">
-                  Materyal
+                <th style={{ width: 120 }}>{L('LOD oranları', 'LOD ratios')}</th>
+                <th
+                  style={{ width: 130 }}
+                  title={L(
+                    'AssetForge master materyali. Otomatik: Bitki kategorisi rüzgârlı bitki materyali, diğerleri opak',
+                    'AssetForge master material. Automatic: the Plants category gets the wind foliage material, others opaque'
+                  )}
+                >
+                  {L('Materyal', 'Material')}
                 </th>
                 <th style={{ width: 36 }} />
               </tr>
@@ -271,9 +310,11 @@ export default function BiblePage() {
       </section>
 
       <section className="card">
-        <h2>Palet ({b.palette.length})</h2>
+        <h2>
+          {L('Palet', 'Palette')} ({b.palette.length})
+        </h2>
         {b.palette.length === 0 ? (
-          <p className="muted">Asset listesi Excel'inde "Palet" sayfası varsa içe aktarırken otomatik dolar.</p>
+          <p className="muted">{L('Asset listesi Excel\'inde "Palet" sayfası varsa içe aktarırken otomatik dolar.', 'Filled automatically on import if the asset list Excel has a "Palet" sheet.')}</p>
         ) : (
           <div className="swatches">
             {b.palette.map((p) => (
@@ -290,18 +331,20 @@ export default function BiblePage() {
       </section>
 
       <section className="card">
-        <h2>Malzeme kütüphanesi ({b.materials.length})</h2>
+        <h2>
+          {L('Malzeme kütüphanesi', 'Material library')} ({b.materials.length})
+        </h2>
         {b.materials.length === 0 ? (
-          <p className="muted">Excel'deki "Malzemeler" sayfasından otomatik dolar.</p>
+          <p className="muted">{L('Excel\'deki "Malzemeler" sayfasından otomatik dolar.', 'Filled automatically from the "Malzemeler" sheet in Excel.')}</p>
         ) : (
           <table className="table compact">
             <thead>
               <tr>
-                <th>Materyal</th>
-                <th>Açıklama</th>
-                <th>Palet</th>
-                <th>Not</th>
-                <th>Öncelik</th>
+                <th>{L('Materyal', 'Material')}</th>
+                <th>{L('Açıklama', 'Description')}</th>
+                <th>{L('Palet', 'Palette')}</th>
+                <th>{L('Not', 'Note')}</th>
+                <th>{L('Öncelik', 'Priority')}</th>
               </tr>
             </thead>
             <tbody>

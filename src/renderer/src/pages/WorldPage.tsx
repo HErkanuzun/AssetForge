@@ -10,12 +10,13 @@ import { useStore } from '../store'
 import { AsyncButton, Field, Select, TextArea, TextInput } from '../components/ui'
 import { KIND_LABEL } from './AssetsPage'
 
+import { L } from '../../../shared/i18n'
 const rid = (p: string) => `${p}_${Math.random().toString(36).slice(2, 8)}`
 const TIMES = (Object.keys(TIME_LABEL) as Region['time'][]).map((k) => ({ value: k, label: TIME_LABEL[k] }))
 const DENSITY = [
-  { value: 'sparse', label: 'Seyrek (az asset)' },
+  { value: 'sparse', label: L('Seyrek (az asset)', 'Sparse (few assets)') },
   { value: 'normal', label: 'Normal' },
-  { value: 'dense', label: 'Yoğun (daha çok varyant)' }
+  { value: 'dense', label: L('Yoğun (daha çok varyant)', 'Dense (more variants)') }
 ]
 
 export default function WorldPage() {
@@ -36,17 +37,24 @@ export default function WorldPage() {
   if (!project) return null
 
   const addRegion = () => {
-    const r: Region = { id: rid('rg'), name: `Bölge ${world.regions.length + 1}`, biome: 'forest', description: '', time: 'day', density: 'normal' }
+    const r: Region = { id: rid('rg'), name: L(`Bölge ${world.regions.length + 1}`, `Region ${world.regions.length + 1}`), biome: 'forest', description: '', time: 'day', density: 'normal' }
     setWorld((w) => ({ ...w, regions: [...w.regions, r] }))
     setSel(r.id)
   }
-  const addFaction = () => setWorld((w) => ({ ...w, factions: [...w.factions, { id: rid('fx'), name: `Fraksiyon ${w.factions.length + 1}`, description: '', colors: '', style: '' }] }))
+  const addFaction = () =>
+    setWorld((w) => ({ ...w, factions: [...w.factions, { id: rid('fx'), name: L(`Fraksiyon ${w.factions.length + 1}`, `Faction ${w.factions.length + 1}`), description: '', colors: '', style: '' }] }))
 
   const addAssets = () => {
     const specs = chosen.map((x) => x.spec)
     update((p) => ({ ...p, assets: [...p.assets, ...specs] }))
     setSkip(new Set())
-    toast(`${specs.length} asset listeye eklendi; Asset Listesi’nden “⚡ Toplu üret” ile üretebilirsiniz`, 'ok')
+    toast(
+      L(
+        `${specs.length} asset listeye eklendi; Asset Listesi’nden “⚡ Toplu üret” ile üretebilirsiniz`,
+        `${specs.length} assets added to the list; generate them from the Asset List with “⚡ Batch generate”`
+      ),
+      'ok'
+    )
   }
 
   return (
@@ -54,41 +62,47 @@ export default function WorldPage() {
       <div className="split-main">
         <header className="page-head">
           <div>
-            <h1>Evren</h1>
+            <h1>{L('Evren', 'World')}</h1>
             <p className="muted">
-              Oyun dünyanızın bölgeleri ve fraksiyonları. Bölgenin biyomu, saati ve mimarisi, o bölgeye gereken asset’leri (zemin, kaya, bitki, dekor, modüler yapı kiti, ses, müzik, VFX, yaratık)
-              önerir; Unreal’da ortamını (güneş, gökyüzü, sis) tek tıkla kurar.
+              {L(
+                'Oyun dünyanızın bölgeleri ve fraksiyonları. Bölgenin biyomu, saati ve mimarisi, o bölgeye gereken asset’leri (zemin, kaya, bitki, dekor, modüler yapı kiti, ses, müzik, VFX, yaratık) önerir; Unreal’da ortamını (güneş, gökyüzü, sis) tek tıkla kurar.',
+                'The regions and factions of your game world. A region’s biome, time of day and architecture suggest the assets it needs (ground, rocks, plants, props, a modular building kit, sound, music, VFX, creatures) and set up its environment in Unreal (sun, sky, fog) in one click.'
+              )}
             </p>
           </div>
         </header>
 
         <section className="card">
           <div className="row between">
-            <h3>Fraksiyonlar</h3>
+            <h3>{L('Fraksiyonlar', 'Factions')}</h3>
             <button className="btn ghost small" onClick={addFaction}>
               + Fraksiyon
             </button>
           </div>
-          {world.factions.length === 0 && <p className="muted small">Henüz yok. Fraksiyonlu bölgeler sancak ikonu ve muhafız karakteri de önerir.</p>}
+          {world.factions.length === 0 && (
+            <p className="muted small">
+              {L('Henüz yok. Fraksiyonlu bölgeler sancak ikonu ve muhafız karakteri de önerir.', 'None yet. Regions with a faction also suggest a banner icon and a guard character.')}
+            </p>
+          )}
           {world.factions.map((f) => (
             <div key={f.id} className="world-row">
               <div className="grid2">
                 <Field label="Ad">
                   <TextInput value={f.name} onChange={(v) => setFaction(f.id, { name: v })} />
                 </Field>
-                <Field label="Renkler">
-                  <TextInput value={f.colors} placeholder="ör. lacivert ve altın" onChange={(v) => setFaction(f.id, { colors: v })} />
+                <Field label={L('Renkler', 'Colors')}>
+                  <TextInput value={f.colors} placeholder={L('ör. lacivert ve altın', 'e.g. navy and gold')} onChange={(v) => setFaction(f.id, { colors: v })} />
                 </Field>
-                <Field label="Üslup">
-                  <TextInput value={f.style} placeholder="ör. ağır plaka zırh, aslan amblemi" onChange={(v) => setFaction(f.id, { style: v })} />
+                <Field label={L('Üslup', 'Style')}>
+                  <TextInput value={f.style} placeholder={L('ör. ağır plaka zırh, aslan amblemi', 'e.g. heavy plate armor, lion emblem')} onChange={(v) => setFaction(f.id, { style: v })} />
                 </Field>
-                <Field label="Kim bunlar?">
+                <Field label={L('Kim bunlar?', 'Who are they?')}>
                   <TextInput value={f.description} onChange={(v) => setFaction(f.id, { description: v })} />
                 </Field>
               </div>
               <button
                 className="icon-btn"
-                title="Sil"
+                title={L('Sil', 'Delete')}
                 onClick={() => setWorld((w) => ({ factions: w.factions.filter((x) => x.id !== f.id), regions: w.regions.map((r) => (r.faction === f.id ? { ...r, faction: undefined } : r)) }))}
               >
                 ✕
@@ -99,12 +113,14 @@ export default function WorldPage() {
 
         <section className="card">
           <div className="row between">
-            <h3>Bölgeler</h3>
+            <h3>{L('Bölgeler', 'Regions')}</h3>
             <button className="btn ghost small" onClick={addRegion}>
-              + Bölge
+              {L('+ Bölge', '+ Region')}
             </button>
           </div>
-          {world.regions.length === 0 && <p className="muted small">Bir bölge ekleyin: ör. “Çöl kasabası”, “Lanetli bataklık”, “Kuzey kalesi”.</p>}
+          {world.regions.length === 0 && (
+            <p className="muted small">{L('Bir bölge ekleyin: ör. “Çöl kasabası”, “Lanetli bataklık”, “Kuzey kalesi”.', 'Add a region: e.g. “Desert town”, “Cursed swamp”, “Northern fortress”.')}</p>
+          )}
           <div className="world-chips">
             {world.regions.map((r) => (
               <button key={r.id} className={`chip ${region?.id === r.id ? 'accent' : ''}`} onClick={() => setSel(r.id)}>
@@ -118,57 +134,75 @@ export default function WorldPage() {
                 <Field label="Ad">
                   <TextInput value={region.name} onChange={(v) => setRegion(region.id, { name: v })} />
                 </Field>
-                <Field label="Biyom">
+                <Field label={L('Biyom', 'Biome')}>
                   <Select value={region.biome} onChange={(v) => setRegion(region.id, { biome: v as Region['biome'] })} options={BIOME_OPTIONS} />
                 </Field>
-                <Field label="Saat / hava">
+                <Field label={L('Saat / hava', 'Time / weather')}>
                   <Select value={region.time} onChange={(v) => setRegion(region.id, { time: v as Region['time'] })} options={TIMES} />
                 </Field>
-                <Field label="Yoğunluk">
+                <Field label={L('Yoğunluk', 'Density')}>
                   <Select value={region.density} onChange={(v) => setRegion(region.id, { density: v as Region['density'] })} options={DENSITY} />
                 </Field>
-                <Field label="Fraksiyon">
+                <Field label={L('Fraksiyon', 'Faction')}>
                   <Select
                     value={region.faction ?? ''}
                     onChange={(v) => setRegion(region.id, { faction: v || undefined })}
-                    options={[{ value: '', label: 'Yok' }, ...world.factions.map((f) => ({ value: f.id, label: f.name }))]}
+                    options={[{ value: '', label: L('Yok', 'None') }, ...world.factions.map((f) => ({ value: f.id, label: f.name }))]}
                   />
                 </Field>
-                <Field label="Mimari" help="Boş = biyomun tipik mimarisi">
+                <Field label={L('Mimari', 'Architecture')} help={L('Boş = biyomun tipik mimarisi', 'Empty = the biome’s typical architecture')}>
                   <TextInput value={region.architecture ?? ''} placeholder={BIOMES[region.biome]?.arch} onChange={(v) => setRegion(region.id, { architecture: v })} />
                 </Field>
               </div>
-              <Field label="Bölge anlatımı" help="Asset açıklamalarına eklenir; prompt motoru bunu okur" wide>
+              <Field
+                label={L('Bölge anlatımı', 'Region description')}
+                help={L('Asset açıklamalarına eklenir; prompt motoru bunu okur', 'Added to asset descriptions; the prompt engine reads it')}
+                wide
+              >
                 <TextArea value={region.description} rows={2} onChange={(v) => setRegion(region.id, { description: v })} />
               </Field>
               <div className="row" style={{ gap: 8 }}>
                 <AsyncButton
-                  title="Açık Unreal seviyesine güneş, gökyüzü ışığı, sis ve bulutları bu bölgeye göre kurar (seviyeyi kaydetmez)"
+                  title={L(
+                    'Açık Unreal seviyesine güneş, gökyüzü ışığı, sis ve bulutları bu bölgeye göre kurar (seviyeyi kaydetmez)',
+                    'Sets up the sun, sky light, fog and clouds in the open Unreal level for this region (does not save the level)'
+                  )}
                   onClick={async () => {
                     await saveNow()
                     const r = await window.forge.world.env(region.id)
-                    toast(r.errors.length ? `Ortam kısmen kuruldu: ${r.errors.join('; ')}` : `Unreal ortamı kuruldu: ${r.notes.join(', ')}`, r.errors.length ? 'error' : 'ok')
+                    toast(
+                      r.errors.length
+                        ? L(`Ortam kısmen kuruldu: ${r.errors.join('; ')}`, `Environment partly set up: ${r.errors.join('; ')}`)
+                        : L(`Unreal ortamı kuruldu: ${r.notes.join(', ')}`, `Unreal environment set up: ${r.notes.join(', ')}`),
+                      r.errors.length ? 'error' : 'ok'
+                    )
                   }}
                 >
-                  ☀ Unreal’da ortamı kur
+                  ☀ {L('Unreal’da ortamı kur', 'Set up the environment in Unreal')}
                 </AsyncButton>
                 <AsyncButton
-                  title="Bölgenin arazisini ve üretilmiş kaya / bitki / dekor modellerini açık Unreal seviyesine yerleştirir: eğim, yükseklik ve katman maskesine göre, örneklenmiş mesh (HISM). Ctrl+Z ile geri alınır; seviyeyi kaydetmez."
+                  title={L(
+                    'Bölgenin arazisini ve üretilmiş kaya / bitki / dekor modellerini açık Unreal seviyesine yerleştirir: eğim, yükseklik ve katman maskesine göre, örneklenmiş mesh (HISM). Ctrl+Z ile geri alınır; seviyeyi kaydetmez.',
+                    'Places the region’s terrain and the generated rock / plant / prop models in the open Unreal level, by slope, height and layer mask, as instanced meshes (HISM). Undo with Ctrl+Z; does not save the level.'
+                  )}
                   onClick={async () => {
                     await saveNow()
                     const r = await window.forge.world.scatter(region.id)
                     const placed = r.layers.reduce((n, l) => n + l.placed, 0)
                     const missing = r.layers.filter((l) => l.missing).length
                     toast(
-                      `${r.actor}: ${placed} örnek, ${r.layers.length} katman${r.terrain ? ' · arazi kondu' : ''}${missing ? ` · ${missing} mesh Unreal’da yok` : ''}${r.skipped.length ? ` · üretilmemiş: ${r.skipped.length}` : ''}${r.errors.length ? ` · hata: ${r.errors.join('; ')}` : ''}`,
+                      L(
+                        `${r.actor}: ${placed} örnek, ${r.layers.length} katman${r.terrain ? ' · arazi kondu' : ''}${missing ? ` · ${missing} mesh Unreal’da yok` : ''}${r.skipped.length ? ` · üretilmemiş: ${r.skipped.length}` : ''}${r.errors.length ? ` · hata: ${r.errors.join('; ')}` : ''}`,
+                        `${r.actor}: ${placed} instances, ${r.layers.length} layers${r.terrain ? ' · terrain placed' : ''}${missing ? ` · ${missing} meshes not in Unreal` : ''}${r.skipped.length ? ` · not generated: ${r.skipped.length}` : ''}${r.errors.length ? ` · error: ${r.errors.join('; ')}` : ''}`
+                      ),
                       r.errors.length ? 'error' : 'ok'
                     )
                   }}
                 >
-                  🌲 Unreal’da yerleştir
+                  🌲 {L('Unreal’da yerleştir', 'Place in Unreal')}
                 </AsyncButton>
                 <button className="btn ghost" onClick={() => setWorld((w) => ({ ...w, regions: w.regions.filter((x) => x.id !== region.id) }))}>
-                  Bölgeyi sil
+                  {L('Bölgeyi sil', 'Delete region')}
                 </button>
               </div>
             </div>
@@ -177,9 +211,11 @@ export default function WorldPage() {
       </div>
 
       <aside className="split-side">
-        <h3>Önerilen asset’ler {region ? `— ${region.name}` : ''}</h3>
-        {!region && <p className="muted">Bir bölge seçin.</p>}
-        {region && plan.length === 0 && <p className="muted">Bu bölgenin önerilen asset’lerinin hepsi listede.</p>}
+        <h3>
+          {L('Önerilen asset’ler', 'Suggested assets')} {region ? `— ${region.name}` : ''}
+        </h3>
+        {!region && <p className="muted">{L('Bir bölge seçin.', 'Select a region.')}</p>}
+        {region && plan.length === 0 && <p className="muted">{L('Bu bölgenin önerilen asset’lerinin hepsi listede.', 'All suggested assets for this region are already in the list.')}</p>}
         {plan.length > 0 && (
           <>
             <table className="table">
@@ -212,10 +248,10 @@ export default function WorldPage() {
             </table>
             <div className="row" style={{ gap: 8, marginTop: 8 }}>
               <button className="btn primary" disabled={!chosen.length} onClick={addAssets}>
-                + {chosen.length} asset’i listeye ekle
+                {L(`+ ${chosen.length} asset’i listeye ekle`, `+ Add ${chosen.length} assets to the list`)}
               </button>
               <button className="btn ghost" onClick={() => nav.go('library')}>
-                Asset Listesi
+                {L('Asset Listesi', 'Asset List')}
               </button>
             </div>
           </>

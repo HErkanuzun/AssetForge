@@ -491,7 +491,12 @@ export default function SettingsPage() {
               <b>Project Settings → Plugins → Python → Enable Remote Execution</b>
               {L('’ı işaretleyin.', '.')}
             </li>
-            <li>Editör açıkken “Unreal’ı bul”a basın. Unreal Export node’u asset’leri otomatik import eder.</li>
+            <li>
+              {L(
+                'Editör açıkken “Unreal’ı bul”a basın. Unreal Export node’u asset’leri otomatik import eder.',
+                'With the editor open, press “Find Unreal”. The Unreal Export node imports assets automatically.'
+              )}
+            </li>
             <li>
               {L('Remote Execution yoksa ', 'Without Remote Execution, the ')}
               <b>Unreal MCP</b>
@@ -643,7 +648,9 @@ export default function SettingsPage() {
             {L('Sonuç yok', 'No results')}
           </div>
         )}
-        <div className="set-foot dim small">v{__APP_VERSION__} · Anahtarlar bu bilgisayarda şifreli saklanır.</div>
+        <div className="set-foot dim small">
+          v{__APP_VERSION__} · {L('Anahtarlar bu bilgisayarda şifreli saklanır.', 'Keys are stored encrypted on this computer.')}
+        </div>
       </nav>
       <div className="split-main set-main">
         <header className="set-head">

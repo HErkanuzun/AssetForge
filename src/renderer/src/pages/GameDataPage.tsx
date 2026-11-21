@@ -19,16 +19,23 @@ import type { DialogueLine, EnemyBehavior, GameData, GameDataTable, GameEnemy, G
 import { AsyncButton, Field, Select, TextInput } from '../components/ui'
 import { useStore } from '../store'
 
+import { L } from '../../../shared/i18n'
 type Engine = 'api' | 'claude-code' | 'codex'
 const ENGINES: { value: Engine; label: string }[] = [
-  { value: 'claude-code', label: 'Claude Code (aboneliğinle)' },
-  { value: 'codex', label: 'Codex CLI (aboneliğinle)' },
-  { value: 'api', label: 'API (Ayarlar’daki LLM)' }
+  { value: 'claude-code', label: L('Claude Code (aboneliğinle)', 'Claude Code (your subscription)') },
+  { value: 'codex', label: L('Codex CLI (aboneliğinle)', 'Codex CLI (your subscription)') },
+  { value: 'api', label: L('API (Ayarlar’daki LLM)', 'API (the LLM in Settings)') }
 ]
 const TABLES: GameDataTable[] = ['items', 'enemies', 'quests', 'dialogue']
 const opts = <T extends string>(m: Record<T, string>) => (Object.keys(m) as T[]).map((k) => ({ value: k, label: m[k] }))
-const RARITY: Record<Rarity, string> = { common: 'Sıradan', uncommon: 'Nadir olmayan', rare: 'Nadir', epic: 'Destansı', legendary: 'Efsanevi' }
-const OBJECTIVE: Record<ObjectiveType, string> = { kill: 'Yen', collect: 'Topla', talk: 'Konuş', reach: 'Ulaş', use: 'Kullan' }
+const RARITY: Record<Rarity, string> = {
+  common: L('Sıradan', 'Common'),
+  uncommon: L('Nadir olmayan', 'Uncommon'),
+  rare: L('Nadir', 'Rare'),
+  epic: L('Destansı', 'Epic'),
+  legendary: L('Efsanevi', 'Legendary')
+}
+const OBJECTIVE: Record<ObjectiveType, string> = { kill: L('Yen', 'Defeat'), collect: L('Topla', 'Collect'), talk: L('Konuş', 'Talk'), reach: L('Ulaş', 'Reach'), use: L('Kullan', 'Use') }
 
 function pref(): Engine {
   try {
@@ -84,25 +91,25 @@ export default function GameDataPage() {
   }
 
   const assetOpts = (kinds: string[]) => [{ value: '', label: '—' }, ...project.assets.filter((a) => kinds.includes(a.kind) && !a.parentId).map((a) => ({ value: a.id, label: a.name }))]
-  const regionOpts = [{ value: '', label: 'Her yer' }, ...(project.world?.regions ?? []).map((r) => ({ value: r.id, label: r.name }))]
+  const regionOpts = [{ value: '', label: L('Her yer', 'Anywhere') }, ...(project.world?.regions ?? []).map((r) => ({ value: r.id, label: r.name }))]
   const itemOpts = data.items.map((i) => ({ value: i.id, label: i.name }))
-  const lineOpts = [{ value: '', label: '— (biter)' }, ...data.dialogue.map((l) => ({ value: l.id, label: `${l.id}` }))]
+  const lineOpts = [{ value: '', label: L('— (biter)', '— (ends)') }, ...data.dialogue.map((l) => ({ value: l.id, label: `${l.id}` }))]
   const questOpts = [{ value: '', label: '—' }, ...data.quests.map((q) => ({ value: q.id, label: q.title }))]
 
   const seed = () => {
     const add = seedGameData(project)
     const n = TABLES.reduce((s, t) => s + add[t].length, 0)
-    if (!n) return toast('Asset listesinden eklenecek yeni satır yok', 'ok')
+    if (!n) return toast(L('Asset listesinden eklenecek yeni satır yok', 'No new rows to add from the asset list'), 'ok')
     set((d) => mergeGameData(d, add))
-    toast(`${gameDataSummary(add)} eklendi`, 'ok')
+    toast(L(`${gameDataSummary(add)} eklendi`, `Added ${gameDataSummary(add)}`), 'ok')
   }
 
   const generate = async () => {
-    toast('Oyun verisi yazılıyor… (1-4 dk)')
+    toast(L('Oyun verisi yazılıyor… (1-4 dk)', 'Writing game data… (1-4 min)'))
     try {
       const r = await window.forge.gameData.generate(project, [...aiTables], text, engine)
       update((p) => ({ ...p, gameData: r.data }))
-      toast(`Hazır: ${gameDataSummary(r.data)}${r.usd ? ` ($${r.usd.toFixed(3)})` : ''}`, 'ok')
+      toast(L(`Hazır: ${gameDataSummary(r.data)}`, `Done: ${gameDataSummary(r.data)}`) + (r.usd ? ` ($${r.usd.toFixed(3)})` : ''), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -113,9 +120,9 @@ export default function GameDataPage() {
     let id = `new_${tab}`
     for (let n = 2; used.has(id); n++) id = `new_${tab}_${n}`
     const blank: Record<GameDataTable, GameItem | GameEnemy | GameQuest | DialogueLine> = {
-      items: { id, name: 'Yeni eşya', type: 'misc', rarity: 'common', description: '', value: 1, weight: 0.5, maxStack: 1, damage: 0, armor: 0, heal: 0 },
-      enemies: { id, name: 'Yeni düşman', description: '', region: '', level: 1, health: 50, damage: 8, speed: 350, xp: 20, behavior: 'melee', drops: [] },
-      quests: { id, title: 'Yeni görev', summary: '', region: '', giver: '', objectives: [], rewardXp: 50, rewardGold: 25, rewardItems: [], requires: '', dialogue: '' },
+      items: { id, name: L('Yeni eşya', 'New item'), type: 'misc', rarity: 'common', description: '', value: 1, weight: 0.5, maxStack: 1, damage: 0, armor: 0, heal: 0 },
+      enemies: { id, name: L('Yeni düşman', 'New enemy'), description: '', region: '', level: 1, health: 50, damage: 8, speed: 350, xp: 20, behavior: 'melee', drops: [] },
+      quests: { id, title: L('Yeni görev', 'New quest'), summary: '', region: '', giver: '', objectives: [], rewardXp: 50, rewardGold: 25, rewardItems: [], requires: '', dialogue: '' },
       dialogue: { id, speaker: '', text: '', next: '', choices: [], quest: '', event: '' }
     }
     set((d) => ({ ...d, [tab]: [...(d[tab] as unknown[]), blank[tab]] }))
@@ -127,22 +134,31 @@ export default function GameDataPage() {
     <div className="page">
       <header className="page-head">
         <div>
-          <h1>Oyun Verisi</h1>
+          <h1>{L('Oyun Verisi', 'Game Data')}</h1>
           <p className="muted">
-            Eşyalar, düşmanlar, görevler ve diyalog. Unreal’a her tablo için bir veri sınıfı (PrimaryDataAsset) ve satır başına bir Data Asset olarak kurulur; diyalog metinleri yerelleştirilebilir bir
-            StringTable’a yazılır. Mesh, ikon ve ses alanları içe aktarılmış asset’lere bağlanır.
+            {L(
+              'Eşyalar, düşmanlar, görevler ve diyalog. Unreal’a her tablo için bir veri sınıfı (PrimaryDataAsset) ve satır başına bir Data Asset olarak kurulur; diyalog metinleri yerelleştirilebilir bir StringTable’a yazılır. Mesh, ikon ve ses alanları içe aktarılmış asset’lere bağlanır.',
+              'Items, enemies, quests and dialogue. In Unreal, each table becomes a data class (PrimaryDataAsset) with one Data Asset per row; dialogue text goes into a localizable StringTable. Mesh, icon and sound fields link to imported assets.'
+            )}
           </p>
           <p className="small">{gameDataSummary(data)}</p>
         </div>
         <div className="row" style={{ gap: 8 }}>
-          <button className="btn ghost" onClick={seed} title="Silahlar ve eşya modelleri → eşyalar, yaratıklar → düşmanlar, her bölgeye bir görev ve konuşması">
-            Asset’lerden doldur
+          <button
+            className="btn ghost"
+            onClick={seed}
+            title={L(
+              'Silahlar ve eşya modelleri → eşyalar, yaratıklar → düşmanlar, her bölgeye bir görev ve konuşması',
+              'Weapons and item models → items, creatures → enemies, one quest with dialogue per region'
+            )}
+          >
+            {L('Asset’lerden doldur', 'Fill from assets')}
           </button>
           <AsyncButton
             className="ghost"
             onClick={async () => {
               const dir = await window.forge.gameData.exportFiles(project)
-              toast(`CSV ve JSON yazıldı: ${dir}`, 'ok')
+              toast(L(`CSV ve JSON yazıldı: ${dir}`, `CSV and JSON written: ${dir}`), 'ok')
             }}
           >
             CSV / JSON
@@ -150,19 +166,22 @@ export default function GameDataPage() {
           <AsyncButton
             className="primary"
             disabled={!TABLES.some((t) => data[t].length)}
-            title="Açık Unreal projesine veri sınıfları, Data Asset’ler ve StringTable kurar"
+            title={L('Açık Unreal projesine veri sınıfları, Data Asset’ler ve StringTable kurar', 'Builds data classes, Data Assets and a StringTable in the open Unreal project')}
             onClick={async () => {
               await saveNow()
               const r = await window.forge.gameData.exportUe(project)
               const made = r.tables.map((t) => `${TABLE_LABEL[t.key as GameDataTable]} ${t.created + t.updated}`).join(', ')
               const missing = r.tables.flatMap((t) => t.missing_refs)
               toast(
-                `Unreal’a aktarıldı (${r.root}): ${made}${missing.length ? ` · bulunamayan asset: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''} (önce asset’i Unreal’a aktarın)` : ''}${r.errors.length ? ` · hata: ${r.errors[0]}` : ''}`,
+                L(
+                  `Unreal’a aktarıldı (${r.root}): ${made}${missing.length ? ` · bulunamayan asset: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''} (önce asset’i Unreal’a aktarın)` : ''}${r.errors.length ? ` · hata: ${r.errors[0]}` : ''}`,
+                  `Exported to Unreal (${r.root}): ${made}${missing.length ? ` · assets not found: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''} (import the asset into Unreal first)` : ''}${r.errors.length ? ` · error: ${r.errors[0]}` : ''}`
+                ),
                 r.errors.length ? 'error' : 'ok'
               )
             }}
           >
-            Unreal’a aktar
+            {L('Unreal’a aktar', 'Export to Unreal')}
           </AsyncButton>
         </div>
       </header>
@@ -170,8 +189,21 @@ export default function GameDataPage() {
       <section className="card">
         <div className="row" style={{ gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 260 }}>
-            <Field label="Yapay zekâ ile yaz / dengele" help="Proje Kitabı, tasarım, hikâye, Evren ve asset listesi bağlam olarak verilir; mevcut satırlar korunur, aynı kimlik güncellenir">
-              <TextInput value={text} onChange={setText} placeholder="ör. ikinci bölgeye bir boss ve onu yenmek için anahtar arayan bir yan görev ekle" />
+            <Field
+              label={L('Yapay zekâ ile yaz / dengele', 'Write / balance with AI')}
+              help={L(
+                'Proje Kitabı, tasarım, hikâye, Evren ve asset listesi bağlam olarak verilir; mevcut satırlar korunur, aynı kimlik güncellenir',
+                'The Project Bible, design, story, World and asset list are given as context; existing rows are kept and the same ID is updated'
+              )}
+            >
+              <TextInput
+                value={text}
+                onChange={setText}
+                placeholder={L(
+                  'ör. ikinci bölgeye bir boss ve onu yenmek için anahtar arayan bir yan görev ekle',
+                  'e.g. add a boss to the second region and a side quest to find the key that beats it'
+                )}
+              />
             </Field>
           </div>
           <div className="row" style={{ gap: 6 }}>
@@ -194,7 +226,7 @@ export default function GameDataPage() {
             ))}
           </div>
           <div style={{ width: 220 }}>
-            <Field label="Motor">
+            <Field label={L('Motor', 'Engine')}>
               <Select
                 value={engine}
                 onChange={(v) => {
@@ -210,7 +242,7 @@ export default function GameDataPage() {
             </Field>
           </div>
           <AsyncButton className="primary" disabled={!aiTables.size} onClick={generate}>
-            ✨ Yaz
+            ✨ {L('Yaz', 'Write')}
           </AsyncButton>
         </div>
       </section>
@@ -230,7 +262,7 @@ export default function GameDataPage() {
               ⚠ <b>{x.id}</b>: {x.message}
             </div>
           ))}
-          {tabIssues.length > 12 && <div className="small muted">… ve {tabIssues.length - 12} uyarı daha</div>}
+          {tabIssues.length > 12 && <div className="small muted">{L(`… ve ${tabIssues.length - 12} uyarı daha`, `… and ${tabIssues.length - 12} more warnings`)}</div>}
         </section>
       )}
 
@@ -239,18 +271,18 @@ export default function GameDataPage() {
           <table className="table gd-table">
             <thead>
               <tr>
-                <th>Kimlik</th>
-                <th>Ad</th>
-                <th>Tür</th>
-                <th>Nadirlik</th>
-                <th>Değer</th>
-                <th>Hasar</th>
-                <th>Zırh</th>
-                <th>Şifa</th>
-                <th>Yığın</th>
+                <th>{L('Kimlik', 'ID')}</th>
+                <th>{L('Ad', 'Name')}</th>
+                <th>{L('Tür', 'Type')}</th>
+                <th>{L('Nadirlik', 'Rarity')}</th>
+                <th>{L('Değer', 'Value')}</th>
+                <th>{L('Hasar', 'Damage')}</th>
+                <th>{L('Zırh', 'Armor')}</th>
+                <th>{L('Şifa', 'Heal')}</th>
+                <th>{L('Yığın', 'Stack')}</th>
                 <th>Model</th>
-                <th>İkon</th>
-                <th>Açıklama</th>
+                <th>{L('İkon', 'Icon')}</th>
+                <th>{L('Açıklama', 'Description')}</th>
                 <th />
               </tr>
             </thead>
@@ -286,7 +318,7 @@ export default function GameDataPage() {
                       <Cell value={i.description} w={220} onChange={(v) => u(i.id, { description: v })} />
                     </td>
                     <td>
-                      <button className="icon-btn" title="Sil" onClick={() => remove('items', i.id)}>
+                      <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('items', i.id)}>
                         ✕
                       </button>
                     </td>
@@ -301,16 +333,16 @@ export default function GameDataPage() {
           <table className="table gd-table">
             <thead>
               <tr>
-                <th>Kimlik</th>
-                <th>Ad</th>
-                <th>Bölge</th>
-                <th>Davranış</th>
-                <th>Sv</th>
-                <th>Can</th>
-                <th>Hasar</th>
-                <th>Hız</th>
+                <th>{L('Kimlik', 'ID')}</th>
+                <th>{L('Ad', 'Name')}</th>
+                <th>{L('Bölge', 'Region')}</th>
+                <th>{L('Davranış', 'Behavior')}</th>
+                <th>{L('Sv', 'Lv')}</th>
+                <th>{L('Can', 'Health')}</th>
+                <th>{L('Hasar', 'Damage')}</th>
+                <th>{L('Hız', 'Speed')}</th>
                 <th>XP</th>
-                <th>Düşürür</th>
+                <th>{L('Düşürür', 'Drops')}</th>
                 <th>Model</th>
                 <th />
               </tr>
@@ -344,7 +376,7 @@ export default function GameDataPage() {
                       <Pick value={e.asset ?? ''} w={130} options={assetOpts(['creature', 'character'])} onChange={(v) => u(e.id, { asset: v || undefined })} />
                     </td>
                     <td>
-                      <button className="icon-btn" title="Sil" onClick={() => remove('enemies', e.id)}>
+                      <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('enemies', e.id)}>
                         ✕
                       </button>
                     </td>
@@ -365,13 +397,13 @@ export default function GameDataPage() {
                   <Cell value={q.title} w={200} onChange={(v) => u(q.id, { title: v })} />
                   <Cell value={q.id} w={140} onChange={(v) => rename('quests', q.id, v)} />
                   <Pick value={q.region} options={regionOpts} onChange={(v) => u(q.id, { region: v })} />
-                  <span className="small muted">Veren</span>
+                  <span className="small muted">{L('Veren', 'Giver')}</span>
                   <Cell value={q.giver} w={140} onChange={(v) => u(q.id, { giver: v })} />
-                  <span className="small muted">Ön koşul</span>
+                  <span className="small muted">{L('Ön koşul', 'Requires')}</span>
                   <Pick value={q.requires} options={questOpts.filter((o) => o.value !== q.id)} onChange={(v) => u(q.id, { requires: v })} />
-                  <span className="small muted">Konuşma</span>
+                  <span className="small muted">{L('Konuşma', 'Dialogue')}</span>
                   <Pick value={q.dialogue} w={160} options={lineOpts} onChange={(v) => u(q.id, { dialogue: v })} />
-                  <button className="icon-btn" title="Sil" onClick={() => remove('quests', q.id)}>
+                  <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('quests', q.id)}>
                     ✕
                   </button>
                 </div>
@@ -397,11 +429,11 @@ export default function GameDataPage() {
                   <button className="btn ghost small" onClick={() => u(q.id, { objectives: [...q.objectives, { type: 'kill', target: '', count: 1, text: '' }] })}>
                     + Hedef
                   </button>
-                  <span className="small muted">Ödül XP</span>
+                  <span className="small muted">{L('Ödül XP', 'Reward XP')}</span>
                   <Cell type="number" w={60} value={q.rewardXp} onChange={(v) => u(q.id, { rewardXp: num(v) })} />
-                  <span className="small muted">Altın</span>
+                  <span className="small muted">{L('Altın', 'Gold')}</span>
                   <Cell type="number" w={60} value={q.rewardGold} onChange={(v) => u(q.id, { rewardGold: num(v) })} />
-                  <span className="small muted">Eşyalar</span>
+                  <span className="small muted">{L('Eşyalar', 'Items')}</span>
                   <Cell value={q.rewardItems.join(', ')} w={180} onChange={(v) => u(q.id, { rewardItems: list(v) })} />
                 </div>
               </div>
@@ -416,19 +448,19 @@ export default function GameDataPage() {
                 <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                   <Cell value={l.id} w={170} onChange={(v) => rename('dialogue', l.id, v)} />
                   <Cell value={l.speaker} w={140} onChange={(v) => u(l.id, { speaker: v })} />
-                  <span className="small muted">Görev</span>
+                  <span className="small muted">{L('Görev', 'Quest')}</span>
                   <Pick value={l.quest} options={questOpts} onChange={(v) => u(l.id, { quest: v })} />
-                  <span className="small muted">Olay</span>
+                  <span className="small muted">{L('Olay', 'Event')}</span>
                   <Pick value={l.event} options={[{ value: '', label: '—' }, ...DIALOGUE_EVENTS.map((x) => ({ value: x, label: x }))]} onChange={(v) => u(l.id, { event: v })} />
-                  <span className="small muted">Ses</span>
+                  <span className="small muted">{L('Ses', 'Sound')}</span>
                   <Pick value={l.voice ?? ''} w={140} options={assetOpts(['sfx'])} onChange={(v) => u(l.id, { voice: v || undefined })} />
                   {!l.choices.length && (
                     <>
-                      <span className="small muted">Sonra</span>
+                      <span className="small muted">{L('Sonra', 'Next')}</span>
                       <Pick value={l.next} w={160} options={lineOpts.filter((o) => o.value !== l.id)} onChange={(v) => u(l.id, { next: v })} />
                     </>
                   )}
-                  <button className="icon-btn" title="Sil" onClick={() => remove('dialogue', l.id)}>
+                  <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('dialogue', l.id)}>
                     ✕
                   </button>
                 </div>
@@ -449,48 +481,77 @@ export default function GameDataPage() {
                   </div>
                 ))}
                 <button className="btn ghost small gd-sub" onClick={() => u(l.id, { choices: [...l.choices, { text: '', next: '' }], next: '' })}>
-                  + Seçenek
+                  {L('+ Seçenek', '+ Choice')}
                 </button>
               </div>
             )
           })}
 
-        {!data[tab].length && <p className="muted">Henüz satır yok. “Asset’lerden doldur” ya da “✨ Yaz” ile başlayın veya elle ekleyin.</p>}
+        {!data[tab].length && (
+          <p className="muted">
+            {L('Henüz satır yok. “Asset’lerden doldur” ya da “✨ Yaz” ile başlayın veya elle ekleyin.', 'No rows yet. Start with “Fill from assets” or “✨ Write”, or add rows by hand.')}
+          </p>
+        )}
         <button className="btn ghost small" style={{ marginTop: 8 }} onClick={newRow}>
-          + Satır
+          {L('+ Satır', '+ Row')}
         </button>
       </section>
 
       <section className="card">
         <div className="row between">
           <div>
-            <h3>Oynanış şablonları (Unreal)</h3>
+            <h3>{L('Oynanış şablonları (Unreal)', 'Gameplay templates (Unreal)')}</h3>
             <p className="muted small">
-              Hazır Blueprint’ler {project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay altına kurulur ve derlenir. Var olanlara dokunulmaz; sizin değişiklikleriniz korunur. Veri
-              sınıfları önce kurulduysa (Unreal’a aktar) ItemData / EnemyData alanları onlara bağlanır.
+              {L(
+                `Hazır Blueprint’ler ${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay altına kurulur ve derlenir. Var olanlara dokunulmaz; sizin değişiklikleriniz korunur. Veri sınıfları önce kurulduysa (Unreal’a aktar) ItemData / EnemyData alanları onlara bağlanır.`,
+                `Ready-made Blueprints are built and compiled under ${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay. Existing ones are left alone, so your changes are kept. If the data classes were built first (Export to Unreal), the ItemData / EnemyData fields link to them.`
+              )}
             </p>
           </div>
           <div className="row" style={{ gap: 8 }}>
             <AsyncButton
               className="ghost"
-              title="Şablonları silip baştan kurar (Blueprint’lerde yaptığınız değişiklikler kaybolur)"
+              title={L(
+                'Şablonları silip baştan kurar (Blueprint’lerde yaptığınız değişiklikler kaybolur)',
+                'Deletes the templates and builds them again (changes you made in the Blueprints are lost)'
+              )}
               onClick={async () => {
-                if (!window.confirm('Oynanış Blueprint’leri silinip yeniden kurulacak; içlerinde yaptığınız değişiklikler kaybolur. Devam edilsin mi?')) return
+                if (
+                  !window.confirm(
+                    L(
+                      'Oynanış Blueprint’leri silinip yeniden kurulacak; içlerinde yaptığınız değişiklikler kaybolur. Devam edilsin mi?',
+                      'The gameplay Blueprints will be deleted and rebuilt; changes you made inside them will be lost. Continue?'
+                    )
+                  )
+                )
+                  return
                 const r = await window.forge.gameplay.build(project, { rebuild: true })
-                toast(r.errors.length ? `Kısmen kuruldu: ${r.errors[0]}` : `${r.blueprints.length} Blueprint yeniden kuruldu`, r.errors.length ? 'error' : 'ok')
+                toast(
+                  r.errors.length
+                    ? L(`Kısmen kuruldu: ${r.errors[0]}`, `Partly built: ${r.errors[0]}`)
+                    : L(`${r.blueprints.length} Blueprint yeniden kuruldu`, `${r.blueprints.length} Blueprints rebuilt`),
+                  r.errors.length ? 'error' : 'ok'
+                )
               }}
             >
-              Yeniden kur
+              {L('Yeniden kur', 'Rebuild')}
             </AsyncButton>
             <AsyncButton
               className="primary"
               onClick={async () => {
                 const r = await window.forge.gameplay.build(project)
                 const made = r.blueprints.filter((b) => b.status === 'created').length
-                toast(r.errors.length ? `Kısmen kuruldu: ${r.errors[0]}` : made ? `${made} Blueprint kuruldu ve derlendi` : 'Şablonların hepsi zaten projede', r.errors.length ? 'error' : 'ok')
+                toast(
+                  r.errors.length
+                    ? L(`Kısmen kuruldu: ${r.errors[0]}`, `Partly built: ${r.errors[0]}`)
+                    : made
+                      ? L(`${made} Blueprint kuruldu ve derlendi`, `${made} Blueprints built and compiled`)
+                      : L('Şablonların hepsi zaten projede', 'All templates are already in the project'),
+                  r.errors.length ? 'error' : 'ok'
+                )
               }}
             >
-              Unreal’da kur
+              {L('Unreal’da kur', 'Build in Unreal')}
             </AsyncButton>
           </div>
         </div>

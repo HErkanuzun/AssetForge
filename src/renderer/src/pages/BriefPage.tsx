@@ -29,8 +29,8 @@ function rich(text: string): ReactNode {
 }
 
 function parseOption(o: BriefOption): { label: string; rec: boolean } {
-  const rec = /\(Önerilen\)\s*$/i.test(o.label)
-  return { label: o.label.replace(/\s*\(Önerilen\)\s*$/i, ''), rec }
+  const rec = /\((Önerilen|Recommended)\)\s*$/i.test(o.label)
+  return { label: o.label.replace(/\s*\((Önerilen|Recommended)\)\s*$/i, ''), rec }
 }
 
 export default function BriefPage({ id, firstMessage, onBack }: { id: string; firstMessage?: string; onBack: () => void }) {
@@ -394,7 +394,10 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
               </div>
               <input className="input" style={{ width: '100%' }} placeholder={L('Ara…', 'Search…')} value={libQ} onChange={(e) => setLibQ(e.target.value)} />
               <div className="dim small" style={{ marginTop: 6 }}>
-                Sohbete sürükle ya da tıkla — yönetmen onu bağlam olarak kullanır (ör. kum dokusu → uygun toz efekti).
+                {L(
+                  'Sohbete sürükle ya da tıkla — yönetmen onu bağlam olarak kullanır (ör. kum dokusu → uygun toz efekti).',
+                  'Drag into the chat or click — the director uses it as context (e.g. sand texture → a matching dust effect).'
+                )}
               </div>
             </div>
             <div className="drawer-grid">
@@ -508,7 +511,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
 
           <div className="sheet-sec">
             <h4>
-              Üretim kiti · {included.length}/{brief.kit.length}
+              {L('Üretim kiti', 'Production kit')} · {included.length}/{brief.kit.length}
             </h4>
             {!brief.kit.length && (
               <p className="placeholder small">

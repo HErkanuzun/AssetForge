@@ -10,10 +10,11 @@ import BuildCard from './BuildCard'
 import StoreArtCard from './StoreArtCard'
 import TrailerCard from './TrailerCard'
 
+import { L, locale } from '../../../shared/i18n'
 const PILL: Record<Commercial, string> = { yes: 's-done', conditional: 's-retrying', unknown: 's-canceled', no: 's-failed' }
 const PLANS = [
-  { id: 'meshy', label: 'Meshy ücretli plan' },
-  { id: 'elevenlabs', label: 'ElevenLabs ücretli plan' }
+  { id: 'meshy', label: L('Meshy ücretli plan', 'Meshy paid plan') },
+  { id: 'elevenlabs', label: L('ElevenLabs ücretli plan', 'ElevenLabs paid plan') }
 ]
 
 export default function ReleasePage() {
@@ -51,10 +52,12 @@ export default function ReleasePage() {
     <div className="page">
       <header className="page-head">
         <div>
-          <h1>Yayın</h1>
+          <h1>{L('Yayın', 'Release')}</h1>
           <p className="muted">
-            Köken ve lisans defteri: her asset’in hangi servis ve modelle, hangi lisansla üretildiği, prompt’u ve seed’i. Steam ve Fab’ın istediği yapay zekâ beyanı bu defterden hazırlanır. Lisans
-            notları yol göstericidir; yayından önce güncel lisans metinlerini okuyun.
+            {L(
+              'Köken ve lisans defteri: her asset’in hangi servis ve modelle, hangi lisansla üretildiği, prompt’u ve seed’i. Steam ve Fab’ın istediği yapay zekâ beyanı bu defterden hazırlanır. Lisans notları yol göstericidir; yayından önce güncel lisans metinlerini okuyun.',
+              'Provenance and license ledger: which service and model made each asset, under which license, with its prompt and seed. The AI disclosure Steam and Fab ask for is prepared from this ledger. License notes are guidance; read the current license texts before you release.'
+            )}
           </p>
         </div>
         <AsyncButton
@@ -62,20 +65,29 @@ export default function ReleasePage() {
           onClick={async () => {
             await saveNow()
             const dir = await window.forge.release.export(project)
-            toast(`Defter ve beyan yazıldı: ${dir}`, 'ok')
+            toast(L(`Defter ve beyan yazıldı: ${dir}`, `Ledger and disclosure written: ${dir}`), 'ok')
           }}
         >
-          Defteri dışa aktar
+          {L('Defteri dışa aktar', 'Export ledger')}
         </AsyncButton>
       </header>
 
       <div className="grid2">
         <section className="card">
-          <h3>Ticari kullanım</h3>
+          <h3>{L('Ticari kullanım', 'Commercial use')}</h3>
           <div className="row" style={{ gap: 10, alignItems: 'center' }}>
-            <Toggle value={settings.commercialMode} onChange={(v) => patch({ commercialMode: v })} label={settings.commercialMode ? 'Ticari mod açık' : 'Ticari mod kapalı'} />
+            <Toggle
+              value={settings.commercialMode}
+              onChange={(v) => patch({ commercialMode: v })}
+              label={settings.commercialMode ? L('Ticari mod açık', 'Commercial mode on') : L('Ticari mod kapalı', 'Commercial mode off')}
+            />
           </div>
-          <p className="muted small">Açıkken ticari kullanılamayan servis ya da modelle hat başlatılmaz; koşullu lisanslar işe uyarı olarak yazılır.</p>
+          <p className="muted small">
+            {L(
+              'Açıkken ticari kullanılamayan servis ya da modelle hat başlatılmaz; koşullu lisanslar işe uyarı olarak yazılır.',
+              'While on, pipelines with a service or model that cannot be used commercially do not start; conditional licenses are added to the job as warnings.'
+            )}
+          </p>
           <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
             {PLANS.map((pl) => (
               <label key={pl.id} className="small">
@@ -88,7 +100,12 @@ export default function ReleasePage() {
               </label>
             ))}
           </div>
-          <p className="muted small">Ücretsiz planlarda Meshy varlıkları atıf ister (CC BY 4.0), ElevenLabs çıktıları ticari kullanılamaz.</p>
+          <p className="muted small">
+            {L(
+              'Ücretsiz planlarda Meshy varlıkları atıf ister (CC BY 4.0), ElevenLabs çıktıları ticari kullanılamaz.',
+              'On free plans, Meshy assets require attribution (CC BY 4.0) and ElevenLabs outputs cannot be used commercially.'
+            )}
+          </p>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             {(['yes', 'conditional', 'unknown', 'no'] as Commercial[]).map((c) => (
               <span key={c} className={`pill ${PILL[c]}`}>
@@ -96,26 +113,31 @@ export default function ReleasePage() {
               </span>
             ))}
             <span className="muted small">
-              {produced.length} üretilen asset · {produced.filter((e) => e.ai).length} yapay zekâ ile
+              {L(`${produced.length} üretilen asset · ${produced.filter((e) => e.ai).length} yapay zekâ ile`, `${produced.length} generated assets · ${produced.filter((e) => e.ai).length} with AI`)}
             </span>
           </div>
         </section>
 
         <section className="card">
           <div className="row between">
-            <h3>Steam AI içerik beyanı (taslak)</h3>
+            <h3>{L('Steam AI içerik beyanı (taslak)', 'Steam AI content disclosure (draft)')}</h3>
             <button
               className="btn ghost small"
               onClick={async () => {
                 await navigator.clipboard.writeText(data?.steam ?? '')
-                toast('Kopyalandı', 'ok')
+                toast(L('Kopyalandı', 'Copied'), 'ok')
               }}
             >
-              Kopyala
+              {L('Kopyala', 'Copy')}
             </button>
           </div>
           <textarea className="gd-in gd-text" rows={10} readOnly value={data?.steam ?? ''} />
-          <p className="muted small">Steamworks → Yayın formu → “AI Generated Content Disclosure” bölümüne yapıştırıp kendi sürecinize göre düzenleyin.</p>
+          <p className="muted small">
+            {L(
+              'Steamworks → Yayın formu → “AI Generated Content Disclosure” bölümüne yapıştırıp kendi sürecinize göre düzenleyin.',
+              'Paste it into Steamworks → release form → “AI Generated Content Disclosure” and edit it to match your process.'
+            )}
+          </p>
         </section>
       </div>
 
@@ -128,13 +150,13 @@ export default function ReleasePage() {
 
       <section className="card">
         <div className="row between">
-          <h3>Defter</h3>
+          <h3>{L('Defter', 'Ledger')}</h3>
           <div className="seg">
             {(
               [
-                ['issues', 'Dikkat gerekenler'],
-                ['ai', 'Yapay zekâ ile'],
-                ['all', 'Tümü']
+                ['issues', L('Dikkat gerekenler', 'Needs attention')],
+                ['ai', L('Yapay zekâ ile', 'Made with AI')],
+                ['all', L('Tümü', 'All')]
               ] as const
             ).map(([k, l]) => (
               <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>
@@ -143,16 +165,18 @@ export default function ReleasePage() {
             ))}
           </div>
         </div>
-        {!rows.length && <p className="muted">{filter === 'issues' ? 'Dikkat gerektiren üretilmiş asset yok.' : 'Gösterilecek asset yok.'}</p>}
+        {!rows.length && (
+          <p className="muted">{filter === 'issues' ? L('Dikkat gerektiren üretilmiş asset yok.', 'No generated assets need attention.') : L('Gösterilecek asset yok.', 'No assets to show.')}</p>
+        )}
         {rows.length > 0 && (
           <table className="table">
             <thead>
               <tr>
                 <th>Asset</th>
-                <th>Servis / model</th>
-                <th>Lisans</th>
-                <th>Ticari</th>
-                <th>Not</th>
+                <th>{L('Servis / model', 'Service / model')}</th>
+                <th>{L('Lisans', 'License')}</th>
+                <th>{L('Ticari', 'Commercial')}</th>
+                <th>{L('Not', 'Note')}</th>
               </tr>
             </thead>
             <tbody>
@@ -164,13 +188,13 @@ export default function ReleasePage() {
                       <div>{e.assetName}</div>
                       <div className="muted small">
                         {e.kind}
-                        {e.date ? ` · ${new Date(e.date).toLocaleDateString('tr-TR')}` : ''}
+                        {e.date ? ` · ${new Date(e.date).toLocaleDateString(locale())}` : ''}
                       </div>
                     </td>
                     <td className="small">{[...new Set(content.map((s) => (s.model ? `${s.service} / ${s.model}` : s.service)))].join(', ') || '—'}</td>
                     <td className="small">{[...new Set(content.map((s) => s.license.name))].join(', ') || '—'}</td>
                     <td>
-                      <span className={`pill ${PILL[e.commercial]}`}>{e.produced ? COMMERCIAL_LABEL[e.commercial] : 'Üretilmedi'}</span>
+                      <span className={`pill ${PILL[e.commercial]}`}>{e.produced ? COMMERCIAL_LABEL[e.commercial] : L('Üretilmedi', 'Not generated')}</span>
                     </td>
                     <td className="small muted">{e.notes.join(' · ')}</td>
                   </tr>
@@ -185,11 +209,15 @@ export default function ReleasePage() {
 }
 
 const PACK_OPTS: { key: 'unreal' | 'includeData' | 'previews' | 'turntable' | 'zip'; label: string; hint: string }[] = [
-  { key: 'unreal', label: 'Unreal içeriği', hint: 'Açık Unreal projesinden paket dosyaları kopyalanır (proje değişmez)' },
-  { key: 'includeData', label: 'Oyun verisi ve oynanış şablonları', hint: 'Data / Gameplay klasörleri' },
-  { key: 'previews', label: 'Önizleme görselleri', hint: 'Blender ile render' },
-  { key: 'turntable', label: 'Dönen tabla videosu', hint: 'Her model için 4 sn MP4 (yavaş)' },
-  { key: 'zip', label: 'ZIP', hint: 'Source ve Unreal için ayrı alıcı ZIP’leri' }
+  {
+    key: 'unreal',
+    label: L('Unreal içeriği', 'Unreal content'),
+    hint: L('Açık Unreal projesinden paket dosyaları kopyalanır (proje değişmez)', 'Package files are copied from the open Unreal project (the project is not changed)')
+  },
+  { key: 'includeData', label: L('Oyun verisi ve oynanış şablonları', 'Game data and gameplay templates'), hint: L('Data / Gameplay klasörleri', 'Data / Gameplay folders') },
+  { key: 'previews', label: L('Önizleme görselleri', 'Preview images'), hint: L('Blender ile render', 'Rendered with Blender') },
+  { key: 'turntable', label: L('Dönen tabla videosu', 'Turntable video'), hint: L('Her model için 4 sn MP4 (yavaş)', 'A 4 s MP4 per model (slow)') },
+  { key: 'zip', label: 'ZIP', hint: L('Source ve Unreal için ayrı alıcı ZIP’leri', 'Separate buyer ZIPs for Source and Unreal') }
 ]
 
 function PackCard({ entries }: { entries: LedgerEntry[] }) {
@@ -204,7 +232,7 @@ function PackCard({ entries }: { entries: LedgerEntry[] }) {
   return (
     <section className="card">
       <div className="row between">
-        <h3>Satış paketi (Fab / mağaza)</h3>
+        <h3>{L('Satış paketi (Fab / mağaza)', 'Sales pack (Fab / store)')}</h3>
         <AsyncButton
           className="primary"
           disabled={!picked.size || !name.trim()}
@@ -212,30 +240,33 @@ function PackCard({ entries }: { entries: LedgerEntry[] }) {
             await saveNow()
             const r = await window.forge.release.pack(project, { name: name.trim(), assetIds: [...picked], ...opts })
             setResult(r)
-            toast(`Paket hazır: ${r.assets} asset`, r.warnings.length ? 'info' : 'ok')
+            toast(L(`Paket hazır: ${r.assets} asset`, `Pack ready: ${r.assets} assets`), r.warnings.length ? 'info' : 'ok')
           }}
         >
-          Paketi oluştur
+          {L('Paketi oluştur', 'Build pack')}
         </AsyncButton>
       </div>
       <p className="muted small">
-        Seçili asset’lerin dosyaları, önizlemeleri, README ve yapay zekâ beyanı tek klasörde toplanır. Ticari kullanılamayanlar pakete girmez; koşullu lisanslar satıcı notuna yazılır.
+        {L(
+          'Seçili asset’lerin dosyaları, önizlemeleri, README ve yapay zekâ beyanı tek klasörde toplanır. Ticari kullanılamayanlar pakete girmez; koşullu lisanslar satıcı notuna yazılır.',
+          'The selected assets’ files, previews, README and AI disclosure are gathered in one folder. Assets that cannot be used commercially are left out; conditional licenses go into the seller notes.'
+        )}
       </p>
       <div className="row" style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <input className="gd-in" style={{ minWidth: 260 }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Paket adı" />
+        <input className="gd-in" style={{ minWidth: 260 }} value={name} onChange={(e) => setName(e.target.value)} placeholder={L('Paket adı', 'Pack name')} />
         <button className="btn ghost small" onClick={() => pickWhere((e) => e.commercial === 'yes')}>
-          Ticari uygun olanlar
+          {L('Ticari uygun olanlar', 'Commercially usable')}
         </button>
         <button className="btn ghost small" onClick={() => pickWhere((e) => e.commercial !== 'no')}>
-          Tümü (ticari kullanılamayanlar hariç)
+          {L('Tümü (ticari kullanılamayanlar hariç)', 'All (except non-commercial)')}
         </button>
         <button className="btn ghost small" onClick={() => setPicked(new Set())}>
-          Temizle
+          {L('Temizle', 'Clear')}
         </button>
-        <span className="muted small">{picked.size} seçili</span>
+        <span className="muted small">{L(`${picked.size} seçili`, `${picked.size} selected`)}</span>
       </div>
       <div className="pack-list">
-        {!produced.length && <p className="muted small">Henüz üretilmiş asset yok.</p>}
+        {!produced.length && <p className="muted small">{L('Henüz üretilmiş asset yok.', 'No generated assets yet.')}</p>}
         {produced.map((e) => (
           <label key={e.assetId} className="pack-row small">
             <input
@@ -265,15 +296,23 @@ function PackCard({ entries }: { entries: LedgerEntry[] }) {
       {result && (
         <div className="pack-result">
           <div className="small">
-            <b>{result.assets}</b> asset · {result.sourceFiles} kaynak dosya · {result.ueFiles} Unreal dosyası · {result.previews} önizleme · {result.zips.length} ZIP
+            <b>{result.assets}</b>{' '}
+            {L(
+              `asset · ${result.sourceFiles} kaynak dosya · ${result.ueFiles} Unreal dosyası · ${result.previews} önizleme · ${result.zips.length} ZIP`,
+              `assets · ${result.sourceFiles} source files · ${result.ueFiles} Unreal files · ${result.previews} previews · ${result.zips.length} ZIPs`
+            )}
           </div>
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>
             <code className="small">{result.dir}</code>
             <button className="btn ghost small" onClick={() => window.forge.openPath(result.dir)}>
-              Klasörü aç
+              {L('Klasörü aç', 'Open folder')}
             </button>
           </div>
-          {result.skipped.length > 0 && <div className="small muted">Dışarıda kalan: {result.skipped.map((s) => `${s.name} (${s.reason})`).join(', ')}</div>}
+          {result.skipped.length > 0 && (
+            <div className="small muted">
+              {L('Dışarıda kalan:', 'Left out:')} {result.skipped.map((s) => `${s.name} (${s.reason})`).join(', ')}
+            </div>
+          )}
           {result.warnings.length > 0 && (
             <ul className="small gd-issues">
               {result.warnings.map((w, i) => (
@@ -281,7 +320,7 @@ function PackCard({ entries }: { entries: LedgerEntry[] }) {
               ))}
             </ul>
           )}
-          <div className="small muted">Satış öncesi kontrol listesi: SATICI_NOTLARI.md</div>
+          <div className="small muted">{L('Satış öncesi kontrol listesi: SATICI_NOTLARI.md', 'Pre-sale checklist: SATICI_NOTLARI.md')}</div>
         </div>
       )}
     </section>

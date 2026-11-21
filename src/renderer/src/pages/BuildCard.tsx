@@ -5,6 +5,7 @@ import { STAGE_LABEL, type BuildConfig, type BuildResult, type BuildStage, type 
 import { AsyncButton, Field, Select, TextInput } from '../components/ui'
 import { useStore } from '../store'
 
+import { L } from '../../../shared/i18n'
 const STAGES: BuildStage[] = ['prepare', 'build', 'cook', 'stage', 'package', 'archive', 'done']
 const MAX_LOG = 400
 
@@ -59,11 +60,11 @@ export default function BuildCard() {
   return (
     <section className="card">
       <div className="row between">
-        <h3>Oyun derlemesi (Win64)</h3>
+        <h3>{L('Oyun derlemesi (Win64)', 'Game build (Win64)')}</h3>
         <div className="row" style={{ gap: 8 }}>
           {busy && (
             <button className="btn ghost" onClick={() => window.forge.release.cancelBuild()}>
-              İptal
+              {L('İptal', 'Cancel')}
             </button>
           )}
           <AsyncButton
@@ -82,7 +83,12 @@ export default function BuildCard() {
                 setResult(r)
                 setStage(r.stage)
                 toast(
-                  r.ok ? `Derleme hazır: ${(r.bytes / 1048576).toFixed(0)} MB, ${Math.max(1, Math.round(r.seconds / 60))} dk` : `Derleme başarısız: ${r.warnings[0] ?? r.errors.at(-1) ?? ''}`,
+                  r.ok
+                    ? L(
+                        `Derleme hazır: ${(r.bytes / 1048576).toFixed(0)} MB, ${Math.max(1, Math.round(r.seconds / 60))} dk`,
+                        `Build ready: ${(r.bytes / 1048576).toFixed(0)} MB, ${Math.max(1, Math.round(r.seconds / 60))} min`
+                      )
+                    : L(`Derleme başarısız: ${r.warnings[0] ?? r.errors.at(-1) ?? ''}`, `Build failed: ${r.warnings[0] ?? r.errors.at(-1) ?? ''}`),
                   r.ok ? 'ok' : 'error'
                 )
               } catch (e) {
@@ -93,18 +99,25 @@ export default function BuildCard() {
               }
             }}
           >
-            {busy ? 'Derleniyor…' : 'Derle'}
+            {busy ? L('Derleniyor…', 'Building…') : L('Derle', 'Build')}
           </AsyncButton>
         </div>
       </div>
       <p className="muted small">
-        Unreal’ın “Package Project” komutuyla aynı derleme (RunUAT BuildCookRun): pişirme, pak / IoStore, önkoşullar. Çıktı <code>release/builds/</code> altına; ZIP, Steam (SteamPipe) ve itch.io
-        (butler) yükleme betikleri yanına yazılır. İlk derleme gölgelendiriciler yüzünden uzun sürebilir.
+        {L(
+          'Unreal’ın “Package Project” komutuyla aynı derleme (RunUAT BuildCookRun): pişirme, pak / IoStore, önkoşullar. Çıktı ',
+          'The same build as Unreal’s “Package Project” command (RunUAT BuildCookRun): cook, pak / IoStore, prerequisites. Output goes to '
+        )}
+        <code>release/builds/</code>
+        {L(
+          '; ZIP, Steam (SteamPipe) ve itch.io (butler) yükleme betikleri yanına yazılır. İlk derleme gölgelendiriciler yüzünden uzun sürebilir.',
+          '; ZIP, Steam (SteamPipe) and itch.io (butler) upload scripts are written next to it. The first build can take long because of shaders.'
+        )}
       </p>
       <div className="grid2">
-        <Field label="Unreal projesi (.uproject)" help="Boş = açık editördeki proje">
+        <Field label={L('Unreal projesi (.uproject)', 'Unreal project (.uproject)')} help={L('Boş = açık editördeki proje', 'Empty = the project open in the editor')}>
           <div className="row" style={{ gap: 6 }}>
-            <TextInput value={rs.uproject ?? ''} placeholder={info?.uproject ?? 'Açık editörden'} onChange={(v) => set({ uproject: v })} />
+            <TextInput value={rs.uproject ?? ''} placeholder={info?.uproject ?? L('Açık editörden', 'From the open editor')} onChange={(v) => set({ uproject: v })} />
             <button
               className="btn ghost small"
               onClick={async () => {
@@ -112,32 +125,35 @@ export default function BuildCard() {
                 if (f) set({ uproject: f })
               }}
             >
-              Seç
+              {L('Seç', 'Choose')}
             </button>
             <AsyncButton
               className="ghost small"
-              title="Projeyi, motoru ve kaydedilmemiş paketleri denetler"
+              title={L('Projeyi, motoru ve kaydedilmemiş paketleri denetler', 'Checks the project, the engine and unsaved packages')}
               onClick={async () => {
                 const i = await window.forge.release.ueProject(rs)
                 setInfo(i)
-                const kind = i.blueprintOnly ? 'yalnızca Blueprint' : `C++ (${i.gameTarget ?? 'hedef ?'})`
-                toast(`${i.uproject.split(/[\\/]/).pop()} · ${kind}${i.dirty.length ? ` · ${i.dirty.length} kaydedilmemiş paket` : ''}`, i.dirty.length ? 'info' : 'ok')
+                const kind = i.blueprintOnly ? L('yalnızca Blueprint', 'Blueprint only') : `C++ (${i.gameTarget ?? L('hedef ?', 'target ?')})`
+                toast(
+                  `${i.uproject.split(/[\\/]/).pop()} · ${kind}${i.dirty.length ? L(` · ${i.dirty.length} kaydedilmemiş paket`, ` · ${i.dirty.length} unsaved packages`) : ''}`,
+                  i.dirty.length ? 'info' : 'ok'
+                )
               }}
             >
-              Denetle
+              {L('Denetle', 'Check')}
             </AsyncButton>
           </div>
         </Field>
         <div className="row" style={{ gap: 10 }}>
-          <Field label="Sürüm" help="Boş = DefaultGame.ini ProjectVersion, yoksa 1.0.0">
+          <Field label={L('Sürüm', 'Version')} help={L('Boş = DefaultGame.ini ProjectVersion, yoksa 1.0.0', 'Empty = DefaultGame.ini ProjectVersion, else 1.0.0')}>
             <TextInput value={rs.version ?? ''} placeholder={info?.projectVersion ?? '1.0.0'} onChange={(v) => set({ version: v })} />
           </Field>
-          <Field label="Yapılandırma" help="Shipping = mağaza; Development = konsol ve hata ayıklama açık">
+          <Field label={L('Yapılandırma', 'Configuration')} help={L('Shipping = mağaza; Development = konsol ve hata ayıklama açık', 'Shipping = store; Development = console and debugging on')}>
             <Select
               value={config}
               onChange={(v) => set({ config: v as BuildConfig })}
               options={[
-                { value: 'Shipping', label: 'Shipping (mağaza)' },
+                { value: 'Shipping', label: L('Shipping (mağaza)', 'Shipping (store)') },
                 { value: 'Development', label: 'Development (test)' }
               ]}
             />
@@ -145,34 +161,40 @@ export default function BuildCard() {
         </div>
         <div className="row" style={{ gap: 10 }}>
           <Field label="Steam App ID">
-            <TextInput value={rs.steamAppId ?? ''} placeholder="ör. 480" onChange={(v) => set({ steamAppId: v.trim() })} />
+            <TextInput value={rs.steamAppId ?? ''} placeholder={L('ör. 480', 'e.g. 480')} onChange={(v) => set({ steamAppId: v.trim() })} />
           </Field>
           <Field label="Steam Depot ID">
-            <TextInput value={rs.steamDepotId ?? ''} placeholder="ör. 481" onChange={(v) => set({ steamDepotId: v.trim() })} />
+            <TextInput value={rs.steamDepotId ?? ''} placeholder={L('ör. 481', 'e.g. 481')} onChange={(v) => set({ steamDepotId: v.trim() })} />
           </Field>
-          <Field label="Steam dalı" help="Boş = yalnızca yükle; varsayılan dala Steamworks’ten alınır">
+          <Field
+            label={L('Steam dalı', 'Steam branch')}
+            help={L('Boş = yalnızca yükle; varsayılan dala Steamworks’ten alınır', 'Empty = upload only; set it live on the default branch in Steamworks')}
+          >
             <TextInput value={rs.steamBranch ?? ''} placeholder="beta" onChange={(v) => set({ steamBranch: v.trim() })} />
           </Field>
         </div>
         <div className="row" style={{ gap: 10 }}>
-          <Field label="itch.io hedefi" help="kullanıcı/oyun (butler push)">
+          <Field label={L('itch.io hedefi', 'itch.io target')} help={L('kullanıcı/oyun (butler push)', 'user/game (butler push)')}>
             <TextInput value={rs.itchTarget ?? ''} placeholder="kullanici/oyunum" onChange={(v) => set({ itchTarget: v.trim() })} />
           </Field>
-          <Field label="Motor klasörü" help="Boş = otomatik (Epic Launcher kurulumu ya da açık editör)">
+          <Field label={L('Motor klasörü', 'Engine folder')} help={L('Boş = otomatik (Epic Launcher kurulumu ya da açık editör)', 'Empty = automatic (Epic Launcher install or the open editor)')}>
             <TextInput value={rs.engineDir ?? ''} placeholder={info?.engineDir ?? 'otomatik'} onChange={(v) => set({ engineDir: v })} />
           </Field>
         </div>
       </div>
       <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
-        <label className="small" title="Önceki pişirilmiş içeriği silip baştan pişirir (yavaş; garip hatalarda)">
-          <input type="checkbox" checked={opts.clean} onChange={(e) => setOpts({ ...opts, clean: e.target.checked })} /> Temiz derleme
+        <label
+          className="small"
+          title={L('Önceki pişirilmiş içeriği silip baştan pişirir (yavaş; garip hatalarda)', 'Deletes previously cooked content and cooks from scratch (slow; for odd errors)')}
+        >
+          <input type="checkbox" checked={opts.clean} onChange={(e) => setOpts({ ...opts, clean: e.target.checked })} /> {L('Temiz derleme', 'Clean build')}
         </label>
-        <label className="small" title="itch.io ya da elle yükleme için tek dosya">
+        <label className="small" title={L('itch.io ya da elle yükleme için tek dosya', 'One file for itch.io or manual upload')}>
           <input type="checkbox" checked={opts.zip} onChange={(e) => setOpts({ ...opts, zip: e.target.checked })} /> ZIP
         </label>
         {info && (
           <span className="muted small">
-            {info.engineVersion ?? info.engineDir} · {info.via === 'editor' ? 'açık editörden' : 'dosyadan'}
+            {info.engineVersion ?? info.engineDir} · {info.via === 'editor' ? L('açık editörden', 'from the open editor') : L('dosyadan', 'from file')}
           </span>
         )}
       </div>
@@ -195,18 +217,19 @@ export default function BuildCard() {
           <div className="small">
             {result.ok ? (
               <>
-                <b>{result.exe}</b> · {result.files} dosya · {(result.bytes / 1048576).toFixed(1)} MB · {Math.max(1, Math.round(result.seconds / 60))} dk{result.zip ? ' · ZIP' : ''}
-                {result.steam ? ' · Steam betiği' : ''}
-                {result.itch ? ' · itch.io betiği' : ''}
+                <b>{result.exe}</b> · {result.files} {L('dosya', 'files')} · {(result.bytes / 1048576).toFixed(1)} MB · {Math.max(1, Math.round(result.seconds / 60))} {L('dk', 'min')}
+                {result.zip ? ' · ZIP' : ''}
+                {result.steam ? L(' · Steam betiği', ' · Steam script') : ''}
+                {result.itch ? L(' · itch.io betiği', ' · itch.io script') : ''}
               </>
             ) : (
-              <b>Derleme başarısız</b>
+              <b>{L('Derleme başarısız', 'Build failed')}</b>
             )}
           </div>
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>
             <code className="small">{result.dir}</code>
             <button className="btn ghost small" onClick={() => window.forge.openPath(result.dir)}>
-              Klasörü aç
+              {L('Klasörü aç', 'Open folder')}
             </button>
           </div>
           {issues.length > 0 && (
@@ -216,7 +239,7 @@ export default function BuildCard() {
               ))}
             </ul>
           )}
-          <div className="small muted">Yükleme adımları ve kontrol listesi: BUILD_INFO.md</div>
+          <div className="small muted">{L('Yükleme adımları ve kontrol listesi: BUILD_INFO.md', 'Upload steps and checklist: BUILD_INFO.md')}</div>
         </div>
       )}
     </section>

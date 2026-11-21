@@ -119,7 +119,10 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
           <div>
             <h1>{L('Asset Listesi', 'Asset List')}</h1>
             <p className="muted">
-              {p.assets.length} asset · {filtered.length} gösteriliyor · {selectedAssets.length} seçili
+              {L(
+                `${p.assets.length} asset · ${filtered.length} gösteriliyor · ${selectedAssets.length} seçili`,
+                `${p.assets.length} assets · ${filtered.length} shown · ${selectedAssets.length} selected`
+              )}
             </p>
           </div>
           <div className="row">
@@ -160,7 +163,7 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
               options={p.pipelines.map((pl) => ({ value: pl.id, label: pl.name + (pl.id === suggested ? L(' (önerilen)', ' (suggested)') : '') }))}
             />
             <AsyncButton className="primary" onClick={run} disabled={!runPipeline}>
-              ▶ Üret
+              ▶ {L('Üret', 'Generate')}
             </AsyncButton>
             <button
               className="btn"
@@ -187,7 +190,7 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
               )}
             </p>
             <AsyncButton className="primary" onClick={importFile}>
-              📥 İçe aktar
+              📥 {L('İçe aktar', 'Import')}
             </AsyncButton>
           </div>
         ) : (

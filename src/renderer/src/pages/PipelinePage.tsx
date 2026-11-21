@@ -270,7 +270,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
         <div className="spacer" />
         {pipelineJobs.length > 0 && <Select value={shownJob?.id ?? ''} onChange={setJobId} options={pipelineJobs.slice(0, 30).map((j) => ({ value: j.id, label: `${j.assetName} — ${j.status}` }))} />}
         <button className="btn primary" onClick={() => setShowRun(true)}>
-          ▶ Çalıştır
+          ▶ {L('Çalıştır', 'Run')}
         </button>
       </div>
       <p className="pl-desc muted">{pipeline.description}</p>
@@ -405,13 +405,13 @@ function RunDialog({ onClose, onRun, preselected }: { onClose: () => void; onRun
           {!assets.length && <p className="muted">{L("Asset yok — önce Asset Listesi'nden içe aktarın.", 'No assets — import some in the Asset List first.')}</p>}
         </div>
         <div className="row between">
-          <span className="muted">{ids.length} seçili</span>
+          <span className="muted">{L(`${ids.length} seçili`, `${ids.length} selected`)}</span>
           <div className="row">
             <button className="btn ghost" onClick={onClose}>
               {L('Vazgeç', 'Cancel')}
             </button>
             <AsyncButton className="primary" disabled={!ids.length} onClick={() => onRun(ids)}>
-              ▶ Başlat
+              ▶ {L('Başlat', 'Start')}
             </AsyncButton>
           </div>
         </div>

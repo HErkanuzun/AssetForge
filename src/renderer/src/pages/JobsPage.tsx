@@ -171,7 +171,7 @@ function JobDetail({ job }: { job: Job }) {
             </button>
           )}
           <button className="btn" onClick={() => window.forge.openPath(job.outDir)}>
-            📁 Çıktı klasörü
+            📁 {L('Çıktı klasörü', 'Output folder')}
           </button>
         </div>
       </div>
@@ -259,7 +259,7 @@ export default function JobsPage() {
                 <StatusPill status={j.status} />
               </div>
               <div className="muted small ellipsis">
-                {j.pipelineName} · {done}/{nodes.length} adım
+                {j.pipelineName} · {done}/{nodes.length} {L('adım', 'steps')}
               </div>
             </button>
           )

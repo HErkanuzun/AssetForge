@@ -213,7 +213,11 @@ export default function HomePage() {
                     <span className={`chip ${b.status === 'committed' ? 'ok' : b.status === 'ready' ? 'accent' : ''}`}>
                       {b.status === 'committed' ? L('Üretime gitti', 'Sent to production') : b.status === 'ready' ? L('Hazır', 'Ready') : L('Taslak', 'Draft')}
                     </span>
-                    {b.kit.length > 0 && <span className="chip">{b.kit.filter((k) => k.include).length} parça</span>}
+                    {b.kit.length > 0 && (
+                      <span className="chip">
+                        {b.kit.filter((k) => k.include).length} {L('parça', 'items')}
+                      </span>
+                    )}
                     <span className="dim small">{ago(b.updatedAt)}</span>
                   </div>
                 </div>

@@ -147,7 +147,10 @@ function KimodoPanel() {
         </div>
         {st?.backend === 'wsl' && st.virtualization === false && (
           <p className="small" style={{ color: 'var(--warn)', marginTop: 10 }}>
-            BIOS’ta sanallaştırma (SVM / VT-x) kapalı. WSL yolu için açılmalı — ya da Ayarlar’dan “Yerel Windows” arka ucunu seç.
+            {L(
+              'BIOS’ta sanallaştırma (SVM / VT-x) kapalı. WSL yolu için açılmalı — ya da Ayarlar’dan “Yerel Windows” arka ucunu seç.',
+              'Virtualization (SVM / VT-x) is off in the BIOS. Turn it on for the WSL path — or pick the “Native Windows” backend in Settings.'
+            )}
           </p>
         )}
         <div className="console">{lines.length ? lines.join('\n') : L('Kurulum çıktısı burada görünecek.', 'Setup output will appear here.')}</div>
@@ -504,7 +507,7 @@ export default function AnimPage() {
               <span className="spacer" />
               {curJob && (curJob.status === 'running' || curJob.status === 'queued') ? (
                 <span className="chip accent">
-                  <span className="pulse" /> üretiliyor %{jobProgress(curJob)}
+                  <span className="pulse" /> {L(`üretiliyor %${jobProgress(curJob)}`, `generating ${jobProgress(curJob)}%`)}
                 </span>
               ) : (
                 <button className="btn primary big" disabled={!d.idea.trim() && !d.segments.length} onClick={produce}>

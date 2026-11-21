@@ -135,7 +135,7 @@ export default function LibraryPage() {
 
       {selAssets.length > 0 && (
         <div className="selbar">
-          <b>{selAssets.length} seçili</b>
+          <b>{L(`${selAssets.length} seçili`, `${selAssets.length} selected`)}</b>
           <div style={{ width: 260 }}>
             <Select value={pl} onChange={setPipelineId} options={p.pipelines.map((x) => ({ value: x.id, label: x.name + (x.id === suggested ? ' ★' : '') }))} />
           </div>
