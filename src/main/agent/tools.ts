@@ -15,6 +15,7 @@ import { applyPlan, buildSystemInUe, getSystem, listSystems, produceSystem, save
 import { planAnimSystem } from '../providers/claude'
 import { assetContext, bibleContext } from '../providers/claude'
 import { getSecret, getSettings } from '../settings'
+import { locale } from '../../shared/i18n'
 
 export interface ToolCtx {
   dir: string
@@ -104,7 +105,7 @@ function jobsFor(dir: string, assetId: string): Job[] {
 
 /** İşin çıktılarını (dosyalar, istatistik, QA) özetler */
 function jobSummary(j: Job, withLogs = false): string {
-  const lines = [`İş ${j.id} · ${j.pipelineName} (${j.pipelineId}) · durum: ${j.status} · ${new Date(j.createdAt).toLocaleString('tr-TR')}`]
+  const lines = [`İş ${j.id} · ${j.pipelineName} (${j.pipelineId}) · durum: ${j.status} · ${new Date(j.createdAt).toLocaleString(locale())}`]
   if (j.error) lines.push(`Hata: ${j.error}`)
   if (j.warnings.length) lines.push(`Uyarılar: ${j.warnings.join(' | ')}`)
   lines.push(`Maliyet: Claude $${j.cost.claudeUsd.toFixed(3)} · Meshy ${j.cost.meshyCredits} kredi · ses ${j.cost.audioChars} karakter`)
@@ -568,7 +569,7 @@ export function builtinTools(): AgentTool[] {
         kind: z.enum(['single', 'montage', 'blendspace1d', 'blendspace2d', 'statemachine', 'aimoffset', 'motionmatching']),
         name: z.string().optional(),
         style: z.string().optional().describe('Kimodo özne ifadesi, ör. "A tired soldier"'),
-        request: z.string().optional().describe('Türkçe tarif: karakterin hareket karakteri, istenen/istenmeyen klipler')
+        request: z.string().optional().describe("Request in the user's language: the character's motion style, wanted/unwanted clips")
       }),
       run: async (ctx, d) => {
         const p = loadProject(ctx.dir)

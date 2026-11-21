@@ -7,6 +7,7 @@ import type { Artifact, AssetSpec, DynamicSoundSpec, Job } from '../../shared/ty
 import { runInUe, ueFindToolset, ueTool } from '../integrations/ue'
 import { listJobs, loadProject } from '../project'
 import { resourcePath } from '../util'
+import { L } from '../../shared/i18n'
 
 /** Unreal araç Blueprint'inin bildiği ses yuvaları */
 export type SoundSlot = 'engine' | 'engine_start' | 'engine_stop' | 'horn' | 'door_open' | 'door_close' | 'trunk_open' | 'trunk_close' | 'hood_open' | 'hood_close'
@@ -136,14 +137,14 @@ function script(file: string, manifest: Record<string, unknown>, varName = 'MANI
 async function py(file: string, manifest: Record<string, unknown>, what: string): Promise<Record<string, unknown>> {
   const r = await runInUe(script(file, manifest))
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(`${what}: Unreal'dan sonuç gelmedi ${r.result || r.output.slice(-400)}`)
+  if (!line) throw new Error(L(`${what}: Unreal'dan sonuç gelmedi ${r.result || r.output.slice(-400)}`, `${what}: no result from Unreal ${r.result || r.output.slice(-400)}`))
   return JSON.parse(line.slice(13)) as Record<string, unknown>
 }
 
 const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((res, rej) => {
     const t = setTimeout(res, ms)
-    signal.addEventListener('abort', () => (clearTimeout(t), rej(new Error('İptal edildi'))), { once: true })
+    signal.addEventListener('abort', () => (clearTimeout(t), rej(new Error(L('İptal edildi', 'Canceled')))), { once: true })
   })
 
 /**
@@ -173,8 +174,11 @@ export async function exportAssemblyToUe(
     await sleep(15_000, ctx.signal)
     kit = collectKitSounds(ctx.projectDir, ctx.asset.id)
   }
-  if (kit.pending.length) ctx.warn(`Bitmemiş kit sesleri atlandı: ${kit.pending.join(', ')} (bitince Export'u yeniden çalıştırın)`)
-  if (kit.missing.length) ctx.warn(`Çıktısı olmayan kit sesleri: ${kit.missing.join(', ')}`)
+  if (kit.pending.length)
+    ctx.warn(
+      L(`Bitmemiş kit sesleri atlandı: ${kit.pending.join(', ')} (bitince Export'u yeniden çalıştırın)`, `Unfinished kit sounds skipped: ${kit.pending.join(', ')} (run Export again when they finish)`)
+    )
+  if (kit.missing.length) ctx.warn(L(`Çıktısı olmayan kit sesleri: ${kit.missing.join(', ')}`, `Kit sounds without output: ${kit.missing.join(', ')}`))
   const sounds: Record<string, string> = {}
   for (const [slot, f] of Object.entries(kit.files)) sounds[slot] = copy(f)
 
@@ -188,7 +192,7 @@ export async function exportAssemblyToUe(
         items: [{ type: 'dynamic_sound', name: msName, dest: `${o.dest}/Audio`, file: '', layers, inputs: { idle: kit.engine.dynamic.idleRpm, max: kit.engine.dynamic.maxRpm } }]
       })
     )
-    if (!r.success) ctx.warn(`Motor MetaSound'u kurulamadı: ${r.result || r.output.slice(-300)}`)
+    if (!r.success) ctx.warn(L(`Motor MetaSound'u kurulamadı: ${r.result || r.output.slice(-300)}`, `Could not set up the engine MetaSound: ${r.result || r.output.slice(-300)}`))
     else {
       sounds.engine = `${o.dest}/Audio/${msName}`
       notes.push(`motor sesi: ${msName} (${layers.length} katman)`)
@@ -196,19 +200,19 @@ export async function exportAssemblyToUe(
   }
 
   // 3) İskeletli mesh, klipler, sesler
-  ctx.log('Unreal: iskeletli mesh, ezilme hedefleri, klipler ve sesler içe aktarılıyor')
+  ctx.log(L('Unreal: iskeletli mesh, ezilme hedefleri, klipler ve sesler içe aktarılıyor', 'Unreal: importing the skeletal mesh, crush targets, clips and sounds'))
   const base = { dest: o.dest, name: o.name, assembly: asmUe, mesh_fbx: meshFbx, sounds }
-  const imp = await py('ue_vehicle.py', { ...base, step: 'import' }, 'İçe aktarma')
+  const imp = await py('ue_vehicle.py', { ...base, step: 'import' }, L('İçe aktarma', 'Import'))
   for (const e of (imp.errors as string[]) ?? []) ctx.warn(`Unreal: ${e}`)
   const mesh = String(imp.mesh ?? '')
-  if (!mesh) throw new Error('Unreal iskeletli mesh oluşturmadı')
+  if (!mesh) throw new Error(L('Unreal iskeletli mesh oluşturmadı', 'Unreal did not create a skeletal mesh'))
   notes.push(...((imp.notes as string[]) ?? []))
   const soundsUe = (imp.sounds as Record<string, string>) ?? {}
 
   const wheels = asm.parts.filter((p) => p.role === 'wheel')
   const isVehicle = ctx.asset.kind === 'vehicle' && wheels.length >= 3
   if (!isVehicle) {
-    notes.push('araç değil: iskeletli mesh + klipler kuruldu (Blueprint kurulmadı)')
+    notes.push(L('araç değil: iskeletli mesh + klipler kuruldu (Blueprint kurulmadı)', 'not a vehicle: skeletal mesh + clips set up (no Blueprint)'))
     return { blueprint: '', mesh, notes }
   }
 
@@ -217,7 +221,13 @@ export async function exportAssemblyToUe(
   let animBp = ''
   try {
     const ts = await ueFindToolset('CreateVehiclePhysicsAsset')
-    if (!ts) ctx.warn('Unreal’da CreateVehiclePhysicsAsset aracı yok: fizik asset’i ve Anim BP elle kurulmalı')
+    if (!ts)
+      ctx.warn(
+        L(
+          'Unreal’da CreateVehiclePhysicsAsset aracı yok: fizik asset’i ve Anim BP elle kurulmalı',
+          'Unreal has no CreateVehiclePhysicsAsset tool: the physics asset and Anim BP must be set up by hand'
+        )
+      )
     else {
       physicsAsset = `${o.dest}/PA_${o.name}`
       await ueTool(ts, 'CreateVehiclePhysicsAsset', { mesh: { refPath: mesh }, assetPath: physicsAsset, boneName: 'root', boxes: physicsBoxes(asm) })
@@ -225,22 +235,27 @@ export async function exportAssemblyToUe(
       animBp = `${o.dest}/ABP_${o.name}`
       await ueTool(ts, 'CreateVehicleAnimBlueprint', { mesh: { refPath: mesh }, assetPath: animBp, doorBones: doorBones(asm) })
       await py('ue_save.py', { paths: [animBp] }, 'Kaydetme').catch(() => undefined)
-      notes.push(`fizik: PA_${o.name}, Anim BP: ABP_${o.name} (${doorBones(asm).length} açılır parça)`)
+      notes.push(L(`fizik: PA_${o.name}, Anim BP: ABP_${o.name} (${doorBones(asm).length} açılır parça)`, `physics: PA_${o.name}, Anim BP: ABP_${o.name} (${doorBones(asm).length} opening parts)`))
     }
   } catch (e) {
-    ctx.warn(`Fizik / Anim BP kurulamadı: ${(e as Error).message}`)
+    ctx.warn(L(`Fizik / Anim BP kurulamadı: ${(e as Error).message}`, `Could not set up physics / Anim BP: ${(e as Error).message}`))
   }
 
   // 5) Şablon araç Blueprint'i
   const candidates = o.template ? [o.template] : templateOrder(ctx.asset, wheels.length)
-  const found = (await py('ue_exists.py', { paths: candidates }, 'Şablon arama').catch(() => ({ exists: [] }))) as { exists?: string[] }
+  const found = (await py('ue_exists.py', { paths: candidates }, L('Şablon arama', 'Template search')).catch(() => ({ exists: [] }))) as { exists?: string[] }
   const template = candidates.find((c) => found.exists?.includes(c))
   if (!template) {
-    ctx.warn(`Araç şablonu bulunamadı (${candidates.join(', ')}). Mesh, fizik ve Anim BP hazır; Blueprint için Export → “Araç şablonu” alanına bir AWheeledVehiclePawn Blueprint’i yazın.`)
+    ctx.warn(
+      L(
+        `Araç şablonu bulunamadı (${candidates.join(', ')}). Mesh, fizik ve Anim BP hazır; Blueprint için Export → “Araç şablonu” alanına bir AWheeledVehiclePawn Blueprint’i yazın.`,
+        `Vehicle template not found (${candidates.join(', ')}). The mesh, physics and Anim BP are ready; for the Blueprint, enter an AWheeledVehiclePawn Blueprint in Export → “Vehicle template”.`
+      )
+    )
     return { blueprint: '', mesh, notes }
   }
-  ctx.log(`Unreal: ${template.split('/').pop()} şablonundan araç Blueprint’i kuruluyor`)
-  const res = await py('ue_vehicle.py', { ...base, step: 'assemble', mesh, template, physics_asset: physicsAsset, anim_bp: animBp, sounds_ue: soundsUe }, 'Araç kurulumu')
+  ctx.log(L(`Unreal: ${template.split('/').pop()} şablonundan araç Blueprint’i kuruluyor`, `Unreal: building the vehicle Blueprint from the ${template.split('/').pop()} template`))
+  const res = await py('ue_vehicle.py', { ...base, step: 'assemble', mesh, template, physics_asset: physicsAsset, anim_bp: animBp, sounds_ue: soundsUe }, L('Araç kurulumu', 'Vehicle setup'))
   for (const e of (res.errors as string[]) ?? []) ctx.warn(`Unreal: ${e}`)
   notes.push(...((res.notes as string[]) ?? []))
   return { blueprint: String(res.blueprint ?? ''), mesh, notes }

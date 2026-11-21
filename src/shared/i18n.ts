@@ -83,3 +83,8 @@ const STATUS_EN: Record<string, string> = {
 export function statusLabel(s: string): string {
   return current === 'en' ? (STATUS_EN[s] ?? s) : s
 }
+
+/** Yapay zekâdan istenen yanıt / içerik dili (istemlerde: "reply in ${aiLang()}") */
+export function aiLang(): string {
+  return current === 'en' ? 'English' : 'Turkish'
+}

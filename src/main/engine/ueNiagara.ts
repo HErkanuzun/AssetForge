@@ -5,6 +5,7 @@
 import { BEHAVIOR_LABEL, NIAGARA_TEMPLATE } from '../../shared/vfx'
 import type { VfxBehavior } from '../../shared/types'
 import { runInUe, ueFindToolset, ueTool } from '../integrations/ue'
+import { L } from '../../shared/i18n'
 
 type Json = Record<string, unknown>
 
@@ -43,7 +44,7 @@ async function callVariants(ts: string, tool: string, variants: Json[]): Promise
         last = e as Error
       }
     }
-  throw last ?? new Error(`${tool} çağrılamadı`)
+  throw last ?? new Error(L(`${tool} çağrılamadı`, `Could not call ${tool}`))
 }
 
 export interface NiagaraSpec {
@@ -57,7 +58,7 @@ export interface NiagaraSpec {
 
 export async function buildNiagara(o: NiagaraSpec): Promise<string[]> {
   const ts = await ueFindToolset('AddEmitter')
-  if (!ts) throw new Error('Unreal’da Niagara araç seti açık değil (Edit → Plugins → “Niagara Toolsets”)')
+  if (!ts) throw new Error(L('Unreal’da Niagara araç seti açık değil (Edit → Plugins → “Niagara Toolsets”)', 'The Niagara toolset is not enabled in Unreal (Edit → Plugins → “Niagara Toolsets”)'))
   const template = NIAGARA_TEMPLATE[o.behavior]
   const topo = await callVariants(ts, 'AddEmitter', [
     { system: { refPath: o.system }, templateEmitter: { refPath: template }, emitterName: o.emitterName },

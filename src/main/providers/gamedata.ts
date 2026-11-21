@@ -8,16 +8,17 @@ import type { GameData, GameDataTable, Project } from '../../shared/types'
 import { BIOMES } from '../../shared/world'
 import { bibleContext } from './claude'
 import { generateJson, type JsonGenOpts } from './design'
+import { aiLang } from '../../shared/i18n'
 
 const Id = z.string().describe('snake_case ASCII row id, unique within its table, e.g. iron_sword')
 const Ref = z.string().describe("AssetSpec id from the ASSET LIBRARY list, or '' when no asset fits")
 
 const ItemSchema = z.object({
   id: Id,
-  name: z.string().describe('Turkish display name'),
+  name: z.string().describe(`${aiLang()} display name`),
   type: z.enum(['weapon', 'armor', 'consumable', 'material', 'key', 'quest', 'misc']),
   rarity: z.enum(['common', 'uncommon', 'rare', 'epic', 'legendary']),
-  description: z.string().describe('Turkish, one or two sentences of flavour + what it does'),
+  description: z.string().describe(`${aiLang()}, one or two sentences of flavour + what it does`),
   value: z.number().describe('gold value'),
   weight: z.number().describe('kg'),
   maxStack: z.number().describe('1 for weapons/armor'),
@@ -30,8 +31,8 @@ const ItemSchema = z.object({
 
 const EnemySchema = z.object({
   id: Id,
-  name: z.string().describe('Turkish display name'),
-  description: z.string().describe('Turkish: look and how it fights'),
+  name: z.string().describe(`${aiLang()} display name`),
+  description: z.string().describe(`${aiLang()}: look and how it fights`),
   region: z.string().describe("Region id from WORLD, or '' when it appears everywhere"),
   level: z.number(),
   health: z.number(),
@@ -45,8 +46,8 @@ const EnemySchema = z.object({
 
 const QuestSchema = z.object({
   id: Id,
-  title: z.string().describe('Turkish'),
-  summary: z.string().describe('Turkish, what the player is asked to do and why'),
+  title: z.string().describe(`${aiLang()}`),
+  summary: z.string().describe(`${aiLang()}, what the player is asked to do and why`),
   region: z.string().describe("Region id from WORLD, or ''"),
   giver: z.string().describe('NPC name who gives the quest'),
   objectives: z.array(
@@ -54,7 +55,7 @@ const QuestSchema = z.object({
       type: z.enum(['kill', 'collect', 'talk', 'reach', 'use']),
       target: z.string().describe('kill → enemy id, collect/use → item id, talk → NPC name, reach → place name'),
       count: z.number(),
-      text: z.string().describe('Turkish objective text shown in the quest log')
+      text: z.string().describe(`${aiLang()} objective text shown in the quest log`)
     })
   ),
   rewardXp: z.number(),
@@ -67,9 +68,9 @@ const QuestSchema = z.object({
 const LineSchema = z.object({
   id: Id,
   speaker: z.string(),
-  text: z.string().describe('Turkish spoken line, natural and in character, max ~2 sentences'),
+  text: z.string().describe(`${aiLang()} spoken line, natural and in character, max ~2 sentences`),
   next: z.string().describe("next line id when there are no choices, '' ends the conversation"),
-  choices: z.array(z.object({ text: z.string().describe('Turkish player reply'), next: z.string().describe('line id') })),
+  choices: z.array(z.object({ text: z.string().describe(`${aiLang()} player reply`), next: z.string().describe('line id') })),
   quest: z.string().describe("related quest id or ''"),
   event: z.string().describe("game event fired when the line is shown: quest_accept, quest_complete, quest_fail, open_shop, give_item, start_combat, end, or ''")
 })
@@ -82,7 +83,7 @@ const SCHEMA = z.object({
 })
 
 const SYSTEM = `You are a senior game designer, systems designer and narrative writer for an indie Unreal Engine 5 game.
-You write game data tables. All player-facing text is Turkish; ids, JSON keys and enum values are English/ASCII.
+You write game data tables. All player-facing text is ${aiLang()}; ids, JSON keys and enum values are English/ASCII.
 Every cross-reference must resolve: drops, rewards and objective targets use ids that exist in the tables (existing rows or rows you add); quest.dialogue and every next/choice id must exist.
 Balance with simple curves: level N enemies have roughly 50*N health and 8*N damage (bosses x5 health, swarms x0.5); quest XP ≈ sum of kill XP; item value grows with rarity.
 Use the ASSET LIBRARY ids for asset/icon fields when an asset clearly matches; never invent asset ids.`

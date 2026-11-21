@@ -4,6 +4,7 @@
 import { designMarkdown } from '../../shared/design'
 import type { Project } from '../../shared/types'
 import { ueFindToolset, ueTool } from './ue'
+import { aiLang } from '../../shared/i18n'
 
 export interface SkillSpec {
   assetName: string
@@ -47,7 +48,7 @@ export function buildSkills(p: Project): SkillSpec[] {
           '- Eklediğin her şey tasarım sütunlarından en az birine hizmet etmeli; çelişiyorsa kullanıcıya söyle.',
           '- Oyun döngülerindeki adımlar (eylem → zorluk → ödül → ilerleme) oyunda karşılığı olan sistemlerdir; bir adımı kuruyorsan bağlı olduğu döngüyü bozma.',
           '- UI kurarken ekran adlarını, öğeleri ve veri bağlantılarını buradaki listeden al; ekranlar arası geçişler buradaki akışa uysun.',
-          '- Hikâye olayları ve karakter adları buradakiyle tutarlı olsun. Kullanıcı Türkçe konuşur.',
+          `- Hikâye olayları ve karakter adları buradakiyle tutarlı olsun. Kullanıcı ${aiLang()} konuşur (yanıtları bu dilde ver).`,
           '',
           designMarkdown(p)
         ].join('\n')

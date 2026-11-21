@@ -11,6 +11,7 @@ import type { LlmProvider } from '../../shared/types'
 import { oaStructured, toOaParts } from '../ai/openai'
 import { getSecret, getSettings, providerFor, providerKey } from '../settings'
 import { sniffImage, truncateWords } from '../util'
+import { aiLang } from '../../shared/i18n'
 
 type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
@@ -140,10 +141,10 @@ export function assetContext(a: AssetSpec): string {
     .join('\n')
   return [
     `ID: ${a.id}`,
-    `NAME (Turkish): ${a.name}`,
+    `NAME (${aiLang()}): ${a.name}`,
     `KIND: ${a.kind}`,
     `CATEGORY: ${a.category}${a.subcategory ? ' / ' + a.subcategory : ''}`,
-    `DESIGN NOTE (Turkish): ${a.description}`,
+    `DESIGN NOTE (${aiLang()}): ${a.description}`,
     a.size && `SIZE (meters): ${a.size}`,
     a.materials && `COLOR / MATERIAL (palette codes): ${a.materials}`,
     a.variants && `VARIANTS: ${a.variants}`,
@@ -161,14 +162,14 @@ const PromptSchema = z.object({
   duration_seconds: z.number().describe('Audio duration in seconds; 0 if not audio'),
   loop: z.boolean().describe('Whether the sound should loop seamlessly; false if not audio'),
   pose: z.enum(['none', 'a-pose', 't-pose']),
-  rationale: z.string().describe('Short explanation in Turkish of the key choices')
+  rationale: z.string().describe(`Short explanation in ${aiLang()} of the key choices`)
 })
 
 const PROMPT_SYSTEM = `You are the prompt engineer of a game-asset production pipeline. You turn a row of the studio's asset list into the best possible prompt for one specific generative AI service.
 
 Principles:
 - Everything you write must fit the project bible: art direction, realism level, palette, material library, mood and forbidden list. Translate palette codes into concrete color names (and keep the hex in mind for accuracy).
-- The asset list is written in Turkish; you write prompts in English, but the "rationale" field in Turkish.
+- The asset list is written in ${aiLang()}; you write prompts in English, but the "rationale" field in ${aiLang()}.
 - Be concrete and visual. Prefer physical descriptions (shape, construction, materials, wear) over abstract adjectives.
 - Respect the target service's rules and character limit strictly. If information is missing, make reasonable choices consistent with the bible instead of asking.
 - When reviewer feedback from a previous attempt is provided, fix every listed problem explicitly in the new prompt.`
@@ -218,10 +219,10 @@ export async function generatePrompt(input: { bible: Bible; asset: AssetSpec; ta
 
 const QASchema = z.object({
   score: z.number().describe('0-10 overall quality and fit to the brief'),
-  issues: z.array(z.string()).describe('Concrete problems, in Turkish'),
-  strengths: z.array(z.string()).describe('What works, in Turkish'),
+  issues: z.array(z.string()).describe(`Concrete problems, in ${aiLang()}`),
+  strengths: z.array(z.string()).describe(`What works, in ${aiLang()}`),
   prompt_fix: z.string().describe('English instructions to add to the next generation prompt to fix the issues'),
-  summary: z.string().describe('One or two sentence verdict in Turkish')
+  summary: z.string().describe(`One or two sentence verdict in ${aiLang()}`)
 })
 
 const QA_SYSTEM = `You are the art director and technical artist reviewing AI-generated game assets before they enter an Unreal Engine 5 project.
@@ -272,8 +273,8 @@ export async function reviewAsset(input: {
 const BibleSchema = z.object({
   projectName: z.string(),
   genre: z.string(),
-  setting: z.string().describe('Where and when the game takes place, 2-4 sentences, Turkish'),
-  loreSummary: z.string().describe('Core lore relevant to visual/audio design, max ~200 words, Turkish'),
+  setting: z.string().describe(`Where and when the game takes place, 2-4 sentences, ${aiLang()}`),
+  loreSummary: z.string().describe(`Core lore relevant to visual/audio design, max ~200 words, ${aiLang()}`),
   artDirection: z.string().describe('Concrete visual language: shapes, construction logic, wear, lighting mood, references. English, max ~200 words'),
   realism: z.string().describe('e.g. "grounded realistic PBR, slightly stylized silhouettes"'),
   moodKeywords: z.array(z.string()),
@@ -356,7 +357,7 @@ export async function suggestMotion(bible: Bible, text: string, character: strin
       text: `You write motion prompts for NVIDIA Kimodo, a text-to-human-motion diffusion model (full body, no props, no environment). Split the requested motion into 1-6 sequential segments; each segment is one clear action in present tense starting with "A person", with speed, style and mood. Kimodo blends segments with short transitions. Keep total length realistic (usually 2-12 s). Prefer cyclic single segments for locomotion loops.\n\nPROJECT BIBLE\n${bibleContext(bible)}`
     }
   ]
-  const content: Content = [{ type: 'text', text: `Character: ${character || 'generic human'}\nRequested motion (Turkish): ${text}` }]
+  const content: Content = [{ type: 'text', text: `Character: ${character || 'generic human'}\nRequested motion (${aiLang()}): ${text}` }]
   return structured(MotionSchema, system, content, 'low', 4000)
 }
 
@@ -364,9 +365,9 @@ export async function suggestMotion(bible: Bible, text: string, character: strin
 // Animasyon sistemi planlayıcı: şablon klip setini karakter + tarif için uyarlar
 
 const SystemPlanSchema = z.object({
-  name: z.string().describe('Short Turkish system name, e.g. "Asker Lokomosyon"'),
+  name: z.string().describe(`Short ${aiLang()} system name, e.g. "Asker Lokomosyon"`),
   style: z.string().describe('Kimodo subject phrase used for EVERY clip, e.g. "A tired soldier", "A stealthy person", "An old person". Must start with A/An.'),
-  rationale: z.string().describe('2-4 Turkish sentences: what you changed and why'),
+  rationale: z.string().describe(`2-4 ${aiLang()} sentences: what you changed and why`),
   clips: z
     .array(
       z.object({
@@ -379,8 +380,8 @@ const SystemPlanSchema = z.object({
         moveDir: z.number().describe('deg relative to facing, right positive'),
         turn: z.number().describe('total yaw change deg, right positive'),
         role: z.enum(['idle', 'loop', 'start', 'stop', 'turn', 'pivot', 'action', 'jump_start', 'jump_loop', 'land', 'aim', 'other']),
-        label: z.string().describe('Short Turkish label'),
-        group: z.string().describe('Turkish group name'),
+        label: z.string().describe(`Short ${aiLang()} label`),
+        group: z.string().describe(`${aiLang()} group name`),
         loop: z.boolean(),
         from: z.string().optional().describe('key whose LAST pose this clip starts from'),
         to: z.string().optional().describe('key whose FIRST pose this clip ends in')
@@ -415,7 +416,7 @@ ${bibleContext(bible)}`
   const content: Content = [
     {
       type: 'text',
-      text: `System kind: ${sys.kind}\nCharacter: ${character || 'generic human'}\nCurrent style: ${sys.style}\nCurrent clips (JSON):\n${JSON.stringify(sys.clips)}\n\nUser request (Turkish): ${request || 'Karaktere uygun hale getir.'}`
+      text: `System kind: ${sys.kind}\nCharacter: ${character || 'generic human'}\nCurrent style: ${sys.style}\nCurrent clips (JSON):\n${JSON.stringify(sys.clips)}\n\nUser request (${aiLang()}): ${request || 'Karaktere uygun hale getir.'}`
     }
   ]
   return structured(SystemPlanSchema, system, content, 'medium', 16000)

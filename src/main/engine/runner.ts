@@ -11,6 +11,7 @@ import { ensureDir, newId } from '../util'
 import { getExecutor, type ExecCtx, type ExecResult } from './executors'
 import { ancestors, candidateBranch, descendants, nearestPrompt, topoSort } from './graph'
 import { cacheKey, CACHEABLE, readCache, writeCache } from './nodeCache'
+import { L, locale } from '../../shared/i18n'
 
 const freshState = (): NodeRunState => ({ status: 'idle', progress: 0, logs: [], attempts: 0 })
 
@@ -56,13 +57,18 @@ export class Runner {
 
   start(project: Project, projectDir: string, pipelineId: string, assetIds: string[], opts: RunOptions = {}): Job[] {
     const pipeline = project.pipelines.find((p) => p.id === pipelineId)
-    if (!pipeline) throw new Error('Pipeline bulunamadı')
+    if (!pipeline) throw new Error(L('Pipeline bulunamadı', 'Pipeline not found'))
     topoSort(pipeline) // döngü kontrolü
     const assets = assetIds.map((id) => project.assets.find((a) => a.id === id)).filter((a): a is AssetSpec => !!a)
-    if (!assets.length) throw new Error('Çalıştırılacak asset seçilmedi')
+    if (!assets.length) throw new Error(L('Çalıştırılacak asset seçilmedi', 'No asset selected to run'))
     const lic = this.cfg.licenseGate?.(pipeline)
     if (lic?.blocked.length)
-      throw new Error(`Ticari mod açık: bu hat ticari kullanılamayan servis / model içeriyor — ${lic.blocked.join('; ')}. Hattı değiştirin ya da Ayarlar’da ticari modu kapatın.`)
+      throw new Error(
+        L(
+          `Ticari mod açık: bu hat ticari kullanılamayan servis / model içeriyor — ${lic.blocked.join('; ')}. Hattı değiştirin ya da Ayarlar’da ticari modu kapatın.`,
+          `Commercial mode is on: this pipeline contains services / models that cannot be used commercially — ${lic.blocked.join('; ')}. Change the pipeline or turn off commercial mode in Settings.`
+        )
+      )
 
     const jobs = assets.map((asset) => {
       const id = newId('job')
@@ -98,7 +104,7 @@ export class Runner {
     const i = this.queue.findIndex((q) => q.job.id === jobId)
     if (i >= 0) {
       const [q] = this.queue.splice(i, 1)
-      this.finishQueued(q.job, 'canceled', 'Başlamadan iptal edildi')
+      this.finishQueued(q.job, 'canceled', L('Başlamadan iptal edildi', 'Canceled before starting'))
     }
   }
 
@@ -192,13 +198,18 @@ export class Runner {
             markRerun(branch, nodeId)
             dirty.add(nodeId)
             state.status = 'retrying'
-            state.logs.push(`Aday ${list.length}/${want}: puan ${score}. Sıradaki aday üretiliyor`)
+            state.logs.push(L(`Aday ${list.length}/${want}: puan ${score}. Sıradaki aday üretiliyor`, `Candidate ${list.length}/${want}: score ${score}. Generating the next candidate`))
             return
           }
           const best = list.reduce((a, b) => (b.score > a.score ? b : a))
           for (const [id, outs] of Object.entries(best.outputs)) job.nodes[id].outputs = outs
           state.candidates = list.map((c) => ({ score: c.score, chosen: c === best }))
-          state.logs.push(`${want} aday: ${list.map((c) => c.score).join(' · ')} → ${list.indexOf(best) + 1}. aday seçildi (puan ${best.score})`)
+          state.logs.push(
+            L(
+              `${want} aday: ${list.map((c) => c.score).join(' · ')} → ${list.indexOf(best) + 1}. aday seçildi (puan ${best.score})`,
+              `${want} candidates: ${list.map((c) => c.score).join(' · ')} → candidate ${list.indexOf(best) + 1} picked (score ${best.score})`
+            )
+          )
           result = best.result
           for (const id of branch) candIndex.delete(id)
           cands.delete(nodeId)
@@ -216,16 +227,18 @@ export class Runner {
         markRerun(rerun, nodeId)
         dirty.add(nodeId)
         state.status = 'retrying'
-        state.logs.push(`↻ Yeniden deneme ${round + 1}/${maxRetries}: prompt geri bildirimle yeniden yazılacak`)
+        state.logs.push(
+          L(`↻ Yeniden deneme ${round + 1}/${maxRetries}: prompt geri bildirimle yeniden yazılacak`, `↻ Retry ${round + 1}/${maxRetries}: the prompt will be rewritten with the feedback`)
+        )
         return
       }
       if (String(node.params.on_fail ?? 'stop') === 'continue') {
-        ctx.warn(`Kalite kontrol geçilemedi ama hat devam ediyor (${node.id})`)
+        ctx.warn(L(`Kalite kontrol geçilemedi ama hat devam ediyor (${node.id})`, `Quality check failed but the pipeline continues (${node.id})`))
         return
       }
       state.status = 'failed'
-      state.error = 'Kalite kontrol eşiği aşılamadı'
-      throw new Error(`Kalite kontrol: ${maxRetries} denemede eşik aşılamadı`)
+      state.error = L('Kalite kontrol eşiği aşılamadı', 'The quality check threshold was not met')
+      throw new Error(L(`Kalite kontrol: ${maxRetries} denemede eşik aşılamadı`, `Quality check: threshold not met in ${maxRetries} tries`))
     }
 
     const runNode = async (nodeId: string): Promise<void> => {
@@ -238,7 +251,7 @@ export class Runner {
       const missing = def?.inputs.filter((port) => !port.optional && !inputs[port.id]) ?? []
       if (missing.length) {
         state.status = 'skipped'
-        state.logs.push(`Atlandı: bağlı olmayan giriş(ler) ${missing.map((m) => m.label).join(', ')}`)
+        state.logs.push(L(`Atlandı: bağlı olmayan giriş(ler) ${missing.map((m) => m.label).join(', ')}`, `Skipped: unconnected input(s) ${missing.map((m) => m.label).join(', ')}`))
         this.push(job, true)
         return
       }
@@ -263,7 +276,7 @@ export class Runner {
         candidate: candIndex.get(nodeId) ?? 0,
         signal: stop.signal,
         log: (m) => {
-          state.logs.push(`[${new Date().toLocaleTimeString('tr-TR')}] ${m}`)
+          state.logs.push(`[${new Date().toLocaleTimeString(locale())}] ${m}`)
           this.push(job)
         },
         progress: (p) => {
@@ -296,7 +309,7 @@ export class Runner {
       if (hit) {
         result = hit.result
         state.cached = true
-        state.logs.push(`⚡ Önbellekten: ${new Date(hit.at).toLocaleString('tr-TR')} tarihli sonuç kullanıldı (yeniden üretmek için önbelleği kapatıp başlatın)`)
+        state.logs.push(`⚡ Önbellekten: ${new Date(hit.at).toLocaleString(locale())} tarihli sonuç kullanıldı (yeniden üretmek için önbelleği kapatıp başlatın)`)
       } else {
         try {
           result = await getExecutor(node.type)(ctx, node.params, inputs)
@@ -325,7 +338,7 @@ export class Runner {
 
     try {
       for (;;) {
-        if (abort.signal.aborted) throw new Error('İptal edildi')
+        if (abort.signal.aborted) throw new Error(L('İptal edildi', 'Canceled'))
         if (!failure) {
           for (const id of order) {
             if (running.size >= maxPar) break
@@ -343,7 +356,7 @@ export class Runner {
           }
         }
         if (!running.size) {
-          if (!failure && dirty.size) throw new Error(`Çalıştırılamayan adımlar: ${[...dirty].join(', ')}`)
+          if (!failure && dirty.size) throw new Error(L(`Çalıştırılamayan adımlar: ${[...dirty].join(', ')}`, `Steps that could not run: ${[...dirty].join(', ')}`))
           break
         }
         await Promise.race(running.values())
@@ -354,7 +367,7 @@ export class Runner {
         }
       }
       if (failure) throw failure
-      if (abort.signal.aborted) throw new Error('İptal edildi')
+      if (abort.signal.aborted) throw new Error(L('İptal edildi', 'Canceled'))
       job.status = 'done'
     } catch (e) {
       const msg = (e as Error).message

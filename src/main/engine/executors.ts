@@ -38,6 +38,8 @@ import { allProviders, getSecret, getSettings, providerKey } from '../settings'
 import { openaiImage, openaiSpeech } from '../providers/openaiMedia'
 import { httpRun, type HttpKind } from '../providers/httpGeneric'
 import { downloadTo, ensureDir, fileToDataUri, resourcePath, truncateWords } from '../util'
+import { aiLang } from '../../shared/i18n'
+import { L } from '../../shared/i18n'
 
 export interface ExecCtx {
   job: Job
@@ -75,8 +77,8 @@ const bool = (v: ParamValue | undefined, d = false) => (v === undefined ? d : v 
 
 function need<K extends Artifact['kind']>(inputs: Inputs, port: string, kind: K): Extract<Artifact, { kind: K }> {
   const a = inputs[port]
-  if (!a) throw new Error(`"${port}" girişi bağlı değil veya boş`)
-  if (a.kind !== kind) throw new Error(`"${port}" girişi ${kind} bekliyor, ${a.kind} geldi`)
+  if (!a) throw new Error(L(`"${port}" girişi bağlı değil veya boş`, `The "${port}" input is not connected or is empty`))
+  if (a.kind !== kind) throw new Error(L(`"${port}" girişi ${kind} bekliyor, ${a.kind} geldi`, `The "${port}" input expects ${kind} but got ${a.kind}`))
   return a as Extract<Artifact, { kind: K }>
 }
 
@@ -122,8 +124,8 @@ export function staticMeshSetup(params: { lods: string; collision: string; nanit
 
 function localPath(ctx: ExecCtx, v: ParamValue | undefined): string {
   const file = str(v).trim().replace(/^"|"$/g, '').replaceAll('{id}', ctx.asset.id)
-  if (!file) throw new Error('Dosya yolu boş')
-  if (!fs.existsSync(file)) throw new Error(`Dosya bulunamadı: ${file}`)
+  if (!file) throw new Error(L('Dosya yolu boş', 'File path is empty'))
+  if (!fs.existsSync(file)) throw new Error(L(`Dosya bulunamadı: ${file}`, `File not found: ${file}`))
   return file
 }
 
@@ -134,7 +136,7 @@ function poseFor(param: string, prompt?: GeneratedPrompt): string | undefined {
 
 async function meshyRun(ctx: ExecCtx, resource: MeshyResource, body: Record<string, unknown>, from: number, to: number): Promise<MeshyTask> {
   const id = await createTask(resource, body, ctx.signal)
-  ctx.log(`Meshy ${resource} görevi: ${id}`)
+  ctx.log(L(`Meshy ${resource} görevi: ${id}`, `Meshy ${resource} task: ${id}`))
   let lastNote = ''
   const task = await waitTask(
     resource,
@@ -154,7 +156,7 @@ function modelSource(m: Extract<Artifact, { kind: 'model' }>): Record<string, un
   if (m.meshyTaskId) return { input_task_id: m.meshyTaskId }
   const file = m.glb ?? m.file
   const size = fs.statSync(file).size
-  if (size > 95 * 1024 * 1024) throw new Error('Model 100 MB üstünde; Meshy data URI sınırı aşılıyor')
+  if (size > 95 * 1024 * 1024) throw new Error(L('Model 100 MB üstünde; Meshy data URI sınırı aşılıyor', 'The model is over 100 MB; it exceeds the Meshy data URI limit'))
   return { model_url: fileToDataUri(file) }
 }
 
@@ -168,7 +170,7 @@ async function modelArtifact(ctx: ExecCtx, task: MeshyTask, resource: MeshyResou
   const base = assetBaseName(ctx.asset)
   const d = await downloadModelTask(task, ctx.dir, base, ctx.signal)
   const file = d.glb ?? d.fbx
-  if (!file) throw new Error('Meshy görevi model dosyası döndürmedi')
+  if (!file) throw new Error(L('Meshy görevi model dosyası döndürmedi', 'The Meshy task returned no model file'))
   return { kind: 'model', file, glb: d.glb, meshyTaskId: task.id, meshyResource: resource, thumbnail: d.thumbnail, textures: d.textures, textured }
 }
 
@@ -196,7 +198,13 @@ async function mediaOutputs(ctx: ExecCtx, f: Record<'image' | 'model' | 'audio' 
       ctx.log(`BVH: ${b.frames} kare, ${seconds} sn`)
     }
     if (!fbx && bvh) {
-      if (!s.blenderPath) throw new Error('BVH’yi Unreal’a aktarmak için FBX’e çevirmek gerekiyor; Ayarlar → Yerel araçlar’dan Blender yolunu girin')
+      if (!s.blenderPath)
+        throw new Error(
+          L(
+            'BVH’yi Unreal’a aktarmak için FBX’e çevirmek gerekiyor; Ayarlar → Yerel araçlar’dan Blender yolunu girin',
+            'The BVH has to be converted to FBX for Unreal; set the Blender path under Settings → Local tools'
+          )
+        )
       const a = await runBlenderAnim({ blenderPath: s.blenderPath, bvh, out: path.join(ctx.dir, `${clip}.fbx`), rootMotion, log: ctx.log, signal: ctx.signal })
       fbx = a.file
       seconds = a.duration
@@ -213,8 +221,11 @@ function openaiProvider(id: string): LlmProvider {
   if (found) return found
   throw new Error(
     id
-      ? 'Seçilen OpenAI uyumlu sağlayıcı artık yok; düğümde başka bir sağlayıcı seçin'
-      : 'OpenAI uyumlu sağlayıcı yok. Ayarlar → Yapay zeka modelleri’nden ekleyin (ör. OpenAI: https://api.openai.com/v1, yerel Kokoro: http://127.0.0.1:8880/v1)'
+      ? L('Seçilen OpenAI uyumlu sağlayıcı artık yok; düğümde başka bir sağlayıcı seçin', 'The selected OpenAI-compatible provider no longer exists; pick another provider on the node')
+      : L(
+          'OpenAI uyumlu sağlayıcı yok. Ayarlar → Yapay zeka modelleri’nden ekleyin (ör. OpenAI: https://api.openai.com/v1, yerel Kokoro: http://127.0.0.1:8880/v1)',
+          'No OpenAI-compatible provider. Add one under Settings → AI models (e.g. OpenAI: https://api.openai.com/v1, local Kokoro: http://127.0.0.1:8880/v1)'
+        )
   )
 }
 
@@ -239,16 +250,35 @@ function comfySeed(ctx: ExecCtx, p: Params): number {
 /** Mesh ölçümlerinden uyarılar (puanı düşürmez; görsel inceleme ve kullanıcı için) */
 export function meshWarnings(s: NonNullable<Extract<Artifact, { kind: 'model' }>['stats']>, targetDensity: number): string[] {
   const out: string[] = []
-  if ((s.uvOverlap ?? 0) > 0.15) out.push(`UV’lerin %${Math.round((s.uvOverlap ?? 0) * 100)}'i üst üste biniyor: dokuda tekrar eden lekeler ve ışık haritası hataları olabilir`)
-  if (s.uvCoverage !== undefined && s.hasUV && s.uvCoverage < 0.25) out.push(`UV alanı dokunun yalnızca %${Math.round(s.uvCoverage * 100)}'ini kullanıyor: doku çözünürlüğü boşa gidiyor`)
-  if (targetDensity > 0 && s.texelDensity && s.texelDensity < targetDensity / 2) out.push(`Texel yoğunluğu düşük: ${s.texelDensity} px/m (hedef ${targetDensity}); yakından bulanık görünür`)
-  if ((s.nonManifoldEdges ?? 0) > 50) out.push(`${s.nonManifoldEdges} manifold olmayan kenar: gölge ve Nanite hatası çıkarabilir`)
+  if ((s.uvOverlap ?? 0) > 0.15)
+    out.push(
+      L(
+        `UV’lerin %${Math.round((s.uvOverlap ?? 0) * 100)}'i üst üste biniyor: dokuda tekrar eden lekeler ve ışık haritası hataları olabilir`,
+        `${Math.round((s.uvOverlap ?? 0) * 100)}% of the UVs overlap: there may be repeated blotches in the texture and lightmap errors`
+      )
+    )
+  if (s.uvCoverage !== undefined && s.hasUV && s.uvCoverage < 0.25)
+    out.push(
+      L(
+        `UV alanı dokunun yalnızca %${Math.round(s.uvCoverage * 100)}'ini kullanıyor: doku çözünürlüğü boşa gidiyor`,
+        `The UVs use only ${Math.round(s.uvCoverage * 100)}% of the texture: texture resolution is wasted`
+      )
+    )
+  if (targetDensity > 0 && s.texelDensity && s.texelDensity < targetDensity / 2)
+    out.push(
+      L(
+        `Texel yoğunluğu düşük: ${s.texelDensity} px/m (hedef ${targetDensity}); yakından bulanık görünür`,
+        `Low texel density: ${s.texelDensity} px/m (target ${targetDensity}); looks blurry up close`
+      )
+    )
+  if ((s.nonManifoldEdges ?? 0) > 50)
+    out.push(L(`${s.nonManifoldEdges} manifold olmayan kenar: gölge ve Nanite hatası çıkarabilir`, `${s.nonManifoldEdges} non-manifold edges: may cause shadow and Nanite errors`))
   return out
 }
 
 function writeReport(ctx: ExecCtx, report: QAReport): void {
   fs.writeFileSync(path.join(ctx.dir, `qa_report_${Date.now()}.json`), JSON.stringify(report, null, 2))
-  ctx.log(`Puan ${report.score}/10 → ${report.pass ? 'GEÇTİ' : 'KALDI'}: ${report.summary}`)
+  ctx.log(L(`Puan ${report.score}/10 → ${report.pass ? 'GEÇTİ' : 'KALDI'}: ${report.summary}`, `Score ${report.score}/10 → ${report.pass ? 'PASSED' : 'FAILED'}: ${report.summary}`))
   for (const t of report.technical ?? []) ctx.log(`  · ${t}`)
   for (const i of report.issues) ctx.log(`  • ${i}`)
 }
@@ -262,7 +292,7 @@ function reviewAnimation(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'anima
     spec = null
   }
   if (!subject.bvh || !fs.existsSync(subject.bvh)) {
-    ctx.log('Animasyonun BVH dosyası yok (yalnızca FBX); hareket ölçülemedi, kontrol atlandı')
+    ctx.log(L('Animasyonun BVH dosyası yok (yalnızca FBX); hareket ölçülemedi, kontrol atlandı', 'The animation has no BVH file (FBX only); motion could not be measured, check skipped'))
     return { outputs: { subject }, qa: { pass: true, feedback: '' } }
   }
   const measured = subject.motion?.measured
@@ -289,9 +319,9 @@ function reviewAnimation(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'anima
     score: qa.score,
     pass: qa.pass,
     issues: qa.issues,
-    strengths: qa.issues.length ? [] : ['Ayaklar yerde sabit, hareket akıcı'],
+    strengths: qa.issues.length ? [] : [L('Ayaklar yerde sabit, hareket akıcı', 'Feet planted, motion smooth')],
     prompt_fix: qa.promptFix,
-    summary: qa.issues.length ? qa.issues[0] : 'Hareket teknik kontrolleri geçti',
+    summary: qa.issues.length ? qa.issues[0] : L('Hareket teknik kontrolleri geçti', 'Motion passed the technical checks'),
     technical: qa.technical
   }
   writeReport(ctx, report)
@@ -328,7 +358,13 @@ function reviewAudio(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'audio' | 
     issues.push(...r.issues)
     for (const x of r.fixes) fixes.add(x)
   }
-  if (skipped) technical.push(`${skipped} dosya WAV değil (ör. MP3); ölçülmedi. Ayarlar → Proje'den PCM biçimini seçersen hepsi incelenir.`)
+  if (skipped)
+    technical.push(
+      L(
+        `${skipped} dosya WAV değil (ör. MP3); ölçülmedi. Ayarlar → Proje'den PCM biçimini seçersen hepsi incelenir.`,
+        `${skipped} files are not WAV (e.g. MP3) and were not measured. Pick the PCM format under Settings → Project to check them all.`
+      )
+    )
   // Varyasyonlu SFX'te en iyi dosya, motor katmanlarında en kötü katman belirleyicidir (hepsi kullanılır)
   const score = scores.length ? (subject.kind === 'audioset' || subject.kind === 'musicset' ? Math.min(...scores) : Math.max(...scores)) : 10
   const pass = score >= minScore
@@ -336,9 +372,9 @@ function reviewAudio(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'audio' | 
     score,
     pass,
     issues,
-    strengths: issues.length ? [] : ['Seviye, süre ve dikişler temiz'],
+    strengths: issues.length ? [] : [L('Seviye, süre ve dikişler temiz', 'Level, duration and seams are clean')],
     prompt_fix: [...fixes].join(', '),
-    summary: !scores.length ? 'Ölçülebilir WAV dosyası yok' : issues.length ? issues[0] : 'Ses teknik kontrolleri geçti',
+    summary: !scores.length ? 'Ölçülebilir WAV dosyası yok' : issues.length ? issues[0] : L('Ses teknik kontrolleri geçti', 'Audio passed the technical checks'),
     technical
   }
   writeReport(ctx, report)
@@ -351,14 +387,14 @@ const executors: Record<string, Executor> = {
   'model.file': async (ctx, p) => {
     const file = localPath(ctx, p.file)
     const ext = path.extname(file).toLowerCase()
-    if (!['.glb', '.gltf', '.fbx', '.obj'].includes(ext)) throw new Error(`Desteklenmeyen model formatı: ${ext}`)
+    if (!['.glb', '.gltf', '.fbx', '.obj'].includes(ext)) throw new Error(L(`Desteklenmeyen model formatı: ${ext}`, `Unsupported model format: ${ext}`))
     ctx.log(`Yerel model: ${file}`)
     return { outputs: { model: { kind: 'model', file, glb: ext === '.glb' ? file : undefined, rigged: bool(p.rigged), textured: true } } }
   },
 
   'image.file': async (ctx, p) => {
     const file = localPath(ctx, p.file)
-    ctx.log(`Yerel görsel: ${file}`)
+    ctx.log(L(`Yerel görsel: ${file}`, `Local image: ${file}`))
     return { outputs: { image: { kind: 'image', files: [file] } } }
   },
 
@@ -374,7 +410,7 @@ const executors: Record<string, Executor> = {
     ctx.log(`Prompt (${data.prompt.length} kr): ${data.prompt}`)
     if (data.texture_prompt) ctx.log(`Doku promptu: ${data.texture_prompt}`)
     if (data.negative_prompt) ctx.log(`Negatif: ${data.negative_prompt}`)
-    ctx.log(`Gerekçe: ${data.rationale}`)
+    ctx.log(L(`Gerekçe: ${data.rationale}`, `Rationale: ${data.rationale}`))
     fs.writeFileSync(path.join(ctx.dir, 'prompt.json'), JSON.stringify(data, null, 2))
     return { outputs: { prompt: { kind: 'prompt', prompt: data } } }
   },
@@ -397,7 +433,7 @@ const executors: Record<string, Executor> = {
       95
     )
     const urls = task.image_urls ?? []
-    if (!urls.length) throw new Error('Meshy görsel döndürmedi')
+    if (!urls.length) throw new Error(L('Meshy görsel döndürmedi', 'Meshy returned no image'))
     const base = assetBaseName(ctx.asset)
     const files: string[] = []
     for (const [i, u] of urls.entries()) files.push(await downloadTo(u, path.join(ctx.dir, `${base}_ref_${i + 1}.png`), ctx.signal))
@@ -412,7 +448,7 @@ const executors: Record<string, Executor> = {
       baseName: assetBaseName(ctx.asset),
       progress: ctx.progress
     })
-    if (!r.files.image.length) throw new Error('ComfyUI görsel döndürmedi (workflow’da Save Image düğümü var mı?)')
+    if (!r.files.image.length) throw new Error(L('ComfyUI görsel döndürmedi (workflow’da Save Image düğümü var mı?)', 'ComfyUI returned no image (does the workflow have a Save Image node?)'))
     return { outputs: { image: { kind: 'image', files: r.files.image } } }
   },
 
@@ -421,13 +457,13 @@ const executors: Record<string, Executor> = {
     const text = pr?.prompt || str(p.text).trim() || undefined
     const backend = str(p.backend).trim()
     const url = backend ? await ensureBackend(backend, ctx.log, ctx.signal) : normalizeComfyUrl(str(p.url))
-    if (!url) throw new Error('Gradio Uygulaması: bir özel arka uç seçin ya da uygulamanın adresini girin')
+    if (!url) throw new Error(L('Gradio Uygulaması: bir özel arka uç seçin ya da uygulamanın adresini girin', 'Gradio App: pick a custom backend or enter the app’s address'))
     let overrides: Record<string, unknown> | undefined
     if (str(p.values).trim()) {
       try {
         overrides = JSON.parse(str(p.values)) as Record<string, unknown>
       } catch (e) {
-        throw new Error(`“Sabit değerler” geçerli JSON değil: ${(e as Error).message}`, { cause: e })
+        throw new Error(L(`“Sabit değerler” geçerli JSON değil: ${(e as Error).message}`, `“Fixed values” is not valid JSON: ${(e as Error).message}`), { cause: e })
       }
     }
     const img = inputs.image
@@ -485,10 +521,16 @@ const executors: Record<string, Executor> = {
       progress: (v) => ctx.progress(Math.min(90, v * 0.9)),
       timeoutMin: num(p.timeout, 30)
     })
-    if (r.skipped.length) ctx.log(`Tanınmayan çıktılar atlandı: ${r.skipped.join(', ')}`)
+    if (r.skipped.length) ctx.log(L(`Tanınmayan çıktılar atlandı: ${r.skipped.join(', ')}`, `Unrecognized outputs skipped: ${r.skipped.join(', ')}`))
     const f = r.files
     const outputs = await mediaOutputs(ctx, f, { seconds, loop: pr?.loop })
-    if (!Object.keys(outputs).length) throw new Error('ComfyUI çıktı vermedi. Workflow’da Save Image / Save Audio / Save 3D gibi bir kaydetme düğümü olmalı.')
+    if (!Object.keys(outputs).length)
+      throw new Error(
+        L(
+          'ComfyUI çıktı vermedi. Workflow’da Save Image / Save Audio / Save 3D gibi bir kaydetme düğümü olmalı.',
+          'ComfyUI gave no output. The workflow needs a save node such as Save Image / Save Audio / Save 3D.'
+        )
+      )
     ctx.log(
       `Çıktılar: ${Object.entries(f)
         .filter(([, v]) => v.length)
@@ -504,7 +546,7 @@ const executors: Record<string, Executor> = {
     const provider = openaiProvider(str(p.provider))
     const src = inputs.image?.kind === 'image' ? inputs.image.files[0] : undefined
     const model = str(p.model).trim() || 'gpt-image-1'
-    ctx.log(`${provider.name} · ${model}${src ? ' · görselden düzenleme' : ''}`)
+    ctx.log(L(`${provider.name} · ${model}${src ? ' · görselden düzenleme' : ''}`, `${provider.name} · ${model}${src ? ' · edit from image' : ''}`))
     ctx.progress(10)
     const files = await openaiImage({
       provider,
@@ -525,7 +567,13 @@ const executors: Record<string, Executor> = {
   'audio.speech': async (ctx, p, inputs) => {
     const pr = promptOf(inputs)
     const text = (pr?.prompt || str(p.text)).trim()
-    if (!text) throw new Error('Seslendirilecek metin yok: Prompt Motoru’nu (Ses Satırı hedefi) bağlayın ya da “Metin” alanını doldurun')
+    if (!text)
+      throw new Error(
+        L(
+          'Seslendirilecek metin yok: Prompt Motoru’nu (Ses Satırı hedefi) bağlayın ya da “Metin” alanını doldurun',
+          'No text to voice: connect the Prompt Engine (Voice Line target) or fill in the “Text” field'
+        )
+      )
     const provider = openaiProvider(str(p.provider))
     const format = str(p.format) || 'wav'
     const cast = bool(p.use_cast, true) ? castFor(ctx.bible, ctx.asset, ctx.parent, 'openai') : undefined
@@ -561,7 +609,7 @@ const executors: Record<string, Executor> = {
     const seconds = pr?.duration_seconds || undefined
     const authId = str(p.auth)
     const authProvider = authId ? allProviders().find((x) => x.id === authId) : undefined
-    if (authId && !authProvider) ctx.warn(`Kimlik sağlayıcısı bulunamadı (${authId}); anahtarsız gönderiliyor`)
+    if (authId && !authProvider) ctx.warn(L(`Kimlik sağlayıcısı bulunamadı (${authId}); anahtarsız gönderiliyor`, `Credentials provider not found (${authId}); sending without a key`))
     const files = await httpRun({
       method: str(p.method) === 'GET' ? 'GET' : 'POST',
       url: str(p.url),
@@ -593,7 +641,7 @@ const executors: Record<string, Executor> = {
       log: ctx.log,
       signal: ctx.signal
     })
-    ctx.log(`İndirildi: ${files.map((f) => path.basename(f)).join(', ')}`)
+    ctx.log(L(`İndirildi: ${files.map((f) => path.basename(f)).join(', ')}`, `Downloaded: ${files.map((f) => path.basename(f)).join(', ')}`))
     const byKind: Record<HttpKind, string[]> = { image: [], model: [], audio: [], anim: [] }
     byKind[kind] = files
     const outputs = await mediaOutputs(ctx, byKind, { seconds, loop: pr?.loop })
@@ -606,7 +654,8 @@ const executors: Record<string, Executor> = {
     const expect = str(p.expect, 'model')
     const pr = promptOf(inputs)
     const task = str(p.task).trim().replaceAll('{asset}', ctx.asset.name)
-    if (!task && !pr) throw new Error('Görev boş: düğümün "Görev" alanına ne yapacağını yaz ya da bir Prompt bağla')
+    if (!task && !pr)
+      throw new Error(L('Görev boş: düğümün "Görev" alanına ne yapacağını yaz ya da bir Prompt bağla', 'The task is empty: write what to do in the node’s "Task" field or connect a Prompt'))
 
     // Girdi dosyaları: ajan okuyabilsin diye yolları ve klasörleri ver
     const inFiles: string[] = []
@@ -641,7 +690,7 @@ const executors: Record<string, Executor> = {
       lines.length && `\nINPUT FILES\n${lines.join('\n')}`,
       `\nOUTPUT FOLDER (absolute path): ${ctx.dir}\nDeliver ${want[expect] ?? want.any} Save final files directly into the output folder with absolute paths; files elsewhere are not picked up.`,
       ctx.feedback.length && `\nREVIEWER FEEDBACK ON THE PREVIOUS ATTEMPT — fix every point:\n${ctx.feedback.map((f, i) => `${i + 1}. ${f}`).join('\n')}`,
-      '\nWhen you are done, reply with a short summary in Turkish: what you made and the file names.'
+      `\nWhen you are done, reply with a short summary in ${aiLang()}: what you made and the file names.`
     ]
       .filter(Boolean)
       .join('\n')
@@ -685,12 +734,17 @@ const executors: Record<string, Executor> = {
     }
     if (images.length) outputs.image = { kind: 'image', files: images }
     if (audios.length) outputs.audio = { kind: 'audio', files: audios }
-    ctx.log(`Üretilen dosyalar: ${made.map((f) => path.basename(f)).join(', ') || 'yok'}`)
+    ctx.log(L(`Üretilen dosyalar: ${made.map((f) => path.basename(f)).join(', ') || 'yok'}`, `Files made: ${made.map((f) => path.basename(f)).join(', ') || 'none'}`))
     if (expect !== 'any' && !outputs[expect]) {
       const name = ({ model: '3D model (.glb/.fbx)', image: 'görsel', audio: 'ses' } as Record<string, string>)[expect] ?? expect
-      throw new Error(`Ajan beklenen ${name} dosyasını çıktı klasörüne kaydetmedi. Son mesajı: ${truncateWords(summary || '(yok)', 60)}`)
+      throw new Error(
+        L(
+          `Ajan beklenen ${name} dosyasını çıktı klasörüne kaydetmedi. Son mesajı: ${truncateWords(summary || '(yok)', 60)}`,
+          `The agent did not save the expected ${name} file to the output folder. Its last message: ${truncateWords(summary || '(none)', 60)}`
+        )
+      )
     }
-    if (!Object.keys(outputs).length) throw new Error('Ajan hiç dosya üretmedi')
+    if (!Object.keys(outputs).length) throw new Error(L('Ajan hiç dosya üretmedi', 'The agent made no files'))
     ctx.progress(100)
     return { outputs }
   },
@@ -710,7 +764,10 @@ const executors: Record<string, Executor> = {
       const dims = (res.dims as number[]) ?? [0, 0, 0]
       const parts = (res.parts as { name: string }[]) ?? []
       ctx.log(
-        `Montaj: ${parts.length} parça (${parts.map((x) => x.name).join(', ') || '—'}), ${(res.sockets as unknown[])?.length ?? 0} soket, ${(res.damage as unknown[])?.length ?? 0} ezilme bölgesi, ${(res.clips as unknown[])?.length ?? 0} klip`
+        L(
+          `Montaj: ${parts.length} parça (${parts.map((x) => x.name).join(', ') || '—'}), ${(res.sockets as unknown[])?.length ?? 0} soket, ${(res.damage as unknown[])?.length ?? 0} ezilme bölgesi, ${(res.clips as unknown[])?.length ?? 0} klip`,
+          `Assembly: ${parts.length} parts (${parts.map((x) => x.name).join(', ') || '—'}), ${(res.sockets as unknown[])?.length ?? 0} sockets, ${(res.damage as unknown[])?.length ?? 0} crush zones, ${(res.clips as unknown[])?.length ?? 0} clips`
+        )
       )
       ctx.progress(100)
       return {
@@ -747,7 +804,7 @@ const executors: Record<string, Executor> = {
       try {
         plan = JSON.parse(manual)
       } catch (e) {
-        throw new Error(`Elle plan geçerli JSON değil: ${(e as Error).message}`, { cause: e })
+        throw new Error(L(`Elle plan geçerli JSON değil: ${(e as Error).message}`, `The manual plan is not valid JSON: ${(e as Error).message}`), { cause: e })
       }
       const dir = path.join(ctx.dir, 'build')
       return finish(await blender('build', dir, { plan }), dir)
@@ -779,7 +836,7 @@ const executors: Record<string, Executor> = {
         `- Build: write ${q(path.join(ctx.dir, 'plan.json'))} then run: & ${q(s.blenderPath)} -b --factory-startup -P ${q(script)} -- build --in ${q(src)} --plan ${q(path.join(ctx.dir, 'plan.json'))} --out ${q(buildDir)} --name ${base}`,
         `- The plan format is documented at the top of ${script} (read it first). "front" in the plan must match the --front you analysed with.`,
         `- After each build look at ${buildDir}\\check_*.png (body grey, every part its own colour, dark spheres = pivots) and ${buildDir}\\assembly.json warnings. Fix the plan and rebuild until it is right (max ${Math.max(1, num(p.rounds, 2) + 1)} builds).`,
-        `\nThe final result must be ${buildDir}\\assembly.json from your last build. Reply with a short Turkish summary.`
+        `\nThe final result must be ${buildDir}\\assembly.json from your last build. Reply with a short ${aiLang()} summary.`
       ]
         .filter(Boolean)
         .join('\n')
@@ -802,13 +859,13 @@ const executors: Record<string, Executor> = {
       })
       if (summary) ctx.log(`Ajan: ${truncateWords(summary, 80)}`)
       const file = path.join(buildDir, 'assembly.json')
-      if (!fs.existsSync(file)) throw new Error('Ajan montajı tamamlamadı (assembly.json yok)')
+      if (!fs.existsSync(file)) throw new Error(L('Ajan montajı tamamlamadı (assembly.json yok)', 'The agent did not finish the assembly (no assembly.json)'))
       return finish(JSON.parse(fs.readFileSync(file, 'utf8')), buildDir)
     }
 
     const providerId = str(p.provider)
     const provider = providerId ? allProviders().find((x) => x.id === providerId) : undefined
-    if (providerId && !provider) throw new Error('Seçilen LLM sağlayıcısı bulunamadı (Ayarlar → Yapay zekâ)')
+    if (providerId && !provider) throw new Error(L('Seçilen LLM sağlayıcısı bulunamadı (Ayarlar → Yapay zekâ)', 'The selected LLM provider was not found (Settings → AI)'))
     const kitRoles = loadProject(ctx.projectDir)
       .assets.filter((a) => a.parentId === ctx.asset.id && a.role)
       .map((a) => a.role!)
@@ -832,7 +889,7 @@ const executors: Record<string, Executor> = {
     let plan: LlmPlan = await ask()
     if (plan.front !== front) {
       // Ön başka yöne bakıyormuş: görünüşleri doğru yönle yeniden çıkar, koordinatları yeniden okut
-      ctx.log(`Modelin önü ${plan.front} yönünde; görünüşler yeniden çıkarılıyor`)
+      ctx.log(L(`Modelin önü ${plan.front} yönünde; görünüşler yeniden çıkarılıyor`, `The model faces ${plan.front}; rendering the views again`))
       front = plan.front
       analysis = await blender('analyze', path.join(ctx.dir, 'analyze_2'), { front })
       plan = await ask()
@@ -855,7 +912,7 @@ const executors: Record<string, Executor> = {
       usd += rv.usd
       ctx.cost({ usd: rv.usd })
       if (rv.data.ok) {
-        ctx.log(`Kontrol ${round + 1}: onaylandı`)
+        ctx.log(L(`Kontrol ${round + 1}: onaylandı`, `Check ${round + 1}: approved`))
         break
       }
       ctx.log(`Kontrol ${round + 1}: ${rv.data.problems.join(' · ')}`)
@@ -982,7 +1039,7 @@ const executors: Record<string, Executor> = {
     const base = assetBaseName(ctx.asset)
     const fbx = r.rigged_character_fbx_url ? await downloadTo(r.rigged_character_fbx_url, path.join(ctx.dir, `${base}_rigged.fbx`), ctx.signal) : undefined
     const glb = r.rigged_character_glb_url ? await downloadTo(r.rigged_character_glb_url, path.join(ctx.dir, `${base}_rigged.glb`), ctx.signal) : undefined
-    if (!fbx && !glb) throw new Error('Meshy rig sonucu dosya döndürmedi')
+    if (!fbx && !glb) throw new Error(L('Meshy rig sonucu dosya döndürmedi', 'The Meshy rig result returned no file'))
     const animations: Record<string, string> = {}
     for (const [k, url] of Object.entries(r.basic_animations ?? {})) {
       if (url && k.endsWith('_fbx_url')) {
@@ -1025,7 +1082,7 @@ const executors: Record<string, Executor> = {
   'texture.pbr': async (ctx, p, inputs) => {
     const img = need(inputs, 'image', 'image')
     const src = img.maps?.BaseColor ?? img.files[0]
-    if (!src) throw new Error('PBR için görsel yok')
+    if (!src) throw new Error(L('PBR için görsel yok', 'No image for PBR'))
     const seam = str(p.seamless, 'auto')
     const name = `${ctx.bible.technical.naming.texture}${assetBaseName(ctx.asset)}`
     const r = await runBlenderPbr({
@@ -1054,7 +1111,7 @@ const executors: Record<string, Executor> = {
 
   'qa.review': async (ctx, p, inputs) => {
     const subject = inputs.subject
-    if (!subject) throw new Error('İncelenecek girdi yok')
+    if (!subject) throw new Error(L('İncelenecek girdi yok', 'Nothing to review'))
     const minScore = num(p.min_score, 7)
     const technical: string[] = []
     const hardFails: string[] = []
@@ -1076,7 +1133,7 @@ const executors: Record<string, Executor> = {
         if (s.texelDensity) technical.push(`Texel density: ${s.texelDensity} px/m`)
         if (s.boundaryEdges !== undefined) technical.push(`Open edges: ${s.boundaryEdges}, non-manifold edges: ${s.nonManifoldEdges ?? 0}`)
         if (s.collisionHulls !== undefined && !s.rigged) technical.push(`Collision hulls: ${s.collisionHulls}`)
-        if (s.tris > budget * 1.5) hardFails.push(`Üçgen sayısı bütçenin çok üstünde (${s.tris} > ${budget})`)
+        if (s.tris > budget * 1.5) hardFails.push(L(`Üçgen sayısı bütçenin çok üstünde (${s.tris} > ${budget})`, `Triangle count far over budget (${s.tris} > ${budget})`))
         if (!s.hasUV) hardFails.push('UV yok')
         for (const w of meshWarnings(s, ctx.bible.technical.texelDensity ?? 0)) ctx.warn(w)
       }
@@ -1094,7 +1151,9 @@ const executors: Record<string, Executor> = {
     const pass = data.score >= minScore && hardFails.length === 0
     const report: QAReport = { ...data, issues: [...hardFails, ...data.issues], pass, technical }
     fs.writeFileSync(path.join(ctx.dir, `qa_report_${Date.now()}.json`), JSON.stringify(report, null, 2))
-    ctx.log(`Puan ${data.score}/10 (eşik ${minScore}) → ${pass ? 'GEÇTİ' : 'KALDI'}: ${data.summary}`)
+    ctx.log(
+      L(`Puan ${data.score}/10 (eşik ${minScore}) → ${pass ? 'GEÇTİ' : 'KALDI'}: ${data.summary}`, `Score ${data.score}/10 (threshold ${minScore}) → ${pass ? 'PASSED' : 'FAILED'}: ${data.summary}`)
+    )
     for (const i of report.issues) ctx.log(`  • ${i}`)
     const feedback = [data.prompt_fix, ...hardFails].filter(Boolean).join(' ')
     return { outputs: { subject, report: { kind: 'report', report } }, qa: { pass, feedback } }
@@ -1193,7 +1252,7 @@ const executors: Record<string, Executor> = {
     if (retry && texts.length) {
       const fix = ctx.feedback[retry - 1]
       texts = texts.map((t) => `${t.replace(/[.,\s]+$/, '')}, ${fix}.`)
-      ctx.log(`Kalite kontrol düzeltmesi prompta eklendi: ${fix}`)
+      ctx.log(L(`Kalite kontrol düzeltmesi prompta eklendi: ${fix}`, `Quality check fix added to the prompt: ${fix}`))
     }
     if (!texts.length) {
       const { data, usd } = await generatePrompt({ bible: ctx.bible, asset: ctx.asset, targetId: 'kimodo_motion', extra: str(p.extra), feedback: ctx.feedback })
@@ -1209,7 +1268,7 @@ const executors: Record<string, Executor> = {
     try {
       spec = ctx.asset.extra['KimodoSpec'] ? (JSON.parse(ctx.asset.extra['KimodoSpec']) as KimodoSpec) : null
     } catch {
-      ctx.warn('KimodoSpec okunamadı; düz üretim yapılıyor')
+      ctx.warn(L('KimodoSpec okunamadı; düz üretim yapılıyor', 'Could not read KimodoSpec; generating without it'))
     }
     const seedP = num(p.seed, -1)
     const fixedSeed = spec?.seed !== undefined && spec.seed >= 0 ? spec.seed : seedP
@@ -1221,33 +1280,44 @@ const executors: Record<string, Executor> = {
     if (spec) {
       const from = loadMotion(ctx.projectDir, spec.fromAssetId)?.poses?.last
       const to = loadMotion(ctx.projectDir, spec.toAssetId)?.poses?.first
-      if (spec.fromAssetId && !from) ctx.warn('Başlangıç pozu kaynağı henüz üretilmemiş; poz eşleme atlandı')
-      if (spec.toAssetId && !to) ctx.warn('Bitiş pozu kaynağı henüz üretilmemiş; poz eşleme atlandı')
+      if (spec.fromAssetId && !from) ctx.warn(L('Başlangıç pozu kaynağı henüz üretilmemiş; poz eşleme atlandı', 'The start pose source is not generated yet; pose matching skipped'))
+      if (spec.toAssetId && !to) ctx.warn(L('Bitiş pozu kaynağı henüz üretilmemiş; poz eşleme atlandı', 'The end pose source is not generated yet; pose matching skipped'))
       const g = buildKimodoRequest(spec, texts, durations, { from, to })
       Object.assign(req, { durations: g.durations, loop: g.loop, loop_min: g.loop_min, loop_max: g.loop_max, loop_keep_turn: g.loop_keep_turn, constraints: g.constraints })
       const kinds = g.constraints.map((c) => String(c.type))
       ctx.log(
-        `Sistem klibi (${spec.role}${spec.loop ? ', döngü' : ''}): hedef ${spec.speed}${spec.speedEnd !== undefined && spec.speedEnd !== spec.speed ? '→' + spec.speedEnd : ''} m/sn, yön ${spec.moveDir}°, dönüş ${spec.turn}° · kısıtlar: ${kinds.join(', ') || 'yok'}`
+        L(
+          `Sistem klibi (${spec.role}${spec.loop ? ', döngü' : ''}): hedef ${spec.speed}${spec.speedEnd !== undefined && spec.speedEnd !== spec.speed ? '→' + spec.speedEnd : ''} m/sn, yön ${spec.moveDir}°, dönüş ${spec.turn}° · kısıtlar: ${kinds.join(', ') || 'yok'}`,
+          `System clip (${spec.role}${spec.loop ? ', loop' : ''}): target ${spec.speed}${spec.speedEnd !== undefined && spec.speedEnd !== spec.speed ? '→' + spec.speedEnd : ''} m/s, direction ${spec.moveDir}°, turn ${spec.turn}° · constraints: ${kinds.join(', ') || 'none'}`
+        )
       )
     }
-    ctx.log(`Kimodo: ${texts.length} segment, ${req.durations.reduce((a, b) => a + b, 0).toFixed(1)} sn üretim`)
+    ctx.log(
+      L(
+        `Kimodo: ${texts.length} segment, ${req.durations.reduce((a, b) => a + b, 0).toFixed(1)} sn üretim`,
+        `Kimodo: ${texts.length} segments, ${req.durations.reduce((a, b) => a + b, 0).toFixed(1)} s of motion`
+      )
+    )
     ctx.progress(5)
     let res
     try {
       res = await kimodoGenerate(req, ctx.signal)
     } catch (e) {
       if (!req.constraints?.length || ctx.signal.aborted) throw e
-      ctx.warn(`Kısıtlı üretim başarısız (${(e as Error).message}); kısıtsız tekrar deneniyor`)
+      ctx.warn(L(`Kısıtlı üretim başarısız (${(e as Error).message}); kısıtsız tekrar deneniyor`, `Constrained generation failed (${(e as Error).message}); retrying without constraints`))
       res = await kimodoGenerate({ ...req, constraints: [] }, ctx.signal)
     }
-    ctx.log(`Kimodo üretti: ${res.frames[0]} kare @ ${res.fps} fps (${res.seconds} sn sürdü)`)
+    ctx.log(L(`Kimodo üretti: ${res.frames[0]} kare @ ${res.fps} fps (${res.seconds} sn sürdü)`, `Kimodo generated ${res.frames[0]} frames @ ${res.fps} fps (took ${res.seconds} s)`))
     const motion = (res.motion?.[0] ?? null) as StoredMotion | null
     if (motion) {
       const m = motion.measured
       ctx.log(
-        `Ölçüm: ${m.seconds.toFixed(2)} sn, hız ${m.speed.toFixed(2)} m/sn, yön ${m.direction}°, dönüş ${m.turn}°` +
+        L(
+          `Ölçüm: ${m.seconds.toFixed(2)} sn, hız ${m.speed.toFixed(2)} m/sn, yön ${m.direction}°, dönüş ${m.turn}°`,
+          `Measured: ${m.seconds.toFixed(2)} s, speed ${m.speed.toFixed(2)} m/s, direction ${m.direction}°, turn ${m.turn}°`
+        ) +
           (motion.loop ? ` · döngü ${motion.loop.start}→${motion.loop.end}. kare (fark ${motion.loop.cost})` : '') +
-          ` · basışlar L ${motion.markers.L.length} / R ${motion.markers.R.length}`
+          L(` · basışlar L ${motion.markers.L.length} / R ${motion.markers.R.length}`, ` · foot plants L ${motion.markers.L.length} / R ${motion.markers.R.length}`)
       )
     }
     ctx.progress(70)
@@ -1282,19 +1352,19 @@ const executors: Record<string, Executor> = {
     if (subject.kind === 'model' && subject.assembly && fs.existsSync(subject.assembly)) {
       // Montajlı model: araç / hareketli obje olarak kur (mesh + ezilme + klipler + kit sesleri + fizik + Blueprint)
       const dest = `${contentPath}/${base}`
-      ctx.log(`Export klasörü: ${exportDir}`)
+      ctx.log(L(`Export klasörü: ${exportDir}`, `Export folder: ${exportDir}`))
       if (!bool(p.auto_import, true)) {
         fs.copyFileSync(subject.assembly, path.join(exportDir, 'assembly.json'))
-        ctx.warn('Montajlı model yalnızca otomatik import ile kurulabilir (açık Unreal Editor gerekir)')
+        ctx.warn(L('Montajlı model yalnızca otomatik import ile kurulabilir (açık Unreal Editor gerekir)', 'An assembled model can only be set up with auto import (needs an open Unreal Editor)'))
         return { outputs: {} }
       }
       try {
         const r = await exportAssemblyToUe(ctx, { assemblyFile: subject.assembly, exportDir, dest, name: base, template: str(p.template), kitWaitMin: num(p.kit_wait, 20) })
         for (const n of r.notes) ctx.log(`  ✓ ${n}`)
-        ctx.log(r.blueprint ? `Unreal'da hazır: ${r.blueprint}` : `Unreal'a aktarıldı → ${dest}`)
+        ctx.log(r.blueprint ? `Unreal'da hazır: ${r.blueprint}` : L(`Unreal'a aktarıldı → ${dest}`, `Imported into Unreal → ${dest}`))
       } catch (e) {
         if (ctx.signal.aborted) throw e
-        ctx.warn(`Unreal kurulumu tamamlanamadı: ${(e as Error).message}`)
+        ctx.warn(L(`Unreal kurulumu tamamlanamadı: ${(e as Error).message}`, `Unreal setup could not finish: ${(e as Error).message}`))
       }
       return { outputs: {} }
     }
@@ -1346,7 +1416,10 @@ const executors: Record<string, Executor> = {
         copy(tr.splat, `${t.naming.texture}${base}_Splat`)
         const l = tr.landscape
         ctx.log(
-          `Arazi: Nanite statik mesh, karmaşık çarpışma${tr.water ? ', deniz seviyesi z = 0' : ''}. Landscape için: ${path.basename(hm)} → Landscape modu › Import from File, çözünürlük ${l.resolution}, ölçek X/Y ${l.scaleXyCm} · Z ${l.scaleZ}, konum Z ${l.locationZCm} cm`
+          L(
+            `Arazi: Nanite statik mesh, karmaşık çarpışma${tr.water ? ', deniz seviyesi z = 0' : ''}. Landscape için: ${path.basename(hm)} → Landscape modu › Import from File, çözünürlük ${l.resolution}, ölçek X/Y ${l.scaleXyCm} · Z ${l.scaleZ}, konum Z ${l.locationZCm} cm`,
+            `Terrain: Nanite static mesh, complex collision${tr.water ? ', sea level z = 0' : ''}. For Landscape: ${path.basename(hm)} → Landscape mode › Import from File, resolution ${l.resolution}, scale X/Y ${l.scaleXyCm} · Z ${l.scaleZ}, location Z ${l.locationZCm} cm`
+          )
         )
       } else if (!subject.rigged) {
         const setup = staticMeshSetup({ lods: str(p.lods, '0.5,0.25,0.1'), collision: str(p.collision, 'category'), nanite: str(p.nanite, 'category') }, categoryRule(ctx))
@@ -1370,7 +1443,7 @@ const executors: Record<string, Executor> = {
     } else if (subject.kind === 'audioset') {
       const layers = subject.layers.map((l, i) => ({ file: copy(l.file, `SW_${base}_L${i}`), name: `SW_${base}_L${i}`, base_rpm: l.baseRpm }))
       items.push({ type: 'dynamic_sound', name: `MS_${base}`, dest: contentPath, file: '', layers, inputs: { idle: subject.dynamic.idleRpm, max: subject.dynamic.maxRpm } })
-      ctx.log(`Dinamik ses: ${layers.length} katman → MS_${base} (girişler: RPM, Throttle)`)
+      ctx.log(L(`Dinamik ses: ${layers.length} katman → MS_${base} (girişler: RPM, Throttle)`, `Dynamic sound: ${layers.length} layers → MS_${base} (inputs: RPM, Throttle)`))
     } else if (subject.kind === 'animation') {
       const fbx = copy(subject.fbx, subject.clip)
       const targets: { mesh: string; base: string }[] = []
@@ -1390,7 +1463,11 @@ const executors: Record<string, Executor> = {
         markers: subject.motion?.markers ?? null,
         targets
       })
-      ctx.log(targets.length ? `Animasyon → ${targets[0].base} karakterine retarget edilecek` : 'Animasyon ortak SOMA iskeletine aktarılacak (bağlı karakter yok)')
+      ctx.log(
+        targets.length
+          ? `Animasyon → ${targets[0].base} karakterine retarget edilecek`
+          : L('Animasyon ortak SOMA iskeletine aktarılacak (bağlı karakter yok)', 'The animation will be imported onto the shared SOMA skeleton (no character linked)')
+      )
     } else if (subject.kind === 'image' && subject.flipbook) {
       // VFX: atlas → flipbook materyali (MI) → Niagara sistemi
       const fb = subject.flipbook
@@ -1398,7 +1475,12 @@ const executors: Record<string, Executor> = {
       const mi = `${t.naming.materialInstance}${base}`
       items.push({ type: 'flipbook', file: copy(subject.files[0], tex), name: tex, dest: contentPath, material: mi, niagara: bool(p.niagara, true) ? `NS_${base}` : '', ...fb })
       niagara = { mi: `${contentPath}/${mi}.${mi}`, behavior: fb.behavior }
-      ctx.log(`VFX: ${tex} → ${mi} → NS_${base} (${fb.frames} kare, ${fb.blend === 'additive' ? 'toplamalı' : 'saydam'})`)
+      ctx.log(
+        L(
+          `VFX: ${tex} → ${mi} → NS_${base} (${fb.frames} kare, ${fb.blend === 'additive' ? 'toplamalı' : 'saydam'})`,
+          `VFX: ${tex} → ${mi} → NS_${base} (${fb.frames} frames, ${fb.blend === 'additive' ? 'additive' : 'translucent'})`
+        )
+      )
     } else if (subject.kind === 'image' && subject.ui) {
       const ui = subject.ui
       const pixel = !!ui.pixel
@@ -1461,7 +1543,12 @@ const executors: Record<string, Executor> = {
       // Varyasyonlu efekt: her çalışta rastgele biri (ayak sesi, çarpma, silah)
       if (names.length > 1 && !loop && (purpose === 'sfx' || purpose === 'ui')) {
         items.push({ type: 'sound_variants', name: `MS_${base}`, dest: contentPath, file: '', waves: names.map((n) => `${contentPath}/${n}`), purpose })
-        ctx.log(`Varyasyon seti: ${names.length} ses → MS_${base} (rastgele seçim, hafif perde/ses farkı)`)
+        ctx.log(
+          L(
+            `Varyasyon seti: ${names.length} ses → MS_${base} (rastgele seçim, hafif perde/ses farkı)`,
+            `Variation set: ${names.length} sounds → MS_${base} (random pick, slight pitch/volume variation)`
+          )
+        )
       }
     } else if (subject.kind === 'musicset') {
       const states = subject.states.map((st, i) => ({ file: copy(st.file, `${t.naming.sound}MUS_${base}_S${i}`), name: `${t.naming.sound}MUS_${base}_S${i}`, label: st.label }))
@@ -1477,13 +1564,13 @@ const executors: Record<string, Executor> = {
     const script = `import base64, json\nMANIFEST = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_import.py'), 'utf8')
     const scriptFile = path.join(exportDir, `ue_import_${ctx.job.id}.py`)
     fs.writeFileSync(scriptFile, script)
-    ctx.log(`Export klasörü: ${exportDir}`)
+    ctx.log(L(`Export klasörü: ${exportDir}`, `Export folder: ${exportDir}`))
 
     if (bool(p.auto_import, true)) {
       try {
         const r = await runInUe(script)
         const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-        if (!r.success) ctx.warn(`Unreal import hatası: ${r.result || r.output.slice(-400)}`)
+        if (!r.success) ctx.warn(L(`Unreal import hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`))
         else {
           ctx.log(`Unreal'a import edildi → ${contentPath}`)
           try {
@@ -1498,7 +1585,12 @@ const executors: Record<string, Executor> = {
           }
         }
       } catch (e) {
-        ctx.warn(`Unreal'a otomatik import yapılamadı (${(e as Error).message}). Elle: Unreal → File → Execute Python Script → ${scriptFile}`)
+        ctx.warn(
+          L(
+            `Unreal'a otomatik import yapılamadı (${(e as Error).message}). Elle: Unreal → File → Execute Python Script → ${scriptFile}`,
+            `Auto import into Unreal failed (${(e as Error).message}). By hand: Unreal → File → Execute Python Script → ${scriptFile}`
+          )
+        )
       }
     }
     return { outputs: {} }
@@ -1508,14 +1600,19 @@ const executors: Record<string, Executor> = {
 async function setupNiagara(ctx: ExecCtx, ns: { system: string; created: boolean }, fx: { mi: string; behavior: VfxBehavior }, base: string): Promise<void> {
   const sys = ns.system.split('/').pop()?.split('.')[0] ?? ns.system
   if (!ns.created) {
-    ctx.log(`  · ${sys} zaten vardı; emitter eklenmedi (yeniden kurmak için Unreal’da silin)`)
+    ctx.log(L(`  · ${sys} zaten vardı; emitter eklenmedi (yeniden kurmak için Unreal’da silin)`, `  · ${sys} already existed; no emitter added (delete it in Unreal to rebuild)`))
     return
   }
   try {
     for (const n of await buildNiagara({ system: ns.system, material: fx.mi, behavior: fx.behavior, emitterName: base })) ctx.log(`  ✓ ${n}`)
   } catch (e) {
     const tpl = NIAGARA_TEMPLATE[fx.behavior].split('.').pop()
-    ctx.warn(`Niagara emitter’ı kurulamadı (${(e as Error).message.slice(0, 200)}). Elle: ${sys} → emitter ekle “${tpl}” → Sprite Renderer → Material = ${fx.mi.split('.').pop()}`)
+    ctx.warn(
+      L(
+        `Niagara emitter’ı kurulamadı (${(e as Error).message.slice(0, 200)}). Elle: ${sys} → emitter ekle “${tpl}” → Sprite Renderer → Material = ${fx.mi.split('.').pop()}`,
+        `Could not set up the Niagara emitter (${(e as Error).message.slice(0, 200)}). By hand: ${sys} → add emitter “${tpl}” → Sprite Renderer → Material = ${fx.mi.split('.').pop()}`
+      )
+    )
   }
 }
 

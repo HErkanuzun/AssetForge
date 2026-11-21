@@ -7,6 +7,7 @@ import { BEHAVIOR_LABEL, isLooping, vfxProfile } from '../../shared/vfx'
 import { runBlenderScript } from '../integrations/blender'
 import { getSettings } from '../settings'
 import type { ExecCtx } from './executors'
+import { L } from '../../shared/i18n'
 
 type Params = Record<string, ParamValue>
 type ImageArt = Extract<Artifact, { kind: 'image' }>
@@ -39,11 +40,11 @@ export async function runModularKit(ctx: ExecCtx, p: Params, img?: ImageArt): Pr
       String(Math.max(0, num(p.bevel, 0.01)))
     ],
     stats: path.join(ctx.dir, `${name}_kit.json`),
-    what: 'Modüler kit üretilemedi',
+    what: L('Modüler kit üretilemedi', 'Could not generate the modular kit'),
     log: ctx.log,
     signal: ctx.signal
   })
-  if (!r.parts.length) throw new Error('Modüler kitte parça yok (parça listesini kontrol edin)')
+  if (!r.parts.length) throw new Error(L('Modüler kitte parça yok (parça listesini kontrol edin)', 'The modular kit has no pieces (check the piece list)'))
   const textures = img?.maps && Object.keys(img.maps).length ? img.maps : img?.files[0] ? { BaseColor: img.files[0] } : undefined
   ctx.log(`Kit: ${r.parts.map((x) => x.key).join(', ')} · ${r.module} m modül, ${r.height} m yükseklik${textures ? ` · doku: ${Object.keys(textures).join(', ')}` : ''}`)
   ctx.progress(100)
@@ -65,7 +66,7 @@ export function isPixelArt(ctx: ExecCtx, p: Params): boolean {
 }
 
 export async function runFlipbook(ctx: ExecCtx, p: Params, img: ImageArt): Promise<ImageArt> {
-  if (!img.files.length) throw new Error('Flipbook için görsel yok')
+  if (!img.files.length) throw new Error(L('Flipbook için görsel yok', 'No image for the flipbook'))
   const prof = vfxProfile(assetText(ctx))
   const behavior = (str(p.behavior, 'auto') === 'auto' ? prof.behavior : str(p.behavior)) as VfxBehavior
   const motion = str(p.motion, 'auto') === 'auto' ? prof.motion : str(p.motion)
@@ -83,12 +84,17 @@ export async function runFlipbook(ctx: ExecCtx, p: Params, img: ImageArt): Promi
     script: 'blender_image2d.py',
     args,
     stats: path.join(ctx.dir, `${name}_flipbook.json`),
-    what: 'Flipbook atlası üretilemedi',
+    what: L('Flipbook atlası üretilemedi', 'Could not generate the flipbook atlas'),
     log: ctx.log,
     signal: ctx.signal
   })
   const flipbook: FlipbookMeta = { rows: r.rows, cols: r.cols, frames: r.frames, blend, behavior, loop: isLooping(behavior), loops: Math.max(1, num(p.loops, 1)) }
-  ctx.log(`Flipbook: ${r.frames} kare (${r.cols}×${r.rows}) · Niagara: ${BEHAVIOR_LABEL[behavior]} · ${blend === 'additive' ? 'toplamalı (parlayan)' : 'saydam'} karışım`)
+  ctx.log(
+    L(
+      `Flipbook: ${r.frames} kare (${r.cols}×${r.rows}) · Niagara: ${BEHAVIOR_LABEL[behavior]} · ${blend === 'additive' ? 'toplamalı (parlayan)' : 'saydam'} karışım`,
+      `Flipbook: ${r.frames} frames (${r.cols}×${r.rows}) · Niagara: ${BEHAVIOR_LABEL[behavior]} · ${blend === 'additive' ? 'additive (glowing)' : 'translucent'} blend`
+    )
+  )
   ctx.progress(100)
   return { kind: 'image', files: [r.file], flipbook }
 }
@@ -97,7 +103,7 @@ const USE_OF_KIND: Record<string, UiMeta['use']> = { icon: 'icon', ui: 'ui', spr
 
 export async function runUiPrep(ctx: ExecCtx, p: Params, img: ImageArt): Promise<ImageArt> {
   const src = img.files[0]
-  if (!src) throw new Error('Hazırlanacak görsel yok')
+  if (!src) throw new Error(L('Hazırlanacak görsel yok', 'No image to prepare'))
   const use = (str(p.use, 'auto') === 'auto' ? (USE_OF_KIND[ctx.asset.kind] ?? 'ui') : str(p.use)) as UiMeta['use']
   const pixel = isPixelArt(ctx, p)
   const name = `${ctx.bible.technical.naming.texture}${assetBaseName(ctx.asset)}${use === 'icon' ? '_Icon' : ''}`
@@ -107,7 +113,7 @@ export async function runUiPrep(ctx: ExecCtx, p: Params, img: ImageArt): Promise
       ...common,
       args: ['tiles', '--in', src, '--out-dir', ctx.dir, '--name', name, '--size', String(clamp(num(p.tile, 32), 8, 512)), '--grid', str(p.grid), '--pixel', pixel ? '1' : '0'],
       stats: path.join(ctx.dir, `${name}_tiles.json`),
-      what: 'Tileset hazırlanamadı'
+      what: L('Tileset hazırlanamadı', 'Could not prepare the tileset')
     })
     ctx.progress(100)
     return { kind: 'image', files: r.files, ui: { use, width: r.width, height: r.height, tile: r.tile, cols: r.cols, rows: r.rows, pixel } }
@@ -137,26 +143,27 @@ export async function runUiPrep(ctx: ExecCtx, p: Params, img: ImageArt): Promise
       pixel ? '1' : '0'
     ],
     stats: path.join(ctx.dir, `${name}_ui.json`),
-    what: 'Görsel hazırlanamadı'
+    what: L('Görsel hazırlanamadı', 'Could not prepare the image')
   })
   const ui: UiMeta = { use, width: r.width, height: r.height, pixel }
   if (r.sizes) ui.sizes = r.sizes
   if (r.nine?.length === 4) ui.nine = r.nine as UiMeta['nine']
-  if (use === 'ui' && !ui.nine && str(p.nine, 'auto') === 'auto') ctx.log('9-slice: gerilebilir kenar bulunamadı; düz doku olarak kullanılacak')
+  if (use === 'ui' && !ui.nine && str(p.nine, 'auto') === 'auto')
+    ctx.log(L('9-slice: gerilebilir kenar bulunamadı; düz doku olarak kullanılacak', '9-slice: no stretchable margins found; it will be used as a plain texture'))
   ctx.progress(100)
   return { kind: 'image', files: r.files, ui }
 }
 
 export async function runIconRender(ctx: ExecCtx, p: Params, model: ModelArt): Promise<ImageArt> {
   const file = model.glb ?? model.file
-  if (!file) throw new Error('İkon için model dosyası yok')
+  if (!file) throw new Error(L('İkon için model dosyası yok', 'No model file for the icon'))
   const out = path.join(ctx.dir, `${ctx.bible.technical.naming.texture}${assetBaseName(ctx.asset)}_IconRender.png`)
   await runBlenderScript({
     blenderPath: getSettings().blenderPath,
     script: 'blender_icon.py',
     args: ['--in', file, '--out', out, '--size', String(clamp(num(p.size, 1024), 128, 4096)), '--angle', str(p.angle, 'three_quarter'), '--engine', str(p.engine, 'auto')],
     stats: path.join(ctx.dir, 'icon_render.json'),
-    what: 'İkon render edilemedi',
+    what: L('İkon render edilemedi', 'Could not render the icon'),
     log: ctx.log,
     signal: ctx.signal
   })

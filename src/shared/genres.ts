@@ -68,13 +68,13 @@ function menus(hud: UiScreen, over: { name: string; widgets: UiWidget[] }): UiSc
       'menu',
       L('Oyunu başlatma ve ayarlar', 'Start the game and settings'),
       L('açılışta', 'at startup'),
-      [w('button', 'Yeni Oyun'), w('button', 'Ayarlar'), w('button', L('Çıkış', 'Quit'))],
+      [w('button', L('Yeni Oyun', 'New Game')), w('button', L('Ayarlar', 'Settings')), w('button', L('Çıkış', 'Quit'))],
       [hud.id, 'scr_settings']
     ),
     screen('scr_settings', 'Ayarlar', 'popup', L('Ses, görüntü ve kontrol ayarları', 'Audio, video and control settings'), L('ana menüden', 'from the main menu'), [
-      w('text', 'Ses', 'Settings.Volume'),
-      w('text', 'Fare hassasiyeti', 'Settings.Sensitivity'),
-      w('button', 'Geri')
+      w('text', L('Ses', 'Volume'), 'Settings.Volume'),
+      w('text', L('Fare hassasiyeti', 'Mouse sensitivity'), 'Settings.Sensitivity'),
+      w('button', L('Geri', 'Back'))
     ]),
     { ...hud, next: ['scr_pause', 'scr_over'] },
     screen(
@@ -83,7 +83,7 @@ function menus(hud: UiScreen, over: { name: string; widgets: UiWidget[] }): UiSc
       'popup',
       L('Oyunu durdurup devam etme ya da menüye dönme', 'Pause and resume or return to the menu'),
       'Esc / P',
-      [w('button', 'Devam'), w('button', L('Ana menüye dön', 'Back to main menu'))],
+      [w('button', L('Devam', 'Continue')), w('button', L('Ana menüye dön', 'Back to main menu'))],
       ['scr_main']
     ),
     screen(
@@ -140,7 +140,7 @@ export const GENRES: GenreTemplate[] = [
     ],
     screens: menus(
       screen('scr_hud', 'Oyun HUD', 'hud', L('Savaş sırasında temel bilgiler', 'Key info during combat'), L('oyun sırasında', 'during play'), [
-        w('bar', 'Can', 'Player.Health'),
+        w('bar', L('Can', 'Health'), 'Player.Health'),
         w('bar', L('Dayanıklılık', 'Stamina'), 'Player.Stamina'),
         w('icon', L('İksir', 'Potion'), 'Player.Potions'),
         w('list', L('Görevler', 'Quests'), 'Quests.Active')
@@ -268,10 +268,10 @@ export const GENRES: GenreTemplate[] = [
     ],
     screens: menus(
       screen('scr_hud', 'Oyun HUD', 'hud', L('Çatışma sırasında silah ve can', 'Weapon and health during firefights'), L('oyun sırasında', 'during play'), [
-        w('bar', 'Can', 'Player.Health'),
+        w('bar', L('Can', 'Health'), 'Player.Health'),
         w('bar', L('Zırh', 'Armor'), 'Player.Armor'),
-        w('text', 'Cephane', 'Weapon.Ammo'),
-        w('text', 'Silah', 'Weapon.Name')
+        w('text', L('Cephane', 'Ammo'), 'Weapon.Ammo'),
+        w('text', L('Silah', 'Weapon'), 'Weapon.Name')
       ]),
       { name: L('Görev Başarısız', 'Mission Failed'), widgets: [w('text', L('Görev başarısız', 'Mission failed')), w('text', L('Öldürme', 'Kills'), 'Stats.Kills')] }
     ),
@@ -384,11 +384,11 @@ export const GENRES: GenreTemplate[] = [
     ],
     screens: menus(
       screen('scr_hud', 'Oyun HUD', 'hud', 'Yetenekler ve kaynaklar', L('oyun sırasında', 'during play'), [
-        w('bar', 'Can', 'Player.Health'),
+        w('bar', L('Can', 'Health'), 'Player.Health'),
         w('bar', 'Mana', 'Player.Mana'),
-        w('bar', 'Deneyim', 'Player.XP'),
-        w('icon', 'Yetenek 1', 'Skills.Slot1'),
-        w('icon', 'Yetenek 2', 'Skills.Slot2'),
+        w('bar', L('Deneyim', 'Experience'), 'Player.XP'),
+        w('icon', L('Yetenek 1', 'Ability 1'), 'Skills.Slot1'),
+        w('icon', L('Yetenek 2', 'Ability 2'), 'Skills.Slot2'),
         w('text', L('Altın', 'Gold'), 'Player.Gold')
       ]),
       { name: L('Koşu Bitti', 'Run Over'), widgets: [w('text', L('Koşu bitti', 'Run over')), w('text', L('Ulaşılan kat', 'Floor reached'), 'Run.Floor')] }
@@ -497,9 +497,9 @@ export const GENRES: GenreTemplate[] = [
     ],
     screens: menus(
       screen('scr_hud', 'Oyun HUD', 'hud', L('Hayati değerler ve hızlı erişim', 'Vitals and quick access'), L('oyun sırasında', 'during play'), [
-        w('bar', 'Can', 'Player.Health'),
+        w('bar', L('Can', 'Health'), 'Player.Health'),
         w('bar', L('Açlık', 'Hunger'), 'Player.Hunger'),
-        w('bar', 'Susuzluk', 'Player.Thirst'),
+        w('bar', L('Susuzluk', 'Thirst'), 'Player.Thirst'),
         w('bar', L('Dayanıklılık', 'Stamina'), 'Player.Stamina'),
         w('list', L('Hızlı erişim', 'Quick access'), 'Inventory.Hotbar'),
         w('text', L('Gün', 'Day'), 'World.Day')
@@ -613,11 +613,14 @@ export const GENRES: GenreTemplate[] = [
       screen('scr_hud', L('Yarış HUD', 'Race HUD'), 'hud', L('Hız, tur ve sıralama', 'Speed, lap and position'), L('yarış sırasında', 'during a race'), [
         w('text', L('Hız', 'Speed'), 'Vehicle.Speed'),
         w('bar', 'Nitro', 'Vehicle.Nitro'),
-        w('text', 'Tur', 'Race.Lap'),
+        w('text', L('Tur', 'Lap'), 'Race.Lap'),
         w('text', L('Sıra', 'Position'), 'Race.Position'),
         w('text', L('Süre', 'Time'), 'Race.Time')
       ]),
-      { name: L('Yarış Sonucu', 'Race Result'), widgets: [w('text', L('Sıralama', 'Standings'), 'Race.Position'), w('text', 'En iyi tur', 'Race.BestLap'), w('button', 'Garaj')] }
+      {
+        name: L('Yarış Sonucu', 'Race Result'),
+        widgets: [w('text', L('Sıralama', 'Standings'), 'Race.Position'), w('text', L('En iyi tur', 'Best lap'), 'Race.BestLap'), w('button', L('Garaj', 'Garage'))]
+      }
     ),
     assets: [
       {

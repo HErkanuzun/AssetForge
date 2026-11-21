@@ -96,7 +96,8 @@ export function seedGameData(p: Project): GameData {
     const text = `${a.name} ${a.category} ${a.subcategory}`
     let type: ItemType | null = null
     if (a.kind === 'weapon') type = 'weapon'
-    else if (a.kind === 'model' || a.kind === 'icon') type = ITEM_RULES.find(([re]) => re.test(text))?.[1] ?? (a.kind === 'icon' && a.category !== 'Fraksiyon' ? 'misc' : null)
+    else if (a.kind === 'model' || a.kind === 'icon')
+      type = ITEM_RULES.find(([re]) => re.test(text))?.[1] ?? (a.kind === 'icon' && a.category !== 'Fraksiyon' && a.category !== 'Faction' ? 'misc' : null)
     if (!type) continue
     const it: GameItem = {
       id: uniqueId(slugId(a.name), used),
@@ -135,7 +136,7 @@ export function seedGameData(p: Project): GameData {
   for (const a of top) {
     if (linked.has(a.id)) continue
     const text = `${a.name} ${a.description}`
-    if (!(a.kind === 'creature' || (a.kind === 'character' && a.category !== 'Fraksiyon' && ENEMY_WORDS.test(text)))) continue
+    if (!(a.kind === 'creature' || (a.kind === 'character' && a.category !== 'Fraksiyon' && a.category !== 'Faction' && ENEMY_WORDS.test(text)))) continue
     const r = regionOf(a, p)
     const behavior = enemyBehavior(text)
     const mul = behavior === 'boss' ? 6 : behavior === 'swarm' ? 0.5 : behavior === 'passive' ? 0.4 : 1

@@ -9,40 +9,41 @@ import type { DesignGraph, DesignSection, GameDesign, Project, UiScreen } from '
 import { runTaskAgent, type AgentEngine } from '../agent/taskAgent'
 import { ensureDir } from '../util'
 import { bibleContext, structured } from './claude'
+import { aiLang } from '../../shared/i18n'
 
 const NodeType = z.enum(['action', 'challenge', 'reward', 'progress', 'decision', 'story', 'state'])
 
 const CoreSchema = z.object({
-  pitch: z.string().describe('One-sentence Turkish elevator pitch'),
-  fantasy: z.string().describe('Turkish: the player fantasy — what it feels like to play'),
-  audience: z.string().describe('Turkish: target audience and platform'),
-  pillars: z.array(z.string()).describe('3-5 Turkish design pillars, each a short rule used to accept/reject features'),
-  mechanics: z.array(z.object({ name: z.string(), description: z.string() })).describe('Core mechanics, Turkish')
+  pitch: z.string().describe(`One-sentence ${aiLang()} elevator pitch`),
+  fantasy: z.string().describe(`${aiLang()}: the player fantasy — what it feels like to play`),
+  audience: z.string().describe(`${aiLang()}: target audience and platform`),
+  pillars: z.array(z.string()).describe(`3-5 ${aiLang()} design pillars, each a short rule used to accept/reject features`),
+  mechanics: z.array(z.object({ name: z.string(), description: z.string() })).describe(`Core mechanics, ${aiLang()}`)
 })
 
 const LoopsSchema = z.object({
   loops: z.array(
     z.object({
-      name: z.string().describe('Turkish loop name'),
+      name: z.string().describe(`${aiLang()} loop name`),
       scope: z.enum(['core', 'session', 'meta', 'story', 'other']),
-      description: z.string().describe('Turkish: why this loop is fun / what it sustains'),
+      description: z.string().describe(`${aiLang()}: why this loop is fun / what it sustains`),
       nodes: z.array(
         z.object({
           key: z.string().describe('short snake_case id'),
-          label: z.string().describe('Turkish, 1-4 words'),
+          label: z.string().describe(`${aiLang()}, 1-4 words`),
           type: NodeType,
-          note: z.string().describe('Turkish detail: numbers, rules, feel')
+          note: z.string().describe(`${aiLang()} detail: numbers, rules, feel`)
         })
       ),
-      edges: z.array(z.object({ from: z.string().describe('node key'), to: z.string().describe('node key'), label: z.string().describe('Turkish condition/trigger, may be empty') }))
+      edges: z.array(z.object({ from: z.string().describe('node key'), to: z.string().describe('node key'), label: z.string().describe(`${aiLang()} condition/trigger, may be empty`) }))
     })
   )
 })
 
 const StorySchema = z.object({
-  premise: z.string().describe('Turkish premise, 3-6 sentences'),
+  premise: z.string().describe(`${aiLang()} premise, 3-6 sentences`),
   themes: z.array(z.string()),
-  acts: z.array(z.object({ title: z.string(), summary: z.string(), beats: z.array(z.string()).describe('Turkish story beats in order') })),
+  acts: z.array(z.object({ title: z.string(), summary: z.string(), beats: z.array(z.string()).describe(`${aiLang()} story beats in order`) })),
   characters: z.array(z.object({ name: z.string(), role: z.string(), description: z.string(), arc: z.string() }))
 })
 
@@ -50,14 +51,14 @@ const ScreensSchema = z.object({
   screens: z.array(
     z.object({
       key: z.string().describe('short snake_case id'),
-      name: z.string().describe('Turkish screen name'),
+      name: z.string().describe(`${aiLang()} screen name`),
       purpose: z.string(),
-      when: z.string().describe('Turkish: when it is shown / which input opens it'),
+      when: z.string().describe(`${aiLang()}: when it is shown / which input opens it`),
       layer: z.enum(['hud', 'menu', 'popup']),
       widgets: z.array(
         z.object({
           type: z.enum(['text', 'button', 'image', 'bar', 'list', 'icon', 'input', 'panel']),
-          label: z.string().describe('Turkish label as the player sees it'),
+          label: z.string().describe(`${aiLang()} label as the player sees it`),
           binding: z.string().describe('Game data it shows, e.g. Player.Health, Vehicle.SpeedKmh; empty for static')
         })
       ),
@@ -79,7 +80,7 @@ const GUIDE: Record<DesignSection, string> = {
 }
 
 const SYSTEM = `You are a senior game designer and narrative designer helping an indie developer build an Unreal Engine 5 game.
-You write in Turkish (JSON keys and enum values stay English). Be specific to THIS game: use its setting, mood and existing assets; avoid generic filler.
+You write in ${aiLang()} (JSON keys and enum values stay English). Be specific to THIS game: use its setting, mood and existing assets; avoid generic filler.
 Design for fun and clarity: every element must support the design pillars. Keep scope realistic for a small team.`
 
 export interface JsonGenOpts {
@@ -139,7 +140,7 @@ export async function generateJson<S extends z.ZodType>(schema: S, prompt: strin
       prompt,
       `\nOUTPUT: write the result as a single JSON object to ${file} (UTF-8, no comments, no code fences). It must validate against this JSON Schema:\n${JSON.stringify(z.toJSONSchema(schema))}`,
       lastError ? `\nYour previous file did not validate: ${lastError}. Fix it.` : '',
-      '\nDo not modify any other file. Reply with one short Turkish sentence when done.'
+      `\nDo not modify any other file. Reply with one short ${aiLang()} sentence when done.`
     ].join('\n')
     await runTaskAgent({
       engine: o.engine,

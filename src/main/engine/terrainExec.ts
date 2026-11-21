@@ -8,6 +8,7 @@ import type { Artifact, ParamValue, TerrainMeta } from '../../shared/types'
 import { runBlenderScript } from '../integrations/blender'
 import { getSettings } from '../settings'
 import type { ExecCtx } from './executors'
+import { L, locale } from '../../shared/i18n'
 
 type ModelArt = Extract<Artifact, { kind: 'model' }>
 type Params = Record<string, ParamValue>
@@ -71,7 +72,7 @@ export async function runTerrain(ctx: ExecCtx, p: Params): Promise<ModelArt> {
     script: 'blender_terrain.py',
     args,
     stats: path.join(ctx.dir, 'terrain.json'),
-    what: 'Arazi üretilemedi',
+    what: L('Arazi üretilemedi', 'Could not generate the terrain'),
     log: ctx.log,
     signal: ctx.signal,
     timeoutMs: 20 * 60 * 1000
@@ -91,7 +92,7 @@ export async function runTerrain(ctx: ExecCtx, p: Params): Promise<ModelArt> {
     .filter(([, v]) => v >= 0.01)
     .map(([k, v]) => `${{ grass: 'çimen', rock: 'kaya', sand: 'kum', snow: 'kar' }[k] ?? k} %${Math.round(v * 100)}`)
     .join(', ')
-  ctx.log(`Arazi: ${r.size_m} m × ${r.size_m} m, ${r.height_m} m yükseklik · harita ${r.res}² · mesh ${r.tris.toLocaleString('tr-TR')} üçgen · ${cov}${r.water ? ' · deniz seviyesi z = 0' : ''}`)
+  ctx.log(`Arazi: ${r.size_m} m × ${r.size_m} m, ${r.height_m} m yükseklik · harita ${r.res}² · mesh ${r.tris.toLocaleString(locale())} üçgen · ${cov}${r.water ? ' · deniz seviyesi z = 0' : ''}`)
   ctx.progress(100)
   return {
     kind: 'model',

@@ -10,6 +10,7 @@ import http from 'node:http'
 import { getSettings } from '../settings'
 import { sniffImage } from '../util'
 import { builtinTools, type ToolCtx } from './tools'
+import { aiLang } from '../../shared/i18n'
 
 const MAX_BODY = 8 * 1024 * 1024
 
@@ -21,7 +22,7 @@ export function tokenMatches(given: string | null | undefined, want: string): bo
 }
 
 const INSTRUCTIONS = `AssetForge: AI-driven game asset factory for an Unreal Engine 5 project.
-Use project_overview first. Assets live in a library (list_assets/get_asset/upsert_asset); production runs through pipelines (list_pipelines/run_pipeline) that call Meshy (3D), ElevenLabs (audio), ComfyUI (textures), Blender (cleanup, LODs, Manny skeleton) and import into Unreal. Check results with view_asset (rendered previews) and get_job (QA report). Animations come from NVIDIA Kimodo via generate_animation and are retargeted to the character. unreal_python runs Python in the open Unreal Editor. The user's language is Turkish.`
+Use project_overview first. Assets live in a library (list_assets/get_asset/upsert_asset); production runs through pipelines (list_pipelines/run_pipeline) that call Meshy (3D), ElevenLabs (audio), ComfyUI (textures), Blender (cleanup, LODs, Manny skeleton) and import into Unreal. Check results with view_asset (rendered previews) and get_job (QA report). Animations come from NVIDIA Kimodo via generate_animation and are retargeted to the character. unreal_python runs Python in the open Unreal Editor. The user's language is ${aiLang()}.`
 
 let srv: http.Server | null = null
 let current = ''

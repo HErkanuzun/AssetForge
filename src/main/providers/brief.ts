@@ -13,6 +13,7 @@ import { briefsDir, loadBrief, saveBrief } from '../project'
 import { getSettings } from '../settings'
 import { ensureDir, newId, sniffImage } from '../util'
 import { assetContext, bibleContext, callClaude, client, FALLBACK_MODELS, usageCost } from './claude'
+import { aiLang } from '../../shared/i18n'
 
 type Msg = Anthropic.Beta.BetaMessageParam
 type Block = Anthropic.Beta.BetaContentBlockParam
@@ -23,27 +24,27 @@ const KINDS = ['model', 'character', 'creature', 'vehicle', 'weapon', 'texture',
 // Araçlar
 
 const AskSchema = z.object({
-  question: z.string().min(1).describe('One short question in Turkish'),
+  question: z.string().min(1).describe(`One short question in ${aiLang()}`),
   options: z
-    .array(z.object({ label: z.string().min(1).describe('Short Turkish option label (1-5 words)'), description: z.string().optional().describe('One-line Turkish explanation / trade-off') }))
+    .array(z.object({ label: z.string().min(1).describe(`Short ${aiLang()} option label (1-5 words)`), description: z.string().optional().describe(`One-line ${aiLang()} explanation / trade-off`) }))
     .min(2)
     .max(6),
   multi: z.boolean().describe('true if several options can be picked together')
 })
 
 const BriefFieldsSchema = z.object({
-  title: z.string().optional().describe('Short Turkish title of the whole brief'),
-  name: z.string().optional().describe('Turkish asset name'),
+  title: z.string().optional().describe(`Short ${aiLang()} title of the whole brief`),
+  name: z.string().optional().describe(`${aiLang()} asset name`),
   kind: z.enum(KINDS).optional(),
-  category: z.string().optional().describe('Project bible category code if one fits, else short Turkish category'),
-  description: z.string().optional().describe('Rich Turkish design note: silhouette, construction, details, wear, how it is used. The prompt engine reads this.'),
+  category: z.string().optional().describe(`Project bible category code if one fits, else short ${aiLang()} category`),
+  description: z.string().optional().describe(`Rich ${aiLang()} design note: silhouette, construction, details, wear, how it is used. The prompt engine reads this.`),
   style: z.string().optional().describe('Visual style, e.g. "stylized low poly, flat colors" or "grounded realistic PBR"'),
-  tier: z.string().optional().describe('Chosen complexity tier, Turkish'),
+  tier: z.string().optional().describe(`Chosen complexity tier, ${aiLang()}`),
   tri_budget: z.number().int().optional().describe('Triangle budget for the main asset'),
   size: z.string().optional().describe('Real size in meters, "LxWxH" or height like "1,80 m"'),
   palette: z.array(z.string()).optional().describe('Palette codes from the bible or hex colors'),
   materials: z.string().optional(),
-  world: z.string().optional().describe('Turkish: how it lives in the game world (surfaces, weather, interactions, gameplay role)'),
+  world: z.string().optional().describe(`${aiLang()}: how it lives in the game world (surfaces, weather, interactions, gameplay role)`),
   notes: z.string().optional()
 })
 
@@ -54,14 +55,14 @@ const KitSchema = z.object({
         key: z.string().min(1).describe('Stable snake_case key, e.g. engine_loop, door_open, dust_sand'),
         group: z.enum(['model', 'doku', 'ses', 'vfx', 'animasyon']),
         kind: z.enum(KINDS),
-        name: z.string().min(1).describe('Turkish asset name'),
+        name: z.string().min(1).describe(`${aiLang()} asset name`),
         role: z
           .string()
           .describe(
             'Short English role tag. For vehicle/prop sounds use exactly one of: engine_loop, engine_start, engine_stop, horn, door_open, door_close, trunk_open, trunk_close, hood_open, hood_close (other sounds: free tag like impact_metal, skid_asphalt)'
           ),
-        purpose: z.string().describe('Turkish: why the game needs it / when it plays'),
-        description: z.string().describe('Turkish design note for the prompt engine (materials, intensity, surface, perspective...)'),
+        purpose: z.string().describe(`${aiLang()}: why the game needs it / when it plays`),
+        description: z.string().describe(`${aiLang()} design note for the prompt engine (materials, intensity, surface, perspective...)`),
         priority: z.enum(['P0', 'P1', 'P2']),
         existing_id: z.string().optional().describe('If a LIBRARY asset already covers this, its id (it will be reused, not regenerated)'),
         dynamic: z
@@ -86,7 +87,7 @@ const KitSchema = z.object({
     .max(40)
 })
 
-const FinalizeSchema = z.object({ summary: z.string().min(1).describe('2-4 sentence Turkish summary of the brief and the kit') })
+const FinalizeSchema = z.object({ summary: z.string().min(1).describe(`2-4 sentence ${aiLang()} summary of the brief and the kit`) })
 
 const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
@@ -119,7 +120,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
 // ---------------------------------------------------------------------------
 // Sistem promptu
 
-const DIRECTOR = `You are the production director inside AssetForge, a studio tool that turns a short idea into a complete, game-ready asset kit for an Unreal Engine 5 game. You talk to the game developer in Turkish, warm and professional, short sentences, no markdown headings.
+const DIRECTOR = `You are the production director inside AssetForge, a studio tool that turns a short idea into a complete, game-ready asset kit for an Unreal Engine 5 game. You talk to the game developer in ${aiLang()}, warm and professional, short sentences, no markdown headings.
 
 Your job in this conversation: interview the developer like a smart modern form, one question at a time, until you can hand a precise brief and a complete production kit to the automatic pipelines (Meshy 3D, ElevenLabs audio, image generation, NVIDIA Kimodo motion, Blender cleanup, Unreal import).
 

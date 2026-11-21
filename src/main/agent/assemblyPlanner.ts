@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { AssetSpec, Bible, LlmProvider } from '../../shared/types'
 import { assetContext, bibleContext, structured, type CallResult, type Content } from '../providers/claude'
 import { sniffImage } from '../util'
+import { aiLang } from '../../shared/i18n'
 
 const V3 = z.array(z.number()).describe('[x, y, z] in meters, assembly space')
 
@@ -63,13 +64,13 @@ const PlanSchema = z.object({
     })
   ),
   sounds: z.array(z.object({ clip: z.string(), time: z.number(), kit_role: z.string().describe('role tag of a kit sound, e.g. door_open, door_close') })),
-  notes: z.string().describe('Short Turkish summary of the plan and anything uncertain')
+  notes: z.string().describe(`Short ${aiLang()} summary of the plan and anything uncertain`)
 })
 export type LlmPlan = z.infer<typeof PlanSchema>
 
 const ReviewSchema = z.object({
   ok: z.boolean().describe('true only if every part is cut cleanly, pivots sit on the hinge/axle and nothing important is missing'),
-  problems: z.array(z.string()).describe('Concrete Turkish problems seen in the check renders'),
+  problems: z.array(z.string()).describe(`Concrete ${aiLang()} problems seen in the check renders`),
   plan: PlanSchema.describe('The corrected full plan (repeat the same plan if ok)')
 })
 
