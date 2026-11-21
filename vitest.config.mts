@@ -7,6 +7,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Arayüz metinleri sistem dilinden bağımsız olsun (testler Türkçe metinleri denetler)
+    env: { FORGE_LANG: 'tr' },
     include: ['tests/**/*.test.ts'],
     coverage: { provider: 'v8', include: ['src/main/**', 'src/shared/**'] }
   }

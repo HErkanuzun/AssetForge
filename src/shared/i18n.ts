@@ -21,6 +21,9 @@ export function resolveLang(setting: LangSetting | undefined, locale: string | u
 
 function systemLocale(): string {
   try {
+    // FORGE_LANG=tr|en: testler ve otomatik denemeler için sistem dilini ezer
+    const forced = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.FORGE_LANG
+    if (forced) return forced
     const nav = (globalThis as { navigator?: { language?: string } }).navigator
     return nav?.language || Intl.DateTimeFormat().resolvedOptions().locale
   } catch {
