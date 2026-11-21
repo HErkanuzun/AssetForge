@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Oyun derlemesi: Unreal BuildCookRun komut satırı, UAT çıktısından aşama, Steam (SteamPipe) ve itch.io
 // yükleme betikleri. Saf; çalıştırma src/main/release/build.ts'te.
+import { L } from './i18n'
 
 export type BuildConfig = 'Development' | 'Shipping'
 
@@ -134,14 +135,14 @@ export function quoteArg(a: string): string {
 
 export type BuildStage = 'prepare' | 'build' | 'cook' | 'stage' | 'package' | 'archive' | 'done' | 'failed'
 export const STAGE_LABEL: Record<BuildStage, string> = {
-  prepare: 'Hazırlık',
-  build: 'Derleme',
-  cook: 'Pişirme (cook)',
-  stage: 'Sahneleme',
-  package: 'Paketleme',
-  archive: 'Arşivleme',
-  done: 'Bitti',
-  failed: 'Başarısız'
+  prepare: L('Hazırlık', 'Preparing'),
+  build: L('Derleme', 'Compiling'),
+  cook: L('Pişirme (cook)', 'Cooking'),
+  stage: L('Sahneleme', 'Staging'),
+  package: L('Paketleme', 'Packaging'),
+  archive: L('Arşivleme', 'Archiving'),
+  done: L('Bitti', 'Done'),
+  failed: L('Başarısız', 'Failed')
 }
 
 /** UAT satırından aşama (yoksa null). "********** COOK COMMAND STARTED **********" biçimi. */

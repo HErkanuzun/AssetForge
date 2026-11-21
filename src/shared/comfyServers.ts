@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // ComfyUI sunucu listesi için saf yardımcılar (Electron'a bağlı değil; ayarlar, motor ve arayüz ortak kullanır).
 import type { ComfyOutputKind, ComfyServer } from './types'
+import { L } from './i18n'
 
 export const DEFAULT_COMFY_URL = 'http://127.0.0.1:8188'
 
@@ -42,13 +43,13 @@ export function migrateComfyServers(loaded: { comfyServers?: ComfyServer[]; comf
       if (managed) seen = true
       return { ...s, managed }
     })
-    return seen ? list : [{ id: 'local', name: 'Bu bilgisayar (AssetForge kurulumu)', url: DEFAULT_COMFY_URL, enabled: false, managed: true }, ...list]
+    return seen ? list : [{ id: 'local', name: L('Bu bilgisayar (AssetForge kurulumu)', 'This computer (AssetForge install)'), url: DEFAULT_COMFY_URL, enabled: false, managed: true }, ...list]
   }
   const url = normalizeComfyUrl(loaded.comfyUrl || DEFAULT_COMFY_URL)
-  if (isLocalUrl(url)) return [{ id: 'local', name: 'Bu bilgisayar', url, enabled: true, managed: true }]
+  if (isLocalUrl(url)) return [{ id: 'local', name: L('Bu bilgisayar', 'This computer'), url, enabled: true, managed: true }]
   return [
-    { id: 'local', name: 'Bu bilgisayar (AssetForge kurulumu)', url: DEFAULT_COMFY_URL, enabled: false, managed: true },
-    { id: 'remote', name: 'Uzak ComfyUI', url, enabled: true }
+    { id: 'local', name: L('Bu bilgisayar (AssetForge kurulumu)', 'This computer (AssetForge install)'), url: DEFAULT_COMFY_URL, enabled: false, managed: true },
+    { id: 'remote', name: L('Uzak ComfyUI', 'Remote ComfyUI'), url, enabled: true }
   ]
 }
 
@@ -72,4 +73,4 @@ export function rankServers(c: ServerCandidate[]): ServerCandidate[] {
     .map(({ x }) => x)
 }
 
-export const KIND_LABEL: Record<ComfyOutputKind, string> = { image: 'görsel', model: '3D', audio: 'ses', anim: 'animasyon' }
+export const KIND_LABEL: Record<ComfyOutputKind, string> = { image: L('görsel', 'image'), model: '3D', audio: 'ses', anim: 'animasyon' }

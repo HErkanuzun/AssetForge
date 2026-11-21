@@ -1,23 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Oyun tasarımı yardımcıları: boş tasarım, şema yerleşimi, yapay zekâ bağlamı ve GDD (Markdown) çıktısı.
 import type { DesignGraph, DesignNodeType, GameDesign, Project, UiScreen } from './types'
+import { L } from './i18n'
 
 export const NODE_TYPES: { value: DesignNodeType; label: string; color: string }[] = [
-  { value: 'action', label: 'Eylem', color: '#3b82f6' },
-  { value: 'challenge', label: 'Zorluk', color: '#ef4444' },
-  { value: 'reward', label: 'Ödül', color: '#eab308' },
-  { value: 'progress', label: 'İlerleme', color: '#22c55e' },
-  { value: 'decision', label: 'Karar', color: '#a855f7' },
-  { value: 'story', label: 'Hikâye', color: '#ec4899' },
-  { value: 'state', label: 'Durum', color: '#64748b' }
+  { value: 'action', label: L('Eylem', 'Action'), color: '#3b82f6' },
+  { value: 'challenge', label: L('Zorluk', 'Challenge'), color: '#ef4444' },
+  { value: 'reward', label: L('Ödül', 'Reward'), color: '#eab308' },
+  { value: 'progress', label: L('İlerleme', 'Progress'), color: '#22c55e' },
+  { value: 'decision', label: L('Karar', 'Decision'), color: '#a855f7' },
+  { value: 'story', label: L('Hikâye', 'Story'), color: '#ec4899' },
+  { value: 'state', label: L('Durum', 'State'), color: '#64748b' }
 ]
 
 export const SCOPES: { value: DesignGraph['scope']; label: string; hint: string }[] = [
-  { value: 'core', label: 'Çekirdek döngü', hint: 'saniyeler: oyuncunun sürekli tekrarladığı eylem' },
-  { value: 'session', label: 'Oturum döngüsü', hint: 'dakikalar: görev / maç / bölüm' },
-  { value: 'meta', label: 'Meta döngü', hint: 'günler: gelişim, koleksiyon, ekonomi' },
-  { value: 'story', label: 'Hikâye döngüsü', hint: 'anlatının tekrar eden ritmi' },
-  { value: 'other', label: 'Serbest akış', hint: 'herhangi bir akış şeması' }
+  { value: 'core', label: L('Çekirdek döngü', 'Core loop'), hint: L('saniyeler: oyuncunun sürekli tekrarladığı eylem', 'seconds: the action the player repeats constantly') },
+  { value: 'session', label: L('Oturum döngüsü', 'Session loop'), hint: L('dakikalar: görev / maç / bölüm', 'minutes: mission / match / level') },
+  { value: 'meta', label: L('Meta döngü', 'Meta loop'), hint: L('günler: gelişim, koleksiyon, ekonomi', 'days: progression, collection, economy') },
+  { value: 'story', label: L('Hikâye döngüsü', 'Story loop'), hint: L('anlatının tekrar eden ritmi', 'the recurring rhythm of the narrative') },
+  { value: 'other', label: L('Serbest akış', 'Free flow'), hint: L('herhangi bir akış şeması', 'any flowchart') }
 ]
 
 export function newId(prefix: string): string {
@@ -95,16 +96,25 @@ export function designContext(d?: GameDesign): string {
   return lines.length ? `GAME DESIGN\n${lines.join('\n')}` : ''
 }
 
-const WIDGET_TR: Record<string, string> = { text: 'Metin', button: 'Düğme', image: 'Görsel', bar: 'Çubuk', list: 'Liste', icon: 'İkon', input: 'Giriş', panel: 'Panel' }
+const WIDGET_TR: Record<string, string> = {
+  text: L('Metin', 'Text'),
+  button: L('Düğme', 'Button'),
+  image: L('Görsel', 'Image'),
+  bar: L('Çubuk', 'Bar'),
+  list: L('Liste', 'List'),
+  icon: L('İkon', 'Icon'),
+  input: L('Giriş', 'Input'),
+  panel: 'Panel'
+}
 
 /** Tasarım dokümanı (GDD) — Markdown */
 export function designMarkdown(p: Project): string {
   const d = normalizeDesign(p.design)
   const b = p.bible
   const out: string[] = [`# ${b.projectName || p.name} — Oyun Tasarım Dokümanı`, '']
-  if (b.genre) out.push(`**Tür:** ${b.genre}  `)
+  if (b.genre) out.push(L(`**Tür:** ${b.genre}  `, `**Genre:** ${b.genre}  `))
   if (d.audience) out.push(`**Hedef kitle:** ${d.audience}  `)
-  if (b.setting) out.push(`**Mekân / dönem:** ${b.setting}`)
+  if (b.setting) out.push(L(`**Mekân / dönem:** ${b.setting}`, `**Setting / era:** ${b.setting}`))
   out.push('')
   if (d.pitch) out.push('## Tek cümlede', '', d.pitch, '')
   if (d.fantasy) out.push('## Oyuncu fantezisi', '', d.fantasy, '')
@@ -147,7 +157,7 @@ export function designMarkdown(p: Project): string {
       if (s.when) out.push(`**Ne zaman:** ${s.when}`, '')
       if (s.widgets.length) out.push(...s.widgets.map((w) => `- ${WIDGET_TR[w.type] ?? w.type}: ${w.label}${w.binding ? ` ← \`${w.binding}\`` : ''}`), '')
       const nx = s.next.map((n) => byId.get(n)).filter(Boolean)
-      if (nx.length) out.push(`**Geçişler:** ${nx.join(', ')}`, '')
+      if (nx.length) out.push(L(`**Geçişler:** ${nx.join(', ')}`, `**Transitions:** ${nx.join(', ')}`), '')
     }
   }
   return out.join('\n')

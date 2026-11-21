@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Ses kadrosu: asset'in konuşan karakterini bulur ve Proje Kitabı'ndaki sabit sesini döndürür.
 import type { AssetSpec, Bible, VoiceCast } from './types'
+import { L } from './i18n'
 
-const SPEAKER_KEYS = ['Karakter', 'Konuşan', 'Konusan', 'Character', 'Speaker', 'NPC']
+const SPEAKER_KEYS = ['Karakter', L('Konuşan', 'Speaker'), 'Konusan', 'Character', 'Speaker', 'NPC']
 
 /** Konuşan: tablo sütunu → ana asset (kit üyesiyse) → yok */
 export function speakerOf(asset: AssetSpec, parent?: AssetSpec): string {

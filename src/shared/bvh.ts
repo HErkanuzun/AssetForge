@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // BVH okuyucu ve ileri kinematik: eklem dönüşlerinden her karedeki dünya konumlarını hesaplar.
 // Kalite kontrolü (ayak kayması, zemine girme, titreme) ve önizleme için kullanılır. Bağımlılık yok.
+import { L } from './i18n'
 
 export interface BvhJoint {
   name: string
@@ -27,10 +28,10 @@ export function parseBvh(text: string): Bvh {
   const next = () => tokens[i++]
   const num = () => {
     const v = Number(next())
-    if (!Number.isFinite(v)) throw new Error(`BVH: sayı bekleniyordu (${tokens[i - 1]})`)
+    if (!Number.isFinite(v)) throw new Error(L(`BVH: sayı bekleniyordu (${tokens[i - 1]})`, `BVH: expected a number (${tokens[i - 1]})`))
     return v
   }
-  if (next() !== 'HIERARCHY') throw new Error('BVH: HIERARCHY ile başlamıyor')
+  if (next() !== 'HIERARCHY') throw new Error(L('BVH: HIERARCHY ile başlamıyor', 'BVH: does not start with HIERARCHY'))
   const joints: BvhJoint[] = []
   const stack: number[] = []
   let col = 0
@@ -40,7 +41,7 @@ export function parseBvh(text: string): Bvh {
       const end = t === 'End'
       const name = end ? `${joints[stack[stack.length - 1]]?.name ?? 'root'}_end` : next()
       if (end) next() // "Site"
-      if (next() !== '{') throw new Error(`BVH: ${name} için { bekleniyordu`)
+      if (next() !== '{') throw new Error(L(`BVH: ${name} için { bekleniyordu`, `BVH: expected { for ${name}`))
       joints.push({ name, parent: stack.length ? stack[stack.length - 1] : -1, offset: [0, 0, 0], channels: [], start: col, end })
       stack.push(joints.length - 1)
     } else if (t === 'OFFSET') {

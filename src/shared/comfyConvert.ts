@@ -2,6 +2,7 @@
 // ComfyUI arayüz biçimi (Save) → API biçimi (Export API). Sunucunun /object_info yanıtıyla widget değerleri
 // giriş adlarına eşlenir. Alt grafikler (subgraph), Reroute, PrimitiveNode, atlanan (bypass) ve susturulan
 // düğümler çözülür; not ve önizleme düğümleri atılır.
+import { L } from './i18n'
 
 export interface ObjectInfoEntry {
   input: { required?: Record<string, unknown[]>; optional?: Record<string, unknown[]>; hidden?: Record<string, unknown> }
@@ -258,7 +259,13 @@ export function uiToApi(ui: UiGraph, info: ObjectInfo): ConvertResult {
     }
   }
   emit(root)
-  if (missing.size) throw new Error(`Sunucuda olmayan düğüm türleri: ${[...missing].join(', ')} — ComfyUI-Manager ile eksik custom node’ları kurun`)
+  if (missing.size)
+    throw new Error(
+      L(
+        `Sunucuda olmayan düğüm türleri: ${[...missing].join(', ')} — ComfyUI-Manager ile eksik custom node’ları kurun`,
+        `Node types missing on the server: ${[...missing].join(', ')} — install the missing custom nodes with ComfyUI-Manager`
+      )
+    )
 
   // Çıkış düğümüne ulaşmayan düğümleri at (önizlemeler atıldıktan sonra boşta kalanlar)
   const needed = new Set<string>()
@@ -271,9 +278,9 @@ export function uiToApi(ui: UiGraph, info: ObjectInfo): ConvertResult {
   for (const id of Object.keys(workflow))
     if (!needed.has(id)) {
       delete workflow[id]
-      notes.push(`kullanılmayan düğüm atıldı: ${id}`)
+      notes.push(L(`kullanılmayan düğüm atıldı: ${id}`, `unused node dropped: ${id}`))
     }
-  if (!Object.keys(workflow).length) throw new Error('Workflow’da kayıt (Save) düğümü yok')
+  if (!Object.keys(workflow).length) throw new Error(L('Workflow’da kayıt (Save) düğümü yok', 'The workflow has no Save node'))
   return { workflow, models: [...models.values()], notes }
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // VFX asset'inin adından / açıklamasından Niagara davranışı, flipbook hareketi ve karışım kipi
 import type { VfxBehavior } from './types'
+import { L } from './i18n'
 
 export type VfxMotion = 'grow_fade' | 'rise_fade' | 'flicker' | 'pulse' | 'spin' | 'dissolve' | 'none'
 
@@ -34,12 +35,12 @@ export function vfxProfile(text: string): VfxProfile {
 }
 
 export const BEHAVIOR_LABEL: Record<VfxBehavior, string> = {
-  loop: 'yerinde döngü',
-  burst: 'tek patlama',
-  sparks: 'kıvılcım saçılması',
-  ambient: 'havada asılı',
-  weather: 'hava durumu',
-  directional: 'yönlü fışkırma'
+  loop: L('yerinde döngü', 'looping in place'),
+  burst: L('tek patlama', 'single burst'),
+  sparks: L('kıvılcım saçılması', 'spark spray'),
+  ambient: L('havada asılı', 'floating'),
+  weather: L('hava durumu', 'weather'),
+  directional: L('yönlü fışkırma', 'directional spurt')
 }
 
 /** Niagara emitter şablonları (UE 5.x motor içeriği) */

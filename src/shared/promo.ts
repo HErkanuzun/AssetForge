@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Mağaza görselleri: Steam ve itch.io ölçüleri, logo kuralları; anahtar görsel (key art) prompt'u.
 import type { AssetSpec, Project } from './types'
+import { L } from './i18n'
 
 export type StoreId = 'steam' | 'itch'
 export type LogoRule = 'yes' | 'no' | 'only'
@@ -31,11 +32,31 @@ export const STORE_ASSETS: StoreAsset[] = [
     logo: 'yes',
     layout: 'wide',
     file: 'steam/header_capsule.png',
-    note: 'Mağaza sayfasının üstü, öneriler; logo okunaklı olmalı'
+    note: L('Mağaza sayfasının üstü, öneriler; logo okunaklı olmalı', 'Top of the store page, recommendations; the logo must be readable')
   },
-  { id: 'steam_small', store: 'steam', label: 'Small Capsule', w: 462, h: 174, logo: 'yes', layout: 'small', file: 'steam/small_capsule.png', note: 'Listeler ve arama; neredeyse yalnızca logo' },
-  { id: 'steam_main', store: 'steam', label: 'Main Capsule', w: 1232, h: 706, logo: 'yes', layout: 'wide', file: 'steam/main_capsule.png', note: 'Ana sayfa vitrini' },
-  { id: 'steam_vertical', store: 'steam', label: 'Vertical Capsule', w: 748, h: 896, logo: 'yes', layout: 'tall', file: 'steam/vertical_capsule.png', note: 'Mevsimlik indirim sayfaları' },
+  {
+    id: 'steam_small',
+    store: 'steam',
+    label: 'Small Capsule',
+    w: 462,
+    h: 174,
+    logo: 'yes',
+    layout: 'small',
+    file: 'steam/small_capsule.png',
+    note: L('Listeler ve arama; neredeyse yalnızca logo', 'Lists and search; almost logo only')
+  },
+  { id: 'steam_main', store: 'steam', label: 'Main Capsule', w: 1232, h: 706, logo: 'yes', layout: 'wide', file: 'steam/main_capsule.png', note: L('Ana sayfa vitrini', 'Front page showcase') },
+  {
+    id: 'steam_vertical',
+    store: 'steam',
+    label: 'Vertical Capsule',
+    w: 748,
+    h: 896,
+    logo: 'yes',
+    layout: 'tall',
+    file: 'steam/vertical_capsule.png',
+    note: L('Mevsimlik indirim sayfaları', 'Seasonal sale pages')
+  },
   {
     id: 'steam_page_bg',
     store: 'steam',
@@ -45,17 +66,67 @@ export const STORE_ASSETS: StoreAsset[] = [
     logo: 'no',
     layout: 'background',
     file: 'steam/page_background.png',
-    note: 'Sayfa arka planı; sakin, düşük kontrast'
+    note: L('Sayfa arka planı; sakin, düşük kontrast', 'Page background; calm, low contrast')
   },
-  { id: 'steam_lib_capsule', store: 'steam', label: 'Library Capsule', w: 600, h: 900, logo: 'yes', layout: 'tall', file: 'steam/library_capsule.png', note: 'Kütüphane ızgarası' },
-  { id: 'steam_lib_header', store: 'steam', label: 'Library Header', w: 920, h: 430, logo: 'yes', layout: 'wide', file: 'steam/library_header.png', note: 'Kütüphane başlığı' },
-  { id: 'steam_lib_hero', store: 'steam', label: 'Library Hero', w: 3840, h: 1240, logo: 'no', layout: 'hero', file: 'steam/library_hero.png', note: 'Metin ve logo yasak; logo ayrıca yüklenir' },
-  { id: 'steam_lib_logo', store: 'steam', label: 'Library Logo', w: 1280, h: 720, logo: 'only', layout: 'wide', file: 'steam/library_logo.png', note: 'Saydam PNG; kahraman görselin üstüne konur' },
-  { id: 'steam_event_cover', store: 'steam', label: 'Event Cover', w: 800, h: 450, logo: 'yes', layout: 'wide', file: 'steam/event_cover.png', note: 'Etkinlik / duyuru kapağı' },
-  { id: 'steam_event_header', store: 'steam', label: 'Event Header', w: 1920, h: 622, logo: 'yes', layout: 'banner', file: 'steam/event_header.png', note: 'Etkinlik sayfası başlığı' },
-  { id: 'steam_icon', store: 'steam', label: 'Community Icon', w: 184, h: 184, logo: 'no', layout: 'square', file: 'steam/community_icon.png', note: 'Topluluk simgesi' },
-  { id: 'itch_cover', store: 'itch', label: 'Cover Image', w: 630, h: 500, logo: 'yes', layout: 'square', file: 'itch/cover.png', note: 'itch.io kapak görseli (önerilen 630×500)' },
-  { id: 'itch_banner', store: 'itch', label: 'Banner', w: 960, h: 300, logo: 'yes', layout: 'banner', file: 'itch/banner.png', note: 'Oyun sayfası başlık görseli' }
+  { id: 'steam_lib_capsule', store: 'steam', label: 'Library Capsule', w: 600, h: 900, logo: 'yes', layout: 'tall', file: 'steam/library_capsule.png', note: L('Kütüphane ızgarası', 'Library grid') },
+  { id: 'steam_lib_header', store: 'steam', label: 'Library Header', w: 920, h: 430, logo: 'yes', layout: 'wide', file: 'steam/library_header.png', note: L('Kütüphane başlığı', 'Library header') },
+  {
+    id: 'steam_lib_hero',
+    store: 'steam',
+    label: 'Library Hero',
+    w: 3840,
+    h: 1240,
+    logo: 'no',
+    layout: 'hero',
+    file: 'steam/library_hero.png',
+    note: L('Metin ve logo yasak; logo ayrıca yüklenir', 'No text or logo; the logo is uploaded separately')
+  },
+  {
+    id: 'steam_lib_logo',
+    store: 'steam',
+    label: 'Library Logo',
+    w: 1280,
+    h: 720,
+    logo: 'only',
+    layout: 'wide',
+    file: 'steam/library_logo.png',
+    note: L('Saydam PNG; kahraman görselin üstüne konur', 'Transparent PNG; placed over the hero image')
+  },
+  {
+    id: 'steam_event_cover',
+    store: 'steam',
+    label: 'Event Cover',
+    w: 800,
+    h: 450,
+    logo: 'yes',
+    layout: 'wide',
+    file: 'steam/event_cover.png',
+    note: L('Etkinlik / duyuru kapağı', 'Event / announcement cover')
+  },
+  {
+    id: 'steam_event_header',
+    store: 'steam',
+    label: 'Event Header',
+    w: 1920,
+    h: 622,
+    logo: 'yes',
+    layout: 'banner',
+    file: 'steam/event_header.png',
+    note: L('Etkinlik sayfası başlığı', 'Event page header')
+  },
+  { id: 'steam_icon', store: 'steam', label: 'Community Icon', w: 184, h: 184, logo: 'no', layout: 'square', file: 'steam/community_icon.png', note: L('Topluluk simgesi', 'Community icon') },
+  {
+    id: 'itch_cover',
+    store: 'itch',
+    label: 'Cover Image',
+    w: 630,
+    h: 500,
+    logo: 'yes',
+    layout: 'square',
+    file: 'itch/cover.png',
+    note: L('itch.io kapak görseli (önerilen 630×500)', 'itch.io cover image (recommended 630×500)')
+  },
+  { id: 'itch_banner', store: 'itch', label: 'Banner', w: 960, h: 300, logo: 'yes', layout: 'banner', file: 'itch/banner.png', note: L('Oyun sayfası başlık görseli', 'Game page header image') }
 ]
 
 /** Anahtar görselde en büyük kapsülü kırpmadan kaplamak için önerilen en küçük boyut */
@@ -92,9 +163,9 @@ export function nextPromoId(assets: AssetSpec[]): string {
 export function keyArtAsset(p: Project, id: string): AssetSpec {
   return {
     id,
-    name: 'Anahtar görsel (key art)',
+    name: L('Anahtar görsel (key art)', 'Key art'),
     kind: 'image',
-    category: 'Tanıtım',
+    category: L('Tanıtım', 'Promo'),
     subcategory: 'Key art',
     description: keyArtPrompt(p),
     size: '',
@@ -104,7 +175,7 @@ export function keyArtAsset(p: Project, id: string): AssetSpec {
     budgetNote: '',
     priority: 'P0',
     status: '',
-    source: 'Yayın',
+    source: L('Yayın', 'Release'),
     extra: { Tanıtım: 'key_art' },
     role: 'key_art',
     pipelineId: 'tpl_key_art'
@@ -133,26 +204,37 @@ export interface PromoResult {
 
 /** Mağaza klasörü için kısa yükleme notu */
 export function promoReadme(p: Project, r: PromoResult): string {
-  const L = [`# ${p.bible.projectName || p.name} — mağaza görselleri`, '', `Anahtar görsel ${r.keyArt[0]}×${r.keyArt[1]}, odak ${r.focus.map((v) => v.toFixed(2)).join(', ')}.`, '']
+  const out = [
+    L(`# ${p.bible.projectName || p.name} — mağaza görselleri`, `# ${p.bible.projectName || p.name} — store art`),
+    '',
+    L(
+      `Anahtar görsel ${r.keyArt[0]}×${r.keyArt[1]}, odak ${r.focus.map((v) => v.toFixed(2)).join(', ')}.`,
+      `Key art ${r.keyArt[0]}×${r.keyArt[1]}, focus ${r.focus.map((v) => v.toFixed(2)).join(', ')}.`
+    ),
+    ''
+  ]
   for (const store of ['steam', 'itch'] as StoreId[]) {
     const fs = r.files.filter((f) => f.store === store)
     if (!fs.length) continue
-    L.push(store === 'steam' ? '## Steam (Steamworks → Store Assets / Library Assets)' : '## itch.io (Edit game → Cover image / Banner)', '')
+    out.push(store === 'steam' ? '## Steam (Steamworks → Store Assets / Library Assets)' : '## itch.io (Edit game → Cover image / Banner)', '')
     for (const f of fs) {
       const a = STORE_ASSETS.find((x) => x.id === f.id)
-      L.push(`- \`${a?.file ?? f.file}\` — ${f.label} ${f.w}×${f.h}${a ? ` · ${a.note}` : ''}`)
+      out.push(`- \`${a?.file ?? f.file}\` — ${f.label} ${f.w}×${f.h}${a ? ` · ${a.note}` : ''}`)
     }
-    L.push('')
+    out.push('')
   }
-  L.push(
+  out.push(
     '## Kontrol',
     '',
-    '- Small Capsule’da oyun adı küçük boyutta da okunuyor mu?',
-    '- Library Hero’da metin yok; logo ayrı (Library Logo) yüklenir ve Steam’de konumu ayarlanır.',
-    '- Anahtar görsel yapay zekâ ile üretildiyse Steam AI beyanına ekleyin (Yayın sayfası).',
-    '- Kendi yazı tipinizi kullandıysanız lisansının görsellerde kullanıma izin verdiğinden emin olun.',
+    L('- Small Capsule’da oyun adı küçük boyutta da okunuyor mu?', '- Is the game name readable on the Small Capsule at small size?'),
+    L(
+      '- Library Hero’da metin yok; logo ayrı (Library Logo) yüklenir ve Steam’de konumu ayarlanır.',
+      '- No text on the Library Hero; the logo is uploaded separately (Library Logo) and positioned in Steam.'
+    ),
+    L('- Anahtar görsel yapay zekâ ile üretildiyse Steam AI beyanına ekleyin (Yayın sayfası).', '- If the key art was made with AI, add it to the Steam AI disclosure (Release page).'),
+    L('- Kendi yazı tipinizi kullandıysanız lisansının görsellerde kullanıma izin verdiğinden emin olun.', '- If you used your own font, make sure its license allows use in images.'),
     ''
   )
-  if (r.warnings.length) L.push('## Uyarılar', '', ...r.warnings.map((w) => `- ${w}`), '')
-  return L.join('\n')
+  if (r.warnings.length) out.push('## Uyarılar', '', ...r.warnings.map((w) => `- ${w}`), '')
+  return out.join('\n')
 }

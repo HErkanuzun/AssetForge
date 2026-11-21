@@ -2,6 +2,7 @@
 // AssetForge ile gelen hazır ComfyUI workflow'ları (resources/comfyui altında). Düğümde "builtin:<ad>" ile seçilir.
 // Çoğu resmî ComfyUI şablonlarından (comfyui-workflow-templates, MIT) scripts/build-comfy-pack.ts ile üretilir;
 // yalnız çekirdek ComfyUI düğümleri kullanır (custom node gerekmez).
+import { L } from './i18n'
 
 export interface BuiltinModel {
   name: string
@@ -30,37 +31,40 @@ const HF = 'https://huggingface.co'
 export const BUILTIN_WORKFLOWS: BuiltinWorkflow[] = [
   {
     id: 'builtin:sdxl',
-    name: 'Hazır: SDXL görsel',
+    name: L('Hazır: SDXL görsel', 'Ready: SDXL image'),
     file: 'default_workflow_api.json',
     kind: 'image',
     models: [{ name: 'sd_xl_base_1.0.safetensors', dir: 'checkpoints', url: `${HF}/stabilityai/stable-diffusion-xl-base-1.0/resolve/main/sd_xl_base_1.0.safetensors` }],
     sizeGb: 6.9,
     vramGb: 8,
-    note: 'Metinden görsel: doku, konsept, referans'
+    note: L('Metinden görsel: doku, konsept, referans', 'Text to image: texture, concept, reference')
   },
   {
     id: 'builtin:flux_schnell',
-    name: 'Hazır: Flux.1 Schnell görsel (4 adım, hızlı)',
+    name: L('Hazır: Flux.1 Schnell görsel (4 adım, hızlı)', 'Ready: Flux.1 Schnell image (4 steps, fast)'),
     file: 'workflows/flux_schnell_api.json',
     kind: 'image',
     models: [{ name: 'flux1-schnell-fp8.safetensors', dir: 'checkpoints', url: `${HF}/Comfy-Org/flux1-schnell/resolve/main/flux1-schnell-fp8.safetensors` }],
     sizeGb: 17.2,
     vramGb: 12,
-    note: 'Metinden görsel, SDXL’den daha iyi istem takibi; Apache-2.0 (ticari kullanım serbest)'
+    note: L('Metinden görsel, SDXL’den daha iyi istem takibi; Apache-2.0 (ticari kullanım serbest)', 'Text to image with better prompt following than SDXL; Apache-2.0 (commercial use allowed)')
   },
   {
     id: 'builtin:hunyuan3d_21',
-    name: 'Hazır: Hunyuan3D 2.1 görselden 3D (dokusuz)',
+    name: L('Hazır: Hunyuan3D 2.1 görselden 3D (dokusuz)', 'Ready: Hunyuan3D 2.1 image to 3D (untextured)'),
     file: 'workflows/hunyuan3d_21_api.json',
     kind: 'model',
     models: [{ name: 'hunyuan_3d_v2.1.safetensors', dir: 'checkpoints', url: `${HF}/Comfy-Org/hunyuan3D_2.1_repackaged/resolve/main/hunyuan_3d_v2.1.safetensors` }],
     sizeGb: 4.9,
     vramGb: 10,
-    note: 'Tek görselden beyaz mesh (blockout, prop gövdesi); doku için Meshy Retexture ya da TRELLIS.2. Tencent Hunyuan lisansı: AB, Birleşik Krallık ve Güney Kore’de kullanım kapsam dışı'
+    note: L(
+      'Tek görselden beyaz mesh (blockout, prop gövdesi); doku için Meshy Retexture ya da TRELLIS.2. Tencent Hunyuan lisansı: AB, Birleşik Krallık ve Güney Kore’de kullanım kapsam dışı',
+      'A white mesh from a single image (blockout, prop body); for textures use Meshy Retexture or TRELLIS.2. Tencent Hunyuan license: use in the EU, UK and South Korea is not covered'
+    )
   },
   {
     id: 'builtin:trellis2',
-    name: 'Hazır: TRELLIS.2 / Pixal3D görselden dokulu 3D',
+    name: L('Hazır: TRELLIS.2 / Pixal3D görselden dokulu 3D', 'Ready: TRELLIS.2 / Pixal3D image to textured 3D'),
     file: 'workflows/trellis2_api.json',
     kind: 'model',
     models: [
@@ -74,21 +78,24 @@ export const BUILTIN_WORKFLOWS: BuiltinWorkflow[] = [
     ],
     sizeGb: 15.4,
     vramGb: 16,
-    note: 'Tek görselden PBR dokulu, UV açılmış mesh; arka plan temizleme, remesh ve 150 bin yüze indirme dahil. ComfyUI ≥ 0.40'
+    note: L(
+      'Tek görselden PBR dokulu, UV açılmış mesh; arka plan temizleme, remesh ve 150 bin yüze indirme dahil. ComfyUI ≥ 0.40',
+      'A PBR-textured, UV-unwrapped mesh from a single image; background removal, remesh and reduction to 150k faces included. ComfyUI ≥ 0.40'
+    )
   },
   {
     id: 'builtin:ace_step_music',
-    name: 'Hazır: ACE-Step müzik',
+    name: L('Hazır: ACE-Step müzik', 'Ready: ACE-Step music'),
     file: 'workflows/ace_step_music_api.json',
     kind: 'audio',
     models: [{ name: 'ace_step_v1_3.5b.safetensors', dir: 'checkpoints', url: `${HF}/Comfy-Org/ACE-Step_ComfyUI_repackaged/resolve/main/all_in_one/ace_step_v1_3.5b.safetensors` }],
     sizeGb: 7.7,
     vramGb: 8,
-    note: 'Metinden müzik, yerel ve ücretsiz; Apache-2.0'
+    note: L('Metinden müzik, yerel ve ücretsiz; Apache-2.0', 'Text to music, local and free; Apache-2.0')
   },
   {
     id: 'builtin:stable_audio_sfx',
-    name: 'Hazır: Stable Audio Open ses efekti',
+    name: L('Hazır: Stable Audio Open ses efekti', 'Ready: Stable Audio Open sound effect'),
     file: 'workflows/stable_audio_sfx_api.json',
     kind: 'audio',
     models: [
@@ -97,7 +104,10 @@ export const BUILTIN_WORKFLOWS: BuiltinWorkflow[] = [
     ],
     sizeGb: 5.7,
     vramGb: 6,
-    note: 'Metinden ses efekti ve ambiyans (en çok 47 sn). Stability AI Community lisansı: yıllık geliri 1 milyon $ altı için ticari kullanım serbest'
+    note: L(
+      'Metinden ses efekti ve ambiyans (en çok 47 sn). Stability AI Community lisansı: yıllık geliri 1 milyon $ altı için ticari kullanım serbest',
+      'Text to sound effects and ambience (up to 47 s). Stability AI Community license: commercial use allowed under $1 million yearly revenue'
+    )
   }
 ]
 

@@ -2,6 +2,7 @@
 // Köken ve lisans defteri: hangi asset hangi servis / modelle, hangi lisansla üretildi; ticari kullanım durumu,
 // Steam AI içerik beyanı taslağı. Lisanslar değişebilir: notlar yol göstericidir, yayından önce güncel metni okuyun.
 import type { AssetKind, AssetSpec, Job, ParamValue, Pipeline, Project, Provenance } from './types'
+import { L } from './i18n'
 
 export type Commercial = 'yes' | 'conditional' | 'no' | 'unknown'
 
@@ -14,54 +15,69 @@ export interface LicenseInfo {
   note: string
 }
 
-const L = (id: string, name: string, url: string, commercial: Commercial, note: string): LicenseInfo => ({ id, name, url, commercial, note })
+const lic = (id: string, name: string, url: string, commercial: Commercial, note: string): LicenseInfo => ({ id, name, url, commercial, note })
 
 export const LICENSES: Record<string, LicenseInfo> = {
-  none: L('none', 'Kendi işiniz', '', 'yes', 'Yapay zekâ kullanılmadı (yerel işleme ya da sizin dosyanız).'),
-  'apache-2.0': L('apache-2.0', 'Apache 2.0', 'https://www.apache.org/licenses/LICENSE-2.0', 'yes', 'Ticari kullanım serbest.'),
-  mit: L('mit', 'MIT', 'https://opensource.org/license/mit', 'yes', 'Ticari kullanım serbest.'),
-  'openrail++': L(
+  none: lic('none', 'Kendi işiniz', '', 'yes', 'Yapay zekâ kullanılmadı (yerel işleme ya da sizin dosyanız).'),
+  'apache-2.0': lic('apache-2.0', 'Apache 2.0', 'https://www.apache.org/licenses/LICENSE-2.0', 'yes', 'Ticari kullanım serbest.'),
+  mit: lic('mit', 'MIT', 'https://opensource.org/license/mit', 'yes', 'Ticari kullanım serbest.'),
+  'openrail++': lic(
     'openrail++',
     'CreativeML Open RAIL++-M',
     'https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md',
     'yes',
-    'Ticari kullanım serbest; lisanstaki kullanım kısıtlamaları geçerli.'
+    L('Ticari kullanım serbest; lisanstaki kullanım kısıtlamaları geçerli.', 'Commercial use allowed; the license’s use restrictions apply.')
   ),
-  'flux-dev': L(
+  'flux-dev': lic(
     'flux-dev',
     'FLUX.1 [dev] Non-Commercial License',
     'https://huggingface.co/black-forest-labs/FLUX.1-dev/blob/main/LICENSE.md',
     'conditional',
-    'Model ticari olmayan lisansla gelir; lisans çıktıların ticari kullanımına izin verir, modeli ticari bir hizmette çalıştırmak ayrı lisans ister.'
+    L(
+      'Model ticari olmayan lisansla gelir; lisans çıktıların ticari kullanımına izin verir, modeli ticari bir hizmette çalıştırmak ayrı lisans ister.',
+      'The model comes with a non-commercial license; the license allows commercial use of outputs, but running the model in a commercial service needs a separate license.'
+    )
   ),
-  'stability-community': L(
+  'stability-community': lic(
     'stability-community',
     'Stability AI Community License',
     'https://stability.ai/community-license-agreement',
     'conditional',
-    'Yıllık geliri 1 M USD altındaki kişi ve şirketlere ticari kullanım ücretsiz; üstü kurumsal lisans ister.'
+    L(
+      'Yıllık geliri 1 M USD altındaki kişi ve şirketlere ticari kullanım ücretsiz; üstü kurumsal lisans ister.',
+      'Commercial use is free for people and companies under $1M yearly revenue; above that an enterprise license is needed.'
+    )
   ),
-  'hunyuan3d-community': L(
+  'hunyuan3d-community': lic(
     'hunyuan3d-community',
     'Tencent Hunyuan 3D 2.1 Community License',
     'https://huggingface.co/tencent/Hunyuan3D-2.1/blob/main/LICENSE',
     'conditional',
-    'AB, Birleşik Krallık ve Güney Kore’de kullanım lisansa dahil değil; aylık 1 M üstü aktif kullanıcıda Tencent’ten lisans gerekir.'
+    L(
+      'AB, Birleşik Krallık ve Güney Kore’de kullanım lisansa dahil değil; aylık 1 M üstü aktif kullanıcıda Tencent’ten lisans gerekir.',
+      'Use in the EU, UK and South Korea is not covered by the license; above 1M monthly active users a license from Tencent is needed.'
+    )
   ),
-  'nvidia-open-model': L('nvidia-open-model', 'NVIDIA Open Model License', 'https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/', 'yes', 'Ticari kullanım serbest.'),
-  'meshy-paid': L('meshy-paid', 'Meshy (ücretli plan)', 'https://www.meshy.ai/terms-of-use', 'yes', 'Ücretli planda üretilen varlıklar size aittir ve gizlidir.'),
-  'meshy-free': L(
+  'nvidia-open-model': lic(
+    'nvidia-open-model',
+    'NVIDIA Open Model License',
+    'https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/',
+    'yes',
+    'Ticari kullanım serbest.'
+  ),
+  'meshy-paid': lic('meshy-paid', 'Meshy (ücretli plan)', 'https://www.meshy.ai/terms-of-use', 'yes', 'Ücretli planda üretilen varlıklar size aittir ve gizlidir.'),
+  'meshy-free': lic(
     'meshy-free',
-    'Meshy (ücretsiz plan, CC BY 4.0)',
+    L('Meshy (ücretsiz plan, CC BY 4.0)', 'Meshy (free plan, CC BY 4.0)'),
     'https://www.meshy.ai/terms-of-use',
     'conditional',
-    'Ücretsiz planda varlıklar CC BY 4.0 ile herkese açıktır: Meshy’ye atıf gerekir.'
+    L('Ücretsiz planda varlıklar CC BY 4.0 ile herkese açıktır: Meshy’ye atıf gerekir.', 'On the free plan, assets are public under CC BY 4.0: attribution to Meshy is required.')
   ),
-  'elevenlabs-paid': L('elevenlabs-paid', 'ElevenLabs (ücretli plan)', 'https://elevenlabs.io/terms-of-use', 'yes', 'Ücretli planlarda ticari kullanım serbest.'),
-  'elevenlabs-free': L('elevenlabs-free', 'ElevenLabs (ücretsiz plan)', 'https://elevenlabs.io/terms-of-use', 'no', 'Ücretsiz planda ticari kullanım yok ve atıf gerekir.'),
-  openai: L('openai', 'OpenAI kullanım koşulları', 'https://openai.com/policies/terms-of-use', 'yes', 'Çıktılar size aittir; kullanım politikaları geçerli.'),
-  llm: L('llm', 'Dil modeli (yalnızca metin)', '', 'yes', 'Prompt yazımı ve kalite kontrolü; oyuna giren içerik değildir.'),
-  unknown: L('unknown', 'Bilinmiyor', '', 'unknown', 'Servisin ya da modelin lisansını kontrol edip defterde not edin.')
+  'elevenlabs-paid': lic('elevenlabs-paid', 'ElevenLabs (ücretli plan)', 'https://elevenlabs.io/terms-of-use', 'yes', 'Ücretli planlarda ticari kullanım serbest.'),
+  'elevenlabs-free': lic('elevenlabs-free', 'ElevenLabs (ücretsiz plan)', 'https://elevenlabs.io/terms-of-use', 'no', 'Ücretsiz planda ticari kullanım yok ve atıf gerekir.'),
+  openai: lic('openai', 'OpenAI kullanım koşulları', 'https://openai.com/policies/terms-of-use', 'yes', 'Çıktılar size aittir; kullanım politikaları geçerli.'),
+  llm: lic('llm', 'Dil modeli (yalnızca metin)', '', 'yes', 'Prompt yazımı ve kalite kontrolü; oyuna giren içerik değildir.'),
+  unknown: lic('unknown', 'Bilinmiyor', '', 'unknown', 'Servisin ya da modelin lisansını kontrol edip defterde not edin.')
 }
 
 export interface ServiceInfo {
@@ -75,15 +91,15 @@ export interface ServiceInfo {
 
 export const SERVICES: Record<string, ServiceInfo> = {
   meshy: { label: 'Meshy', ai: true, license: 'meshy-paid' },
-  'openai-image': { label: 'OpenAI görsel', ai: true, license: 'openai' },
-  'openai-audio': { label: 'OpenAI ses', ai: true, license: 'openai' },
+  'openai-image': { label: L('OpenAI görsel', 'OpenAI image'), ai: true, license: 'openai' },
+  'openai-audio': { label: L('OpenAI ses', 'OpenAI audio'), ai: true, license: 'openai' },
   elevenlabs: { label: 'ElevenLabs', ai: true, license: 'elevenlabs-paid' },
-  comfyui: { label: 'ComfyUI (yerel model)', ai: true, license: 'unknown' },
+  comfyui: { label: L('ComfyUI (yerel model)', 'ComfyUI (local model)'), ai: true, license: 'unknown' },
   kimodo: { label: 'NVIDIA Kimodo', ai: true, license: 'nvidia-open-model' },
-  llm: { label: 'Dil modeli', ai: false, assist: true, license: 'llm' },
-  custom: { label: 'Özel servis', ai: true, license: 'unknown' },
-  local: { label: 'Yerel işleme', ai: false, license: 'none' },
-  user: { label: 'Sizin dosyanız', ai: false, license: 'none' }
+  llm: { label: L('Dil modeli', 'Language model'), ai: false, assist: true, license: 'llm' },
+  custom: { label: L('Özel servis', 'Custom service'), ai: true, license: 'unknown' },
+  local: { label: L('Yerel işleme', 'Local processing'), ai: false, license: 'none' },
+  user: { label: L('Sizin dosyanız', 'Your file'), ai: false, license: 'none' }
 }
 
 export interface ModelInfo {
@@ -166,7 +182,12 @@ export function licenseOf(p: Provenance, plans: PlanInfo): LicenseInfo {
 const RANK: Record<Commercial, number> = { yes: 0, conditional: 1, unknown: 2, no: 3 }
 export const worst = (xs: Commercial[]): Commercial => xs.reduce<Commercial>((a, b) => (RANK[b] > RANK[a] ? b : a), 'yes')
 
-export const COMMERCIAL_LABEL: Record<Commercial, string> = { yes: 'Ticari kullanılabilir', conditional: 'Koşullu', no: 'Ticari kullanılamaz', unknown: 'Bilinmiyor' }
+export const COMMERCIAL_LABEL: Record<Commercial, string> = {
+  yes: L('Ticari kullanılabilir', 'Commercial use OK'),
+  conditional: L('Koşullu', 'Conditional'),
+  no: L('Ticari kullanılamaz', 'No commercial use'),
+  unknown: L('Bilinmiyor', 'Unknown')
+}
 
 export const modelLabel = (p: Provenance) => (p.model ? (MODELS[p.model]?.label ?? p.model) : '')
 
@@ -231,7 +252,7 @@ export function buildLedger(project: Project, jobs: Job[], plans: PlanInfo): Led
     const content = steps.filter((s) => s.ai || s.service === SERVICES.user.label)
     const commercial = job ? worst(content.map((s) => s.license.commercial)) : 'unknown'
     const notes = [...new Set(content.filter((s) => s.license.commercial !== 'yes').map((s) => `${s.service}${s.model ? ` / ${s.model}` : ''}: ${s.license.note}`))]
-    if (!job) notes.push('Henüz üretilmedi')
+    if (!job) notes.push(L('Henüz üretilmedi', 'Not generated yet'))
     return {
       assetId: a.id,
       assetName: a.name,
@@ -286,13 +307,19 @@ export function ledgerMarkdown(project: Project, entries: LedgerEntry[]): string
   const lines = [
     `# Köken ve lisans defteri — ${project.name}`,
     '',
-    `Tarih: ${new Date().toISOString().slice(0, 10)} · Asset: ${entries.length} · Üretilen: ${produced.length} · Yapay zekâ ile: ${produced.filter((e) => e.ai).length}`,
+    L(
+      `Tarih: ${new Date().toISOString().slice(0, 10)} · Asset: ${entries.length} · Üretilen: ${produced.length} · Yapay zekâ ile: ${produced.filter((e) => e.ai).length}`,
+      `Date: ${new Date().toISOString().slice(0, 10)} · Assets: ${entries.length} · Generated: ${produced.length} · With AI: ${produced.filter((e) => e.ai).length}`
+    ),
     '',
     `Ticari durum: ${COMMERCIAL_LABEL.yes} ${count('yes')} · ${COMMERCIAL_LABEL.conditional} ${count('conditional')} · ${COMMERCIAL_LABEL.unknown} ${count('unknown')} · ${COMMERCIAL_LABEL.no} ${count('no')}`,
     '',
-    '> Lisans notları yol göstericidir. Yayından önce her servis ve modelin güncel lisansını okuyun.',
+    L(
+      '> Lisans notları yol göstericidir. Yayından önce her servis ve modelin güncel lisansını okuyun.',
+      '> License notes are guidance. Read the current license of every service and model before release.'
+    ),
     '',
-    '| Asset | Tür | Servis / model | Lisans | Ticari | Not |',
+    L('| Asset | Tür | Servis / model | Lisans | Ticari | Not |', '| Asset | Kind | Service / model | License | Commercial | Note |'),
     '|---|---|---|---|---|---|'
   ]
   for (const e of entries) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Pipeline grafiği üzerinde saf yardımcılar (Electron'a bağımlı değil, test edilir).
 import type { Pipeline } from './types'
+import { L } from './i18n'
 
 /** Kaynaktan hedefe çalışma sırası; eşit seviyede soldan sağa (x konumu). Döngü varsa hata. */
 export function topoSort(p: Pipeline): string[] {
@@ -20,7 +21,7 @@ export function topoSort(p: Pipeline): string[] {
       if (d === 0) queue.push(e.target)
     }
   }
-  if (order.length !== p.nodes.length) throw new Error('Pipeline döngü içeriyor (bir node kendine geri bağlanmış)')
+  if (order.length !== p.nodes.length) throw new Error(L('Pipeline döngü içeriyor (bir node kendine geri bağlanmış)', 'The pipeline has a cycle (a node is connected back to itself)'))
   return order
 }
 

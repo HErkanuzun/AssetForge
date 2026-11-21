@@ -7,6 +7,9 @@ import type { Job, Project } from '../../shared/types'
 import { runBlenderScript } from '../integrations/blender'
 import { getSettings } from '../settings'
 
+/** Tanıtım asset'lerinin kategorisi (Türkçe ya da İngilizce arayüzle oluşturulmuş) */
+const PROMO_CATS = new Set(['Tanıtım', 'Promo'])
+
 /** Üretilmiş görseller (her asset'in son başarılı işinden), en yeni önce */
 export function producedImages(project: Project, jobs: Job[]): { assetId: string; name: string; file: string; category: string }[] {
   const out: { assetId: string; name: string; file: string; category: string; at: number }[] = []
@@ -22,7 +25,7 @@ export function producedImages(project: Project, jobs: Job[]): { assetId: string
     out.push({ assetId: asset.id, name: asset.name, file, category: asset.category, at: j.finishedAt ?? 0 })
   }
   // Tanıtım kategorisi önce
-  return out.sort((a, b) => Number(b.category === 'Tanıtım') - Number(a.category === 'Tanıtım') || b.at - a.at).map(({ at: _at, ...r }) => r)
+  return out.sort((a, b) => Number(PROMO_CATS.has(b.category)) - Number(PROMO_CATS.has(a.category)) || b.at - a.at).map(({ at: _at, ...r }) => r)
 }
 
 export async function runPromo(project: Project, projectDir: string, o: PromoOptions, log: (m: string) => void = () => undefined): Promise<PromoResult> {

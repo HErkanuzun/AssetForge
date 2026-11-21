@@ -4,6 +4,7 @@
 import { buildLedger, COMMERCIAL_LABEL, type LedgerEntry, type PlanInfo } from './licenses'
 import { assetBaseName, safeName } from './templates'
 import type { Artifact, AssetSpec, Job, Project } from './types'
+import { L } from './i18n'
 
 export interface PackOptions {
   name: string
@@ -106,16 +107,16 @@ export function planPack(project: Project, jobs: Job[], plans: PlanInfo, assetId
     const le = ledger.get(id)
     if (!asset || !le) continue
     if (!le.produced || !le.jobId) {
-      plan.skipped.push({ name: asset.name, reason: 'henüz üretilmedi' })
+      plan.skipped.push({ name: asset.name, reason: L('henüz üretilmedi', 'not generated yet') })
       continue
     }
     if (le.commercial === 'no') {
-      plan.skipped.push({ name: asset.name, reason: `ticari kullanılamaz (${le.notes.join('; ')})` })
+      plan.skipped.push({ name: asset.name, reason: L(`ticari kullanılamaz (${le.notes.join('; ')})`, `not for commercial use (${le.notes.join('; ')})`) })
       continue
     }
-    if (le.commercial !== 'yes') plan.warnings.push(`${asset.name}: ${COMMERCIAL_LABEL[le.commercial]} — ${le.notes.join('; ') || 'lisansı kontrol edin'}`)
+    if (le.commercial !== 'yes') plan.warnings.push(`${asset.name}: ${COMMERCIAL_LABEL[le.commercial]} — ${le.notes.join('; ') || L('lisansı kontrol edin', 'check the license')}`)
     const f = packFilesOfJob(byId.get(le.jobId)!)
-    if (!f.files.length) plan.warnings.push(`${asset.name}: işin çıktısında pakete girecek dosya yok`)
+    if (!f.files.length) plan.warnings.push(L(`${asset.name}: işin çıktısında pakete girecek dosya yok`, `${asset.name}: the job output has no files to put in the pack`))
     plan.items.push({ asset, base: assetBaseName(asset), category: safeName(asset.category || 'Misc'), ledger: le, ...f })
   }
   return plan
@@ -215,10 +216,18 @@ export function packSellerNotes(o: PackOptions, plan: PackPlan, extra: string[])
     '',
     `Pakette ${plan.items.length} asset var.${plan.skipped.length ? ` Dışarıda kalan: ${plan.skipped.length}.` : ''}`,
     '',
-    '- [ ] Önizleme görsellerini ve videoyu mağaza sayfasına yükleyin (Previews/). Mağazanın güncel görsel ölçülerini kontrol edin.',
-    '- [ ] Unreal projesini bir kez açın: eksik referans, kırmızı materyal ya da uyarı olmadığını görün.',
-    ai ? '- [ ] Mağazada “yapay zekâ ile üretildi” beyanını işaretleyin; AI_DISCLOSURE.md alıcıya gider.' : '- [ ] Yapay zekâ beyanı gerekmiyor (yapay zekâ kullanılmadı).',
-    '- [ ] Lisans notlarını okuyun; koşullu lisanslarda koşulları sağladığınızdan emin olun.',
+    L(
+      '- [ ] Önizleme görsellerini ve videoyu mağaza sayfasına yükleyin (Previews/). Mağazanın güncel görsel ölçülerini kontrol edin.',
+      '- [ ] Upload the preview images and video to the store page (Previews/). Check the store’s current image sizes.'
+    ),
+    L(
+      '- [ ] Unreal projesini bir kez açın: eksik referans, kırmızı materyal ya da uyarı olmadığını görün.',
+      '- [ ] Open the Unreal project once: check there are no missing references, red materials or warnings.'
+    ),
+    ai
+      ? '- [ ] Mağazada “yapay zekâ ile üretildi” beyanını işaretleyin; AI_DISCLOSURE.md alıcıya gider.'
+      : L('- [ ] Yapay zekâ beyanı gerekmiyor (yapay zekâ kullanılmadı).', '- [ ] No AI disclosure needed (no AI was used).'),
+    L('- [ ] Lisans notlarını okuyun; koşullu lisanslarda koşulları sağladığınızdan emin olun.', '- [ ] Read the license notes; for conditional licenses make sure you meet the conditions.'),
     ''
   ]
   if (plan.skipped.length) lines.push('## Dışarıda kalan asset’ler', '', ...plan.skipped.map((s) => `- ${s.name}: ${s.reason}`), '')
