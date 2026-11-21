@@ -12,6 +12,7 @@ import { listJobs, loadProject, saveProject } from '../project'
 import { ensureDir, resourcePath } from '../util'
 import type { KimodoSpec } from './motion'
 import { loadMotion, motionInfo } from './store'
+import { L } from '../../shared/i18n'
 
 export const ANIM_PIPELINE = 'tpl_anim_kimodo'
 
@@ -36,7 +37,7 @@ export function listSystems(dir: string, characterId?: string): AnimSystem[] {
 
 export function getSystem(dir: string, id: string): AnimSystem {
   const s = (loadProject(dir).animSystems ?? []).find((x) => x.id === id)
-  if (!s) throw new Error(`Animasyon sistemi bulunamadı: ${id}`)
+  if (!s) throw new Error(L(`Animasyon sistemi bulunamadı: ${id}`, `Animation system not found: ${id}`))
   return s
 }
 
@@ -145,7 +146,7 @@ export function syncAssets(ctx: SysCtx, sysId: string): AnimSystem {
   let out: AnimSystem | null = null
   mutate(ctx, (p) => {
     const sys = (p.animSystems ?? []).find((x) => x.id === sysId)
-    if (!sys) throw new Error('Sistem bulunamadı')
+    if (!sys) throw new Error(L('Sistem bulunamadı', 'System not found'))
     const ch = p.assets.find((a) => a.id === sys.characterId)
     // önce id ata (spec'ler birbirine id ile bağlanır)
     for (const c of sys.clips) {
@@ -245,7 +246,7 @@ export interface ProduceOptions {
  * kilitlenen geçişler (başlangıç, duruş, pivot, aksiyon). Arka planda çalışır.
  */
 export function produceSystem(ctx: SysCtx, id: string, opts: ProduceOptions = {}): { clips: number; phases: number } {
-  if (producing.has(id)) throw new Error('Bu sistem zaten üretiliyor')
+  if (producing.has(id)) throw new Error(L('Bu sistem zaten üretiliyor', 'This system is already being generated'))
   const sys = syncAssets(ctx, id)
   const states = new Map(systemStates(ctx.dir, sys).map((s) => [s.key, s]))
   const want = (c: AnimSystemClip) => (opts.keys?.length ? opts.keys.includes(c.key) : opts.force || states.get(c.key)?.status !== 'done')
@@ -274,7 +275,7 @@ export function produceSystem(ctx: SysCtx, id: string, opts: ProduceOptions = {}
         )
       }
     } catch (e) {
-      opts.log?.(`Üretim hatası: ${(e as Error).message}`)
+      opts.log?.(L(`Üretim hatası: ${(e as Error).message}`, `Generation error: ${(e as Error).message}`))
     } finally {
       producing.delete(id)
       waitingKeys.delete(id)
@@ -307,7 +308,7 @@ export interface BuildManifest {
 export function buildManifest(dir: string, sysId: string): BuildManifest {
   const p = loadProject(dir)
   const sys = (p.animSystems ?? []).find((x) => x.id === sysId)
-  if (!sys) throw new Error('Sistem bulunamadı')
+  if (!sys) throw new Error(L('Sistem bulunamadı', 'System not found'))
   const t = p.bible.technical
   const root = t.ueContentRoot.replace(/\/$/, '')
   const ch = p.assets.find((a) => a.id === sys.characterId)
@@ -345,7 +346,7 @@ export function buildManifest(dir: string, sysId: string): BuildManifest {
 
 export async function buildSystemInUe(ctx: SysCtx, sysId: string): Promise<NonNullable<AnimSystem['lastBuild']>> {
   const man = buildManifest(ctx.dir, sysId)
-  if (!man.clips.length) throw new Error('Kurulacak üretilmiş klip yok. Önce “Hepsini üret”.')
+  if (!man.clips.length) throw new Error(L('Kurulacak üretilmiş klip yok. Önce “Hepsini üret”.', 'No generated clips to set up. Run “Generate all” first.'))
   const b64 = Buffer.from(JSON.stringify(man), 'utf8').toString('base64')
   const script = `import base64, json\nSYSTEM = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_animsys.py'), 'utf8')
   const outDir = ensureDir(path.join(ctx.dir, 'export', 'AnimSystems'))
@@ -362,10 +363,15 @@ export async function buildSystemInUe(ctx: SysCtx, sysId: string): Promise<NonNu
       build.assets = res.assets
       build.ok = r.success && !res.errors.length
     } else {
-      build.errors.push(r.result || r.output.slice(-600) || 'Unreal’dan sonuç gelmedi')
+      build.errors.push(r.result || r.output.slice(-600) || L('Unreal’dan sonuç gelmedi', 'No result from Unreal'))
     }
   } catch (e) {
-    build.errors.push(`Unreal’a bağlanılamadı: ${(e as Error).message}. Betik kaydedildi; Unreal’da File → Execute Python Script ile çalıştırabilirsin: ${file}`)
+    build.errors.push(
+      L(
+        `Unreal’a bağlanılamadı: ${(e as Error).message}. Betik kaydedildi; Unreal’da File → Execute Python Script ile çalıştırabilirsin: ${file}`,
+        `Could not connect to Unreal: ${(e as Error).message}. The script was saved; you can run it in Unreal with File → Execute Python Script: ${file}`
+      )
+    )
   }
   mutate(ctx, (p) => {
     const s = (p.animSystems ?? []).find((x) => x.id === sysId)

@@ -3,6 +3,7 @@
 // kurulumlara ve bu bilgisayarın dosya/klasör pencerelerine dokunamaz; izleyici yalnızca bakar.
 // Listede olmayan her işlem yalnızca sahibe açıktır (yeni eklenen işlemler güvenli tarafta kalsın).
 import type { Project, WebRole } from '../../shared/types'
+import { L } from '../../shared/i18n'
 
 const VIEW = new Set([
   'settings:get',
@@ -93,13 +94,16 @@ export function shellEscalation(before: Project | null, after: Project): string 
   for (const pl of after.pipelines ?? [])
     for (const n of pl.nodes) {
       if (n.type === 'agent.task' && n.params.shell === true && !was.has(`${pl.id}/${n.id}`)) {
-        return `“${pl.name}” hattındaki Ajan Görevi için terminal izni yalnızca sahip tarafından açılabilir`
+        return L(
+          `“${pl.name}” hattındaki Ajan Görevi için terminal izni yalnızca sahip tarafından açılabilir`,
+          `Only the owner can turn on terminal access for the Agent Task in the “${pl.name}” pipeline`
+        )
       }
     }
   return null
 }
 
-export const ROLE_LABEL: Record<WebRole, string> = { owner: 'Sahip', editor: 'Editör', viewer: 'İzleyici' }
+export const ROLE_LABEL: Record<WebRole, string> = { owner: 'Sahip', editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
 
 const ABS_WIN = /^(?:[A-Za-z]:[\\/]|\\\\)/
 const UE_PATH = /^\/(?:Game|Script|Engine)\//

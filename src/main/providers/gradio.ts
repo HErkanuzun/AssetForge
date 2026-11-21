@@ -8,6 +8,7 @@ import path from 'node:path'
 import type { ComfyOutputKind, GradioEndpointInfo } from '../../shared/types'
 import { ensureDir } from '../util'
 import { kindOfFile } from './comfyui'
+import { L } from '../../shared/i18n'
 
 export type GradioRole = 'prompt' | 'negative' | 'seed' | 'seconds' | 'image' | 'model' | 'audio' | 'file'
 
@@ -32,7 +33,10 @@ async function request(url: string, init: RequestInit, what: string): Promise<Re
     return await fetch(url, init)
   } catch (e) {
     if (init.signal?.aborted) throw e
-    throw new Error(`Gradio uygulamasına ulaşılamadı (${new URL(url).origin}) — ${what}. Uygulama açık mı?`, { cause: e })
+    throw new Error(
+      L(`Gradio uygulamasına ulaşılamadı (${new URL(url).origin}) — ${what}. Uygulama açık mı?`, `Could not reach the Gradio app (${new URL(url).origin}) — ${what}. Is the app running?`),
+      { cause: e }
+    )
   }
 }
 
@@ -41,14 +45,19 @@ export async function gradioApi(url: string, token?: string, signal?: AbortSigna
   const root = base(url)
   let last = ''
   for (const prefix of ['/gradio_api', '']) {
-    const r = await request(`${root}${prefix}/info`, { headers: headers(token), signal: signal ?? AbortSignal.timeout(10000) }, 'uç nokta listesi')
+    const r = await request(`${root}${prefix}/info`, { headers: headers(token), signal: signal ?? AbortSignal.timeout(10000) }, L('uç nokta listesi', 'endpoint list'))
     if (r.ok) {
       const info = (await r.json().catch(() => null)) as RawInfo | null
       if (info && typeof info === 'object' && info.named_endpoints) return { api: `${root}${prefix}`, info }
     }
     last = `${r.status}`
   }
-  throw new Error(`Bu adreste Gradio API’si bulunamadı (${root}, yanıt ${last}). Gradio 4 veya üstü gerekir; uygulamada API kapalı olabilir.`)
+  throw new Error(
+    L(
+      `Bu adreste Gradio API’si bulunamadı (${root}, yanıt ${last}). Gradio 4 veya üstü gerekir; uygulamada API kapalı olabilir.`,
+      `No Gradio API found at this address (${root}, reply ${last}). Gradio 4 or later is needed; the app may have its API turned off.`
+    )
+  )
 }
 
 const KIND_BY_COMPONENT: Record<string, ComfyOutputKind> = { image: 'image', imageeditor: 'image', gallery: 'image', annotatedimage: 'image', model3d: 'model', audio: 'audio' }
@@ -103,8 +112,8 @@ export async function gradioEndpoints(url: string, token?: string): Promise<Grad
 async function upload(api: string, file: string, token?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
   const form = new FormData()
   form.append('files', new Blob([fs.readFileSync(file)]), path.basename(file))
-  const r = await request(`${api}/upload`, { method: 'POST', body: form, headers: headers(token), signal }, 'dosya yükleme')
-  if (!r.ok) throw new Error(`Gradio dosyayı kabul etmedi (${r.status}): ${(await r.text()).slice(0, 200)}`)
+  const r = await request(`${api}/upload`, { method: 'POST', body: form, headers: headers(token), signal }, L('dosya yükleme', 'file upload'))
+  if (!r.ok) throw new Error(L(`Gradio dosyayı kabul etmedi (${r.status}): ${(await r.text()).slice(0, 200)}`, `Gradio did not accept the file (${r.status}): ${(await r.text()).slice(0, 200)}`))
   const [p] = (await r.json()) as string[]
   return { path: p, orig_name: path.basename(file), meta: { _type: 'gradio.FileData' } }
 }
@@ -179,14 +188,14 @@ export interface GradioRunOptions {
 export async function gradioRun(o: GradioRunOptions): Promise<{ files: Record<ComfyOutputKind, string[]>; text: string[] }> {
   const { api, info } = await gradioApi(o.url, o.token, o.signal)
   const names = Object.keys(info.named_endpoints ?? {})
-  if (!names.length) throw new Error('Gradio uygulamasında API’ye açık uç nokta yok')
+  if (!names.length) throw new Error(L('Gradio uygulamasında API’ye açık uç nokta yok', 'The Gradio app has no endpoints open to the API'))
   const want = o.endpoint?.trim()
   const name = want ? names.find((n) => n === want || n === `/${want.replace(/^\//, '')}`) : names[0]
-  if (!name) throw new Error(`Gradio uç noktası “${want}” yok. Var olanlar: ${names.join(', ')}`)
+  if (!name) throw new Error(L(`Gradio uç noktası “${want}” yok. Var olanlar: ${names.join(', ')}`, `Gradio endpoint “${want}” does not exist. Available: ${names.join(', ')}`))
   const ep = info.named_endpoints![name]
   const params = ep.parameters ?? []
   const roles = mapRoles(params)
-  o.log(`Gradio: ${api.replace(/\/gradio_api$/, '')} · uç nokta ${name}`)
+  o.log(L(`Gradio: ${api.replace(/\/gradio_api$/, '')} · uç nokta ${name}`, `Gradio: ${api.replace(/\/gradio_api$/, '')} · endpoint ${name}`))
 
   const files: Record<string, Record<string, unknown>> = {}
   for (const k of ['image', 'model', 'audio'] as const) {
@@ -215,26 +224,28 @@ export async function gradioRun(o: GradioRunOptions): Promise<{ files: Record<Co
     }
     return p.parameter_has_default ? p.parameter_default : null
   })
-  for (const k of Object.keys(ov)) if (!used.has(k)) (o.warn ?? o.log)(`Gradio: “${k}” adlı giriş yok (sabit değer kullanılmadı)`)
+  for (const k of Object.keys(ov)) if (!used.has(k)) (o.warn ?? o.log)(L(`Gradio: “${k}” adlı giriş yok (sabit değer kullanılmadı)`, `Gradio: no input named “${k}” (fixed value not used)`))
   for (const [k, v] of Object.entries(o.uploads ?? {}))
-    if (v && !roles.includes(k as GradioRole) && !roles.includes('file')) (o.warn ?? o.log)(`Gradio: uygulamada ${k} girişi yok; bağlı dosya kullanılmadı`)
+    if (v && !roles.includes(k as GradioRole) && !roles.includes('file'))
+      (o.warn ?? o.log)(L(`Gradio: uygulamada ${k} girişi yok; bağlı dosya kullanılmadı`, `Gradio: the app has no ${k} input; the connected file was not used`))
 
   const call = await request(
     `${api}/call/${name.replace(/^\//, '')}`,
     { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers(o.token) }, body: JSON.stringify({ data }), signal: o.signal },
-    'iş başlatma'
+    L('iş başlatma', 'starting the job')
   )
-  if (!call.ok) throw new Error(`Gradio isteği reddetti (${call.status}): ${(await call.text()).slice(0, 300)}`)
+  if (!call.ok)
+    throw new Error(L(`Gradio isteği reddetti (${call.status}): ${(await call.text()).slice(0, 300)}`, `Gradio rejected the request (${call.status}): ${(await call.text()).slice(0, 300)}`))
   const { event_id } = (await call.json()) as { event_id: string }
   o.progress?.(10)
   const timeout = AbortSignal.timeout((o.timeoutMin && o.timeoutMin > 0 ? o.timeoutMin : 30) * 60_000)
   const sig = o.signal ? AbortSignal.any([o.signal, timeout]) : timeout
-  const res = await request(`${api}/call/${name.replace(/^\//, '')}/${event_id}`, { headers: headers(o.token), signal: sig }, 'sonuç bekleme')
+  const res = await request(`${api}/call/${name.replace(/^\//, '')}/${event_id}`, { headers: headers(o.token), signal: sig }, L('sonuç bekleme', 'waiting for the result'))
   let text: string
   try {
     text = await res.text()
   } catch (e) {
-    if (timeout.aborted) throw new Error(`Gradio zaman aşımı (${o.timeoutMin || 30} dk)`, { cause: e })
+    if (timeout.aborted) throw new Error(L(`Gradio zaman aşımı (${o.timeoutMin || 30} dk)`, `Gradio timed out (${o.timeoutMin || 30} min)`), { cause: e })
     throw e
   }
   const events = parseSse(text)
@@ -247,19 +258,19 @@ export async function gradioRun(o: GradioRunOptions): Promise<{ files: Record<Co
 
   const out: Record<ComfyOutputKind, string[]> = { image: [], model: [], audio: [], anim: [] }
   const texts = result.filter((v): v is string => typeof v === 'string' && !!v.trim())
-  for (const t of texts) o.log(`Gradio metin çıktısı: ${t.slice(0, 200)}`)
+  for (const t of texts) o.log(L(`Gradio metin çıktısı: ${t.slice(0, 200)}`, `Gradio text output: ${t.slice(0, 200)}`))
   const found = collectFiles(result, ep.returns ?? [])
   ensureDir(o.outDir)
   const counts: Record<string, number> = {}
   for (const f of found) if (f.kind) counts[f.kind] = (counts[f.kind] ?? 0) + 1
   for (const f of found) {
     if (!f.kind) {
-      o.log(`Tanınmayan çıktı atlandı: ${f.ref.orig_name ?? f.ref.path ?? f.ref.url}`)
+      o.log(L(`Tanınmayan çıktı atlandı: ${f.ref.orig_name ?? f.ref.path ?? f.ref.url}`, `Unrecognized output skipped: ${f.ref.orig_name ?? f.ref.path ?? f.ref.url}`))
       continue
     }
     const src = f.ref.url ? (/^https?:/i.test(f.ref.url) ? f.ref.url : `${base(o.url)}${f.ref.url.startsWith('/') ? '' : '/'}${f.ref.url}`) : `${api}/file=${f.ref.path}`
-    const r = await request(src, { headers: headers(o.token), signal: o.signal }, 'çıktı indirme')
-    if (!r.ok) throw new Error(`Gradio çıktısı indirilemedi (${r.status}): ${src}`)
+    const r = await request(src, { headers: headers(o.token), signal: o.signal }, L('çıktı indirme', 'downloading the output'))
+    if (!r.ok) throw new Error(L(`Gradio çıktısı indirilemedi (${r.status}): ${src}`, `Could not download the Gradio output (${r.status}): ${src}`))
     const n = out[f.kind].length + 1
     const ext = path.extname((f.ref.orig_name ?? f.ref.path ?? src).split('?')[0]).toLowerCase() || '.bin'
     const dest = path.join(o.outDir, `${o.baseName}${counts[f.kind] > 1 ? `_${n}` : ''}${ext}`)

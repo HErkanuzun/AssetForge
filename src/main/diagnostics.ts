@@ -10,9 +10,13 @@ import { kimodoStatus } from './integrations/kimodo'
 import { serverStates } from './integrations/comfyServers'
 import { agentClis } from './agent/taskAgent'
 import { getSecret, getSettings } from './settings'
+import { L } from '../shared/i18n'
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | { error: string }> {
-  return Promise.race([p.catch((e: Error) => ({ error: e.message })), new Promise<{ error: string }>((r) => setTimeout(() => r({ error: `${ms / 1000} sn içinde yanıt yok` }), ms))])
+  return Promise.race([
+    p.catch((e: Error) => ({ error: e.message })),
+    new Promise<{ error: string }>((r) => setTimeout(() => r({ error: L(`${ms / 1000} sn içinde yanıt yok`, `No reply within ${ms / 1000} s`) }), ms))
+  ])
 }
 
 const yes = (b: boolean) => (b ? 'evet' : 'hayır')
@@ -97,7 +101,11 @@ export async function buildDiagnostics(): Promise<string> {
 export async function saveDiagnostics(win: BrowserWindow | null): Promise<string | null> {
   const text = await buildDiagnostics()
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
-  const opts = { title: 'Tanılama dosyasını kaydet', defaultPath: path.join(app.getPath('desktop'), `AssetForge-tanilama-${stamp}.txt`), filters: [{ name: 'Metin', extensions: ['txt'] }] }
+  const opts = {
+    title: L('Tanılama dosyasını kaydet', 'Save diagnostics file'),
+    defaultPath: path.join(app.getPath('desktop'), `AssetForge-tanilama-${stamp}.txt`),
+    filters: [{ name: 'Metin', extensions: ['txt'] }]
+  }
   const r = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
   if (r.canceled || !r.filePath) return null
   fs.writeFileSync(r.filePath, text)

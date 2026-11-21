@@ -6,6 +6,7 @@ import path from 'node:path'
 import type { AssetKind, AssetSpec, ImportResult, MaterialEntry, PaletteEntry } from '../../shared/types'
 import { parseTriBudget } from '../../shared/templates'
 import { parseDelimited, readXlsx } from './spreadsheet'
+import { L } from '../../shared/i18n'
 
 const fold = (s: string) =>
   s
@@ -56,7 +57,8 @@ async function readTables(file: string): Promise<Table[]> {
     const text = (await fs.promises.readFile(file, 'utf8')).replace(/^﻿/, '')
     return [{ name: path.basename(file, ext), rows: parseDelimited(text, ext === '.tsv' ? '\t' : undefined) }]
   }
-  if (ext === '.xls') throw new Error('Eski .xls biçimi desteklenmiyor. Dosyayı Excel’de .xlsx olarak kaydedip tekrar dene.')
+  if (ext === '.xls')
+    throw new Error(L('Eski .xls biçimi desteklenmiyor. Dosyayı Excel’de .xlsx olarak kaydedip tekrar dene.', 'The old .xls format is not supported. Save the file as .xlsx in Excel and try again.'))
   return readXlsx(await fs.promises.readFile(file))
 }
 

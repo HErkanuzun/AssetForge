@@ -10,6 +10,7 @@ import { runTaskAgent, type AgentEngine } from '../agent/taskAgent'
 import { ensureDir } from '../util'
 import { bibleContext, structured } from './claude'
 import { aiLang } from '../../shared/i18n'
+import { L } from '../../shared/i18n'
 
 const NodeType = z.enum(['action', 'challenge', 'reward', 'progress', 'decision', 'story', 'state'])
 
@@ -170,7 +171,7 @@ export async function generateJson<S extends z.ZodType>(schema: S, prompt: strin
       lastError = (e as Error).message.slice(0, 1500)
     }
   }
-  throw new Error(`Tasarım ajanı geçerli JSON üretemedi: ${lastError}`)
+  throw new Error(L(`Tasarım ajanı geçerli JSON üretemedi: ${lastError}`, `The design agent could not produce valid JSON: ${lastError}`))
 }
 
 /** Bir tasarım bölümünü üretir / geliştirir; yalnızca o bölümü içeren kısmi tasarım döner */

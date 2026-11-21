@@ -8,6 +8,7 @@ import type { AgentInput, AssetKind, Bible, Brief, BriefInput, ConnectEvent, Con
 import { connectCancel, connectStart, connectTryClipboard } from './connect'
 import { buildDiagnostics, saveDiagnostics } from './diagnostics'
 import { initLog, logDir, writeLog } from './log'
+import { getLang } from '../shared/i18n'
 import { hardenApp, isInside, openExternal, openInsideProject, showInsideProject } from './security'
 import { createJobTaskbar, pageFromArgv, setupJumpList } from './taskbar'
 import { approve, createConv, deleteConv, listConvs, loadConv, sendAgent, stopConv } from './agent/assistant'
@@ -77,6 +78,7 @@ import { shellEscalation } from './web/policy'
 import { syncWebServer, webError, webRunning, webUrls, type Handler } from './web/server'
 import { createInvite, listInvites, listUsers, ownerSet, removeUser, revokeInvite, setOwner, setRole } from './web/access'
 import type { WebRole, WebStatus } from '../shared/types'
+import { L } from '../shared/i18n'
 
 // Geliştirme/deneme: ayrı ayar klasörü (gerçek ayarlara dokunmadan ikinci bir örnek)
 if (process.env.FORGE_USER_DATA) app.setPath('userData', path.resolve(process.env.FORGE_USER_DATA))
@@ -106,6 +108,9 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'forge', privileges: { standard:
 let win: BrowserWindow | null = null
 
 const taskbarJob = createJobTaskbar(() => win)
+
+/** Açılıştaki arayüz dili (sabit metinler bu dille oluştu) */
+const BOOT_LANG = getLang()
 
 const runner = new Runner(
   (job: Job) => {
@@ -239,6 +244,15 @@ function registerIpc(): void {
     setSettings(patch)
     if (patch.mcpExpose) await startMcp()
     if (patch.web) await startWeb()
+    // Dil değişti: ana süreçteki sabit metinler (yapay zekâ istemleri, düğüm adları) açılışta oluştuğu için
+    // iş yoksa uygulama yeni dille yeniden başlar; iş sürüyorsa yalnızca arayüz yenilenir
+    if (patch.language && getLang() !== BOOT_LANG && currentCaller().role === 'owner' && !runner.busy() && !buildRunning() && !trailerRunning()) {
+      writeLog('info', `[app] dil değişti (${BOOT_LANG} → ${getLang()}), yeniden başlatılıyor`)
+      setTimeout(() => {
+        app.relaunch()
+        app.quit()
+      }, 600)
+    }
     return publicSettings()
   })
 
@@ -255,7 +269,7 @@ function registerIpc(): void {
     return { rev: r.rev, project: r.merged ? r.project : undefined }
   })
   handle('project:pickDir', async () => {
-    const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], title: 'Proje klasörü seç' })
+    const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], title: L('Proje klasörü seç', 'Choose project folder') })
     if (r.canceled || !r.filePaths[0]) return null
     setSettings({ projectDir: r.filePaths[0] })
     return loadProject(r.filePaths[0])
@@ -285,14 +299,14 @@ function registerIpc(): void {
   })
   handle('gamedata:exportUe', async (project: Project, tables?: GameDataTable[]) => {
     const manifest = ueGameDataManifest(project, normalizeGameData(project.gameData), tables)
-    if (!manifest.tables.length) throw new Error('Aktarılacak oyun verisi yok')
+    if (!manifest.tables.length) throw new Error(L('Aktarılacak oyun verisi yok', 'No game data to export'))
     const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
     const script = `import base64, json\nGD = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_gamedata.py'), 'utf8')
     fs.mkdirSync(path.join(dir(), 'gamedata'), { recursive: true })
     fs.writeFileSync(path.join(dir(), 'gamedata', 'ue_gamedata.py'), script)
     const r = await runInUe(script, 5 * 60 * 1000)
     const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-    if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı')
+    if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
     const res = JSON.parse(line.slice(13)) as {
       tables: { key: string; class: string; created: number; updated: number; missing_refs: string[] }[]
       errors: string[]
@@ -305,7 +319,12 @@ function registerIpc(): void {
     const script = `import base64, json\nGP = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_gameplay.py'), 'utf8')
     const r = await runInUe(script, 10 * 60 * 1000)
     const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-    if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı (Unreal 5.8 Editor Toolset eklentisi açık mı?)')
+    if (!line)
+      throw new Error(
+        r.result ||
+          r.output.slice(-400) ||
+          L('Unreal betiği çalışmadı (Unreal 5.8 Editor Toolset eklentisi açık mı?)', 'The Unreal script did not run (is the Unreal 5.8 Editor Toolset plugin enabled?)')
+      )
     return { ...(JSON.parse(line.slice(13)) as { blueprints: { name: string; path: string; status: string; compile?: string }[]; errors: string[] }), via: r.via }
   })
   handle('umg:build', (project: Project, o?: { rebuild?: boolean }) => buildUmg(project, o))
@@ -381,12 +400,12 @@ function registerIpc(): void {
   handle('ue:status', () => ueStatus())
   handle('world:env', async (regionId: string) => {
     const region = loadProject(dir()).world?.regions.find((r) => r.id === regionId)
-    if (!region) throw new Error('Bölge bulunamadı')
+    if (!region) throw new Error(L('Bölge bulunamadı', 'Region not found'))
     const b64 = Buffer.from(JSON.stringify(envFor(region)), 'utf8').toString('base64')
     const script = `import base64, json\nENV = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_env.py'), 'utf8')
     const r = await runInUe(script, 2 * 60 * 1000)
     const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-    if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı')
+    if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
     return { ...(JSON.parse(line.slice(13)) as { notes: string[]; errors: string[] }), via: r.via }
   })
   handle('world:scatter', (regionId: string, o?: ScatterOptions) => runScatter(loadProject(dir()), listJobs(dir(), 100000), regionId, o))
@@ -442,7 +461,7 @@ function registerIpc(): void {
   handle('brief:send', (id: string, input: BriefInput) => sendBrief(dir(), loadProject(dir()), id, input, (ev) => emit('brief:event', ev)))
   handle('brief:patch', (id: string, patch: Partial<Pick<Brief, 'title' | 'kit' | 'status' | 'committedAssetIds'>>) => {
     const b = loadBrief(dir(), id)
-    if (!b) throw new Error('Brief bulunamadı')
+    if (!b) throw new Error(L('Brief bulunamadı', 'Brief not found'))
     Object.assign(b, patch, { updatedAt: Date.now() })
     saveBrief(dir(), b)
     return { ...b, history: [] }
@@ -450,7 +469,7 @@ function registerIpc(): void {
   handle('brief:delete', (id: string) => deleteBrief(dir(), id))
   handle('brief:toAssets', (id: string) => {
     const b = loadBrief(dir(), id)
-    if (!b) throw new Error('Brief bulunamadı')
+    if (!b) throw new Error(L('Brief bulunamadı', 'Brief not found'))
     return briefToAssets(b, loadProject(dir()).assets, suggestPipeline)
   })
   handle('library:thumbs', () => libraryThumbnails(dir()))
@@ -509,7 +528,7 @@ function registerIpc(): void {
   // Sağlayıcılar ve MCP
   handle('llm:test', async (providerId: string) => {
     const p = allProviders().find((x) => x.id === providerId)
-    if (!p) throw new Error('Sağlayıcı bulunamadı')
+    if (!p) throw new Error(L('Sağlayıcı bulunamadı', 'Provider not found'))
     if (p.kind === 'openai') return oaTest(p)
     if (p.builtin) return testClaude()
     const r = await clientFor(p).messages.create({ model: p.model, max_tokens: 20, messages: [{ role: 'user', content: 'Sadece "hazır" yaz.' }] })
@@ -569,7 +588,7 @@ function registerIpc(): void {
   })
   // Pencereyi kapat, sunucu bildirim alanında çalışmaya devam etsin
   handle('web:headless', () => {
-    if (!webRunning()) throw new Error('Önce web sunucusunu açın')
+    if (!webRunning()) throw new Error(L('Önce web sunucusunu açın', 'Turn on the web server first'))
     ensureTray()
     setTimeout(() => win?.close(), 100)
   })
@@ -603,12 +622,12 @@ let tray: Tray | null = null
 function trayMenu(): Menu {
   const urls = webRunning() ? webUrls() : []
   return Menu.buildFromTemplate([
-    { label: 'AssetForge’u aç', click: () => showWindow() },
+    { label: L('AssetForge’u aç', 'Open AssetForge'), click: () => showWindow() },
     { type: 'separator' },
-    { label: webRunning() ? `Web sunucusu açık · ${onlineClients().length} bağlı` : 'Web sunucusu kapalı', enabled: false },
+    { label: webRunning() ? `Web sunucusu açık · ${onlineClients().length} bağlı` : L('Web sunucusu kapalı', 'Web server is off'), enabled: false },
     ...urls.map((u) => ({ label: `Kopyala: ${u}`, click: () => clipboard.writeText(u) })),
     { type: 'separator' },
-    { label: 'Çık', click: () => app.quit() }
+    { label: L('Çık', 'Quit'), click: () => app.quit() }
   ])
 }
 

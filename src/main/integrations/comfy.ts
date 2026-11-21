@@ -7,6 +7,7 @@ import { comfyInfo } from '../providers/comfyui'
 import { getSettings } from '../settings'
 import { resourcePath, sleep } from '../util'
 import { run, type LogFn } from './process'
+import { L } from '../../shared/i18n'
 
 const script = () => resourcePath('comfyui', 'setup_native.ps1')
 
@@ -54,20 +55,31 @@ export async function comfyLocalStatus(): Promise<ComfyLocalStatus> {
     ...base,
     running: !!info || !!st.running,
     steps: [
-      { id: 'env', label: 'Python 3.12 + PyTorch (CUDA)', done: !!(st.venv && st.torch), hint: '~3 GB indirme (önbellekte varsa hızlı)' },
+      { id: 'env', label: 'Python 3.12 + PyTorch (CUDA)', done: !!(st.venv && st.torch), hint: L('~3 GB indirme (önbellekte varsa hızlı)', '~3 GB download (fast if cached)') },
       { id: 'clone', label: 'ComfyUI', done: !!st.cloned, hint: st.cloned ? 'Tekrar = güncelle' : undefined },
-      { id: 'deps', label: 'ComfyUI bağımlılıkları + Manager', done: !!st.deps },
-      { id: 'start', label: 'ComfyUI sunucusu', done: !!info, hint: st.running && !info ? 'açılıyor…' : info ? undefined : 'İş akışı çalışınca kendiliğinden de açılır' }
+      { id: 'deps', label: L('ComfyUI bağımlılıkları + Manager', 'ComfyUI dependencies + Manager'), done: !!st.deps },
+      {
+        id: 'start',
+        label: 'ComfyUI sunucusu',
+        done: !!info,
+        hint: st.running && !info ? 'açılıyor…' : info ? undefined : L('İş akışı çalışınca kendiliğinden de açılır', 'Also starts by itself when a workflow runs')
+      }
     ]
   }
 }
 
 /** Tek kurulum adımı; satır satır log akar */
 export async function comfyLocalStep(name: string, log: LogFn): Promise<void> {
-  if (!['env', 'clone', 'deps', 'start', 'stop'].includes(name)) throw new Error(`Bilinmeyen adım: ${name}`)
-  if (!isLocalUrl(managedUrl())) throw new Error('“Bu bilgisayar” kaydının adresi bu bilgisayarı göstermiyor; kurulum yalnızca yerel adreste (127.0.0.1) yapılabilir.')
+  if (!['env', 'clone', 'deps', 'start', 'stop'].includes(name)) throw new Error(L(`Bilinmeyen adım: ${name}`, `Unknown step: ${name}`))
+  if (!isLocalUrl(managedUrl()))
+    throw new Error(
+      L(
+        '“Bu bilgisayar” kaydının adresi bu bilgisayarı göstermiyor; kurulum yalnızca yerel adreste (127.0.0.1) yapılabilir.',
+        'The “This computer” entry’s address does not point to this computer; installing only works on the local address (127.0.0.1).'
+      )
+    )
   const r = await step(name, log, 2 * 60 * 60 * 1000)
-  if (r.code !== 0) throw new Error(`ComfyUI adımı başarısız (${name}). Ayrıntı yukarıdaki çıktıda.`)
+  if (r.code !== 0) throw new Error(L(`ComfyUI adımı başarısız (${name}). Ayrıntı yukarıdaki çıktıda.`, `ComfyUI step failed (${name}). See the output above for details.`))
   if (name === 'start') await waitReady(log, 180)
 }
 
@@ -82,7 +94,7 @@ async function waitReady(log: LogFn, seconds: number, signal?: AbortSignal): Pro
   while (Date.now() < until) {
     try {
       const info = await comfyInfo(url)
-      log(`${info} hazır`)
+      log(L(`${info} hazır`, `${info} ready`))
       return info
     } catch (e) {
       last = (e as Error).message
@@ -94,7 +106,7 @@ async function waitReady(log: LogFn, seconds: number, signal?: AbortSignal): Pro
     .filter((l) => l.trim())
     .slice(-6)
     .join(' | ')
-  throw new Error(`ComfyUI ${seconds} sn içinde açılmadı (${last}). Son günlük: ${tail.slice(0, 500)}`)
+  throw new Error(L(`ComfyUI ${seconds} sn içinde açılmadı (${last}). Son günlük: ${tail.slice(0, 500)}`, `ComfyUI did not start within ${seconds} s (${last}). Last log: ${tail.slice(0, 500)}`))
 }
 
 /** Yerel kurulum tamam mı (başlatılabilir mi)? */
@@ -116,13 +128,18 @@ export async function ensureComfy(log: LogFn, signal?: AbortSignal): Promise<voi
   } catch {
     /* kapalı */
   }
-  if (!isLocalUrl(url)) throw new Error(`ComfyUI'a ulaşılamadı (${url}). Uzak sunucu açık mı?`)
+  if (!isLocalUrl(url)) throw new Error(L(`ComfyUI'a ulaşılamadı (${url}). Uzak sunucu açık mı?`, `Could not reach ComfyUI (${url}). Is the remote server running?`))
   const st = parseJson<Record<string, boolean>>((await step('status', undefined, 60000)).out) ?? {}
   if (!(st.venv && st.torch && st.cloned && st.deps)) {
-    throw new Error('ComfyUI kapalı ve bu bilgisayarda kurulu değil. Ayarlar → Yerel araçlar → ComfyUI’dan “Kur” adımlarını çalıştırın ya da kendi ComfyUI’ınızı açın.')
+    throw new Error(
+      L(
+        'ComfyUI kapalı ve bu bilgisayarda kurulu değil. Ayarlar → Yerel araçlar → ComfyUI’dan “Kur” adımlarını çalıştırın ya da kendi ComfyUI’ınızı açın.',
+        'ComfyUI is off and not installed on this computer. Run the “Install” steps under Settings → Local tools → ComfyUI, or start your own ComfyUI.'
+      )
+    )
   }
-  log('ComfyUI kapalı; başlatılıyor…')
+  log(L('ComfyUI kapalı; başlatılıyor…', 'ComfyUI is off; starting it…'))
   const r = await step('start', log, 60000)
-  if (r.code !== 0) throw new Error('ComfyUI başlatılamadı (Ayarlar → Yerel araçlar → ComfyUI → Günlük)')
+  if (r.code !== 0) throw new Error(L('ComfyUI başlatılamadı (Ayarlar → Yerel araçlar → ComfyUI → Günlük)', 'Could not start ComfyUI (Settings → Local tools → ComfyUI → Log)'))
   await waitReady(log, 180, signal)
 }

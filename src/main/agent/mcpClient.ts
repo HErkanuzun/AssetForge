@@ -9,6 +9,7 @@ import type { McpServerConfig, McpServerStatus } from '../../shared/types'
 import { getSettings } from '../settings'
 import { ensureDir } from '../util'
 import type { AgentTool } from './tools'
+import { L } from '../../shared/i18n'
 
 interface Conn {
   key: string
@@ -46,7 +47,7 @@ async function open(cfg: McpServerConfig): Promise<Conn> {
     cfg.transport === 'stdio'
       ? new StdioClientTransport({ command: cfg.command, args: splitArgs(cfg.args), env: { ...getDefaultEnvironment(), ...kv(cfg.env, '=') }, stderr: 'pipe' })
       : new StreamableHTTPClientTransport(new URL(cfg.url), { requestInit: { headers: kv(cfg.headers, ':') } })
-  const timer = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Bağlantı zaman aşımı (30 sn)')), 30000))
+  const timer = new Promise<never>((_, rej) => setTimeout(() => rej(new Error(L('Bağlantı zaman aşımı (30 sn)', 'Connection timed out (30 s)'))), 30000))
   await Promise.race([client.connect(transport), timer])
   const { tools } = await Promise.race([client.listTools(), timer])
   return { key: keyOf(cfg), client, tools: tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema as Record<string, unknown> })) }
@@ -132,7 +133,7 @@ export async function externalTools(dir: string, opts: { onlyIds?: string[]; hea
             } else if (c.type === 'resource' && c.resource) texts.push(c.resource.text ?? c.resource.uri ?? '')
           }
           if (res.structuredContent && !texts.length) texts.push(JSON.stringify(res.structuredContent))
-          return { text: texts.join('\n').slice(0, 20000) || '(boş yanıt)', images, isError: !!res.isError }
+          return { text: texts.join('\n').slice(0, 20000) || L('(boş yanıt)', '(empty reply)'), images, isError: !!res.isError }
         }
       })
     }
@@ -150,7 +151,7 @@ export async function mcpStatus(): Promise<McpServerStatus[]> {
 /** Bağlanıp araç listesini döndürür (Ayarlar → Test) */
 export async function mcpTest(id: string): Promise<McpServerStatus> {
   const cfg = getSettings().mcpServers.find((s) => s.id === id)
-  if (!cfg) throw new Error('Sunucu bulunamadı')
+  if (!cfg) throw new Error(L('Sunucu bulunamadı', 'Server not found'))
   await close(id)
   try {
     const c = await ensure(cfg)

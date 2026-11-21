@@ -12,6 +12,7 @@ import { oaStructured, toOaParts } from '../ai/openai'
 import { getSecret, getSettings, providerFor, providerKey } from '../settings'
 import { sniffImage, truncateWords } from '../util'
 import { aiLang } from '../../shared/i18n'
+import { L } from '../../shared/i18n'
 
 type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
@@ -50,14 +51,19 @@ export async function callClaude<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn()
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new Error('Claude API anahtarı geçersiz (Ayarlar)', { cause: e })
-    if (e instanceof Anthropic.PermissionDeniedError) throw new Error('Claude: bu model/özellik için yetki yok', { cause: e })
-    if (e instanceof Anthropic.NotFoundError) throw new Error(`Claude modeli bulunamadı: ${getSettings().claudeModel}`, { cause: e })
-    if (e instanceof Anthropic.RateLimitError) throw new Error('Claude istek sınırı aşıldı; biraz sonra tekrar deneyin veya eşzamanlı iş sayısını düşürün', { cause: e })
-    if (e instanceof Anthropic.APIConnectionError) throw new Error('Claude sunucusuna bağlanılamadı (internet bağlantısı?)', { cause: e })
-    if (e instanceof Anthropic.APIError) throw new Error(`Claude hatası (${e.status}): ${e.message}`, { cause: e })
+    if (e instanceof Anthropic.AuthenticationError) throw new Error(L('Claude API anahtarı geçersiz (Ayarlar)', 'The Claude API key is invalid (Settings)'), { cause: e })
+    if (e instanceof Anthropic.PermissionDeniedError) throw new Error(L('Claude: bu model/özellik için yetki yok', 'Claude: no access to this model/feature'), { cause: e })
+    if (e instanceof Anthropic.NotFoundError) throw new Error(L(`Claude modeli bulunamadı: ${getSettings().claudeModel}`, `Claude model not found: ${getSettings().claudeModel}`), { cause: e })
+    if (e instanceof Anthropic.RateLimitError)
+      throw new Error(
+        L('Claude istek sınırı aşıldı; biraz sonra tekrar deneyin veya eşzamanlı iş sayısını düşürün', 'Claude rate limit reached; try again shortly or lower the number of concurrent jobs'),
+        { cause: e }
+      )
+    if (e instanceof Anthropic.APIConnectionError)
+      throw new Error(L('Claude sunucusuna bağlanılamadı (internet bağlantısı?)', 'Could not connect to the Claude server (internet connection?)'), { cause: e })
+    if (e instanceof Anthropic.APIError) throw new Error(L(`Claude hatası (${e.status}): ${e.message}`, `Claude error (${e.status}): ${e.message}`), { cause: e })
     const msg = (e as Error).message ?? String(e)
-    if (/authentication method/i.test(msg)) throw new Error('Claude API anahtarı girilmemiş (Ayarlar → Claude)', { cause: e })
+    if (/authentication method/i.test(msg)) throw new Error(L('Claude API anahtarı girilmemiş (Ayarlar → Claude)', 'No Claude API key entered (Settings → Claude)'), { cause: e })
     throw e
   }
 }
@@ -100,9 +106,9 @@ export async function structured<S extends z.ZodType>(
   if (res.stop_reason === 'refusal') {
     throw new Error(`Claude isteği reddetti${res.stop_details?.explanation ? `: ${res.stop_details.explanation}` : ''}`)
   }
-  if (res.stop_reason === 'max_tokens') throw new Error('Claude yanıtı token sınırında kesildi')
+  if (res.stop_reason === 'max_tokens') throw new Error(L('Claude yanıtı token sınırında kesildi', 'The Claude reply was cut at the token limit'))
   const data = res.parsed_output as z.infer<S> | null
-  if (!data) throw new Error('Claude yapılandırılmış yanıt döndürmedi')
+  if (!data) throw new Error(L('Claude yapılandırılmış yanıt döndürmedi', 'Claude returned no structured reply'))
   return { data, usd: usageCost(model, res.usage) }
 }
 
@@ -209,7 +215,7 @@ export async function generatePrompt(input: { bible: Bible; asset: AssetSpec; ta
     if (!tooLong) break
     note = `\n\nYour previous prompt was ${data.prompt.length} characters (texture ${data.texture_prompt.length}). Rewrite within ${target.maxChars} characters.`
   }
-  if (!result) throw new Error('Prompt üretilemedi')
+  if (!result) throw new Error(L('Prompt üretilemedi', 'Could not generate the prompt'))
   result.prompt = truncateWords(result.prompt, target.maxChars)
   result.texture_prompt = truncateWords(result.texture_prompt, target.maxChars)
   return { data: result, usd: total }

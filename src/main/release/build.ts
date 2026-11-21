@@ -24,11 +24,12 @@ import {
 import { packFolderName } from '../../shared/pack'
 import type { Project } from '../../shared/types'
 import { runInUe } from '../integrations/ue'
+import { L } from '../../shared/i18n'
 
 const LAUNCHER_DAT = 'C:\\ProgramData\\Epic\\UnrealEngineLauncher\\LauncherInstalled.dat'
 
 export function readUproject(file: string): { EngineAssociation?: string; Modules?: { Name: string }[] } {
-  if (!fs.existsSync(file)) throw new Error(`.uproject bulunamadı: ${file}`)
+  if (!fs.existsSync(file)) throw new Error(L(`.uproject bulunamadı: ${file}`, `.uproject not found: ${file}`))
   return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
 }
 
@@ -110,7 +111,8 @@ export async function editorProject(): Promise<{ uproject: string; engineDir: st
 export async function ueProjectInfo(rs: ReleaseSettings = {}): Promise<UeProjectInfo> {
   const ed = await editorProject()
   const file = rs.uproject?.trim() || ed?.uproject
-  if (!file) throw new Error('Unreal projesi seçilmedi: .uproject yolunu girin ya da projeyi editörde açın')
+  if (!file)
+    throw new Error(L('Unreal projesi seçilmedi: .uproject yolunu girin ya da projeyi editörde açın', 'No Unreal project selected: enter the .uproject path or open the project in the editor'))
   const same = !!ed && path.resolve(ed.uproject).toLowerCase() === path.resolve(file).toLowerCase()
   const override = rs.engineDir?.trim()
   const engineDir = override ? path.resolve(override) : same ? ed.engineDir.replace(/[\\/]+$/, '') : await resolveEngineDir(file)
@@ -145,7 +147,7 @@ function walk(dir: string): { files: number; bytes: number } {
 /** Windows'un tar.exe'si (bsdtar) ile ZIP: akışlı, büyük derlemelerde zip64 */
 function tarZip(srcDir: string, outFile: string): Promise<void> {
   const tar = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
-  if (!fs.existsSync(tar)) return Promise.reject(new Error('tar.exe bulunamadı (Windows 10 1803+ gerekir)'))
+  if (!fs.existsSync(tar)) return Promise.reject(new Error(L('tar.exe bulunamadı (Windows 10 1803+ gerekir)', 'tar.exe not found (needs Windows 10 1803+)')))
   fs.rmSync(outFile, { force: true })
   const entries = fs.readdirSync(srcDir)
   return new Promise((resolve, reject) =>
@@ -168,8 +170,8 @@ export function buildFolder(project: Project, version: string, config: string): 
 }
 
 export async function runBuild(project: Project, projectDir: string, rs: ReleaseSettings, o: BuildOptions, log: (line: string) => void, onStage: (s: BuildStage) => void): Promise<BuildResult> {
-  if (running) throw new Error('Bir derleme zaten sürüyor')
-  if (process.platform !== 'win32') throw new Error('Oyun derlemesi şimdilik yalnızca Windows’ta')
+  if (running) throw new Error(L('Bir derleme zaten sürüyor', 'A build is already running'))
+  if (process.platform !== 'win32') throw new Error(L('Oyun derlemesi şimdilik yalnızca Windows’ta', 'Game builds are Windows-only for now'))
   let canceled = false
   let kill: (() => void) | null = null
   running = {
@@ -212,7 +214,7 @@ async function buildInner(
   fs.rmSync(archive, { recursive: true, force: true })
   fs.mkdirSync(dir, { recursive: true })
   const uat = path.join(info.engineDir, 'Build', 'BatchFiles', 'RunUAT.bat')
-  if (!fs.existsSync(uat)) throw new Error(`RunUAT.bat bulunamadı: ${uat}`)
+  if (!fs.existsSync(uat)) throw new Error(L(`RunUAT.bat bulunamadı: ${uat}`, `RunUAT.bat not found: ${uat}`))
   const target: BuildTarget = { uproject: info.uproject, engineDir: info.engineDir, blueprintOnly: info.blueprintOnly, gameTarget: info.gameTarget }
   const args = buildCookRunArgs(target, { ...o, version }, archive)
   const command = `"${uat}" ${args.map(quoteArg).join(' ')}`
@@ -220,7 +222,12 @@ async function buildInner(
   const out = fs.createWriteStream(logFile, { encoding: 'utf8' })
   const warnings: string[] = []
   if (info.dirty.length)
-    warnings.push(`Editörde kaydedilmemiş ${info.dirty.length} paket var; derleme diskteki hâli kullanır (${info.dirty.slice(0, 5).join(', ')}${info.dirty.length > 5 ? '…' : ''})`)
+    warnings.push(
+      L(
+        `Editörde kaydedilmemiş ${info.dirty.length} paket var; derleme diskteki hâli kullanır (${info.dirty.slice(0, 5).join(', ')}${info.dirty.length > 5 ? '…' : ''})`,
+        `The editor has ${info.dirty.length} unsaved packages; the build uses the version on disk (${info.dirty.slice(0, 5).join(', ')}${info.dirty.length > 5 ? '…' : ''})`
+      )
+    )
   const errors: string[] = []
   let stage: BuildStage = 'prepare'
   const setStage = (s: BuildStage) => {
@@ -269,7 +276,7 @@ async function buildInner(
   const ok = code === 0 && !canceled && fs.existsSync(gameDir) && fs.readdirSync(gameDir).some((f) => f.toLowerCase().endsWith('.exe'))
   const res: BuildResult = { ok, stage: ok ? 'done' : 'failed', dir, gameDir, files: 0, bytes: 0, seconds: 0, log: logFile, errors, warnings, command }
   if (canceled) warnings.push('Derleme iptal edildi')
-  else if (!ok) warnings.push(`RunUAT çıkış kodu ${code}; ayrıntı: build.log`)
+  else if (!ok) warnings.push(L(`RunUAT çıkış kodu ${code}; ayrıntı: build.log`, `RunUAT exit code ${code}; details: build.log`))
   if (ok) {
     res.exe = fs.readdirSync(gameDir).find((f) => f.toLowerCase().endsWith('.exe'))
     Object.assign(res, walk(gameDir))
@@ -304,7 +311,8 @@ async function buildInner(
       const bat = path.join(sd, 'upload_steam.bat')
       fs.writeFileSync(bat, steamUploadBat(vdf))
       res.steam = { vdf, bat }
-    } else if (rs.steamAppId || rs.steamDepotId) warnings.push('Steam App ID / Depot ID sayı olmalı; Steam betiği yazılmadı')
+    } else if (rs.steamAppId || rs.steamDepotId)
+      warnings.push(L('Steam App ID / Depot ID sayı olmalı; Steam betiği yazılmadı', 'Steam App ID / Depot ID must be numbers; the Steam script was not written'))
     if (rs.itchTarget?.includes('/')) {
       const bat = path.join(dir, 'upload_itch.bat')
       fs.writeFileSync(bat, itchUploadBat({ dir: gameDir, target: rs.itchTarget, version }))
@@ -320,41 +328,55 @@ async function buildInner(
 
 function buildInfoMd(project: Project, info: UeProjectInfo, o: BuildOptions, version: string, r: BuildResult): string {
   const mb = (r.bytes / 1048576).toFixed(1)
-  const L = [
+  const md = [
     `# ${project.bible.projectName || project.name} — ${version} (${o.config}, Win64)`,
     '',
-    `- Durum: ${r.ok ? 'başarılı' : 'başarısız'} · ${r.seconds} sn`,
-    `- Unreal projesi: \`${info.uproject}\`${info.blueprintOnly ? ' (yalnızca Blueprint)' : ''}`,
-    `- Motor: \`${info.engineDir}\`${info.engineVersion ? ` (${info.engineVersion})` : ''}`,
-    `- Oyun klasörü: \`${r.gameDir}\`${r.ok ? ` · ${r.files} dosya · ${mb} MB` : ''}`,
-    ...(r.exe ? [`- Başlatılacak dosya: \`${r.exe}\``] : []),
+    L(`- Durum: ${r.ok ? 'başarılı' : 'başarısız'} · ${r.seconds} sn`, `- Status: ${r.ok ? 'succeeded' : 'failed'} · ${r.seconds} s`),
+    L(`- Unreal projesi: \`${info.uproject}\`${info.blueprintOnly ? ' (yalnızca Blueprint)' : ''}`, `- Unreal project: \`${info.uproject}\`${info.blueprintOnly ? ' (Blueprint only)' : ''}`),
+    L('- Motor: ', '- Engine: ') + `\`${info.engineDir}\`${info.engineVersion ? ` (${info.engineVersion})` : ''}`,
+    L('- Oyun klasörü: ', '- Game folder: ') + `\`${r.gameDir}\`` + (r.ok ? L(` · ${r.files} dosya · ${mb} MB`, ` · ${r.files} files · ${mb} MB`) : ''),
+    ...(r.exe ? [L(`- Başlatılacak dosya: \`${r.exe}\``, `- File to launch: \`${r.exe}\``)] : []),
     ...(r.zip ? [`- ZIP: \`${path.basename(r.zip)}\``] : []),
     '',
-    '## Mağazaya yükleme',
+    L('## Mağazaya yükleme', '## Uploading to the store'),
     '',
     '### Steam',
     '',
     r.steam
-      ? `1. \`steam/upload_steam.bat\` dosyasını çalıştırın (steamcmd PATH'te olmalı ya da STEAMCMD ortam değişkeni).\n2. Steamworks → SteamPipe → Builds'ten yüklenen derlemeyi dala alın.`
-      : '1. Yayın sayfasına Steam App ID ve Depot ID girip yeniden derleyin; `steam/` betikleri yazılır.',
-    `3. Steamworks → Installation → General: başlatma seçeneği \`${r.exe ?? '<Proje>.exe'}\`.`,
-    '4. Redistributables: "Visual C++ Redist 2015-2022" ve DirectX işaretleyin (Unreal önkoşulları).',
-    '5. Mağaza sayfasında AI içerik beyanını doldurun (Yayın → Steam AI içerik beyanı).',
+      ? L(
+          `1. \`steam/upload_steam.bat\` dosyasını çalıştırın (steamcmd PATH'te olmalı ya da STEAMCMD ortam değişkeni).\n2. Steamworks → SteamPipe → Builds'ten yüklenen derlemeyi dala alın.`,
+          `1. Run \`steam/upload_steam.bat\` (steamcmd must be on PATH or set the STEAMCMD environment variable).\n2. In Steamworks → SteamPipe → Builds, set the uploaded build live on a branch.`
+        )
+      : L(
+          '1. Yayın sayfasına Steam App ID ve Depot ID girip yeniden derleyin; `steam/` betikleri yazılır.',
+          '1. Enter the Steam App ID and Depot ID on the Release page and build again; the `steam/` scripts are written.'
+        ),
+    L(`3. Steamworks → Installation → General: başlatma seçeneği \`${r.exe ?? '<Proje>.exe'}\`.`, `3. Steamworks → Installation → General: launch option \`${r.exe ?? '<Project>.exe'}\`.`),
+    L('4. Redistributables: "Visual C++ Redist 2015-2022" ve DirectX işaretleyin (Unreal önkoşulları).', '4. Redistributables: tick "Visual C++ Redist 2015-2022" and DirectX (Unreal prerequisites).'),
+    L('5. Mağaza sayfasında AI içerik beyanını doldurun (Yayın → Steam AI içerik beyanı).', '5. Fill in the AI content disclosure on the store page (Release → Steam AI content disclosure).'),
     '',
     '### itch.io',
     '',
-    r.itch ? '1. `upload_itch.bat` dosyasını çalıştırın (ilk kez `butler login`).' : "1. Yayın sayfasına itch.io hedefini (kullanıcı/oyun) girin ya da ZIP'i elle yükleyin.",
-    '2. Sayfa ayarlarında "This file will be played in the browser" kapalı, Windows işaretli olsun.',
+    r.itch
+      ? L('1. `upload_itch.bat` dosyasını çalıştırın (ilk kez `butler login`).', '1. Run `upload_itch.bat` (the first time, `butler login`).')
+      : L("1. Yayın sayfasına itch.io hedefini (kullanıcı/oyun) girin ya da ZIP'i elle yükleyin.", '1. Enter the itch.io target (user/game) on the Release page or upload the ZIP by hand.'),
+    L(
+      '2. Sayfa ayarlarında "This file will be played in the browser" kapalı, Windows işaretli olsun.',
+      '2. In the page settings, leave "This file will be played in the browser" off and tick Windows.'
+    ),
     '',
-    '## Son kontroller',
+    L('## Son kontroller', '## Final checks'),
     '',
-    '- Derlemeyi temiz bir klasörden açıp ilk açılışta harita, ses ve kaydetme işlerini deneyin.',
-    '- Shipping derlemede konsol kapalıdır; hata ayıklama için Development derleyin.',
-    '- Lisans defterinde ticari kullanılamayan ya da koşullu asset kalmadığından emin olun (Yayın sayfası).',
+    L('- Derlemeyi temiz bir klasörden açıp ilk açılışta harita, ses ve kaydetme işlerini deneyin.', '- Open the build from a clean folder and test maps, audio and saving on first launch.'),
+    L('- Shipping derlemede konsol kapalıdır; hata ayıklama için Development derleyin.', '- The console is off in Shipping builds; build Development for debugging.'),
+    L(
+      '- Lisans defterinde ticari kullanılamayan ya da koşullu asset kalmadığından emin olun (Yayın sayfası).',
+      '- Make sure no non-commercial or conditional assets remain in the license ledger (Release page).'
+    ),
     ''
   ]
-  if (r.warnings.length) L.push('## Uyarılar', '', ...r.warnings.map((w) => `- ${w}`), '')
-  if (r.errors.length) L.push('## Hata satırları (son)', '', '```', ...r.errors.slice(-15), '```', '')
-  L.push('## Komut', '', '```', r.command, '```', '')
-  return L.join('\n')
+  if (r.warnings.length) md.push(L('## Uyarılar', '## Warnings'), '', ...r.warnings.map((w) => `- ${w}`), '')
+  if (r.errors.length) md.push(L('## Hata satırları (son)', '## Error lines (last)'), '', '```', ...r.errors.slice(-15), '```', '')
+  md.push(L('## Komut', '## Command'), '', '```', r.command, '```', '')
+  return md.join('\n')
 }

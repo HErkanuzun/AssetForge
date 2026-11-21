@@ -13,6 +13,7 @@ import { allProviders, getSettings } from '../settings'
 import { ensureDir, sniffImage } from '../util'
 import { externalTools, splitArgs } from './mcpClient'
 import type { AgentTool, ToolCtx, ToolResult } from './tools'
+import { L } from '../../shared/i18n'
 
 export type AgentEngine = 'api' | 'claude-code' | 'codex'
 
@@ -97,7 +98,7 @@ export function codexMcpArgs(servers: McpServerConfig[]): string[] {
 function localTools(o: TaskAgentOptions): AgentTool[] {
   const inside = (p: string) => {
     const f = path.resolve(o.outDir, p)
-    if (!f.toLowerCase().startsWith(path.resolve(o.outDir).toLowerCase())) throw new Error('Yalnızca çıktı klasörüne yazılabilir')
+    if (!f.toLowerCase().startsWith(path.resolve(o.outDir).toLowerCase())) throw new Error(L('Yalnızca çıktı klasörüne yazılabilir', 'Only the output folder can be written to'))
     return f
   }
   const obj = (input: unknown) => (input && typeof input === 'object' ? { ok: true as const, data: input as Record<string, string> } : { ok: false as const, error: 'object bekleniyor' })
@@ -192,13 +193,13 @@ async function callTool(tools: AgentTool[], o: TaskAgentOptions, name: string, i
 async function apiAgent(o: TaskAgentOptions): Promise<string> {
   const providers = allProviders()
   const p: LlmProvider | undefined = o.providerId ? providers.find((x) => x.id === o.providerId) : (providers.find((x) => x.id === getSettings().llmRoles.assistant) ?? providers[0])
-  if (!p) throw new Error('Seçilen LLM sağlayıcısı bulunamadı (Ayarlar → Yapay zekâ)')
+  if (!p) throw new Error(L('Seçilen LLM sağlayıcısı bulunamadı (Ayarlar → Yapay zekâ)', 'The selected LLM provider was not found (Settings → AI)'))
   const errors: string[] = []
   const mcp = o.mcp === 'none' ? [] : await externalTools(o.outDir, { onlyIds: mcpSelection(o.mcp).map((s) => s.id), headless: true, errors })
-  for (const e of errors) o.log(`⚠ MCP bağlanamadı — ${e}`)
-  if (o.mcp && o.mcp !== 'none' && !mcp.length) throw new Error(`MCP sunucusuna bağlanılamadı: ${errors.join('; ') || o.mcp}`)
+  for (const e of errors) o.log(L(`⚠ MCP bağlanamadı — ${e}`, `⚠ MCP could not connect — ${e}`))
+  if (o.mcp && o.mcp !== 'none' && !mcp.length) throw new Error(L(`MCP sunucusuna bağlanılamadı: ${errors.join('; ') || o.mcp}`, `Could not connect to the MCP server: ${errors.join('; ') || o.mcp}`))
   const tools = [...localTools(o), ...mcp]
-  o.log(`${p.name} (${p.model || getSettings().claudeModel}) · ${tools.length} araç`)
+  o.log(L(`${p.name} (${p.model || getSettings().claudeModel}) · ${tools.length} araç`, `${p.name} (${p.model || getSettings().claudeModel}) · ${tools.length} tools`))
   return p.kind === 'anthropic' ? anthropicAgent(p, tools, o) : openaiAgent(p, tools, o)
 }
 
@@ -249,9 +250,9 @@ async function anthropicAgent(p: LlmProvider, tools: AgentTool[], o: TaskAgentOp
       results.push({ type: 'tool_result', tool_use_id: b.id, content: blocks, is_error: r.isError || undefined })
     }
     history.push({ role: 'user', content: results })
-    if (o.signal.aborted) throw new Error('İptal edildi')
+    if (o.signal.aborted) throw new Error(L('İptal edildi', 'Canceled'))
   }
-  o.log(`Tur sınırına (${o.maxRounds}) ulaşıldı`)
+  o.log(L(`Tur sınırına (${o.maxRounds}) ulaşıldı`, `Reached the round limit (${o.maxRounds})`))
   return last
 }
 
@@ -291,9 +292,9 @@ async function openaiAgent(p: LlmProvider, tools: AgentTool[], o: TaskAgentOptio
         }
     }
     if (imgParts.length) history.push({ role: 'user', content: [{ type: 'text', text: 'Images returned by the tools above:' }, ...imgParts] })
-    if (o.signal.aborted) throw new Error('İptal edildi')
+    if (o.signal.aborted) throw new Error(L('İptal edildi', 'Canceled'))
   }
-  o.log(`Tur sınırına (${o.maxRounds}) ulaşıldı`)
+  o.log(L(`Tur sınırına (${o.maxRounds}) ulaşıldı`, `Reached the round limit (${o.maxRounds})`))
   return last
 }
 
@@ -311,8 +312,14 @@ export function findCli(name: 'claude' | 'codex'): string {
   for (const f of known) if (fs.existsSync(f)) return f
   throw new Error(
     name === 'claude'
-      ? 'Claude Code bulunamadı. Kurulum: https://claude.com/claude-code (sonra bir kez "claude" yazıp giriş yapın)'
-      : 'Codex CLI bulunamadı. Kurulum: https://developers.openai.com/codex (sonra bir kez "codex login")'
+      ? L(
+          'Claude Code bulunamadı. Kurulum: https://claude.com/claude-code (sonra bir kez "claude" yazıp giriş yapın)',
+          'Claude Code not found. Install: https://claude.com/claude-code (then run "claude" once and sign in)'
+        )
+      : L(
+          'Codex CLI bulunamadı. Kurulum: https://developers.openai.com/codex (sonra bir kez "codex login")',
+          'Codex CLI not found. Install: https://developers.openai.com/codex (then run "codex login" once)'
+        )
   )
 }
 
@@ -340,7 +347,7 @@ export async function agentClis(force = false): Promise<AgentCliInfo[]> {
       const version = r.out.trim().split(/\r?\n/)[0]?.slice(0, 120)
       return r.code === 0 && version
         ? { id: c.id, name: c.name, installed: true, path: exe, version, install: c.install }
-        : { id: c.id, name: c.name, installed: true, path: exe, error: `sürüm okunamadı (kod ${r.code})`, install: c.install }
+        : { id: c.id, name: c.name, installed: true, path: exe, error: L(`sürüm okunamadı (kod ${r.code})`, `could not read the version (code ${r.code})`), install: c.install }
     })
   )
   return cliCache
@@ -375,7 +382,12 @@ async function claudeCodeAgent(o: TaskAgentOptions): Promise<string> {
     '--allowedTools',
     ...allowed
   ]
-  o.log(`Claude Code · MCP: ${servers.map((s) => s.name).join(', ') || 'yok'}${o.shell ? ' · terminal açık' : ''}`)
+  o.log(
+    L(
+      `Claude Code · MCP: ${servers.map((s) => s.name).join(', ') || 'yok'}${o.shell ? ' · terminal açık' : ''}`,
+      `Claude Code · MCP: ${servers.map((s) => s.name).join(', ') || 'none'}${o.shell ? ' · terminal on' : ''}`
+    )
+  )
   const r = await runCli(exe, args, o)
   if (r.code !== 0) throw new Error(`Claude Code hata kodu ${r.code}: ${r.out.slice(-600)}`)
   return r.out.trim().slice(-4000)

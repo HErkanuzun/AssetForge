@@ -2,13 +2,14 @@
 // Windows görev çubuğu: sağ tık kısayolları (jump list), üretim ilerleme çubuğu ve bitince yanıp sönme.
 import { app, type BrowserWindow } from 'electron'
 import type { Job } from '../shared/types'
+import { L } from '../shared/i18n'
 
 export const JUMP_PAGES = [
-  { page: 'home', title: 'Atölye', description: 'Brief sohbetini aç' },
-  { page: 'library', title: 'Kütüphane', description: 'Asset kütüphanesini aç' },
-  { page: 'anim', title: 'Animasyon Stüdyosu', description: 'Animasyon sistemlerini aç' },
-  { page: 'jobs', title: 'Üretim Kuyruğu', description: 'Çalışan işleri gör' },
-  { page: 'settings', title: 'Ayarlar', description: 'Hesaplar, araçlar ve MCP' }
+  { page: 'home', title: L('Atölye', 'Workshop'), description: L('Brief sohbetini aç', 'Open the brief chat') },
+  { page: 'library', title: L('Kütüphane', 'Library'), description: L('Asset kütüphanesini aç', 'Open the asset library') },
+  { page: 'anim', title: L('Animasyon Stüdyosu', 'Animation Studio'), description: L('Animasyon sistemlerini aç', 'Open animation systems') },
+  { page: 'jobs', title: L('Üretim Kuyruğu', 'Production Queue'), description: L('Çalışan işleri gör', 'See running jobs') },
+  { page: 'settings', title: 'Ayarlar', description: L('Hesaplar, araçlar ve MCP', 'Accounts, tools and MCP') }
 ] as const
 
 const PAGES = new Set<string>([...JUMP_PAGES.map((p) => p.page), 'pipeline', 'bible', 'design'])

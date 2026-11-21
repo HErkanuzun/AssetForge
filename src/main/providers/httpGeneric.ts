@@ -5,6 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { ensureDir, sleep } from '../util'
+import { L } from '../../shared/i18n'
 
 export type HttpKind = 'image' | 'model' | 'audio' | 'anim'
 
@@ -117,9 +118,9 @@ async function call(url: string, init: RequestInit, what: string): Promise<Respo
     res = await fetch(url, init)
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
-    throw new Error(`HTTP ${what}: sunucuya bağlanılamadı (${new URL(url).origin})`, { cause: e })
+    throw new Error(L(`HTTP ${what}: sunucuya bağlanılamadı (${new URL(url).origin})`, `HTTP ${what}: could not connect to the server (${new URL(url).origin})`), { cause: e })
   }
-  if (!res.ok) throw new Error(`HTTP ${what} hatası (${res.status}): ${(await res.text()).slice(0, 400)}`)
+  if (!res.ok) throw new Error(L(`HTTP ${what} hatası (${res.status}): ${(await res.text()).slice(0, 400)}`, `HTTP ${what} error (${res.status}): ${(await res.text()).slice(0, 400)}`))
   return res
 }
 
@@ -140,7 +141,10 @@ export async function httpRun(o: HttpRunOptions): Promise<string[]> {
     try {
       JSON.parse(text)
     } catch (e) {
-      throw new Error(`İstek gövdesi geçerli JSON değil (yer tutucular doldurulduktan sonra): ${(e as Error).message}`, { cause: e })
+      throw new Error(
+        L(`İstek gövdesi geçerli JSON değil (yer tutucular doldurulduktan sonra): ${(e as Error).message}`, `The request body is not valid JSON (after filling placeholders): ${(e as Error).message}`),
+        { cause: e }
+      )
     }
     body = text
     headers['Content-Type'] ??= 'application/json'
@@ -154,7 +158,7 @@ export async function httpRun(o: HttpRunOptions): Promise<string[]> {
       const ref = /^@(image|model|audio)$/.exec(val)?.[1] as keyof HttpRunOptions['files'] | undefined
       if (ref) {
         const f = o.files[ref]
-        if (!f) throw new Error(`Çok parçalı gövde ${ref} dosyası istiyor ama düğüme ${ref} bağlı değil`)
+        if (!f) throw new Error(L(`Çok parçalı gövde ${ref} dosyası istiyor ama düğüme ${ref} bağlı değil`, `The multipart body wants a ${ref} file but no ${ref} is connected to the node`))
         form.append(key, new Blob([fs.readFileSync(f)]), path.basename(f))
       } else form.append(key, fillTemplate(val, v, 'text'))
     }
@@ -162,14 +166,15 @@ export async function httpRun(o: HttpRunOptions): Promise<string[]> {
   }
 
   o.log(`HTTP ${o.method} ${new URL(url).origin}${new URL(url).pathname}`)
-  let res = await call(url, { method: o.method, headers, body, signal: o.signal }, 'isteği')
+  let res = await call(url, { method: o.method, headers, body, signal: o.signal }, L('isteği', 'request'))
   let finalUrl = url
 
   if (o.idPath?.trim() && o.pollUrl?.trim()) {
     const first = await res.json()
     const id = getPath(first, o.idPath)
-    if (id === undefined || id === null || typeof id === 'object') throw new Error(`Yanıtta iş kimliği yok (${o.idPath}): ${JSON.stringify(first).slice(0, 300)}`)
-    o.log(`İş kimliği: ${String(id)}`)
+    if (id === undefined || id === null || typeof id === 'object')
+      throw new Error(L(`Yanıtta iş kimliği yok (${o.idPath}): ${JSON.stringify(first).slice(0, 300)}`, `No job ID in the reply (${o.idPath}): ${JSON.stringify(first).slice(0, 300)}`))
+    o.log(L(`İş kimliği: ${String(id)}`, `Job ID: ${String(id)}`))
     const pollUrl = fillTemplate(o.pollUrl, { ...v, ID: String(id) }, 'url')
     const done = list(o.doneValues, 'succeeded,success,successful,completed,complete,done,finished')
     const failed = list(o.failValues, 'failed,failure,error,errored,canceled,cancelled,expired')
@@ -181,9 +186,10 @@ export async function httpRun(o: HttpRunOptions): Promise<string[]> {
       res = await call(pollUrl, { headers: pollHeaders, signal: o.signal }, 'durum sorgusu')
       const j = await res.clone().json()
       const st = String(getPath(j, o.statusPath || 'status') ?? '').toLowerCase()
-      if (failed.includes(st)) throw new Error(`İş başarısız (${st}): ${JSON.stringify(j).slice(0, 300)}`)
+      if (failed.includes(st)) throw new Error(L(`İş başarısız (${st}): ${JSON.stringify(j).slice(0, 300)}`, `Job failed (${st}): ${JSON.stringify(j).slice(0, 300)}`))
       if (done.includes(st)) break
-      if (Date.now() > deadline) throw new Error(`HTTP işi zaman aşımı (${o.timeoutMin || 30} dk), son durum: ${st || '?'}`)
+      if (Date.now() > deadline)
+        throw new Error(L(`HTTP işi zaman aşımı (${o.timeoutMin || 30} dk), son durum: ${st || '?'}`, `HTTP job timed out (${o.timeoutMin || 30} min), last status: ${st || '?'}`))
     }
     finalUrl = pollUrl
   }
@@ -194,7 +200,10 @@ export async function httpRun(o: HttpRunOptions): Promise<string[]> {
   // Sonuç yolu yoksa yanıt gövdesi dosyanın kendisidir
   if (!o.resultPath.trim()) {
     const ct = res.headers.get('content-type')
-    if (ct?.includes('application/json')) throw new Error('Yanıt JSON; “Sonuç yolu” alanına dosyanın bulunduğu yolu yazın (ör. data.0.url)')
+    if (ct?.includes('application/json'))
+      throw new Error(
+        L('Yanıt JSON; “Sonuç yolu” alanına dosyanın bulunduğu yolu yazın (ör. data.0.url)', 'The reply is JSON; enter the path to the file in the “Result path” field (e.g. data.0.url)')
+      )
     const dest = out(0, 1, extFor(o.kind, ct, finalUrl))
     fs.writeFileSync(dest, Buffer.from(await res.arrayBuffer()))
     return [dest]
@@ -203,7 +212,8 @@ export async function httpRun(o: HttpRunOptions): Promise<string[]> {
   const j = await res.json()
   const found = getPath(j, o.resultPath)
   const items = (Array.isArray(found) ? found : [found]).map((x) => (x && typeof x === 'object' && 'url' in x ? (x as { url: unknown }).url : x)).filter((x) => typeof x === 'string' && x)
-  if (!items.length) throw new Error(`Yanıtta “${o.resultPath}” yolunda dosya yok: ${JSON.stringify(j).slice(0, 300)}`)
+  if (!items.length)
+    throw new Error(L(`Yanıtta “${o.resultPath}” yolunda dosya yok: ${JSON.stringify(j).slice(0, 300)}`, `No file at “${o.resultPath}” in the reply: ${JSON.stringify(j).slice(0, 300)}`))
   const files: string[] = []
   for (const [i, raw] of (items as string[]).entries()) {
     if (raw.startsWith('data:')) {
@@ -224,7 +234,7 @@ export async function httpRun(o: HttpRunOptions): Promise<string[]> {
       const dest = out(i, items.length, KIND_EXT[o.kind])
       fs.writeFileSync(dest, Buffer.from(raw, 'base64'))
       files.push(dest)
-    } else throw new Error(`Sonuç tanınmadı (adres, data: ya da base64 değil): ${raw.slice(0, 120)}`)
+    } else throw new Error(L(`Sonuç tanınmadı (adres, data: ya da base64 değil): ${raw.slice(0, 120)}`, `Result not recognized (not a URL, data: or base64): ${raw.slice(0, 120)}`))
   }
   return files
 }

@@ -8,6 +8,7 @@ import { TRAILER_NAME, trailerManifest, type TrailerOptions, type TrailerResult,
 import type { Project } from '../../shared/types'
 import { runInUe } from '../integrations/ue'
 import { resourcePath, sleep } from '../util'
+import { L } from '../../shared/i18n'
 
 type UeOut<T> = T & { errors: string[]; warnings: string[] }
 
@@ -19,7 +20,7 @@ async function ueTrailer<T>(tr: Record<string, unknown>, timeoutMs = 120_000): P
   const script = `import base64, json\nTR = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_trailer.py'), 'utf8')
   const r = await runInUe(script, timeoutMs)
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal fragman betiği çalışmadı')
+  if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal fragman betiği çalışmadı', 'The Unreal trailer script did not run'))
   const res = JSON.parse(line.slice(13)) as UeOut<T>
   if (res.errors?.length) throw new Error(res.errors.join('; '))
   return res
@@ -53,7 +54,7 @@ function mp4s(dir: string): string[] {
 }
 
 export async function buildTrailer(project: Project, projectDir: string, o: TrailerOptions, progress: (msg: string) => void = () => {}): Promise<TrailerResult> {
-  if (active) throw new Error('Bir fragman işi zaten sürüyor')
+  if (active) throw new Error(L('Bir fragman işi zaten sürüyor', 'A trailer job is already running'))
   const job = { cancel: false }
   active = job
   try {
@@ -65,7 +66,7 @@ export async function buildTrailer(project: Project, projectDir: string, o: Trai
     const outDir = path.join(projectDir, 'release', 'store', 'trailer')
     fs.mkdirSync(outDir, { recursive: true })
     for (const f of mp4s(outDir)) fs.rmSync(f, { force: true })
-    progress('Render başlıyor (Unreal oyun görünümünde oynatır)…')
+    progress(L('Render başlıyor (Unreal oyun görünümünde oynatır)…', 'Render starting (Unreal plays it in the game view)…'))
     const st = await ueTrailer<{ throttle: boolean | null }>(trailerManifest(project, o, 'render', { out_dir: outDir.replace(/\\/g, '/') }))
     const t0 = Date.now()
     // Kare başına en fazla 3 sn, en az 10 dk
@@ -89,7 +90,7 @@ export async function buildTrailer(project: Project, projectDir: string, o: Trai
           // Kodlayıcı dosyayı kapatana dek boyut değişebilir: iki ölçüm sabit
           stableFor = size === last ? stableFor + 1 : 0
           last = size
-          progress('Render bitti, dosya kapanıyor…')
+          progress(L('Render bitti, dosya kapanıyor…', 'Render finished, closing the file…'))
           if (stableFor >= 1) {
             const dest = path.join(outDir, `${TRAILER_NAME}.mp4`)
             if (path.resolve(file) !== path.resolve(dest)) fs.renameSync(file, dest)
@@ -97,18 +98,25 @@ export async function buildTrailer(project: Project, projectDir: string, o: Trai
             break
           }
         } else if (Date.now() - t0 > TRAILER_TIMING.grace) {
-          throw new Error('Render bitti ama MP4 oluşmadı. Unreal Output Log’da Movie Render Queue hatasına bakın (seviye açık ve kaydedilebilir olmalı).')
+          throw new Error(
+            L(
+              'Render bitti ama MP4 oluşmadı. Unreal Output Log’da Movie Render Queue hatasına bakın (seviye açık ve kaydedilebilir olmalı).',
+              'Render finished but no MP4 was made. Check the Movie Render Queue error in Unreal’s Output Log (the level must be open and saveable).'
+            )
+          )
         }
         if (Date.now() - t0 > limit) {
           await ueTrailer({ mode: 'cancel' }, 30_000).catch(() => undefined)
-          throw new Error('Render zaman aşımına uğradı')
+          throw new Error(L('Render zaman aşımına uğradı', 'Render timed out'))
         }
       }
     } finally {
       if (st.throttle !== null && st.throttle !== undefined)
-        await ueTrailer({ mode: 'finish', throttle: st.throttle }, 30_000).catch((e) => res.warnings.push(`Editör ayarı geri konamadı: ${(e as Error).message}`))
+        await ueTrailer({ mode: 'finish', throttle: st.throttle }, 30_000).catch((e) =>
+          res.warnings.push(L(`Editör ayarı geri konamadı: ${(e as Error).message}`, `Could not restore the editor setting: ${(e as Error).message}`))
+        )
     }
-    if (res.duration > 120) res.warnings.push('Steam fragmanları için 2 dakikadan kısa olması önerilir')
+    if (res.duration > 120) res.warnings.push(L('Steam fragmanları için 2 dakikadan kısa olması önerilir', 'Steam trailers should be shorter than 2 minutes'))
     return res
   } finally {
     active = null

@@ -8,6 +8,7 @@ import type { AssetSpec, Job, Project, TerrainMeta } from '../../shared/types'
 import { runInUe } from '../integrations/ue'
 import { resourcePath } from '../util'
 import { readPng } from './png'
+import { L } from '../../shared/i18n'
 
 export interface ScatterOptions {
   /** Yoğunluk çarpanı (1 = kural) */
@@ -39,7 +40,7 @@ function latestModel(jobs: Job[], assetId: string) {
 
 export function loadHeightField(t: TerrainMeta): HeightField {
   const hm = readPng(t.heightmap)
-  if (hm.channels !== 1 || hm.width !== hm.height) throw new Error('Yükseklik haritası kare ve tek kanallı olmalı')
+  if (hm.channels !== 1 || hm.width !== hm.height) throw new Error(L('Yükseklik haritası kare ve tek kanallı olmalı', 'The heightmap must be square and single-channel'))
   const max = hm.bits === 16 ? 65535 : 255
   const h = new Float32Array(hm.data.length)
   for (let i = 0; i < h.length; i++) h[i] = hm.data[i] / max
@@ -53,10 +54,10 @@ export function loadHeightField(t: TerrainMeta): HeightField {
 
 export function planScatter(project: Project, jobs: Job[], regionId: string, o: ScatterOptions = {}): ScatterPlan {
   const region = project.world?.regions.find((r) => r.id === regionId)
-  if (!region) throw new Error('Bölge bulunamadı')
+  if (!region) throw new Error(L('Bölge bulunamadı', 'Region not found'))
   const tAsset = project.assets.find((a) => a.extra?.Evren === `${regionId}:terrain`)
   const tModel = tAsset ? latestModel(jobs, tAsset.id) : undefined
-  if (!tAsset || !tModel?.terrain) throw new Error('Önce bölgenin arazisini üretin (Arazi hattı)')
+  if (!tAsset || !tModel?.terrain) throw new Error(L('Önce bölgenin arazisini üretin (Arazi hattı)', 'Generate the region’s terrain first (Terrain pipeline)'))
   const field = loadHeightField(tModel.terrain)
   const produced = new Set(project.assets.filter((a) => latestModel(jobs, a.id)).map((a) => a.id))
   const regionAssets = project.assets.filter((a) => a.extra?.Evren?.startsWith(`${regionId}:`) && a.kind === 'model')
@@ -87,7 +88,7 @@ export async function runScatter(project: Project, jobs: Job[], regionId: string
   const script = `import base64, json\nSC = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_scatter.py'), 'utf8')
   const r = await runInUe(script, 10 * 60 * 1000)
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı')
+  if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
   const res = JSON.parse(line.slice(13)) as { actor: string; terrain: string; layers: { mesh: string; placed: number; rejected: number; missing: boolean }[]; errors: string[]; notes: string[] }
   return { ...res, planned: plan.layers.map((l) => ({ name: l.name, points: l.points.length })), skipped: plan.skipped, via: r.via }
 }

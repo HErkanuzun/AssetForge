@@ -15,6 +15,7 @@ import { externalTools } from './mcpClient'
 import { builtinTools, type AgentTool, type ToolCtx, type ToolResult } from './tools'
 import { currentCaller } from '../web/caller'
 import { aiLang } from '../../shared/i18n'
+import { L } from '../../shared/i18n'
 
 const SYSTEM = `You are "Yapımcı" (the Producer) — the AI production lead built into AssetForge, a game-asset factory for the user's Unreal Engine 5 game. You help with every step of making a high-quality, realistic game: planning, art direction, asset lists, 3D models, textures, characters, vehicles, audio, VFX, animation and Unreal integration. You act through tools; the user watches the results in the app.
 
@@ -143,7 +144,7 @@ async function execTool(dir: string, c: AgentConversation, tools: AgentTool[], c
   const t = tools.find((x) => x.name === call.name)
   if (!t) {
     item.status = 'error'
-    item.result = 'Bilinmeyen araç'
+    item.result = L('Bilinmeyen araç', 'Unknown tool')
     push()
     return { text: `Unknown tool: ${call.name}`, isError: true }
   }
@@ -157,7 +158,7 @@ async function execTool(dir: string, c: AgentConversation, tools: AgentTool[], c
   // Web'den bağlanan editör ve izleyiciler bu bilgisayarda kod çalıştıran araçları (Unreal Python, dış MCP) kullanamaz
   if (currentCaller().role !== 'owner' && (call.name === 'unreal_python' || !builtinTools().some((b) => b.name === call.name))) {
     item.status = 'denied'
-    item.result = 'Bu araç bu bilgisayarda kod çalıştırır; yalnızca sahip kullanabilir'
+    item.result = L('Bu araç bu bilgisayarda kod çalıştırır; yalnızca sahip kullanabilir', 'This tool runs code on this computer; only the owner can use it')
     push()
     return { text: 'This tool runs code on the host computer and is only available to the owner of this AssetForge. Do not retry it; tell the user.', isError: true }
   }
@@ -212,10 +213,10 @@ async function execTool(dir: string, c: AgentConversation, tools: AgentTool[], c
 
 export async function sendAgent(dir: string, convId: string, input: AgentInput, deps: Deps): Promise<AgentConversation> {
   const c = loadConv(dir, convId)
-  if (!c) throw new Error('Sohbet bulunamadı')
-  if (running.has(convId)) throw new Error('Asistan hâlâ çalışıyor')
+  if (!c) throw new Error(L('Sohbet bulunamadı', 'Conversation not found'))
+  if (running.has(convId)) throw new Error(L('Asistan hâlâ çalışıyor', 'The assistant is still working'))
   const provider = allProviders().find((p) => p.id === c.providerId)
-  if (!provider) throw new Error('Bu sohbetin sağlayıcısı silinmiş; yeni sohbet açın')
+  if (!provider) throw new Error(L('Bu sohbetin sağlayıcısı silinmiş; yeni sohbet açın', 'This conversation’s provider was deleted; start a new conversation'))
   const ac = new AbortController()
   running.set(convId, ac)
 
@@ -352,11 +353,11 @@ async function anthropicLoop(
 
     if (msg.stop_reason === 'pause_turn') continue
     if (msg.stop_reason === 'refusal') {
-      c.view.push({ kind: 'event', text: 'Model bu isteği yanıtlamadı.' })
+      c.view.push({ kind: 'event', text: L('Model bu isteği yanıtlamadı.', 'The model did not answer this request.') })
       return
     }
     if (msg.stop_reason === 'max_tokens') {
-      c.view.push({ kind: 'event', text: 'Yanıt uzunluk sınırında kesildi; "devam" yazabilirsin.' })
+      c.view.push({ kind: 'event', text: L('Yanıt uzunluk sınırında kesildi; "devam" yazabilirsin.', 'The reply was cut at the length limit; you can write "continue".') })
       return
     }
     if (msg.stop_reason !== 'tool_use') return
@@ -376,7 +377,7 @@ async function anthropicLoop(
     save(dir, c)
     if (signal.aborted) throw Object.assign(new Error('Durduruldu.'), { name: 'AbortError' })
   }
-  c.view.push({ kind: 'event', text: `Tur sınırına (${MAX_ROUNDS}) ulaşıldı; devam etmek için yaz.` })
+  c.view.push({ kind: 'event', text: L(`Tur sınırına (${MAX_ROUNDS}) ulaşıldı; devam etmek için yaz.`, `Reached the round limit (${MAX_ROUNDS}); write to continue.`) })
 }
 
 async function openaiLoop(dir: string, c: AgentConversation, p: LlmProvider, tools: AgentTool[], sys: string, userText: string, images: string[], deps: Deps, signal: AbortSignal): Promise<void> {
@@ -407,7 +408,7 @@ async function openaiLoop(dir: string, c: AgentConversation, p: LlmProvider, too
     save(dir, c)
     deps.emit({ type: 'conv', conv: strip(c) })
     if (!r.toolCalls.length) {
-      if (r.finish === 'length') c.view.push({ kind: 'event', text: 'Yanıt uzunluk sınırında kesildi; "devam" yazabilirsin.' })
+      if (r.finish === 'length') c.view.push({ kind: 'event', text: L('Yanıt uzunluk sınırında kesildi; "devam" yazabilirsin.', 'The reply was cut at the length limit; you can write "continue".') })
       return
     }
     const imgParts: OaPart[] = []
@@ -432,5 +433,5 @@ async function openaiLoop(dir: string, c: AgentConversation, p: LlmProvider, too
     save(dir, c)
     if (signal.aborted) throw Object.assign(new Error('Durduruldu.'), { name: 'AbortError' })
   }
-  c.view.push({ kind: 'event', text: `Tur sınırına (${MAX_ROUNDS}) ulaşıldı; devam etmek için yaz.` })
+  c.view.push({ kind: 'event', text: L(`Tur sınırına (${MAX_ROUNDS}) ulaşıldı; devam etmek için yaz.`, `Reached the round limit (${MAX_ROUNDS}); write to continue.`) })
 }

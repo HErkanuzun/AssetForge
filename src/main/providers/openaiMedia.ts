@@ -7,6 +7,7 @@ import path from 'node:path'
 import type { LlmProvider } from '../../shared/types'
 import { providerKey } from '../settings'
 import { ensureDir } from '../util'
+import { L } from '../../shared/i18n'
 
 /** Sağlayıcı adresinin kökü: ".../v1" (sohbet ucu yazılmışsa kırpılır) */
 export function apiBase(p: Pick<LlmProvider, 'baseUrl'>): string {
@@ -27,12 +28,14 @@ async function send(p: LlmProvider, url: string, init: RequestInit, what: string
     res = await fetch(url, init)
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
-    throw new Error(`${p.name}: ${what} için sunucuya bağlanılamadı (${url}). Sunucu açık mı?`, { cause: e })
+    throw new Error(L(`${p.name}: ${what} için sunucuya bağlanılamadı (${url}). Sunucu açık mı?`, `${p.name}: could not connect to the server for ${what} (${url}). Is the server running?`), {
+      cause: e
+    })
   }
   if (!res.ok) {
     const t = (await res.text()).slice(0, 500)
     const hint = res.status === 404 ? ' — bu sunucu bu ucu desteklemiyor olabilir' : res.status === 401 ? ' — anahtar eksik ya da yanlış' : ''
-    throw new Error(`${p.name} ${what} hatası (${res.status})${hint}: ${t}`)
+    throw new Error(L(`${p.name} ${what} hatası (${res.status})${hint}: ${t}`, `${p.name} ${what} error (${res.status})${hint}: ${t}`))
   }
   return res
 }
@@ -61,7 +64,7 @@ async function saveImages(data: { b64_json?: string; url?: string }[], o: ImageO
     else if (d.url?.startsWith('data:')) fs.writeFileSync(dest, Buffer.from(d.url.split(',')[1] ?? '', 'base64'))
     else if (d.url) {
       const r = await fetch(d.url, { signal: o.signal })
-      if (!r.ok) throw new Error(`Görsel indirilemedi (${r.status})`)
+      if (!r.ok) throw new Error(L(`Görsel indirilemedi (${r.status})`, `Could not download the image (${r.status})`))
       fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()))
     } else continue
     files.push(dest)
@@ -81,7 +84,7 @@ export async function openaiImage(o: ImageOptions): Promise<string[]> {
     if (o.size) form.append('size', o.size)
     if (o.quality) form.append('quality', o.quality)
     form.append('image', new Blob([fs.readFileSync(o.image)], { type: 'image/png' }), path.basename(o.image))
-    res = await send(o.provider, `${base}/images/edits`, { method: 'POST', headers: auth(o.provider), body: form, signal: o.signal }, 'görsel düzenleme')
+    res = await send(o.provider, `${base}/images/edits`, { method: 'POST', headers: auth(o.provider), body: form, signal: o.signal }, L('görsel düzenleme', 'image editing'))
   } else {
     // Yalnızca verilen alanlar gönderilir: bazı sunucular tanımadığı alanı reddeder
     const body: Record<string, unknown> = { model: o.model, prompt: o.prompt, n }
@@ -91,12 +94,12 @@ export async function openaiImage(o: ImageOptions): Promise<string[]> {
       o.provider,
       `${base}/images/generations`,
       { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth(o.provider) }, body: JSON.stringify(body), signal: o.signal },
-      'görsel üretimi'
+      L('görsel üretimi', 'image generation')
     )
   }
   const j = (await res.json()) as { data?: { b64_json?: string; url?: string }[] }
   const files = await saveImages(j.data ?? [], o)
-  if (!files.length) throw new Error(`${o.provider.name} görsel döndürmedi`)
+  if (!files.length) throw new Error(L(`${o.provider.name} görsel döndürmedi`, `${o.provider.name} returned no image`))
   return files
 }
 
@@ -122,10 +125,10 @@ export async function openaiSpeech(o: SpeechOptions): Promise<string> {
     o.provider,
     `${apiBase(o.provider)}/audio/speech`,
     { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth(o.provider) }, body: JSON.stringify(body), signal: o.signal },
-    'konuşma sesi'
+    L('konuşma sesi', 'speech audio')
   )
   const buf = Buffer.from(await res.arrayBuffer())
-  if (buf.length < 64) throw new Error(`${o.provider.name} boş ses döndürdü`)
+  if (buf.length < 64) throw new Error(L(`${o.provider.name} boş ses döndürdü`, `${o.provider.name} returned empty audio`))
   ensureDir(path.dirname(o.out))
   fs.writeFileSync(o.out, buf)
   return o.out

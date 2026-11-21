@@ -3,6 +3,7 @@
 // .xlsx: sayfa adları, paylaşılan/satır içi/zengin metin, sayılar, mantıksal değerler,
 // formül sonuçları (önbellekteki değer) ve tarih biçimli hücreler. CSV/TSV: RFC 4180.
 import { strFromU8, unzipSync } from 'fflate'
+import { L } from '../../shared/i18n'
 
 export type Sheet = { name: string; rows: string[][] }
 
@@ -151,14 +152,14 @@ export function readXlsx(data: Uint8Array): Sheet[] {
     filter: (f) => {
       if (!/^(xl\/(workbook\.xml|sharedStrings\.xml|styles\.xml|_rels\/workbook\.xml\.rels|worksheets\/[^/]+\.xml))$/.test(f.name)) return false
       total += f.originalSize
-      if (total > MAX_UNZIPPED) throw new Error('Excel dosyası açıldığında çok büyük (200 MB üstü)')
+      if (total > MAX_UNZIPPED) throw new Error(L('Excel dosyası açıldığında çok büyük (200 MB üstü)', 'The Excel file is too large when unpacked (over 200 MB)'))
       return true
     }
   })
   const text = (name: string) => (files[name] ? strFromU8(files[name]) : undefined)
 
   const workbook = text('xl/workbook.xml')
-  if (!workbook) throw new Error('Geçerli bir .xlsx dosyası değil (xl/workbook.xml yok)')
+  if (!workbook) throw new Error(L('Geçerli bir .xlsx dosyası değil (xl/workbook.xml yok)', 'Not a valid .xlsx file (no xl/workbook.xml)'))
   const date1904 = /date1904="(1|true)"/.test(workbook)
 
   const rels = new Map<string, string>()

@@ -9,6 +9,7 @@ import type { KimodoSetupStep, KimodoStatus } from '../../shared/types'
 import { getSecret, getSettings } from '../settings'
 import { resourcePath } from '../util'
 import { run, type LogFn } from './process'
+import { L } from '../../shared/i18n'
 
 const nativeScript = () => resourcePath('kimodo', 'setup_native.ps1')
 const wslScript = () => resourcePath('kimodo', 'setup_wsl.sh')
@@ -78,9 +79,14 @@ export async function kimodoStatus(): Promise<KimodoStatus> {
     const steps: KimodoSetupStep[] = [
       { id: 'env', label: 'Python 3.12 + PyTorch (CUDA)', done: !!(st.venv && st.torch), hint: '~3 GB indirme' },
       { id: 'clone', label: 'Kimodo deposu (NVIDIA)', done: !!st.cloned },
-      { id: 'deps', label: 'Kimodo bağımlılıkları', done: !!st.kimodo },
-      { id: 'token', label: 'Hugging Face erişimi (Llama-3-8B)', done: !!st.token && hasToken, hint: hasToken ? undefined : 'Ayarlar → Hugging Face anahtarı' },
-      { id: 'start', label: 'Üretim servisi', done: h.ok || !!st.running, hint: st.running && !h.ok ? 'yükleniyor… (ilk açılışta modeller iner)' : undefined }
+      { id: 'deps', label: L('Kimodo bağımlılıkları', 'Kimodo dependencies'), done: !!st.kimodo },
+      {
+        id: 'token',
+        label: L('Hugging Face erişimi (Llama-3-8B)', 'Hugging Face access (Llama-3-8B)'),
+        done: !!st.token && hasToken,
+        hint: hasToken ? undefined : L('Ayarlar → Hugging Face anahtarı', 'Settings → Hugging Face key')
+      },
+      { id: 'start', label: L('Üretim servisi', 'Generation service'), done: h.ok || !!st.running, hint: st.running && !h.ok ? 'yükleniyor… (ilk açılışta modeller iner)' : undefined }
     ]
     return { backend: 'native', steps, ...base, running: h.ok || !!st.running }
   }
@@ -90,12 +96,22 @@ export async function kimodoStatus(): Promise<KimodoStatus> {
   const hasDistro = list.out.split(/\r?\n/).some((l) => l.replace(/\0/g, '').trim() === s.wslDistro)
   const st = hasDistro ? (parseJson<Record<string, boolean>>((await wsl('status', undefined, 60000)).out) ?? {}) : {}
   const steps: KimodoSetupStep[] = [
-    { id: 'vm', label: 'Sanal Makine Platformu + Ubuntu', done: hasDistro, hint: virt ? 'yönetici onayı + yeniden başlatma' : 'BIOS’ta SVM/VT-x kapalı — önce açılmalı' },
+    {
+      id: 'vm',
+      label: 'Sanal Makine Platformu + Ubuntu',
+      done: hasDistro,
+      hint: virt ? 'yönetici onayı + yeniden başlatma' : L('BIOS’ta SVM/VT-x kapalı — önce açılmalı', 'SVM/VT-x is off in the BIOS — it must be turned on first')
+    },
     { id: 'docker', label: 'Docker + NVIDIA Container Toolkit', done: !!(st.docker && st.toolkit) },
-    { id: 'clone', label: 'Kimodo depoları', done: !!st.cloned },
-    { id: 'token', label: 'Hugging Face erişimi (Llama-3-8B)', done: !!st.token && hasToken, hint: hasToken ? undefined : 'Ayarlar → Hugging Face anahtarı' },
-    { id: 'build', label: 'Docker imajı (~15 GB)', done: !!st.image },
-    { id: 'start', label: 'Üretim servisi', done: h.ok || !!st.running }
+    { id: 'clone', label: L('Kimodo depoları', 'Kimodo repositories'), done: !!st.cloned },
+    {
+      id: 'token',
+      label: L('Hugging Face erişimi (Llama-3-8B)', 'Hugging Face access (Llama-3-8B)'),
+      done: !!st.token && hasToken,
+      hint: hasToken ? undefined : L('Ayarlar → Hugging Face anahtarı', 'Settings → Hugging Face key')
+    },
+    { id: 'build', label: L('Docker imajı (~15 GB)', 'Docker image (~15 GB)'), done: !!st.image },
+    { id: 'start', label: L('Üretim servisi', 'Generation service'), done: h.ok || !!st.running }
   ]
   return { backend: 'wsl', steps, virtualization: virt, ...base, running: h.ok || !!st.running }
 }
@@ -105,22 +121,33 @@ export async function kimodoStep(step: string, log: LogFn): Promise<void> {
   const s = getSettings()
   if (s.kimodoBackend === 'native') {
     const r = await native(step, log, 3 * 60 * 60 * 1000)
-    if (r.code !== 0) throw new Error(`Adım başarısız (${step}, kod ${r.code})`)
+    if (r.code !== 0) throw new Error(L(`Adım başarısız (${step}, kod ${r.code})`, `Step failed (${step}, code ${r.code})`))
     return
   }
   if (step === 'vm') {
     if (!(await virtualizationEnabled())) {
-      throw new Error('BIOS’ta sanallaştırma kapalı (AMD: SVM Mode, Intel: VT-x). Bilgisayarı yeniden başlatıp BIOS’tan açın ya da Kimodo’yu "Yerel Windows" yoluyla çalıştırın.')
+      throw new Error(
+        L(
+          'BIOS’ta sanallaştırma kapalı (AMD: SVM Mode, Intel: VT-x). Bilgisayarı yeniden başlatıp BIOS’tan açın ya da Kimodo’yu "Yerel Windows" yoluyla çalıştırın.',
+          'Virtualization is off in the BIOS (AMD: SVM Mode, Intel: VT-x). Restart and turn it on in the BIOS, or run Kimodo the "Local Windows" way.'
+        )
+      )
     }
-    log('Sanal Makine Platformu etkinleştiriliyor (yönetici onayı istenecek)…')
+    log(L('Sanal Makine Platformu etkinleştiriliyor (yönetici onayı istenecek)…', 'Enabling Virtual Machine Platform (administrator approval will be asked)…'))
     await run('powershell.exe', ['-NoProfile', '-Command', "Start-Process wsl.exe -ArgumentList '--install','--no-distribution' -Verb RunAs -Wait"], { log })
     log(`${s.wslDistro} kuruluyor…`)
     const r = await run('wsl.exe', ['--install', '-d', s.wslDistro, '--no-launch'], { log, timeoutMs: 30 * 60 * 1000 })
-    if (r.code !== 0) throw new Error('Ubuntu kurulamadı; Windows yeniden başlatma isteyebilir. Yeniden başlattıktan sonra adımı tekrarlayın.')
+    if (r.code !== 0)
+      throw new Error(
+        L(
+          'Ubuntu kurulamadı; Windows yeniden başlatma isteyebilir. Yeniden başlattıktan sonra adımı tekrarlayın.',
+          'Could not install Ubuntu; Windows may need a restart. Repeat the step after restarting.'
+        )
+      )
     return
   }
   const r = await wsl(step, log, 3 * 60 * 60 * 1000)
-  if (r.code !== 0) throw new Error(`Adım başarısız (${step}, kod ${r.code})`)
+  if (r.code !== 0) throw new Error(L(`Adım başarısız (${step}, kod ${r.code})`, `Step failed (${step}, code ${r.code})`))
 }
 
 export async function kimodoLogs(): Promise<string> {
@@ -153,7 +180,8 @@ export interface KimodoResult {
 
 export async function kimodoGenerate(req: KimodoRequest, signal?: AbortSignal): Promise<KimodoResult> {
   const h = await health()
-  if (!h.ok) throw new Error('Kimodo servisi çalışmıyor. Animasyon Stüdyosu → Kimodo kurulumu → "Servisi başlat"')
+  if (!h.ok)
+    throw new Error(L('Kimodo servisi çalışmıyor. Animasyon Stüdyosu → Kimodo kurulumu → "Servisi başlat"', 'The Kimodo service is not running. Animation Studio → Kimodo setup → "Start service"'))
   const url = getSettings().kimodoUrl.replace(/\/$/, '') + '/generate'
   const body = {
     texts: req.texts,

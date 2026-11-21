@@ -4,6 +4,7 @@
 import { z } from 'zod'
 import type { LlmProvider } from '../../shared/types'
 import { providerKey } from '../settings'
+import { L } from '../../shared/i18n'
 
 export type OaPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }
 export interface OaToolCall {
@@ -44,11 +45,11 @@ async function post(p: LlmProvider, body: unknown, signal?: AbortSignal): Promis
     res = await fetch(endpoint(p), { method: 'POST', headers: headers(p), body: JSON.stringify(body), signal })
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
-    throw new Error(`${p.name} sunucusuna bağlanılamadı (${endpoint(p)}). Sunucu açık mı?`, { cause: e })
+    throw new Error(L(`${p.name} sunucusuna bağlanılamadı (${endpoint(p)}). Sunucu açık mı?`, `Could not connect to ${p.name} (${endpoint(p)}). Is the server running?`), { cause: e })
   }
   if (!res.ok) {
     const t = (await res.text()).slice(0, 600)
-    throw new Error(`${p.name} hatası (${res.status}): ${t}`)
+    throw new Error(L(`${p.name} hatası (${res.status}): ${t}`, `${p.name} error (${res.status}): ${t}`))
   }
   return res
 }
@@ -59,7 +60,7 @@ export function toOaParts(content: { type: string; text?: string; source?: { typ
   for (const b of content) {
     if (b.type === 'text' && b.text) out.push({ type: 'text', text: b.text })
     else if (b.type === 'image' && vision && b.source?.type === 'base64') out.push({ type: 'image_url', image_url: { url: `data:${b.source.media_type};base64,${b.source.data}` } })
-    else if (b.type === 'image' && !vision) out.push({ type: 'text', text: '[görsel — bu model görsel girdi desteklemiyor]' })
+    else if (b.type === 'image' && !vision) out.push({ type: 'text', text: L('[görsel — bu model görsel girdi desteklemiyor]', '[image — this model does not accept image input]') })
   }
   return out
 }
@@ -75,7 +76,7 @@ function extractJson(text: string): unknown {
     const a = t.indexOf('{')
     const b = t.lastIndexOf('}')
     if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1))
-    throw new Error('Model JSON döndürmedi')
+    throw new Error(L('Model JSON döndürmedi', 'The model returned no JSON'))
   }
 }
 
@@ -114,7 +115,7 @@ export async function oaStructured<S extends z.ZodType>(p: LlmProvider, schema: 
       note = `${(e as Error).message}. Return ONLY the JSON object.`
     }
   }
-  throw new Error(`${p.name}: şemaya uygun yanıt alınamadı`)
+  throw new Error(L(`${p.name}: şemaya uygun yanıt alınamadı`, `${p.name}: no reply matching the schema`))
 }
 
 export interface OaStreamResult {

@@ -2,6 +2,7 @@
 // ElevenLabs ses efekti API'si (https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert)
 import { getSecret } from '../settings'
 import { pcmToWav, sleep } from '../util'
+import { L } from '../../shared/i18n'
 
 export interface SfxRequest {
   text: string
@@ -14,7 +15,7 @@ export interface SfxRequest {
 
 export async function soundEffect(req: SfxRequest, signal?: AbortSignal): Promise<{ data: Buffer; ext: 'wav' | 'mp3' | 'opus' }> {
   const key = getSecret('elevenlabs')
-  if (!key) throw new Error('ElevenLabs API anahtarı yok (Ayarlar)')
+  if (!key) throw new Error(L('ElevenLabs API anahtarı yok (Ayarlar)', 'No ElevenLabs API key (Settings)'))
   const body: Record<string, unknown> = {
     text: req.text,
     loop: req.loop,
@@ -45,7 +46,7 @@ export async function soundEffect(req: SfxRequest, signal?: AbortSignal): Promis
       continue
     }
     const detail = await res.text().catch(() => '')
-    const hint = res.status === 401 ? 'API anahtarı geçersiz' : res.status === 403 ? 'Bu çıktı formatı planınızda yok olabilir (Ayarlar → ses formatı)' : 'ElevenLabs hatası'
+    const hint = res.status === 401 ? 'API anahtarı geçersiz' : res.status === 403 ? 'Bu çıktı formatı planınızda yok olabilir (Ayarlar → ses formatı)' : L('ElevenLabs hatası', 'ElevenLabs error')
     throw new Error(`${hint} (${res.status}) ${detail.slice(0, 300)}`)
   }
 }
@@ -53,7 +54,7 @@ export async function soundEffect(req: SfxRequest, signal?: AbortSignal): Promis
 /** İstek → ses; 429/5xx'te üstel bekleme. pcm_* biçimi WAV'a sarılır. */
 async function elevenAudio(url: string, body: Record<string, unknown>, outputFormat: string, what: string, signal?: AbortSignal): Promise<{ data: Buffer; ext: 'wav' | 'mp3' | 'opus' }> {
   const key = getSecret('elevenlabs')
-  if (!key) throw new Error('ElevenLabs API anahtarı yok (Ayarlar)')
+  if (!key) throw new Error(L('ElevenLabs API anahtarı yok (Ayarlar)', 'No ElevenLabs API key (Settings)'))
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}output_format=${encodeURIComponent(outputFormat)}`, {
       method: 'POST',
@@ -75,12 +76,12 @@ async function elevenAudio(url: string, body: Record<string, unknown>, outputFor
     const detail = await res.text().catch(() => '')
     const hint =
       res.status === 401
-        ? 'API anahtarı geçersiz'
+        ? L('API anahtarı geçersiz', 'Invalid API key')
         : res.status === 403
-          ? `${what}: bu özellik ya da çıktı biçimi planınızda yok olabilir`
+          ? L(`${what}: bu özellik ya da çıktı biçimi planınızda yok olabilir`, `${what}: this feature or output format may not be in your plan`)
           : res.status === 422
             ? `${what}: istek reddedildi`
-            : `${what}: ElevenLabs hatası`
+            : L(`${what}: ElevenLabs hatası`, `${what}: ElevenLabs error`)
     throw new Error(`${hint} (${res.status}) ${detail.slice(0, 300)}`)
   }
 }
@@ -117,7 +118,13 @@ export interface SpeechRequest {
 
 /** ElevenLabs metinden konuşma (çok dilli modeller Türkçe de okur) */
 export function elevenSpeech(req: SpeechRequest, signal?: AbortSignal): Promise<{ data: Buffer; ext: 'wav' | 'mp3' | 'opus' }> {
-  if (!req.voiceId) throw new Error('ElevenLabs ses kimliği (voice ID) boş: düğümde girin ya da Proje Kitabı → Ses kadrosunda karaktere atayın')
+  if (!req.voiceId)
+    throw new Error(
+      L(
+        'ElevenLabs ses kimliği (voice ID) boş: düğümde girin ya da Proje Kitabı → Ses kadrosunda karaktere atayın',
+        'The ElevenLabs voice ID is empty: enter it on the node or assign one to the character in Project Bible → Voice cast'
+      )
+    )
   return elevenAudio(
     `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(req.voiceId)}`,
     {
@@ -126,7 +133,7 @@ export function elevenSpeech(req: SpeechRequest, signal?: AbortSignal): Promise<
       voice_settings: { stability: clamp01(req.stability), similarity_boost: clamp01(req.similarity), style: clamp01(req.style) }
     },
     req.outputFormat,
-    'ElevenLabs konuşma',
+    L('ElevenLabs konuşma', 'ElevenLabs speech'),
     signal
   )
 }

@@ -9,10 +9,12 @@ import type { Project } from '../../shared/types'
 import { umgPlan, type UmgResult } from '../../shared/umg'
 import { resourcePath } from '../util'
 import { runInUe } from './ue'
+import { L } from '../../shared/i18n'
 
 export async function buildUmg(project: Project, o: { rebuild?: boolean } = {}): Promise<UmgResult> {
   const plan = umgPlan(project, o)
-  if (!plan.screens.length) throw new Error('Tasarım sayfasında ekran yok: önce Arayüz sekmesinde ekran ekleyin ya da ürettirin')
+  if (!plan.screens.length)
+    throw new Error(L('Tasarım sayfasında ekran yok: önce Arayüz sekmesinde ekran ekleyin ya da ürettirin', 'There are no screens on the Design page: add or generate screens on the UI tab first'))
   const out = path.join(os.tmpdir(), `af-umg-${process.pid}-${Date.now()}.json`)
   const b64 = Buffer.from(JSON.stringify({ ...plan, out: out.replaceAll('\\', '/') }), 'utf8').toString('base64')
   const script = `import base64, json\nUM = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_umg.py'), 'utf8')
@@ -27,7 +29,7 @@ export async function buildUmg(project: Project, o: { rebuild?: boolean } = {}):
         .split('\n')
         .find((l) => l.startsWith('FORGE_RESULT '))
         ?.slice(13) ?? ''
-    if (!text) failure = new Error(r.result || r.output.slice(-400) || 'Unreal UMG betiği çalışmadı')
+    if (!text) failure = new Error(r.result || r.output.slice(-400) || L('Unreal UMG betiği çalışmadı', 'The Unreal UMG script did not run'))
   } catch (e) {
     failure = e
   }
@@ -36,7 +38,10 @@ export async function buildUmg(project: Project, o: { rebuild?: boolean } = {}):
   } finally {
     fs.rmSync(out, { force: true })
   }
-  if (!text) throw failure instanceof Error ? failure : new Error('Unreal UMG betiği çalışmadı (Unreal 5.8 UMG Toolset eklentisi açık mı?)')
+  if (!text)
+    throw failure instanceof Error
+      ? failure
+      : new Error(L('Unreal UMG betiği çalışmadı (Unreal 5.8 UMG Toolset eklentisi açık mı?)', 'The Unreal UMG script did not run (is the Unreal 5.8 UMG Toolset plugin enabled?)'))
   const res = JSON.parse(text) as Omit<UmgResult, 'root' | 'via'>
   return { ...res, root: plan.root, via }
 }

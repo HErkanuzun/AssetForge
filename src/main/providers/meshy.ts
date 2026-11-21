@@ -4,6 +4,7 @@ import path from 'node:path'
 import type { MeshyResource } from '../../shared/types'
 import { getSecret } from '../settings'
 import { downloadTo, sleep } from '../util'
+import { L } from '../../shared/i18n'
 
 const BASE = 'https://api.meshy.ai'
 const VERSION: Record<MeshyResource, string> = {
@@ -35,17 +36,17 @@ export interface MeshyTask {
 }
 
 const ERRORS: Record<number, string> = {
-  400: 'Geçersiz istek',
-  401: 'Meshy API anahtarı geçersiz veya eksik',
-  402: 'Meshy kredisi yetersiz (veya ücretsiz plan API desteklemiyor)',
-  403: 'Bu işlem için yetki yok',
-  404: 'Görev bulunamadı',
-  429: 'Meshy istek sınırı aşıldı'
+  400: L('Geçersiz istek', 'Invalid request'),
+  401: L('Meshy API anahtarı geçersiz veya eksik', 'The Meshy API key is invalid or missing'),
+  402: L('Meshy kredisi yetersiz (veya ücretsiz plan API desteklemiyor)', 'Not enough Meshy credits (or the free plan has no API access)'),
+  403: L('Bu işlem için yetki yok', 'Not allowed to do this'),
+  404: L('Görev bulunamadı', 'Task not found'),
+  429: L('Meshy istek sınırı aşıldı', 'Meshy rate limit reached')
 }
 
 async function request<T>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const key = getSecret('meshy')
-  if (!key) throw new Error('Meshy API anahtarı yok (Ayarlar)')
+  if (!key) throw new Error(L('Meshy API anahtarı yok (Ayarlar)', 'No Meshy API key (Settings)'))
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(BASE + url, {
       method,
@@ -82,8 +83,8 @@ export async function waitTask(resource: MeshyResource, id: string, onProgress: 
     if (t.status === 'FAILED' || t.status === 'CANCELED') {
       throw new Error(`Meshy görevi ${t.status === 'FAILED' ? 'başarısız' : 'iptal'}: ${t.task_error?.message ?? 'bilinmeyen hata'}`)
     }
-    onProgress(t.progress ?? 0, t.status === 'PENDING' ? `sırada (${t.preceding_tasks ?? '?'} görev önde)` : 'işleniyor')
-    if (Date.now() - start > timeoutMs) throw new Error(`Meshy görevi zaman aşımına uğradı (${id})`)
+    onProgress(t.progress ?? 0, t.status === 'PENDING' ? `sırada (${t.preceding_tasks ?? '?'} görev önde)` : L('işleniyor', 'processing'))
+    if (Date.now() - start > timeoutMs) throw new Error(L(`Meshy görevi zaman aşımına uğradı (${id})`, `The Meshy task timed out (${id})`))
     await sleep(5000, signal)
   }
 }

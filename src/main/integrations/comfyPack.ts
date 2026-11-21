@@ -9,6 +9,7 @@ import { BUILTIN_WORKFLOWS, builtinById, type BuiltinModel } from '../../shared/
 import type { BuiltinPackStatus } from '../../shared/types'
 import { getSecret, getSettings } from '../settings'
 import { ensureDir } from '../util'
+import { L } from '../../shared/i18n'
 
 export const modelsRoot = (): string => path.join(getSettings().comfyHome, 'ComfyUI', 'models')
 const modelFile = (m: BuiltinModel) => path.join(modelsRoot(), m.dir, m.name)
@@ -43,9 +44,14 @@ export interface DownloadProgress {
 /** Eksik model dosyalarını indirir (.part'a yazıp bitince adlandırır; yarım kalan indirme baştan başlar) */
 export async function downloadPack(id: string, log: (m: string) => void, progress: (p: DownloadProgress) => void, signal?: AbortSignal): Promise<void> {
   const b = builtinById(id)
-  if (!b) throw new Error(`Hazır workflow yok: ${id}`)
+  if (!b) throw new Error(L(`Hazır workflow yok: ${id}`, `No ready workflow: ${id}`))
   if (!fs.existsSync(path.join(getSettings().comfyHome, 'ComfyUI', 'main.py')))
-    throw new Error('Bu bilgisayarda AssetForge’un kurduğu ComfyUI yok (Ayarlar → ComfyUI → Kur). Başka bir sunucu için modelleri o bilgisayara indirin.')
+    throw new Error(
+      L(
+        'Bu bilgisayarda AssetForge’un kurduğu ComfyUI yok (Ayarlar → ComfyUI → Kur). Başka bir sunucu için modelleri o bilgisayara indirin.',
+        'There is no AssetForge-installed ComfyUI on this computer (Settings → ComfyUI → Install). For another server, download the models on that computer.'
+      )
+    )
   const token = getSecret('huggingface')
   for (const m of b.models) {
     if (present(m)) {
@@ -87,5 +93,5 @@ export async function downloadPack(id: string, log: (m: string) => void, progres
     progress({ id, file: m.name, done: total || done, total: total || done })
     log(`✓ ${m.name} (${((total || done) / 1e9).toFixed(2)} GB)`)
   }
-  log(`${b.name}: modeller hazır. ComfyUI açıksa model listesini tazelemek için yeniden başlatın.`)
+  log(L(`${b.name}: modeller hazır. ComfyUI açıksa model listesini tazelemek için yeniden başlatın.`, `${b.name}: models ready. If ComfyUI is running, restart it to refresh the model list.`))
 }

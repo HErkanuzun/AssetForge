@@ -7,6 +7,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { WebInvitePublic, WebRole, WebUserPublic } from '../../shared/types'
+import { L } from '../../shared/i18n'
 
 interface StoredUser extends WebUserPublic {
   salt: string
@@ -80,8 +81,8 @@ function checkPassword(u: StoredUser, pw: string): boolean {
 
 function validate(name: string, pw: string): { name: string } {
   const n = name.trim().replace(/\s+/g, ' ')
-  if (n.length < 2 || n.length > 40) throw new Error('Ad 2–40 karakter olmalı')
-  if (pw.length < 8) throw new Error('Parola en az 8 karakter olmalı')
+  if (n.length < 2 || n.length > 40) throw new Error(L('Ad 2–40 karakter olmalı', 'The name must be 2–40 characters'))
+  if (pw.length < 8) throw new Error(L('Parola en az 8 karakter olmalı', 'The password must be at least 8 characters'))
   return { name: n }
 }
 
@@ -99,7 +100,7 @@ export function setOwner(name: string, pw: string): WebUserPublic {
   const v = validate(name, pw)
   const d = data()
   let u = d.users.find((x) => x.role === 'owner')
-  if (d.users.some((x) => x !== u && x.name.toLowerCase() === v.name.toLowerCase())) throw new Error('Bu ad başka bir hesapta kullanılıyor')
+  if (d.users.some((x) => x !== u && x.name.toLowerCase() === v.name.toLowerCase())) throw new Error(L('Bu ad başka bir hesapta kullanılıyor', 'This name is used by another account'))
   const salt = crypto.randomBytes(16).toString('hex')
   if (u) {
     u.name = v.name
@@ -116,7 +117,7 @@ export function setOwner(name: string, pw: string): WebUserPublic {
 }
 
 export function createInvite(role: WebRole, hours = 72, maxUses = 1): StoredInvite {
-  if (role === 'owner') throw new Error('Sahip daveti oluşturulamaz')
+  if (role === 'owner') throw new Error(L('Sahip daveti oluşturulamaz', 'Owner invites cannot be created'))
   const t = token()
   const inv: StoredInvite = { id: sha(t), token: t, role, createdAt: Date.now(), expiresAt: Date.now() + Math.max(1, hours) * 3600_000, uses: 0, maxUses: Math.max(1, Math.round(maxUses)) }
   data().invites.push(inv)
@@ -146,9 +147,9 @@ export function inviteInfo(t: string): { role: WebRole } | null {
 export function join(t: string, name: string, pw: string): WebUserPublic {
   const d = data()
   const inv = d.invites.find((x) => x.id === sha(t))
-  if (!inv || inv.expiresAt < Date.now() || inv.uses >= inv.maxUses) throw new Error('Davet geçersiz ya da süresi dolmuş')
+  if (!inv || inv.expiresAt < Date.now() || inv.uses >= inv.maxUses) throw new Error(L('Davet geçersiz ya da süresi dolmuş', 'The invite is invalid or expired'))
   const v = validate(name, pw)
-  if (d.users.some((x) => x.name.toLowerCase() === v.name.toLowerCase())) throw new Error('Bu ad kullanılıyor; başka bir ad seçin')
+  if (d.users.some((x) => x.name.toLowerCase() === v.name.toLowerCase())) throw new Error(L('Bu ad kullanılıyor; başka bir ad seçin', 'This name is taken; choose another'))
   const salt = crypto.randomBytes(16).toString('hex')
   const u: StoredUser = { id: `usr_${token().slice(0, 10)}`, name: v.name, role: inv.role, createdAt: Date.now(), salt, hash: hashPassword(pw, salt) }
   inv.uses++
@@ -171,7 +172,7 @@ export function removeUser(id: string): void {
   const d = data()
   const u = d.users.find((x) => x.id === id)
   if (!u) return
-  if (u.role === 'owner') throw new Error('Sahip hesabı silinemez')
+  if (u.role === 'owner') throw new Error(L('Sahip hesabı silinemez', 'The owner account cannot be deleted'))
   d.users = d.users.filter((x) => x.id !== id)
   d.sessions = d.sessions.filter((s) => s.userId !== id)
   save()
@@ -179,8 +180,8 @@ export function removeUser(id: string): void {
 
 export function setRole(id: string, role: WebRole): void {
   const u = data().users.find((x) => x.id === id)
-  if (!u) throw new Error('Kullanıcı bulunamadı')
-  if (u.role === 'owner' || role === 'owner') throw new Error('Sahip rolü değiştirilemez')
+  if (!u) throw new Error(L('Kullanıcı bulunamadı', 'User not found'))
+  if (u.role === 'owner' || role === 'owner') throw new Error(L('Sahip rolü değiştirilemez', 'The owner role cannot be changed'))
   u.role = role
   save()
 }

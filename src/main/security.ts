@@ -3,6 +3,7 @@
 // Saf yardımcılar (isInside, externalUrl, isRunnable) testlerde Electron olmadan kullanılır.
 import { app, session, shell, type WebContents } from 'electron'
 import path from 'node:path'
+import { L } from '../shared/i18n'
 
 /** `file` `root`un içinde (ya da kendisi) mi? Önek hilelerine (C:\proje-kopya) ve ..'ya karşı güvenli. */
 export function isInside(root: string, file: string, allowRoot = false): boolean {
@@ -37,14 +38,14 @@ export function isRunnable(file: string): boolean {
 
 /** Arayüzden gelen "aç" isteği: yalnızca proje klasörü içinde; çalıştırılabilir dosyalar klasörde gösterilir. */
 export async function openInsideProject(file: string, projectDir: string): Promise<void> {
-  if (!isInside(projectDir, file, true)) throw new Error('Yalnızca proje klasöründeki dosyalar açılabilir')
+  if (!isInside(projectDir, file, true)) throw new Error(L('Yalnızca proje klasöründeki dosyalar açılabilir', 'Only files in the project folder can be opened'))
   if (isRunnable(file)) return shell.showItemInFolder(file)
   const err = await shell.openPath(file)
   if (err) throw new Error(err)
 }
 
 export function showInsideProject(file: string, projectDir: string): void {
-  if (!isInside(projectDir, file, true)) throw new Error('Yalnızca proje klasöründeki dosyalar gösterilebilir')
+  if (!isInside(projectDir, file, true)) throw new Error(L('Yalnızca proje klasöründeki dosyalar gösterilebilir', 'Only files in the project folder can be shown'))
   shell.showItemInFolder(file)
 }
 

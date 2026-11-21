@@ -15,6 +15,7 @@ import { runAs, type Caller } from './caller'
 import { addClient, removeClient } from './hub'
 import { allowed, foreignPath, ROLE_LABEL, stringsOf } from './policy'
 import { loadProject } from '../project'
+import { L } from '../../shared/i18n'
 
 export type Handler = (...args: unknown[]) => unknown
 
@@ -119,7 +120,7 @@ function readBody(req: http.IncomingMessage, max: number): Promise<Buffer> {
     req.on('data', (c: Buffer) => {
       n += c.length
       if (n > max) {
-        reject(new Error('İstek çok büyük'))
+        reject(new Error(L('İstek çok büyük', 'Request too large')))
         req.destroy()
       } else chunks.push(c)
     })
@@ -147,7 +148,7 @@ button{margin-top:18px;width:100%;padding:11px;border:0;border-radius:10px;backg
 
 const loginPage = (err = '') =>
   page(
-    'Giriş',
+    L('Giriş', 'Sign in'),
     `<h1>Giriş yap</h1><p>Bu AssetForge’u paylaşan kişinin verdiği hesapla girin.</p>${err ? `<div class="err">${esc(err)}</div>` : ''}
 <form method="post" action="/login"><label for="n">Ad</label><input id="n" name="name" autocomplete="username" required autofocus>
 <label for="p">Parola</label><input id="p" name="password" type="password" autocomplete="current-password" required><button type="submit">Giriş</button></form>`
@@ -155,7 +156,7 @@ const loginPage = (err = '') =>
 
 const joinPage = (t: string, role: WebRole, err = '') =>
   page(
-    'Katıl',
+    L('Katıl', 'Join'),
     `<h1>Projeye katıl</h1><p>Rolün: <b>${ROLE_LABEL[role]}</b>${role === 'viewer' ? ' (yalnızca görüntüleme)' : ' (üretebilir ve düzenleyebilirsin)'}. Kendine bir ad ve parola seç.</p>${err ? `<div class="err">${esc(err)}</div>` : ''}
 <form method="post" action="/join/${esc(t)}"><label for="n">Ad</label><input id="n" name="name" autocomplete="username" minlength="2" maxlength="40" required autofocus>
 <label for="p">Parola (en az 8 karakter)</label><input id="p" name="password" type="password" autocomplete="new-password" minlength="8" required><button type="submit">Katıl</button></form>`
@@ -186,9 +187,9 @@ function serveFile(req: http.IncomingMessage, res: http.ServerResponse, file: st
   let st: fs.Stats
   try {
     st = fs.statSync(file)
-    if (!st.isFile()) throw new Error('dosya değil')
+    if (!st.isFile()) throw new Error(L('dosya değil', 'not a file'))
   } catch {
-    send(res, 404, 'Bulunamadı')
+    send(res, 404, L('Bulunamadı', 'Not found'))
     return
   }
   const type = MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream'
@@ -218,7 +219,7 @@ function serveApp(req: http.IncomingMessage, res: http.ServerResponse, deps: Web
   if (!isInside(deps.rendererDir, file)) return send(res, 403, 'Yasak')
   // Arayüz içi adresler (#sayfa) dışında bilinmeyen yollar uygulamaya düşer
   const target = fs.existsSync(file) && fs.statSync(file).isFile() ? file : path.join(deps.rendererDir, 'index.html')
-  if (!fs.existsSync(target)) return send(res, 503, 'Arayüz derlenmemiş (npm run build).')
+  if (!fs.existsSync(target)) return send(res, 503, L('Arayüz derlenmemiş (npm run build).', 'The interface is not built (npm run build).'))
   serveFile(req, res, target, target.endsWith('index.html') ? 'no-cache' : 'public, max-age=31536000, immutable')
 }
 
@@ -232,10 +233,10 @@ async function route(req: http.IncomingMessage, res: http.ServerResponse, deps: 
 
   if (p === '/login' && req.method === 'GET') return send(res, 200, loginPage(), 'text/html; charset=utf-8', PAGE_CSP)
   if (p === '/login' && req.method === 'POST') {
-    if (limited(ip)) return send(res, 429, loginPage('Çok fazla deneme. 10 dakika sonra yeniden deneyin.'), 'text/html; charset=utf-8', PAGE_CSP)
+    if (limited(ip)) return send(res, 429, loginPage(L('Çok fazla deneme. 10 dakika sonra yeniden deneyin.', 'Too many attempts. Try again in 10 minutes.')), 'text/html; charset=utf-8', PAGE_CSP)
     const f = new URLSearchParams((await readBody(req, 16_384)).toString())
     const u = login(f.get('name') ?? '', f.get('password') ?? '')
-    if (!u) return send(res, 401, loginPage('Ad ya da parola yanlış'), 'text/html; charset=utf-8', PAGE_CSP)
+    if (!u) return send(res, 401, loginPage(L('Ad ya da parola yanlış', 'Wrong name or password')), 'text/html; charset=utf-8', PAGE_CSP)
     attempts.delete(ip)
     res.writeHead(303, { Location: '/', 'Set-Cookie': sessionCookie(createSession(u.id), secure) })
     return void res.end()
@@ -247,12 +248,18 @@ async function route(req: http.IncomingMessage, res: http.ServerResponse, deps: 
       return send(
         res,
         410,
-        page('Davet', '<h1>Davet geçersiz</h1><p>Bu bağlantının süresi dolmuş ya da kullanılmış. Paylaşan kişiden yeni bir davet isteyin.</p>'),
+        page(
+          'Davet',
+          L(
+            '<h1>Davet geçersiz</h1><p>Bu bağlantının süresi dolmuş ya da kullanılmış. Paylaşan kişiden yeni bir davet isteyin.</p>',
+            '<h1>Invalid invite</h1><p>This link has expired or was already used. Ask the person who shared it for a new invite.</p>'
+          )
+        ),
         'text/html; charset=utf-8',
         PAGE_CSP
       )
     if (req.method === 'GET') return send(res, 200, joinPage(jm[1], info.role), 'text/html; charset=utf-8', PAGE_CSP)
-    if (limited(ip)) return send(res, 429, joinPage(jm[1], info.role, 'Çok fazla deneme'), 'text/html; charset=utf-8', PAGE_CSP)
+    if (limited(ip)) return send(res, 429, joinPage(jm[1], info.role, L('Çok fazla deneme', 'Too many attempts')), 'text/html; charset=utf-8', PAGE_CSP)
     const f = new URLSearchParams((await readBody(req, 16_384)).toString())
     try {
       const u = join(jm[1], f.get('name') ?? '', f.get('password') ?? '')
@@ -270,14 +277,15 @@ async function route(req: http.IncomingMessage, res: http.ServerResponse, deps: 
 
   const user = sessionUser(cookies(req)[COOKIE])
   if (!user) {
-    if (p.startsWith('/api/') || p.startsWith('/files/')) return json(res, 401, { ok: false, error: 'Oturum yok ya da süresi doldu; yeniden giriş yapın' })
+    if (p.startsWith('/api/') || p.startsWith('/files/'))
+      return json(res, 401, { ok: false, error: L('Oturum yok ya da süresi doldu; yeniden giriş yapın', 'No session or it expired; sign in again') })
     res.writeHead(303, { Location: '/login' })
     return void res.end()
   }
 
   if (p.startsWith('/api/')) {
     // Başka sitelerden gönderilen formları engelle: arayüz her istekte bu başlığı ekler
-    if (req.method !== 'GET' && req.headers['x-forge'] !== '1') return json(res, 403, { ok: false, error: 'Geçersiz istek' })
+    if (req.method !== 'GET' && req.headers['x-forge'] !== '1') return json(res, 403, { ok: false, error: L('Geçersiz istek', 'Invalid request') })
     return api(req, res, deps, user, url)
   }
   if (p.startsWith('/files/')) {
@@ -307,7 +315,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, deps: We
   }
 
   if (p === '/api/upload' && req.method === 'POST') {
-    if (!allowed(user.role, 'project:save')) return json(res, 403, { ok: false, error: 'Dosya yüklemek için editör rolü gerekir' })
+    if (!allowed(user.role, 'project:save')) return json(res, 403, { ok: false, error: L('Dosya yüklemek için editör rolü gerekir', 'Uploading files needs the editor role') })
     const name = (url.searchParams.get('name') ?? 'dosya').replace(/[^\w.\- ()ğüşıöçĞÜŞİÖÇ]/g, '_').slice(-120) || 'dosya'
     const dir = ensureDir(path.join(deps.projectDir(), 'uploads', user.name.replace(/[^\w-]/g, '_')))
     const dest = path.join(dir, `${Date.now().toString(36)}_${name}`)
@@ -318,7 +326,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, deps: We
         req.on('data', (c: Buffer) => {
           n += c.length
           if (n > MAX_UPLOAD) {
-            reject(new Error('Dosya çok büyük (en fazla 2 GB)'))
+            reject(new Error(L('Dosya çok büyük (en fazla 2 GB)', 'The file is too large (2 GB max)')))
             req.destroy()
           }
         })
@@ -336,7 +344,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, deps: We
   }
 
   if (p === '/api/diag') {
-    if (user.role !== 'owner') return json(res, 403, { ok: false, error: 'Yalnızca sahip' })
+    if (user.role !== 'owner') return json(res, 403, { ok: false, error: L('Yalnızca sahip', 'Owner only') })
     return send(res, 200, await deps.diagnostics(), 'text/plain; charset=utf-8', { 'Content-Disposition': 'attachment; filename="AssetForge-tanilama.txt"' })
   }
 
@@ -344,9 +352,17 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, deps: We
   if (cm && req.method === 'POST') {
     const channel = cm[1]
     const fn = deps.registry.get(channel)
-    if (!fn) return json(res, 404, { ok: false, error: `Bilinmeyen işlem: ${channel}` })
-    if (HOST_ONLY.has(channel)) return json(res, 200, { ok: false, error: 'Bu işlem yalnızca AssetForge’un çalıştığı bilgisayarda yapılabilir' })
-    if (!allowed(user.role, channel)) return json(res, 200, { ok: false, error: `Bu işlem için yetkin yok (${ROLE_LABEL[user.role]}). Proje sahibinden rol isteyebilirsin.` })
+    if (!fn) return json(res, 404, { ok: false, error: L(`Bilinmeyen işlem: ${channel}`, `Unknown action: ${channel}`) })
+    if (HOST_ONLY.has(channel))
+      return json(res, 200, { ok: false, error: L('Bu işlem yalnızca AssetForge’un çalıştığı bilgisayarda yapılabilir', 'This can only be done on the computer running AssetForge') })
+    if (!allowed(user.role, channel))
+      return json(res, 200, {
+        ok: false,
+        error: L(
+          `Bu işlem için yetkin yok (${ROLE_LABEL[user.role]}). Proje sahibinden rol isteyebilirsin.`,
+          `You are not allowed to do this (${ROLE_LABEL[user.role]}). You can ask the project owner for a role.`
+        )
+      })
     let args: unknown[] = []
     try {
       const body = (await readBody(req, MAX_CALL_BODY)).toString()
@@ -361,7 +377,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, deps: We
       const root = deps.projectDir()
       const known = channel === 'project:save' ? stringsOf(loadProject(root)) : new Set<string>()
       const bad = foreignPath(args, (s) => isInside(root, path.resolve(root, s)), known)
-      if (bad) return json(res, 200, { ok: false, error: `Proje klasörü dışındaki dosyalar kullanılamaz: ${bad}` })
+      if (bad) return json(res, 200, { ok: false, error: L(`Proje klasörü dışındaki dosyalar kullanılamaz: ${bad}`, `Files outside the project folder cannot be used: ${bad}`) })
     }
     try {
       const value = await runAs(caller, () => fn(...args))
@@ -370,7 +386,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, deps: We
       return json(res, 200, { ok: false, error: (e as Error).message })
     }
   }
-  return json(res, 404, { ok: false, error: 'Bulunamadı' })
+  return json(res, 404, { ok: false, error: L('Bulunamadı', 'Not found') })
 }
 
 /** Ayarlara göre başlatır, durdurur ya da yeniden başlatır */

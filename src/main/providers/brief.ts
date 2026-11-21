@@ -13,7 +13,11 @@ import { briefsDir, loadBrief, saveBrief } from '../project'
 import { getSettings } from '../settings'
 import { ensureDir, newId, sniffImage } from '../util'
 import { assetContext, bibleContext, callClaude, client, FALLBACK_MODELS, usageCost } from './claude'
-import { aiLang } from '../../shared/i18n'
+import { aiLang, L } from '../../shared/i18n'
+
+/** Önerilen seçeneğin etiket eki ve kit onay düğmesi: arayüzdeki metinle aynı olmalı */
+const REC = L(' (Önerilen)', ' (Recommended)')
+const SEND = L('Üretime gönder', 'Send to production')
 
 type Msg = Anthropic.Beta.BetaMessageParam
 type Block = Anthropic.Beta.BetaContentBlockParam
@@ -92,8 +96,7 @@ const FinalizeSchema = z.object({ summary: z.string().min(1).describe(`2-4 sente
 const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'ask_question',
-    description:
-      'Ask the user exactly ONE question with clickable options (the UI also lets them type freely or drop images/library items). Put the option you recommend first and append " (Önerilen)" to its label. After calling this tool, stop and wait — do not ask anything else in the same turn.',
+    description: `Ask the user exactly ONE question with clickable options (the UI also lets them type freely or drop images/library items). Put the option you recommend first and append "${REC}" to its label. After calling this tool, stop and wait — do not ask anything else in the same turn.`,
     input_schema: z.toJSONSchema(AskSchema) as Anthropic.Beta.BetaTool.InputSchema,
     eager_input_streaming: true
   },
@@ -111,7 +114,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   {
     name: 'finalize_brief',
-    description: 'Call when the brief and kit are complete enough to produce. The user then reviews the kit and presses "Üretime gönder".',
+    description: `Call when the brief and kit are complete enough to produce. The user then reviews the kit and presses "${SEND}".`,
     input_schema: z.toJSONSchema(FinalizeSchema) as Anthropic.Beta.BetaTool.InputSchema,
     eager_input_streaming: true
   }
@@ -126,10 +129,10 @@ Your job in this conversation: interview the developer like a smart modern form,
 
 HOW TO RUN THE INTERVIEW
 - Each turn: at most 1-2 short sentences of reaction/recommendation, then exactly one ask_question call. Never ask what the user already told you; never ask more than one thing per turn.
-- Options must be concrete and production-meaningful, with a one-line trade-off. Put your recommendation first with " (Önerilen)".
+- Options must be concrete and production-meaningful, with a one-line trade-off. Put your recommendation first with "${REC}".
 - If the user says "sen seç", "fark etmez" or similar, decide yourself (consistent with the project bible) and move on.
 - After every answer call update_brief (and set_kit when the kit changes) BEFORE the next question.
-- Aim for roughly 5-9 questions in total. Then call set_kit with the full kit, call finalize_brief, and tell the user to review the kit on the right and press "Üretime gönder".
+- Aim for roughly 5-9 questions in total. Then call set_kit with the full kit, call finalize_brief, and tell the user to review the kit on the right and press "${SEND}".
 - Images the user attaches are references: describe what you take from them. Library items the user drops in are existing assets of the project: use them as context and link them instead of regenerating.
 
 WHAT TO COVER (adapt to the asset type, skip what is irrelevant)
@@ -252,8 +255,8 @@ const running = new Set<string>()
  */
 export async function sendBrief(dir: string, project: Project, briefId: string, input: BriefInput, emit: (e: BriefEvent) => void): Promise<Brief> {
   const b = loadBrief(dir, briefId)
-  if (!b) throw new Error('Brief bulunamadı')
-  if (running.has(briefId)) throw new Error('Bu brief zaten yanıt bekliyor')
+  if (!b) throw new Error(L('Brief bulunamadı', 'Brief not found'))
+  if (running.has(briefId)) throw new Error(L('Bu brief zaten yanıt bekliyor', 'This brief is already waiting for a reply'))
   running.add(briefId)
   const history = b.history as Msg[]
   const validIds = new Set(project.assets.map((a) => a.id))
@@ -291,7 +294,7 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
 
     let content: Block[]
     if (b.pending) {
-      const answer = text || (images.length || links.length ? '(cevap yerine ek gönderdi)' : 'sen seç')
+      const answer = text || (images.length || links.length ? L('(cevap yerine ek gönderdi)', '(sent attachments instead of an answer)') : L('sen seç', 'you choose'))
       content = [...((b.pendingResults ?? []) as Block[]), { type: 'tool_result', tool_use_id: b.pending.toolUseId, content: answer }, ...extra]
       const q = [...b.view].reverse().find((v) => v.kind === 'question' && v.question.toolUseId === b.pending!.toolUseId)
       if (q && q.kind === 'question') q.answer = answer
@@ -299,7 +302,7 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
       b.pending = undefined
       b.pendingResults = undefined
     } else {
-      if (!text && !extra.length) throw new Error('Boş mesaj')
+      if (!text && !extra.length) throw new Error(L('Boş mesaj', 'Empty message'))
       content = [...(text ? [{ type: 'text' as const, text }] : []), ...extra]
       b.view.push({ kind: 'user', text, images, links })
     }
@@ -351,11 +354,11 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
       if (said || live.trim()) b.view.push({ kind: 'assistant', text: said || live.trim() })
 
       if (msg.stop_reason === 'refusal') {
-        b.view.push({ kind: 'event', text: 'Claude bu isteği yanıtlamadı.' })
+        b.view.push({ kind: 'event', text: L('Claude bu isteği yanıtlamadı.', 'Claude did not answer this request.') })
         break
       }
       if (msg.stop_reason === 'max_tokens') {
-        b.view.push({ kind: 'event', text: 'Yanıt uzunluk sınırında kesildi; devam etmek için yazın.' })
+        b.view.push({ kind: 'event', text: L('Yanıt uzunluk sınırında kesildi; devam etmek için yazın.', 'The reply was cut at the length limit; write to continue.') })
         break
       }
       if (msg.stop_reason !== 'tool_use') break
@@ -393,7 +396,7 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
             continue
           }
           applyKit(b, r.data, validIds)
-          b.view.push({ kind: 'event', text: `Üretim kiti güncellendi: ${b.kit.length} kalem` })
+          b.view.push({ kind: 'event', text: L(`Üretim kiti güncellendi: ${b.kit.length} kalem`, `Production kit updated: ${b.kit.length} items`) })
           results.push({ type: 'tool_result', tool_use_id: blk.id, content: `ok, ${b.kit.length} items` })
         } else if (blk.name === 'finalize_brief') {
           const r = FinalizeSchema.safeParse(raw)
@@ -403,7 +406,7 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
           }
           b.status = b.status === 'committed' ? 'committed' : 'ready'
           b.summary = r.data.summary
-          b.view.push({ kind: 'event', text: 'Brief hazır — kiti gözden geçirip üretime gönderebilirsin.' })
+          b.view.push({ kind: 'event', text: L('Brief hazır — kiti gözden geçirip üretime gönderebilirsin.', 'The brief is ready — review the kit and send it to production.') })
           results.push({ type: 'tool_result', tool_use_id: blk.id, content: 'ok — the user now reviews the kit' })
         } else {
           fail('unknown tool')
@@ -514,7 +517,7 @@ export function briefToAssets(b: Brief, existing: AssetSpec[], suggest: (a: Asse
     kind: s.kind,
     category: s.category || PREFIX[s.kind] || '',
     subcategory: s.tier,
-    description: [s.description, s.world && `Oyun dünyası: ${s.world}`, s.notes].filter(Boolean).join('\n'),
+    description: [s.description, s.world && L(`Oyun dünyası: ${s.world}`, `Game world: ${s.world}`), s.notes].filter(Boolean).join('\n'),
     size: s.size,
     materials: [s.palette.join(', '), s.materials].filter(Boolean).join(' · '),
     variants: '',

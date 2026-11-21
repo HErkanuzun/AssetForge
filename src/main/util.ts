@@ -2,6 +2,7 @@
 import { app } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
+import { L } from '../shared/i18n'
 
 export function ensureDir(dir: string): string {
   fs.mkdirSync(dir, { recursive: true })
@@ -15,7 +16,7 @@ export function resourcePath(...parts: string[]): string {
 
 export async function downloadTo(url: string, dest: string, signal?: AbortSignal): Promise<string> {
   const res = await fetch(url, { signal })
-  if (!res.ok) throw new Error(`İndirme başarısız (${res.status}): ${url.slice(0, 120)}`)
+  if (!res.ok) throw new Error(L(`İndirme başarısız (${res.status}): ${url.slice(0, 120)}`, `Download failed (${res.status}): ${url.slice(0, 120)}`))
   ensureDir(path.dirname(dest))
   fs.writeFileSync(dest, Buffer.from(await res.arrayBuffer()))
   return dest
@@ -49,13 +50,13 @@ export function sniffImage(buf: Buffer): ImageMedia | null {
 
 export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(new Error('İptal edildi'))
+    if (signal?.aborted) return reject(new Error(L('İptal edildi', 'Canceled')))
     const t = setTimeout(resolve, ms)
     signal?.addEventListener(
       'abort',
       () => {
         clearTimeout(t)
-        reject(new Error('İptal edildi'))
+        reject(new Error(L('İptal edildi', 'Canceled')))
       },
       { once: true }
     )

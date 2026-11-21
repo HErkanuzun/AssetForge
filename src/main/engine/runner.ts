@@ -42,6 +42,11 @@ export class Runner {
   private finishListeners = new Set<(job: Job) => void>()
   private cfg: RunnerConfig
 
+  /** Sırada ya da çalışmakta olan iş var mı */
+  busy(): boolean {
+    return this.running > 0 || this.queue.length > 0 || this.active.size > 0
+  }
+
   constructor(
     private emit: (job: Job) => void,
     cfg: RunnerConfig | (() => number)

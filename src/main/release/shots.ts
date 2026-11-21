@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { runInUe } from '../integrations/ue'
 import { sleep } from '../util'
+import { L } from '../../shared/i18n'
 
 export interface ShotOptions {
   width: number
@@ -39,7 +40,7 @@ export const NUDGE_PY = `import unreal\n${NUDGE}`
 
 function forgeResult<T>(r: { output: string; result: string }): T {
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(r.result || r.output.slice(-400) || 'Unreal betiği çalışmadı')
+  if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
   return JSON.parse(line.slice(13)) as T
 }
 
@@ -118,8 +119,15 @@ export async function captureScreenshots(projectDir: string, o: ShotOptions): Pr
   const cams = info.cameras.slice(0, Math.max(1, o.max ?? 10))
   const targets: { label: string; path?: string }[] = cams.length ? cams : [{ label: 'görünüm' }]
   const warnings: string[] = []
-  if (!cams.length) warnings.push('Seviyede kamera yok: mevcut görünüm yakalandı. Steam en az 5 görüntü ister; seviyeye CameraActor yerleştirip tekrar deneyin.')
-  else if (info.cameras.length > cams.length) warnings.push(`${info.cameras.length} kameradan ilk ${cams.length} tanesi kullanıldı`)
+  if (!cams.length)
+    warnings.push(
+      L(
+        'Seviyede kamera yok: mevcut görünüm yakalandı. Steam en az 5 görüntü ister; seviyeye CameraActor yerleştirip tekrar deneyin.',
+        'No camera in the level: the current view was captured. Steam needs at least 5 screenshots; place CameraActors in the level and try again.'
+      )
+    )
+  else if (info.cameras.length > cams.length)
+    warnings.push(L(`${info.cameras.length} kameradan ilk ${cams.length} tanesi kullanıldı`, `Used the first ${cams.length} of ${info.cameras.length} cameras`))
   const stamp = Date.now().toString(36)
   const files: ShotResult['files'] = []
   try {
@@ -134,7 +142,12 @@ export async function captureScreenshots(projectDir: string, o: ShotOptions): Pr
         continue
       }
       if (!(await waitForFile(src, 60000, 300, () => runInUe(NUDGE_PY, 10000)))) {
-        warnings.push(`${t.label}: görüntü dosyası oluşmadı (Unreal penceresi küçültülmüş olabilir; açıp yeniden deneyin)`)
+        warnings.push(
+          L(
+            `${t.label}: görüntü dosyası oluşmadı (Unreal penceresi küçültülmüş olabilir; açıp yeniden deneyin)`,
+            `${t.label}: no image file was made (the Unreal window may be minimized; restore it and try again)`
+          )
+        )
         continue
       }
       const dest = path.join(dir, `shot_${String(files.length + 1).padStart(2, '0')}_${t.label.replace(/[^\w-]+/g, '_').slice(0, 40)}.png`)
@@ -147,11 +160,12 @@ export async function captureScreenshots(projectDir: string, o: ShotOptions): Pr
       try {
         forgeResult(await runInUe(restorePy(cams.length ? info.view : null, info.throttle), 30000))
       } catch (e) {
-        warnings.push(`Görünüm / editör ayarı geri konamadı: ${(e as Error).message}`)
+        warnings.push(L(`Görünüm / editör ayarı geri konamadı: ${(e as Error).message}`, `Could not restore the view / editor setting: ${(e as Error).message}`))
       }
     }
     sweepTemp(info.saved)
   }
-  if (files.length && files.length < 5) warnings.push(`${files.length} görüntü var; Steam mağaza sayfası en az 5 ister`)
+  if (files.length && files.length < 5)
+    warnings.push(L(`${files.length} görüntü var; Steam mağaza sayfası en az 5 ister`, `There are ${files.length} screenshots; the Steam store page needs at least 5`))
   return { dir, files, cameras: info.cameras.length, warnings }
 }

@@ -146,8 +146,8 @@ function LanguageCard({ value, onChange }: { value: LangSetting; onChange: (v: L
       <Field
         label={L('Arayüz dili', 'Interface language')}
         help={L(
-          'Değişince arayüz yeniden yüklenir. Otomatik: Windows dili Türkçe ise Türkçe, değilse İngilizce.',
-          'The interface reloads after a change. Automatic: Turkish if Windows is set to Turkish, otherwise English.'
+          'Değişince AssetForge yeni dille yeniden başlar (sürmekte olan iş varsa yalnızca arayüz yenilenir, kalanı sonraki açılışta değişir). Otomatik: Windows dili Türkçe ise Türkçe, değilse İngilizce.',
+          'AssetForge restarts in the new language after a change (if a job is running only the interface reloads; the rest switches on the next start). Automatic: Turkish if Windows is set to Turkish, otherwise English.'
         )}
       >
         <Select

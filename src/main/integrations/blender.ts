@@ -5,6 +5,7 @@ import path from 'node:path'
 import type { ModelStats } from '../../shared/types'
 import { ensureDir, resourcePath } from '../util'
 import { run } from './process'
+import { L } from '../../shared/i18n'
 
 export interface BlenderResult {
   file: string
@@ -32,7 +33,7 @@ export function runBlender(opts: {
   signal?: AbortSignal
 }): Promise<BlenderResult> {
   if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) {
-    return Promise.reject(new Error('Blender bulunamadı. Ayarlar → Blender yolu'))
+    return Promise.reject(new Error(L('Blender bulunamadı. Ayarlar → Blender yolu', 'Blender not found. Settings → Blender path')))
   }
   ensureDir(opts.outDir)
   const out = path.join(opts.outDir, `${opts.name}.${opts.format}`)
@@ -85,7 +86,7 @@ export function runBlender(opts: {
     proc.on('error', reject)
     proc.on('close', (code) => {
       if (code !== 0 || !fs.existsSync(statsFile)) {
-        return reject(new Error(`Blender hata ile bitti (kod ${code}). Son çıktı:\n${tail.slice(-1200)}`))
+        return reject(new Error(L(`Blender hata ile bitti (kod ${code}). Son çıktı:\n${tail.slice(-1200)}`, `Blender exited with an error (code ${code}). Last output:\n${tail.slice(-1200)}`)))
       }
       const raw = JSON.parse(fs.readFileSync(statsFile, 'utf8')) as ModelStats & { previews: string[] }
       const { previews, ...stats } = raw
@@ -104,7 +105,7 @@ export interface AnimResult {
 /** Kimodo BVH → Manny adlı iskelet + root motion → FBX animasyon */
 export function runBlenderAnim(opts: { blenderPath: string; bvh: string; out: string; rootMotion: string; log: (m: string) => void; signal?: AbortSignal }): Promise<AnimResult> {
   if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) {
-    return Promise.reject(new Error('Blender bulunamadı. Ayarlar → Blender yolu'))
+    return Promise.reject(new Error(L('Blender bulunamadı. Ayarlar → Blender yolu', 'Blender not found. Settings → Blender path')))
   }
   ensureDir(path.dirname(opts.out))
   const statsFile = opts.out.replace(/\.fbx$/i, '') + '_stats.json'
@@ -122,7 +123,8 @@ export function runBlenderAnim(opts: { blenderPath: string; bvh: string; out: st
     opts.signal?.addEventListener('abort', () => proc.kill(), { once: true })
     proc.on('error', reject)
     proc.on('close', (code) => {
-      if (code !== 0 || !fs.existsSync(statsFile)) return reject(new Error(`Blender animasyon dönüşümü başarısız (kod ${code}):\n${tail.slice(-1200)}`))
+      if (code !== 0 || !fs.existsSync(statsFile))
+        return reject(new Error(L(`Blender animasyon dönüşümü başarısız (kod ${code}):\n${tail.slice(-1200)}`, `Blender animation conversion failed (code ${code}):\n${tail.slice(-1200)}`)))
       const st = JSON.parse(fs.readFileSync(statsFile, 'utf8')) as { frames: number; fps: number; duration: number }
       resolve({ file: opts.out, ...st })
     })
@@ -141,7 +143,7 @@ export async function runAssembly(opts: {
   log: (m: string) => void
   signal?: AbortSignal
 }): Promise<Record<string, unknown>> {
-  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error('Blender bulunamadı. Ayarlar → Blender yolu')
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Blender yolu', 'Blender not found. Settings → Blender path'))
   ensureDir(opts.outDir)
   const args = ['-b', '--factory-startup', '-P', resourcePath('python', 'forge_assembly.py'), '--', opts.cmd, '--in', opts.input, '--out', opts.outDir, '--name', opts.name]
   if (opts.front) args.push(`--front=${opts.front}`)
@@ -164,7 +166,7 @@ export async function runAssembly(opts: {
       .filter((l) => /Error|Traceback|SystemExit|raise/.test(l))
       .slice(-4)
       .join(' | ')
-    throw new Error(`Blender montaj adımı (${opts.cmd}) başarısız: ${err || r.out.slice(-400)}`)
+    throw new Error(L(`Blender montaj adımı (${opts.cmd}) başarısız: ${err || r.out.slice(-400)}`, `Blender assembly step (${opts.cmd}) failed: ${err || r.out.slice(-400)}`))
   }
   return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>
 }
@@ -189,7 +191,7 @@ export async function runBlenderScript<T>(opts: {
   signal?: AbortSignal
   timeoutMs?: number
 }): Promise<T> {
-  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error('Blender bulunamadı. Ayarlar → Blender yolu')
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Blender yolu', 'Blender not found. Settings → Blender path'))
   ensureDir(path.dirname(opts.stats))
   fs.rmSync(opts.stats, { force: true })
   const r = await run(opts.blenderPath, ['-b', '--factory-startup', '-P', resourcePath('python', opts.script), '--', ...opts.args, '--stats', opts.stats], {
@@ -216,7 +218,7 @@ export async function runBlenderPbr(opts: {
   log: (m: string) => void
   signal?: AbortSignal
 }): Promise<PbrResult> {
-  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error('Blender bulunamadı. Ayarlar → Blender yolu')
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Blender yolu', 'Blender not found. Settings → Blender path'))
   ensureDir(opts.outDir)
   const statsFile = path.join(opts.outDir, `${opts.name}_pbr.json`)
   const args = [
@@ -251,17 +253,25 @@ export async function runBlenderPbr(opts: {
     signal: opts.signal,
     timeoutMs: 10 * 60 * 1000
   })
-  if (r.code !== 0 || !fs.existsSync(statsFile)) throw new Error(`PBR haritaları üretilemedi (kod ${r.code}): ${r.out.slice(-600)}`)
+  if (r.code !== 0 || !fs.existsSync(statsFile))
+    throw new Error(L(`PBR haritaları üretilemedi (kod ${r.code}): ${r.out.slice(-600)}`, `Could not generate PBR maps (code ${r.code}): ${r.out.slice(-600)}`))
   return JSON.parse(fs.readFileSync(statsFile, 'utf8')) as PbrResult
 }
 
 /** Her ses biçimini 16 bit WAV'a çevirir (Blender aud / FFmpeg). Zaten WAV ise dosyanın kendisi döner. */
 export async function toWav(opts: { blenderPath: string; input: string; outDir: string; signal?: AbortSignal }): Promise<string> {
   if (/\.wav$/i.test(opts.input)) return opts.input
-  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error('MP3 / OGG / FLAC sesi işlemek için Blender gerekiyor (Ayarlar → Blender yolu) ya da sesi WAV olarak üretin')
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath))
+    throw new Error(
+      L(
+        'MP3 / OGG / FLAC sesi işlemek için Blender gerekiyor (Ayarlar → Blender yolu) ya da sesi WAV olarak üretin',
+        'Processing MP3 / OGG / FLAC audio needs Blender (Settings → Blender path), or generate the audio as WAV'
+      )
+    )
   ensureDir(opts.outDir)
   const out = path.join(opts.outDir, path.basename(opts.input).replace(/\.[^.]+$/, '') + '.wav')
   const r = await run(opts.blenderPath, ['-b', '--factory-startup', '-P', resourcePath('python', 'blender_audio.py'), '--', opts.input, out], { signal: opts.signal, timeoutMs: 5 * 60 * 1000 })
-  if (r.code !== 0 || !fs.existsSync(out)) throw new Error(`Ses WAV'a çevrilemedi (${path.basename(opts.input)}): ${r.out.slice(-300)}`)
+  if (r.code !== 0 || !fs.existsSync(out))
+    throw new Error(L(`Ses WAV'a çevrilemedi (${path.basename(opts.input)}): ${r.out.slice(-300)}`, `Could not convert the audio to WAV (${path.basename(opts.input)}): ${r.out.slice(-300)}`))
   return out
 }

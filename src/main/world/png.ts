@@ -3,6 +3,7 @@
 // arazi yükseklik haritası ve katman maskesini okumak için
 import fs from 'node:fs'
 import zlib from 'node:zlib'
+import { L } from '../../shared/i18n'
 
 export interface PngData {
   width: number
@@ -17,7 +18,7 @@ const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 4: 2, 6: 4 }
 
 export function readPng(file: string): PngData {
   const b = fs.readFileSync(file)
-  if (b.readUInt32BE(0) !== 0x89504e47) throw new Error(`PNG değil: ${file}`)
+  if (b.readUInt32BE(0) !== 0x89504e47) throw new Error(L(`PNG değil: ${file}`, `Not a PNG: ${file}`))
   let off = 8
   let width = 0
   let height = 0
@@ -33,7 +34,7 @@ export function readPng(file: string): PngData {
       height = body.readUInt32BE(4)
       bits = body[8]
       ctype = body[9]
-      if (body[12] !== 0) throw new Error('Taramalı (interlaced) PNG desteklenmiyor')
+      if (body[12] !== 0) throw new Error(L('Taramalı (interlaced) PNG desteklenmiyor', 'Interlaced PNGs are not supported'))
     } else if (type === 'IDAT') idat.push(body)
     else if (type === 'IEND') break
     off += 12 + len

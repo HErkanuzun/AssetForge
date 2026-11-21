@@ -6,9 +6,10 @@ import { promoReadme, STORE_ASSETS, type PromoOptions, type PromoResult, type St
 import type { Job, Project } from '../../shared/types'
 import { runBlenderScript } from '../integrations/blender'
 import { getSettings } from '../settings'
+import { L } from '../../shared/i18n'
 
 /** Tanıtım asset'lerinin kategorisi (Türkçe ya da İngilizce arayüzle oluşturulmuş) */
-const PROMO_CATS = new Set(['Tanıtım', 'Promo'])
+const PROMO_CATS = new Set([L('Tanıtım', 'Promo'), 'Promo'])
 
 /** Üretilmiş görseller (her asset'in son başarılı işinden), en yeni önce */
 export function producedImages(project: Project, jobs: Job[]): { assetId: string; name: string; file: string; category: string }[] {
@@ -29,9 +30,9 @@ export function producedImages(project: Project, jobs: Job[]): { assetId: string
 }
 
 export async function runPromo(project: Project, projectDir: string, o: PromoOptions, log: (m: string) => void = () => undefined): Promise<PromoResult> {
-  if (!o.keyArt || !fs.existsSync(o.keyArt)) throw new Error('Anahtar görsel seçilmedi ya da bulunamadı')
-  if (o.logo && !fs.existsSync(o.logo)) throw new Error(`Logo bulunamadı: ${o.logo}`)
-  if (!o.title.trim() && !o.logo) throw new Error('Oyun adı ya da logo PNG gerekli (kapsüllerde logo zorunlu)')
+  if (!o.keyArt || !fs.existsSync(o.keyArt)) throw new Error(L('Anahtar görsel seçilmedi ya da bulunamadı', 'No key art selected or found'))
+  if (o.logo && !fs.existsSync(o.logo)) throw new Error(L(`Logo bulunamadı: ${o.logo}`, `Logo not found: ${o.logo}`))
+  if (!o.title.trim() && !o.logo) throw new Error(L('Oyun adı ya da logo PNG gerekli (kapsüllerde logo zorunlu)', 'A game name or logo PNG is needed (capsules require a logo)'))
   const stores: StoreId[] = o.stores.length ? o.stores : ['steam', 'itch']
   const spec = STORE_ASSETS.filter((a) => stores.includes(a.store))
   const dir = path.join(projectDir, 'release', 'store')
@@ -63,7 +64,7 @@ export async function runPromo(project: Project, projectDir: string, o: PromoOpt
       script: 'blender_promo.py',
       args,
       stats: path.join(dir, '_stats.json'),
-      what: 'Mağaza görselleri',
+      what: L('Mağaza görselleri', 'Store art'),
       log,
       timeoutMs: 10 * 60 * 1000
     })
@@ -74,7 +75,7 @@ export async function runPromo(project: Project, projectDir: string, o: PromoOpt
     const warnings = [...st.warnings]
     for (const f of files) {
       const a = STORE_ASSETS.find((x) => x.id === f.id)!
-      if (a.logo !== 'only' && (f.w !== a.w || f.h !== a.h)) warnings.push(`${a.label} ${f.w}×${f.h} çıktı, ${a.w}×${a.h} bekleniyordu`)
+      if (a.logo !== 'only' && (f.w !== a.w || f.h !== a.h)) warnings.push(L(`${a.label} ${f.w}×${f.h} çıktı, ${a.w}×${a.h} bekleniyordu`, `${a.label} came out ${f.w}×${f.h}, expected ${a.w}×${a.h}`))
     }
     const res: PromoResult = { dir, files, focus: st.focus, keyArt: st.key_art, warnings }
     fs.writeFileSync(path.join(dir, 'STORE_ASSETS.md'), promoReadme(project, res))
