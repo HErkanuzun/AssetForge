@@ -31,9 +31,26 @@ interface BiomeDef {
 
 const env = (fog: number, fogColor: [number, number, number], sunTemp: number, clouds: boolean, sky = 1): EnvPreset => ({ fog, fogColor, sunTemp, clouds, sky })
 
+/** Biyom adları (Türkçe, İngilizce): asset'lere yazılan etiket hangi dilde olursa olsun tanınsın */
+const BIOME_NAMES: Record<BiomeType, [string, string]> = {
+  desert: ['Çöl', 'Desert'],
+  forest: ['Orman', 'Forest'],
+  jungle: ['Tropik orman', 'Jungle'],
+  snow: ['Karlı tundra', 'Snowy tundra'],
+  swamp: ['Bataklık', 'Swamp'],
+  grassland: ['Bozkır / çayır', 'Steppe / meadow'],
+  mountain: ['Dağ', 'Mountain'],
+  coast: ['Sahil', 'Coast'],
+  volcanic: ['Volkanik', 'Volcanic'],
+  cave: ['Mağara', 'Cave'],
+  urban: ['Modern şehir', 'Modern city'],
+  ruins: ['Antik harabe', 'Ancient ruins'],
+  scifi: ['Bilimkurgu üssü', 'Sci-fi base']
+}
+
 export const BIOMES: Record<BiomeType, BiomeDef> = {
   desert: {
-    label: L('Çöl', 'Desert'),
+    label: L(...BIOME_NAMES.desert),
     ground: ['Kum zemin', L('Çatlak kuru toprak', 'Cracked dry earth'), L('Kumtaşı kaya yüzeyi', 'Sandstone rock face')],
     rock: L('Rüzgârla aşınmış kumtaşı kaya', 'Wind-worn sandstone rock'),
     plants: [L('Kuru ölü ağaç', 'Dry dead tree'), L('Kaktüs', 'Cactus'), L('Kuru çalı', 'Dry shrub')],
@@ -47,7 +64,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.012, [1.0, 0.82, 0.62], 6000, false, 1.1)
   },
   forest: {
-    label: L('Orman', 'Forest'),
+    label: L(...BIOME_NAMES.forest),
     ground: ['Yosunlu orman zemini', L('Toprak patika', 'Dirt path'), L('Yaprak örtüsü', 'Leaf litter')],
     rock: 'Yosunlu granit kaya',
     plants: [L('Meşe ağacı', 'Oak tree'), L('Çam ağacı', 'Pine tree'), L('Eğrelti otu çalısı', 'Fern bush')],
@@ -61,7 +78,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.03, [0.62, 0.74, 0.66], 5800, true, 1)
   },
   jungle: {
-    label: L('Tropik orman', 'Jungle'),
+    label: L(...BIOME_NAMES.jungle),
     ground: [L('Islak çamurlu toprak', 'Wet muddy ground'), L('Kökler arası zemin', 'Ground between roots')],
     rock: L('Sarmaşık kaplı kaya', 'Vine-covered rock'),
     plants: [L('Dev tropik ağaç', 'Giant jungle tree'), L('Palmiye', 'Palm tree'), L('Geniş yapraklı bitki', 'Broadleaf plant')],
@@ -75,7 +92,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.05, [0.55, 0.72, 0.5], 5600, true, 0.9)
   },
   snow: {
-    label: L('Karlı tundra', 'Snowy tundra'),
+    label: L(...BIOME_NAMES.snow),
     ground: ['Taze kar', L('Buz yüzeyi', 'Ice surface'), L('Karlı kaya zemini', 'Snowy rock ground')],
     rock: L('Buz tutmuş kaya', 'Frozen rock'),
     plants: [L('Karlı çam ağacı', 'Snowy pine tree'), L('Donmuş çalı', 'Frozen bush')],
@@ -89,7 +106,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.04, [0.82, 0.88, 1.0], 7500, true, 1.2)
   },
   swamp: {
-    label: L('Bataklık', 'Swamp'),
+    label: L(...BIOME_NAMES.swamp),
     ground: [L('Çamurlu bataklık zemini', 'Muddy swamp ground'), L('Durgun su yüzeyi', 'Still water surface')],
     rock: L('Çamura gömülü kaya', 'Rock sunk in mud'),
     plants: [L('Çürümüş bataklık ağacı', 'Rotten swamp tree'), L('Saz ve kamış', 'Reeds and rushes'), L('Asılı yosun', 'Hanging moss')],
@@ -103,7 +120,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.08, [0.45, 0.55, 0.38], 5200, true, 0.7)
   },
   grassland: {
-    label: L('Bozkır / çayır', 'Steppe / meadow'),
+    label: L(...BIOME_NAMES.grassland),
     ground: [L('Çimen zemin', 'Grass ground'), L('Toprak yol', 'Dirt road'), L('Çakıllı patika', 'Gravel path')],
     rock: L('Yuvarlak çayır kayası', 'Round meadow boulder'),
     plants: [L('Tek başına geniş ağaç', 'Lone broad tree'), L('Uzun çimen kümesi', 'Tall grass clump'), L('Kır çiçekleri', 'Wildflowers')],
@@ -117,7 +134,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.015, [0.7, 0.8, 0.95], 6200, true, 1)
   },
   mountain: {
-    label: L('Dağ', 'Mountain'),
+    label: L(...BIOME_NAMES.mountain),
     ground: [L('Kayalık dağ yüzeyi', 'Rocky mountain face'), L('Çakıl yamaç', 'Scree slope'), L('Seyrek çimen', 'Sparse grass')],
     rock: L('Keskin kenarlı dağ kayası', 'Sharp-edged mountain rock'),
     plants: [L('Rüzgârla eğilmiş çam', 'Wind-bent pine'), L('Dağ çalısı', 'Mountain shrub')],
@@ -131,7 +148,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.02, [0.75, 0.82, 0.95], 6500, true, 1.1)
   },
   coast: {
-    label: L('Sahil', 'Coast'),
+    label: L(...BIOME_NAMES.coast),
     ground: ['Islak kum', L('Çakıllı sahil', 'Pebble beach'), 'Yosunlu kaya'],
     rock: L('Dalga aşındırmış sahil kayası', 'Wave-worn coastal rock'),
     plants: ['Palmiye', L('Sahil otu', 'Beach grass')],
@@ -145,7 +162,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.02, [0.72, 0.85, 0.98], 6300, true, 1.1)
   },
   volcanic: {
-    label: L('Volkanik', 'Volcanic'),
+    label: L(...BIOME_NAMES.volcanic),
     ground: [L('Soğumuş lav kayası', 'Cooled lava rock'), L('Kül kaplı zemin', 'Ash-covered ground'), L('Akan lav yüzeyi', 'Flowing lava surface')],
     rock: L('Gözenekli bazalt kaya', 'Porous basalt rock'),
     plants: [L('Yanmış ağaç gövdesi', 'Burnt tree trunk')],
@@ -159,7 +176,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.06, [0.9, 0.45, 0.25], 3800, false, 0.8)
   },
   cave: {
-    label: L('Mağara', 'Cave'),
+    label: L(...BIOME_NAMES.cave),
     ground: [L('Nemli mağara taşı', 'Damp cave stone'), L('Çamurlu mağara zemini', 'Muddy cave floor')],
     rock: L('Sarkıt ve dikit kayası', 'Stalactite and stalagmite rock'),
     plants: [L('Parlayan mağara mantarı', 'Glowing cave mushroom')],
@@ -173,7 +190,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.1, [0.2, 0.25, 0.35], 4500, false, 0.3)
   },
   urban: {
-    label: L('Modern şehir', 'Modern city'),
+    label: L(...BIOME_NAMES.urban),
     ground: ['Asfalt yol', L('Kaldırım taşı', 'Paving stone'), 'Beton zemin'],
     rock: L('Kırık beton blok', 'Broken concrete block'),
     plants: [L('Şehir ağacı', 'City tree'), L('Saksı bitkisi', 'Potted plant')],
@@ -187,7 +204,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.02, [0.7, 0.75, 0.82], 6000, true, 1)
   },
   ruins: {
-    label: L('Antik harabe', 'Ancient ruins'),
+    label: L(...BIOME_NAMES.ruins),
     ground: [L('Çatlak taş döşeme', 'Cracked flagstones'), L('Otlarla kaplı taş', 'Overgrown stone'), 'Toz ve moloz'],
     rock: L('Yıkık sütun parçası', 'Fallen column piece'),
     plants: [L('Taşı saran sarmaşık', 'Ivy wrapping the stone'), L('Harabe ağacı', 'Ruins tree')],
@@ -201,7 +218,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
     env: env(0.025, [0.85, 0.8, 0.7], 5800, true, 1)
   },
   scifi: {
-    label: L('Bilimkurgu üssü', 'Sci-fi base'),
+    label: L(...BIOME_NAMES.scifi),
     ground: ['Metal panel zemin', L('Izgaralı platform', 'Grated platform'), L('Uzaylı toprak', 'Alien soil')],
     rock: L('Uzaylı kristal kaya', 'Alien crystal rock'),
     plants: [L('Biyolüminesan uzaylı bitki', 'Bioluminescent alien plant')],
@@ -397,6 +414,6 @@ export const TERRAIN_SIZES = [505, 1009, 2017, 4033]
 /** Asset'in biyomu: extra.Biyom etiketinden (Evren sayfası yazar), yoksa çimenlik */
 export function biomeOf(asset: { extra?: Record<string, string> }): BiomeType {
   const label = asset.extra?.Biyom
-  const hit = (Object.entries(BIOMES) as [BiomeType, BiomeDef][]).find(([k, b]) => b.label === label || k === label)
+  const hit = (Object.entries(BIOMES) as [BiomeType, BiomeDef][]).find(([k, b]) => b.label === label || k === label || BIOME_NAMES[k].includes(label ?? ''))
   return hit ? hit[0] : 'grassland'
 }
