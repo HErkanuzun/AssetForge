@@ -8,6 +8,7 @@ import { Icon } from './icons'
 import { AssetThumb, hashSeed } from './Thumb'
 import { Select, Toggle } from './ui'
 
+import { L, locale } from '../../../shared/i18n'
 const KIND_ICON: Record<AnimSystemKind, string> = {
   single: 'anim',
   montage: 'bolt',
@@ -19,12 +20,12 @@ const KIND_ICON: Record<AnimSystemKind, string> = {
 }
 
 const STATUS_TR: Record<AnimSystemClipState['status'], string> = {
-  none: 'üretilmedi',
-  waiting: 'bekliyor',
-  queued: 'sırada',
-  running: 'üretiliyor',
-  done: 'hazır',
-  failed: 'hata'
+  none: L('üretilmedi', 'not generated'),
+  waiting: L('bekliyor', 'waiting'),
+  queued: L('sırada', 'queued'),
+  running: L('üretiliyor', 'generating'),
+  done: L('hazır', 'ready'),
+  failed: L('hata', 'failed')
 }
 
 // --------------------------------------------------------------------------- galeri
@@ -34,10 +35,14 @@ function Gallery({ onPick, busy }: { onPick: (k: AnimSystemKind) => void; busy: 
   return (
     <div className="sys-gallery">
       <div className="sys-intro">
-        <h2>Animasyon sistemleri</h2>
+        <h2>{L('Animasyon sistemleri', 'Animation systems')}</h2>
         <p className="muted">
-          Oyunlarda klipler tek başına değil, birbirini tamamlayan <b>sistemler</b> halinde çalışır. Bir sistem seç; AssetForge kliplerini aynı stilde, senkron (aynı ayakla başlayan, uçları birbirine
-          kilitli) üretir ve Unreal’da kurar.
+          {L('Oyunlarda klipler tek başına değil, birbirini tamamlayan ', 'In games, clips do not work alone but as ')}
+          <b>{L('sistemler', 'systems')}</b>
+          {L(
+            ' halinde çalışır. Bir sistem seç; AssetForge kliplerini aynı stilde, senkron (aynı ayakla başlayan, uçları birbirine kilitli) üretir ve Unreal’da kurar.',
+            ' that complete each other. Pick a system; AssetForge generates its clips in one style, in sync (starting on the same foot, ends locked to each other) and sets them up in Unreal.'
+          )}
         </p>
       </div>
       <div className="sys-cards">
@@ -51,7 +56,7 @@ function Gallery({ onPick, busy }: { onPick: (k: AnimSystemKind) => void; busy: 
                 <b>{s.title}</b>
                 <div className="dim small">{s.ue}</div>
               </div>
-              <span className="chip">{s.clips().length} klip</span>
+              <span className="chip">{L(`${s.clips().length} klip`, `${s.clips().length} clips`)}</span>
             </div>
             <p className="small" style={{ margin: '10px 0 0' }}>
               {s.short}
@@ -59,19 +64,19 @@ function Gallery({ onPick, busy }: { onPick: (k: AnimSystemKind) => void; busy: 
             {open === s.kind && (
               <div className="sys-detail" onClick={(e) => e.stopPropagation()}>
                 <dl>
-                  <dt>Nedir</dt>
+                  <dt>{L('Nedir', 'What it is')}</dt>
                   <dd>{s.what}</dd>
-                  <dt>Ne zaman</dt>
+                  <dt>{L('Ne zaman', 'When')}</dt>
                   <dd>{s.when}</dd>
-                  <dt>Profesyoneller nasıl yapar</dt>
+                  <dt>{L('Profesyoneller nasıl yapar', 'How professionals do it')}</dt>
                   <dd>{s.pro}</dd>
-                  <dt>AssetForge ne otomatikleştirir</dt>
+                  <dt>{L('AssetForge ne otomatikleştirir', 'What AssetForge automates')}</dt>
                   <dd>{s.auto}</dd>
-                  <dt>Sınırlar</dt>
+                  <dt>{L('Sınırlar', 'Limits')}</dt>
                   <dd className="warn-text">{s.limits}</dd>
                 </dl>
                 <button className="btn primary" disabled={busy} onClick={() => onPick(s.kind)}>
-                  <Icon name="plus" size={14} /> Bu sistemi oluştur
+                  <Icon name="plus" size={14} /> {L('Bu sistemi oluştur', 'Create this system')}
                 </button>
               </div>
             )}
@@ -159,8 +164,8 @@ function Tile({ c, st, sel, onSel }: { c: AnimSystemClip; st?: AnimSystemClipSta
       <span className="dim small">
         {c.loop ? '↻ ' : ''}
         {m
-          ? `${m.speed.toFixed(1)} m/sn${Math.abs(m.turn) > 5 ? ` · ${Math.round(m.turn)}°` : ''}`
-          : `${c.speedEnd !== undefined && c.speedEnd !== c.speed ? `${c.speed}→${c.speedEnd}` : c.speed} m/sn${c.turn ? ` · ${c.turn}°` : ''}`}
+          ? `${m.speed.toFixed(1)} ${L('m/sn', 'm/s')}${Math.abs(m.turn) > 5 ? ` · ${Math.round(m.turn)}°` : ''}`
+          : `${c.speedEnd !== undefined && c.speedEnd !== c.speed ? `${c.speed}→${c.speedEnd}` : c.speed} ${L('m/sn', 'm/s')}${c.turn ? ` · ${c.turn}°` : ''}`}
       </span>
       <span className={`dc-st small`}>{st?.status === 'running' ? `%${st.progress}` : STATUS_TR[st?.status ?? 'none']}</span>
     </div>
@@ -216,7 +221,7 @@ function FlowViz({ sys, states, sel, onSel }: VizProps) {
               </span>
             </>
           )}
-          {c.loop && <span className="chip cyan">döngü</span>}
+          {c.loop && <span className="chip cyan">{L('döngü', 'loop')}</span>}
         </div>
       ))}
     </div>
@@ -253,36 +258,38 @@ function Inspector({ sys, c, st, onChange, onProduce }: { sys: AnimSystem; c: An
     <div className="ins">
       <div className="row between">
         <input className="input" style={{ flex: 1, fontWeight: 600 }} value={c.label} onChange={(e) => onChange({ label: e.target.value })} />
-        <Toggle value={c.enabled} onChange={(v) => onChange({ enabled: v })} label="Etkin" />
+        <Toggle value={c.enabled} onChange={(v) => onChange({ enabled: v })} label={L('Etkin', 'Enabled')} />
       </div>
       <div className="row" style={{ gap: 6, margin: '8px 0', flexWrap: 'wrap' }}>
         <span className="chip">{c.role}</span>
         <span className={`chip ${st?.status === 'done' ? 'ok' : st?.status === 'failed' ? 'pink' : ''}`}>
-          {st?.status === 'running' ? `üretiliyor %${st.progress}` : STATUS_TR[st?.status ?? 'none']}
+          {st?.status === 'running' ? L(`üretiliyor %${st.progress}`, `generating ${st.progress}%`) : STATUS_TR[st?.status ?? 'none']}
         </span>
         {c.assetId && <span className="chip">{c.assetId}</span>}
         {st?.qa && (
           <span className={`chip ${st.qa.pass ? (st.qa.issues.length ? '' : 'ok') : 'pink'}`} title={[st.qa.summary, ...st.qa.issues.map((i) => '• ' + i)].join('\n')}>
-            Kalite {st.qa.score}/10
+            {L('Kalite', 'Quality')} {st.qa.score}/10
           </span>
         )}
       </div>
-      <span className="dim small">Kimodo promptu ({'{S}'} = stil öznesi)</span>
+      <span className="dim small">
+        {L('Kimodo promptu', 'Kimodo prompt')} ({'{S}'} = {L('stil öznesi', 'style subject')})
+      </span>
       <textarea className="input" rows={3} value={c.prompt} onChange={(e) => onChange({ prompt: e.target.value })} />
       <div className="dim small ellipsis" style={{ margin: '4px 0 10px' }} title={stylePrompt(c.prompt, sys.style)}>
         → {stylePrompt(c.prompt, sys.style)}
       </div>
       <div className="ins-grid">
-        <Num label="Süre" value={c.seconds} onChange={(v) => onChange({ seconds: v ?? 1 })} suffix="sn" />
-        <Num label={c.speedEnd !== undefined ? 'Başlangıç hızı' : 'Hız'} value={c.speed} onChange={(v) => onChange({ speed: v ?? 0 })} suffix="m/sn" />
-        <Num label="Bitiş hızı" value={c.speedEnd} onChange={(v) => onChange({ speedEnd: v })} suffix="m/sn" />
-        <Num label="Hareket yönü" value={c.moveDir} step={15} onChange={(v) => onChange({ moveDir: v ?? 0 })} suffix="°" />
-        <Num label="Dönüş" value={c.turn} step={15} onChange={(v) => onChange({ turn: v ?? 0 })} suffix="°" />
-        <Num label="Tohum" value={c.seed} step={1} onChange={(v) => onChange({ seed: v })} />
+        <Num label={L('Süre', 'Duration')} value={c.seconds} onChange={(v) => onChange({ seconds: v ?? 1 })} suffix={L('sn', 's')} />
+        <Num label={c.speedEnd !== undefined ? L('Başlangıç hızı', 'Start speed') : L('Hız', 'Speed')} value={c.speed} onChange={(v) => onChange({ speed: v ?? 0 })} suffix={L('m/sn', 'm/s')} />
+        <Num label={L('Bitiş hızı', 'End speed')} value={c.speedEnd} onChange={(v) => onChange({ speedEnd: v })} suffix={L('m/sn', 'm/s')} />
+        <Num label={L('Hareket yönü', 'Move direction')} value={c.moveDir} step={15} onChange={(v) => onChange({ moveDir: v ?? 0 })} suffix="°" />
+        <Num label={L('Dönüş', 'Turn')} value={c.turn} step={15} onChange={(v) => onChange({ turn: v ?? 0 })} suffix="°" />
+        <Num label={L('Tohum', 'Seed')} value={c.seed} step={1} onChange={(v) => onChange({ seed: v })} />
       </div>
       <div className="row" style={{ gap: 8, margin: '10px 0', flexWrap: 'wrap' }}>
-        <Toggle value={c.loop} onChange={(v) => onChange({ loop: v })} label="Döngü" />
-        <Toggle value={c.constrainPath} onChange={(v) => onChange({ constrainPath: v })} label="Kök yolu kilidi" />
+        <Toggle value={c.loop} onChange={(v) => onChange({ loop: v })} label={L('Döngü', 'Loop')} />
+        <Toggle value={c.constrainPath} onChange={(v) => onChange({ constrainPath: v })} label={L('Kök yolu kilidi', 'Root path lock')} />
       </div>
       <div className="ins-grid two">
         <label>
@@ -292,23 +299,25 @@ function Inspector({ sys, c, st, onChange, onProduce }: { sys: AnimSystem; c: An
             onChange={(v) => onChange({ rootMotion: v as AnimSystemClip['rootMotion'] })}
             options={[
               { value: 'root', label: 'Root motion' },
-              { value: 'inplace', label: 'Yerinde' }
+              { value: 'inplace', label: L('Yerinde', 'In place') }
             ]}
           />
         </label>
         <span />
         <label>
-          <span className="dim small">Başlangıç pozu ←</span>
-          <Select value={c.from ?? ''} onChange={(v) => onChange({ from: v || undefined })} options={[{ value: '', label: '— serbest —' }, ...others]} />
+          <span className="dim small">{L('Başlangıç pozu ←', 'Start pose ←')}</span>
+          <Select value={c.from ?? ''} onChange={(v) => onChange({ from: v || undefined })} options={[{ value: '', label: L('— serbest —', '— free —') }, ...others]} />
         </label>
         <label>
-          <span className="dim small">Bitiş pozu →</span>
-          <Select value={c.to ?? ''} onChange={(v) => onChange({ to: v || undefined })} options={[{ value: '', label: '— serbest —' }, ...others]} />
+          <span className="dim small">{L('Bitiş pozu →', 'End pose →')}</span>
+          <Select value={c.to ?? ''} onChange={(v) => onChange({ to: v || undefined })} options={[{ value: '', label: L('— serbest —', '— free —') }, ...others]} />
         </label>
       </div>
       {st?.qa && st.qa.technical.length > 0 && (
         <div className="ins-meas">
-          <b className="small">Kalite kontrol: {st.qa.score}/10</b>
+          <b className="small">
+            {L('Kalite kontrol', 'Quality check')}: {st.qa.score}/10
+          </b>
           {st.qa.issues.length > 0 ? (
             st.qa.issues.map((i) => (
               <div key={i} className="small">
@@ -316,7 +325,7 @@ function Inspector({ sys, c, st, onChange, onProduce }: { sys: AnimSystem; c: An
               </div>
             ))
           ) : (
-            <div className="small">Ayaklar yerde sabit, hareket akıcı, hedeflere uygun.</div>
+            <div className="small">{L('Ayaklar yerde sabit, hareket akıcı, hedeflere uygun.', 'Feet planted, motion smooth, on target.')}</div>
           )}
           {st.qa.technical.slice(1, 4).map((t) => (
             <div key={t} className="small dim">
@@ -327,13 +336,19 @@ function Inspector({ sys, c, st, onChange, onProduce }: { sys: AnimSystem; c: An
       )}
       {m && (
         <div className="ins-meas">
-          <b className="small">Ölçülen</b>
+          <b className="small">{L('Ölçülen', 'Measured')}</b>
           <div className="small">
-            {m.measured.seconds.toFixed(2)} sn · {m.measured.speed.toFixed(2)} m/sn · yön {m.measured.direction}° · dönüş {m.measured.turn}°
+            {L(
+              `${m.measured.seconds.toFixed(2)} sn · ${m.measured.speed.toFixed(2)} m/sn · yön ${m.measured.direction}° · dönüş ${m.measured.turn}°`,
+              `${m.measured.seconds.toFixed(2)} s · ${m.measured.speed.toFixed(2)} m/s · direction ${m.measured.direction}° · turn ${m.measured.turn}°`
+            )}
           </div>
           {m.loop && (
             <div className="small dim">
-              Döngü: {m.loop.start}→{m.loop.end}. kare / {m.loop.sourceFrames} · dikiş farkı {m.loop.cost}
+              {L(
+                `Döngü: ${m.loop.start}→${m.loop.end}. kare / ${m.loop.sourceFrames} · dikiş farkı ${m.loop.cost}`,
+                `Loop: frame ${m.loop.start}→${m.loop.end} / ${m.loop.sourceFrames} · seam error ${m.loop.cost}`
+              )}
             </div>
           )}
           <div className="small dim">
@@ -347,7 +362,7 @@ function Inspector({ sys, c, st, onChange, onProduce }: { sys: AnimSystem; c: An
         </p>
       )}
       <button className="btn" style={{ marginTop: 10 }} disabled={st?.status === 'running' || st?.status === 'queued'} onClick={onProduce}>
-        <Icon name="refresh" size={14} /> Bu klibi {st?.status === 'done' ? 'yeniden ' : ''}üret
+        <Icon name="refresh" size={14} /> {st?.status === 'done' ? L('Bu klibi yeniden üret', 'Regenerate this clip') : L('Bu klibi üret', 'Generate this clip')}
       </button>
     </div>
   )
@@ -448,7 +463,10 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
       setSysId(s.id)
       setGallery(false)
       setLocal(s)
-      toast(`${animSystemInfo(kind).title} oluşturuldu — istersen “AI ile uyarla”, sonra “Hepsini üret”`, 'ok')
+      toast(
+        L(`${animSystemInfo(kind).title} oluşturuldu — istersen “AI ile uyarla”, sonra “Hepsini üret”`, `${animSystemInfo(kind).title} created — optionally “Adapt with AI”, then “Generate all”`),
+        'ok'
+      )
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -473,20 +491,25 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
       const r = await window.forge.animsys.plan(sys!.id, planText)
       setLocal(r.system)
       setRationale(r.rationale)
-      toast(`Plan güncellendi ($${r.usd.toFixed(3)})`, 'ok')
+      toast(L(`Plan güncellendi ($${r.usd.toFixed(3)})`, `Plan updated ($${r.usd.toFixed(3)})`), 'ok')
     })
   const produce = (keys?: string[], force?: boolean) =>
     run('produce', async () => {
       await flush()
       const r = await window.forge.animsys.produce(sys!.id, { keys, force })
-      toast(r.clips ? `${r.clips} klip, ${r.phases} fazda üretilecek (poz kaynakları önce)` : 'Üretilecek eksik klip yok', r.clips ? 'ok' : 'info')
+      toast(
+        r.clips
+          ? L(`${r.clips} klip, ${r.phases} fazda üretilecek (poz kaynakları önce)`, `${r.clips} clips will be generated in ${r.phases} phases (pose sources first)`)
+          : L('Üretilecek eksik klip yok', 'No missing clips to generate'),
+        r.clips ? 'ok' : 'info'
+      )
       refreshStates(sys!.id)
     })
   const build = () =>
     run('build', async () => {
       await flush()
       const b = await window.forge.animsys.build(sys!.id)
-      toast(b.ok ? 'Unreal’da kuruldu' : 'Unreal kurulumu tamamlanamadı — ayrıntılar aşağıda', b.ok ? 'ok' : 'error')
+      toast(b.ok ? L('Unreal’da kuruldu', 'Set up in Unreal') : L('Unreal kurulumu tamamlanamadı — ayrıntılar aşağıda', 'Unreal setup could not finish — details below'), b.ok ? 'ok' : 'error')
     })
 
   const counts = useMemo(() => {
@@ -525,7 +548,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
           <div className="section-title" style={{ margin: '18px 4px 8px', fontSize: 12.5 }}>
             Sistemler
             <span className="spacer" />
-            <button className="btn ghost" style={{ height: 26, padding: '0 6px' }} onClick={() => (setGallery(true), setSysId(null))} title="Yeni sistem">
+            <button className="btn ghost" style={{ height: 26, padding: '0 6px' }} onClick={() => (setGallery(true), setSysId(null))} title={L('Yeni sistem', 'New system')}>
               <Icon name="plus" size={14} />
             </button>
           </div>
@@ -540,13 +563,13 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
               </div>
               <div className="row between small muted">
                 <span>{animSystemInfo(s.kind).ue}</span>
-                <span>{s.clips.filter((c) => c.enabled).length} klip</span>
+                <span>{L(`${s.clips.filter((c) => c.enabled).length} klip`, `${s.clips.filter((c) => c.enabled).length} clips`)}</span>
               </div>
             </div>
           ))}
           {!systems.length && (
             <button className="btn primary" style={{ width: '100%' }} onClick={() => setGallery(true)}>
-              <Icon name="spark" size={14} /> İlk sistemi kur
+              <Icon name="spark" size={14} /> {L('İlk sistemi kur', 'Set up the first system')}
             </button>
           )}
         </div>
@@ -566,7 +589,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
               <div style={{ flex: 1, minWidth: 0 }}>
                 <input className="input sys-name" value={sys.name} onChange={(e) => edit({ ...sys, name: e.target.value })} />
                 <div className="dim small">
-                  {info!.ue} · {counts.done}/{counts.total} klip hazır
+                  {info!.ue} · {L(`${counts.done}/${counts.total} klip hazır`, `${counts.done}/${counts.total} clips ready`)}
                 </div>
               </div>
               <div className="sys-progress">
@@ -585,7 +608,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
             <div className="panel-body sys-body">
               <div className="row" style={{ gap: 8, marginBottom: 10 }}>
                 <span className="dim small" style={{ whiteSpace: 'nowrap' }}>
-                  Stil öznesi
+                  {L('Stil öznesi', 'Style subject')}
                 </span>
                 <input className="input" style={{ flex: 1 }} value={sys.style} placeholder="A tired soldier" onChange={(e) => edit({ ...sys, style: e.target.value })} />
               </div>
@@ -593,12 +616,15 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
               <div className="composer" style={{ maxWidth: 'none', marginTop: 12 }}>
                 <textarea
                   rows={2}
-                  placeholder="Tarif et: “Yaralı asker, sol bacağını kolluyor; koşu yok, yürüyüş yavaş. Kavisleri çıkar, 2 bekleme varyasyonu ekle.”"
+                  placeholder={L(
+                    'Tarif et: “Yaralı asker, sol bacağını kolluyor; koşu yok, yürüyüş yavaş. Kavisleri çıkar, 2 bekleme varyasyonu ekle.”',
+                    'Describe it: “Wounded soldier favoring his left leg; no running, slow walk. Drop the arcs, add 2 idle variations.”'
+                  )}
                   value={planText}
                   onChange={(e) => setPlanText(e.target.value)}
                 />
-                <button className="btn" disabled={!!busy} onClick={plan} title="Claude kartı karaktere ve tarife göre uyarlar">
-                  {busy === 'plan' ? <span className="spinner" /> : <Icon name="wand" size={15} />} AI ile uyarla
+                <button className="btn" disabled={!!busy} onClick={plan} title={L('Claude kartı karaktere ve tarife göre uyarlar', 'Claude adapts the card to the character and the description')}>
+                  {busy === 'plan' ? <span className="spinner" /> : <Icon name="wand" size={15} />} {L('AI ile uyarla', 'Adapt with AI')}
                 </button>
               </div>
               {rationale && (
@@ -609,21 +635,26 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
               <div className="row" style={{ marginTop: 12, gap: 8, flexWrap: 'wrap' }}>
                 {sys.producing ? (
                   <button className="btn" onClick={() => run('stop', () => window.forge.animsys.stop(sys.id))}>
-                    <Icon name="x" size={14} /> Üretimi durdur
+                    <Icon name="x" size={14} /> {L('Üretimi durdur', 'Stop generation')}
                   </button>
                 ) : (
                   <button className="btn primary big" disabled={!!busy} onClick={() => produce()}>
-                    {busy === 'produce' ? <span className="spinner" /> : <Icon name="bolt" size={16} />} {counts.done ? 'Eksikleri üret' : 'Hepsini üret'}
+                    {busy === 'produce' ? <span className="spinner" /> : <Icon name="bolt" size={16} />} {counts.done ? L('Eksikleri üret', 'Generate missing') : L('Hepsini üret', 'Generate all')}
                   </button>
                 )}
-                <button className="btn big" disabled={!!busy || !counts.done} onClick={build} title="Blend Space / Montage / Motion Matching veritabanını kur">
-                  {busy === 'build' ? <span className="spinner" /> : <Icon name="cube" size={16} />} Unreal’da kur
+                <button
+                  className="btn big"
+                  disabled={!!busy || !counts.done}
+                  onClick={build}
+                  title={L('Blend Space / Montage / Motion Matching veritabanını kur', 'Set up the Blend Space / Montage / Motion Matching database')}
+                >
+                  {busy === 'build' ? <span className="spinner" /> : <Icon name="cube" size={16} />} {L('Unreal’da kur', 'Set up in Unreal')}
                 </button>
                 <span className="spacer" />
                 <button
                   className="btn ghost"
                   onClick={() => {
-                    if (window.confirm(`“${sys.name}” silinsin mi? (Üretilen klip asset’leri Kütüphane’de kalır)`))
+                    if (window.confirm(L(`“${sys.name}” silinsin mi? (Üretilen klip asset’leri Kütüphane’de kalır)`, `Delete “${sys.name}”? (Generated clip assets stay in the Library)`)))
                       run('del', async () => (await window.forge.animsys.remove(sys.id, false), setSysId(null)))
                   }}
                 >
@@ -631,13 +662,15 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
                 </button>
               </div>
               <p className="dim small" style={{ marginTop: 8 }}>
-                Sıra: önce poz kaynakları (bekleme, döngüler), sonra onlara kilitlenen geçişler. Her klip karakterine retarget edilir; “Unreal’da kur” ölçülen gerçek hız ve ayak basışlarıyla sistemi
-                kurar.
+                {L(
+                  'Sıra: önce poz kaynakları (bekleme, döngüler), sonra onlara kilitlenen geçişler. Her klip karakterine retarget edilir; “Unreal’da kur” ölçülen gerçek hız ve ayak basışlarıyla sistemi kurar.',
+                  'Order: pose sources first (idles, loops), then the transitions locked to them. Each clip is retargeted to its character; “Set up in Unreal” builds the system with the real measured speeds and foot plants.'
+                )}
               </p>
               {sys.lastBuild && (
                 <div className={`build-box ${sys.lastBuild.ok ? 'ok' : 'err'}`}>
                   <b className="small">
-                    Unreal kurulumu · {new Date(sys.lastBuild.at).toLocaleString('tr-TR')} · {sys.lastBuild.ok ? 'tamam' : 'sorun var'}
+                    {L('Unreal kurulumu', 'Unreal setup')} · {new Date(sys.lastBuild.at).toLocaleString(locale())} · {sys.lastBuild.ok ? L('tamam', 'OK') : L('sorun var', 'has problems')}
                   </b>
                   {sys.lastBuild.errors.map((e, i) => (
                     <div key={'e' + i} className="small" style={{ color: 'var(--err)' }}>
@@ -650,7 +683,11 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
                       {n.trim()}
                     </div>
                   ))}
-                  {sys.lastBuild.script && <div className="dim small ellipsis">Betik: {sys.lastBuild.script}</div>}
+                  {sys.lastBuild.script && (
+                    <div className="dim small ellipsis">
+                      {L('Betik', 'Script')}: {sys.lastBuild.script}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -661,7 +698,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
       <section className="panel">
         <div className="panel-head">
           <Icon name="settings" size={16} />
-          <h3>{selClip && !gallery ? 'Klip' : 'Nasıl çalışır'}</h3>
+          <h3>{selClip && !gallery ? L('Klip', 'Clip') : L('Nasıl çalışır', 'How it works')}</h3>
         </div>
         <div className="panel-body">
           {sys && selClip && !gallery ? (
@@ -669,16 +706,29 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
           ) : (
             <div className="small muted how">
               <p>
-                <b>1. Sistem seç.</b> Her sistem, oyunlarda o işi yapan klip setini (“dans kartı”) hazır getirir.
+                <b>{L('1. Sistem seç.', '1. Pick a system.')}</b>{' '}
+                {L('Her sistem, oyunlarda o işi yapan klip setini (“dans kartı”) hazır getirir.', 'Each system comes with the clip set (“dance card”) that does that job in games.')}
               </p>
               <p>
-                <b>2. Uyarla.</b> Stil öznesi (“A tired soldier”) tüm kliplere aynı karakteri verir; AI tarifine göre hız, prompt ve klipleri düzenler.
+                <b>{L('2. Uyarla.', '2. Adapt.')}</b>{' '}
+                {L(
+                  'Stil öznesi (“A tired soldier”) tüm kliplere aynı karakteri verir; AI tarifine göre hız, prompt ve klipleri düzenler.',
+                  'The style subject (“A tired soldier”) gives every clip the same character; the AI edits speeds, prompts and clips to match your description.'
+                )}
               </p>
               <p>
-                <b>3. Üret.</b> Kimodo her klibi hedef hız/yön/dönüşte kök yolu ile üretir; geçişlerin uçları komşu klibin pozuna kilitlenir; döngüler sol ayak basışında kesilip dikişi kapatılır.
+                <b>{L('3. Üret.', '3. Generate.')}</b>{' '}
+                {L(
+                  'Kimodo her klibi hedef hız/yön/dönüşte kök yolu ile üretir; geçişlerin uçları komşu klibin pozuna kilitlenir; döngüler sol ayak basışında kesilip dikişi kapatılır.',
+                  'Kimodo generates each clip with a root path at the target speed/direction/turn; transition ends lock to the neighboring clip’s pose; loops are cut at a left foot plant and the seam is closed.'
+                )}
               </p>
               <p>
-                <b>4. Kur.</b> Unreal’da Blend Space / Montage / Aim Offset / Pose Search veritabanı kurulur, L/R sync marker’ları eklenir.
+                <b>{L('4. Kur.', '4. Set up.')}</b>{' '}
+                {L(
+                  'Unreal’da Blend Space / Montage / Aim Offset / Pose Search veritabanı kurulur, L/R sync marker’ları eklenir.',
+                  'The Blend Space / Montage / Aim Offset / Pose Search database is set up in Unreal and L/R sync markers are added.'
+                )}
               </p>
             </div>
           )}

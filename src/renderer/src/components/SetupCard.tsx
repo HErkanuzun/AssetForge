@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useNav } from '../App'
 import { useStore } from '../store'
 
+import { L } from '../../../shared/i18n'
 interface Step {
   id: string
   title: string
@@ -50,41 +51,57 @@ export default function SetupCard() {
   const steps: Step[] = [
     {
       id: 'llm',
-      title: 'Dil modeli anahtarı',
-      what: 'Prompt motoru, brief sohbeti ve görsel kalite kontrol için (Claude ya da OpenAI uyumlu bir sağlayıcı)',
+      title: L('Dil modeli anahtarı', 'Language model key'),
+      what: L(
+        'Prompt motoru, brief sohbeti ve görsel kalite kontrol için (Claude ya da OpenAI uyumlu bir sağlayıcı)',
+        'For the prompt engine, brief chat and visual quality check (Claude or an OpenAI-compatible provider)'
+      ),
       ok: llm,
       optional: false,
       page: 'settings'
     },
-    { id: 'blender', title: 'Blender', what: 'Mesh temizliği, çarpışma, PBR haritaları, ses dönüştürme (ücretsiz, yerel)', ok: extra.blender, optional: false, page: 'settings' },
+    {
+      id: 'blender',
+      title: 'Blender',
+      what: L('Mesh temizliği, çarpışma, PBR haritaları, ses dönüştürme (ücretsiz, yerel)', 'Mesh cleanup, collision, PBR maps, audio conversion (free, local)'),
+      ok: extra.blender,
+      optional: false,
+      page: 'settings'
+    },
     {
       id: 'ue',
-      title: 'Unreal Engine bağlantısı',
-      what: 'Asset’leri materyal, LOD, çarpışma ve ses ayarlarıyla projeye aktarmak için (Python Remote Execution açık)',
+      title: L('Unreal Engine bağlantısı', 'Unreal Engine connection'),
+      what: L(
+        'Asset’leri materyal, LOD, çarpışma ve ses ayarlarıyla projeye aktarmak için (Python Remote Execution açık)',
+        'To import assets into the project with material, LOD, collision and sound settings (Python Remote Execution on)'
+      ),
       ok: extra.ue,
       optional: true,
       page: 'settings'
     },
     {
       id: 'meshy',
-      title: '3D: Meshy anahtarı ya da yerel ComfyUI',
-      what: 'Bulut (Meshy) ya da kendi GPU’nda ücretsiz (TRELLIS.2, Hunyuan3D)',
+      title: L('3D: Meshy anahtarı ya da yerel ComfyUI', '3D: Meshy key or local ComfyUI'),
+      what: L('Bulut (Meshy) ya da kendi GPU’nda ücretsiz (TRELLIS.2, Hunyuan3D)', 'Cloud (Meshy) or free on your own GPU (TRELLIS.2, Hunyuan3D)'),
       ok: settings.hasKeys.meshy || extra.pack > 0,
       optional: true,
       page: 'settings'
     },
     {
       id: 'audio',
-      title: 'Ses: ElevenLabs anahtarı ya da yerel ComfyUI',
-      what: 'Efekt, müzik ve konuşma; yerelde ACE-Step ve Stable Audio ücretsiz',
+      title: L('Ses: ElevenLabs anahtarı ya da yerel ComfyUI', 'Audio: ElevenLabs key or local ComfyUI'),
+      what: L('Efekt, müzik ve konuşma; yerelde ACE-Step ve Stable Audio ücretsiz', 'Effects, music and speech; ACE-Step and Stable Audio are free locally'),
       ok: settings.hasKeys.elevenlabs || extra.pack > 0,
       optional: true,
       page: 'settings'
     },
     {
       id: 'comfy',
-      title: 'ComfyUI sunucusu',
-      what: 'Yerel görsel, doku, 3D ve ses üretimi; hazır workflow paketinin modelleri Ayarlar’dan tek tıkla iner',
+      title: L('ComfyUI sunucusu', 'ComfyUI server'),
+      what: L(
+        'Yerel görsel, doku, 3D ve ses üretimi; hazır workflow paketinin modelleri Ayarlar’dan tek tıkla iner',
+        'Local image, texture, 3D and audio generation; the bundled workflow pack’s models download in one click from Settings'
+      ),
       ok: extra.comfy > 0,
       optional: true,
       page: 'settings'
@@ -104,13 +121,13 @@ export default function SetupCard() {
     <section className="setup-card">
       <div className="row between">
         <div>
-          <b>Kurulum</b>{' '}
+          <b>{L('Kurulum', 'Setup')}</b>{' '}
           <span className="muted small">
-            {done}/{steps.length} hazır · zorunlu olan yalnız dil modeli ve Blender
+            {L(`${done}/${steps.length} hazır · zorunlu olan yalnız dil modeli ve Blender`, `${done}/${steps.length} ready · only the language model and Blender are required`)}
           </span>
         </div>
         <button className="btn ghost small" onClick={dismiss}>
-          Gizle
+          {L('Gizle', 'Hide')}
         </button>
       </div>
       <div className="setup-steps">

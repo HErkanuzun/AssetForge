@@ -5,6 +5,7 @@ import type { ComfyLocalStatus } from '../../../shared/types'
 import { useStore } from '../store'
 import { Icon } from './icons'
 
+import { L } from '../../../shared/i18n'
 export default function ComfyLocal() {
   const { toast } = useStore()
   const [st, setSt] = useState<ComfyLocalStatus | null>(null)
@@ -33,7 +34,7 @@ export default function ComfyLocal() {
     setLines((x) => [...x, `▶ ${id}`])
     try {
       await window.forge.comfy.step(id)
-      toast(`ComfyUI: ${id} tamam`, 'ok')
+      toast(L(`ComfyUI: ${id} tamam`, `ComfyUI: ${id} done`), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -50,22 +51,33 @@ export default function ComfyLocal() {
       <div className="svc">
         <span className={`led ${led}`} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <b>{st?.healthy ? 'ComfyUI çalışıyor' : st?.running ? 'ComfyUI açılıyor…' : 'ComfyUI kapalı'}</b>
-          <div className="muted small ellipsis">{st?.healthy ? st.info : (st?.error ?? (st?.remote ? `Uzak sunucu: ${st.url}` : `Bu bilgisayarda: ${st?.home ?? '…'}`))}</div>
+          <b>{st?.healthy ? L('ComfyUI çalışıyor', 'ComfyUI is running') : st?.running ? L('ComfyUI açılıyor…', 'ComfyUI is starting…') : L('ComfyUI kapalı', 'ComfyUI is stopped')}</b>
+          <div className="muted small ellipsis">
+            {st?.healthy
+              ? st.info
+              : (st?.error ?? (st?.remote ? L(`Uzak sunucu: ${st.url}`, `Remote server: ${st.url}`) : L(`Bu bilgisayarda: ${st?.home ?? '…'}`, `On this computer: ${st?.home ?? '…'}`)))}
+          </div>
         </div>
         {st?.healthy && (
-          <button className="btn" onClick={() => window.forge.comfy.open()} title="ComfyUI’ın düğüm editörünü tarayıcıda açar; workflow’larınızı orada kurup Export (API) ile kaydedin">
-            <Icon name="link" size={13} /> Düğüm editörünü aç
+          <button
+            className="btn"
+            onClick={() => window.forge.comfy.open()}
+            title={L(
+              'ComfyUI’ın düğüm editörünü tarayıcıda açar; workflow’larınızı orada kurup Export (API) ile kaydedin',
+              'Opens the ComfyUI node editor in the browser; build your workflows there and save them with Export (API)'
+            )}
+          >
+            <Icon name="link" size={13} /> {L('Düğüm editörünü aç', 'Open node editor')}
           </button>
         )}
         {!st?.remote &&
           (st?.healthy || st?.running ? (
             <button className="btn" disabled={!!busy} onClick={() => step('stop')}>
-              Durdur
+              {L('Durdur', 'Stop')}
             </button>
           ) : (
             <button className="btn primary" disabled={!!busy || !installed} onClick={() => step('start')}>
-              {busy === 'start' ? <span className="spinner" /> : <Icon name="play" size={13} />} Başlat
+              {busy === 'start' ? <span className="spinner" /> : <Icon name="play" size={13} />} {L('Başlat', 'Start')}
             </button>
           ))}
       </div>
@@ -80,7 +92,7 @@ export default function ComfyLocal() {
               </div>
               {s.id !== 'start' && (
                 <button className={`btn ${next?.id === s.id ? 'primary' : ''}`} disabled={!!busy} onClick={() => step(s.id)} style={{ height: 28 }}>
-                  {busy === s.id ? <span className="spinner" /> : s.done ? 'Tekrar' : 'Kur'}
+                  {busy === s.id ? <span className="spinner" /> : s.done ? L('Tekrar', 'Again') : L('Kur', 'Install')}
                 </button>
               )}
             </div>
@@ -90,7 +102,7 @@ export default function ComfyLocal() {
       {(lines.length > 0 || busy) && <div className="console">{lines.join('\n')}</div>}
       {!st?.remote && (
         <button className="btn ghost" style={{ marginTop: 6 }} onClick={async () => setLines((await window.forge.comfy.logs()).split(/\r?\n/).slice(-200))}>
-          <Icon name="terminal" size={14} /> Sunucu günlüğü
+          <Icon name="terminal" size={14} /> {L('Sunucu günlüğü', 'Server log')}
         </button>
       )}
     </div>

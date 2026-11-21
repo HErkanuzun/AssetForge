@@ -6,7 +6,8 @@ import type { BuiltinPackStatus } from '../../../shared/types'
 import { useStore } from '../store'
 import { AsyncButton } from './ui'
 
-const KIND: Record<string, string> = { image: 'görsel', model: '3D', audio: 'ses', anim: 'animasyon' }
+import { L } from '../../../shared/i18n'
+const KIND: Record<string, string> = { image: L('görsel', 'image'), model: '3D', audio: L('ses', 'audio'), anim: L('animasyon', 'animation') }
 
 export default function ComfyPack() {
   const { toast } = useStore()
@@ -23,15 +24,20 @@ export default function ComfyPack() {
   return (
     <div className="pack-list">
       {!local && status.length > 0 && (
-        <p className="muted small">Bu bilgisayarda AssetForge’un kurduğu ComfyUI yok: modelleri aşağıdaki kurulumla indirebilir ya da kendi sunucunuza elle koyabilirsiniz.</p>
+        <p className="muted small">
+          {L(
+            'Bu bilgisayarda AssetForge’un kurduğu ComfyUI yok: modelleri aşağıdaki kurulumla indirebilir ya da kendi sunucunuza elle koyabilirsiniz.',
+            'There is no AssetForge-installed ComfyUI on this computer: you can download the models with the setup below or put them on your own server by hand.'
+          )}
+        </p>
       )}
       <table className="table">
         <thead>
           <tr>
             <th>Workflow</th>
-            <th style={{ width: 70 }}>Üretir</th>
-            <th style={{ width: 110 }}>Boyut / GPU</th>
-            <th style={{ width: 210 }}>Durum</th>
+            <th style={{ width: 70 }}>{L('Üretir', 'Makes')}</th>
+            <th style={{ width: 110 }}>{L('Boyut / GPU', 'Size / GPU')}</th>
+            <th style={{ width: 210 }}>{L('Durum', 'Status')}</th>
           </tr>
         </thead>
         <tbody>
@@ -41,7 +47,7 @@ export default function ComfyPack() {
             return (
               <tr key={b.id}>
                 <td>
-                  <div>{b.name.replace(/^Hazır: /, '')}</div>
+                  <div>{b.name.replace(/^(Hazır|Ready): /, '')}</div>
                   <div className="muted small">{b.note}</div>
                 </td>
                 <td>{KIND[b.kind]}</td>
@@ -50,10 +56,10 @@ export default function ComfyPack() {
                 </td>
                 <td>
                   {st?.ready ? (
-                    <span className="status ok">✓ modeller hazır</span>
+                    <span className="status ok">{L('✓ modeller hazır', '✓ models ready')}</span>
                   ) : p && p.total && p.done < p.total ? (
                     <span className="small">
-                      {p.file}: %{Math.round((p.done / p.total) * 100)}
+                      {p.file}: {L(`%${Math.round((p.done / p.total) * 100)}`, `${Math.round((p.done / p.total) * 100)}%`)}
                     </span>
                   ) : (
                     <div className="row" style={{ gap: 6 }}>
@@ -68,14 +74,14 @@ export default function ComfyPack() {
                           onClick={async () => {
                             try {
                               await window.forge.comfy.pack.download(b.id)
-                              toast(`${b.name}: modeller indirildi`, 'ok')
+                              toast(L(`${b.name}: modeller indirildi`, `${b.name}: models downloaded`), 'ok')
                             } finally {
                               setProg((m) => ({ ...m, [b.id]: { file: '', done: 0, total: 0 } }))
                               refresh()
                             }
                           }}
                         >
-                          ↓ İndir
+                          ↓ {L('İndir', 'Download')}
                         </AsyncButton>
                       )}
                     </div>
@@ -87,8 +93,10 @@ export default function ComfyPack() {
         </tbody>
       </table>
       <p className="muted small">
-        Düğümlerde “Hazır: …” adıyla seçilir; hepsi çekirdek ComfyUI düğümleriyle çalışır, custom node gerekmez. Arayüz biçiminde kaydedilmiş (Save) workflow’ları da kitaplığa ekleyebilirsiniz:
-        AssetForge açık bir sunucuyla API biçimine çevirir.
+        {L(
+          'Düğümlerde “Hazır: …” adıyla seçilir; hepsi çekirdek ComfyUI düğümleriyle çalışır, custom node gerekmez. Arayüz biçiminde kaydedilmiş (Save) workflow’ları da kitaplığa ekleyebilirsiniz: AssetForge açık bir sunucuyla API biçimine çevirir.',
+          'Pick them in nodes by their “Ready: …” names; all run on core ComfyUI nodes, no custom nodes needed. You can also add workflows saved in UI format (Save) to the library: AssetForge converts them to API format with a running server.'
+        )}
       </p>
     </div>
   )

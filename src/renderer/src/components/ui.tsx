@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type ReactNode, useState } from 'react'
 
+import { L } from '../../../shared/i18n'
 export function Field({ label, help, children, wide }: { label: string; help?: string; children: ReactNode; wide?: boolean }) {
   return (
     <label className={`field ${wide ? 'wide' : ''}`}>
@@ -69,14 +70,14 @@ export function AsyncButton(props: { onClick: () => Promise<unknown>; children: 
 
 export function StatusPill({ status }: { status: string }) {
   const labels: Record<string, string> = {
-    queued: 'sırada',
-    running: 'çalışıyor',
-    done: 'bitti',
-    failed: 'hata',
-    canceled: 'iptal',
-    skipped: 'atlandı',
-    retrying: 'yeniden',
-    idle: 'bekliyor'
+    queued: L('sırada', 'queued'),
+    running: L('çalışıyor', 'running'),
+    done: L('bitti', 'done'),
+    failed: L('hata', 'failed'),
+    canceled: L('iptal', 'canceled'),
+    skipped: L('atlandı', 'skipped'),
+    retrying: L('yeniden', 'retrying'),
+    idle: L('bekliyor', 'idle')
   }
   return <span className={`pill s-${status}`}>{labels[status] ?? status}</span>
 }

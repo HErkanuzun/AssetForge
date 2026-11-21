@@ -7,43 +7,44 @@ import { forgeUrl, useStore } from '../store'
 import { ForgeMark, Icon, type IconName } from './icons'
 import Markdown from './Markdown'
 
+import { L } from '../../../shared/i18n'
 const TOOL_LABEL: Record<string, [string, IconName]> = {
-  project_overview: ['Projeye baktı', 'gauge'],
-  list_assets: ['Kütüphaneyi taradı', 'library'],
-  get_asset: ['Asset’i inceledi', 'cube'],
-  view_asset: ['Önizlemelere baktı', 'image'],
-  upsert_asset: ['Asset yazdı', 'plus'],
-  delete_asset: ['Asset sildi', 'trash'],
-  get_bible: ['Proje Kitabı’nı okudu', 'book'],
-  update_bible: ['Proje Kitabı’nı güncelledi', 'book'],
-  list_pipelines: ['Hatlara baktı', 'flow'],
-  run_pipeline: ['Üretim başlattı', 'bolt'],
-  list_jobs: ['İşlere baktı', 'jobs'],
-  get_job: ['İşi inceledi', 'jobs'],
-  wait_for_job: ['İşin bitmesini bekledi', 'jobs'],
-  cancel_job: ['İşi iptal etti', 'x'],
-  generate_animation: ['Animasyon üretti', 'anim'],
-  list_briefs: ['Brief’lere baktı', 'chat'],
-  get_brief: ['Brief’i okudu', 'chat'],
-  kimodo_status: ['Kimodo’yu kontrol etti', 'anim'],
-  unreal_status: ['Unreal’ı aradı', 'cube'],
-  unreal_python: ['Unreal’da Python çalıştırdı', 'terminal'],
-  web_search: ['Web’de araştırdı', 'search']
+  project_overview: [L('Projeye baktı', 'Looked at the project'), 'gauge'],
+  list_assets: [L('Kütüphaneyi taradı', 'Scanned the library'), 'library'],
+  get_asset: [L('Asset’i inceledi', 'Inspected an asset'), 'cube'],
+  view_asset: [L('Önizlemelere baktı', 'Looked at previews'), 'image'],
+  upsert_asset: [L('Asset yazdı', 'Wrote an asset'), 'plus'],
+  delete_asset: [L('Asset sildi', 'Deleted an asset'), 'trash'],
+  get_bible: [L('Proje Kitabı’nı okudu', 'Read the Project Bible'), 'book'],
+  update_bible: [L('Proje Kitabı’nı güncelledi', 'Updated the Project Bible'), 'book'],
+  list_pipelines: [L('Hatlara baktı', 'Looked at pipelines'), 'flow'],
+  run_pipeline: [L('Üretim başlattı', 'Started generation'), 'bolt'],
+  list_jobs: [L('İşlere baktı', 'Looked at jobs'), 'jobs'],
+  get_job: [L('İşi inceledi', 'Inspected a job'), 'jobs'],
+  wait_for_job: [L('İşin bitmesini bekledi', 'Waited for a job'), 'jobs'],
+  cancel_job: [L('İşi iptal etti', 'Canceled a job'), 'x'],
+  generate_animation: [L('Animasyon üretti', 'Generated an animation'), 'anim'],
+  list_briefs: [L('Brief’lere baktı', 'Looked at briefs'), 'chat'],
+  get_brief: [L('Brief’i okudu', 'Read a brief'), 'chat'],
+  kimodo_status: [L('Kimodo’yu kontrol etti', 'Checked Kimodo'), 'anim'],
+  unreal_status: [L('Unreal’ı aradı', 'Looked for Unreal'), 'cube'],
+  unreal_python: [L('Unreal’da Python çalıştırdı', 'Ran Python in Unreal'), 'terminal'],
+  web_search: [L('Web’de araştırdı', 'Searched the web'), 'search']
 }
 
 const SUGGEST = [
-  'Projeye bak, eksikleri ve sıradaki adımları söyle',
-  'Seçtiğim asset’leri üret, sonuçları kontrol edip düzelt',
-  'Gerçekçi bir çöl kasabası için asset listesi çıkar ve kütüphaneye ekle',
-  'Karakterim için motion matching’e uygun lokomosyon animasyon seti üret',
-  'Unreal’da açık sahneyi incele ve ışığı gerçekçi hale getir'
+  L('Projeye bak, eksikleri ve sıradaki adımları söyle', 'Look at the project and tell me what is missing and what comes next'),
+  L('Seçtiğim asset’leri üret, sonuçları kontrol edip düzelt', 'Generate the assets I selected, check the results and fix them'),
+  L('Gerçekçi bir çöl kasabası için asset listesi çıkar ve kütüphaneye ekle', 'Draw up an asset list for a realistic desert town and add it to the library'),
+  L('Karakterim için motion matching’e uygun lokomosyon animasyon seti üret', 'Generate a motion-matching-ready locomotion animation set for my character'),
+  L('Unreal’da açık sahneyi incele ve ışığı gerçekçi hale getir', 'Inspect the open level in Unreal and make the lighting realistic')
 ]
 
 function ToolCard({ t, convId }: { t: Extract<AgentViewItem, { kind: 'tool' }>; convId: string }) {
   const [open, setOpen] = useState(false)
   const ext = t.name.includes('__')
   const [label, icon] = TOOL_LABEL[t.name] ?? [ext ? t.name.replace('__', ' → ') : t.name, 'link' as IconName]
-  const st = { running: 'çalışıyor', done: '', error: 'hata', awaiting: 'onay bekliyor', denied: 'reddedildi' }[t.status]
+  const st = { running: L('çalışıyor', 'running'), done: '', error: L('hata', 'error'), awaiting: L('onay bekliyor', 'awaiting approval'), denied: L('reddedildi', 'denied') }[t.status]
   return (
     <div className={`tcard ${t.status}`}>
       <div className="tcard-head" onClick={() => setOpen(!open)}>
@@ -60,21 +61,21 @@ function ToolCard({ t, convId }: { t: Extract<AgentViewItem, { kind: 'tool' }>; 
           <pre>{t.ask}</pre>
           <div className="row">
             <button className="btn primary" onClick={() => window.forge.agent.approve(convId, t.id, true)}>
-              <Icon name="check" size={14} /> Onayla
+              <Icon name="check" size={14} /> {L('Onayla', 'Approve')}
             </button>
             <button className="btn" onClick={() => window.forge.agent.approve(convId, t.id, false)}>
-              Reddet
+              {L('Reddet', 'Deny')}
             </button>
           </div>
         </div>
       )}
       {open && (
         <div className="tcard-body">
-          <div className="dim small">Girdi</div>
+          <div className="dim small">{L('Girdi', 'Input')}</div>
           <pre>{JSON.stringify(t.input, null, 1)}</pre>
           {t.result && (
             <>
-              <div className="dim small">Sonuç</div>
+              <div className="dim small">{L('Sonuç', 'Result')}</div>
               <pre>{t.result}</pre>
             </>
           )}
@@ -167,20 +168,20 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
 
   const ctxLabel = [
     {
-      home: 'Atölye',
-      library: 'Kütüphane',
-      anim: 'Animasyon',
-      pipeline: 'Hatlar',
-      jobs: 'Üretim',
-      design: 'Oyun Tasarımı',
-      world: 'Evren',
-      gamedata: 'Oyun Verisi',
-      release: 'Yayın',
-      bible: 'Proje Kitabı',
-      settings: 'Ayarlar'
+      home: L('Atölye', 'Workshop'),
+      library: L('Kütüphane', 'Library'),
+      anim: L('Animasyon', 'Animation'),
+      pipeline: L('Hatlar', 'Pipelines'),
+      jobs: L('Üretim', 'Production'),
+      design: L('Oyun Tasarımı', 'Game Design'),
+      world: L('Evren', 'World'),
+      gamedata: L('Oyun Verisi', 'Game Data'),
+      release: L('Yayın', 'Release'),
+      bible: L('Proje Kitabı', 'Project Bible'),
+      settings: L('Ayarlar', 'Settings')
     }[nav.page],
-    nav.briefId ? 'brief açık' : '',
-    selectedAssets.length ? `${selectedAssets.length} seçili asset` : ''
+    nav.briefId ? L('brief açık', 'brief open') : '',
+    selectedAssets.length ? L(`${selectedAssets.length} seçili asset`, `${selectedAssets.length} selected assets`) : ''
   ]
     .filter(Boolean)
     .join(' · ')
@@ -199,26 +200,26 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
         const files = [...e.dataTransfer.files].filter((f) => /\.(png|jpe?g|webp)$/i.test(f.name))
         Promise.all(files.map(async (f) => ({ path: await window.forge.dropFile(f), preview: URL.createObjectURL(f) }))).then(
           (list) => setImages((cur) => [...cur, ...list]),
-          (err: Error) => toast('Görsel eklenemedi: ' + err.message, 'error')
+          (err: Error) => toast(L('Görsel eklenemedi: ', 'Could not add image: ') + err.message, 'error')
         )
       }}
     >
       <div className="as-head">
         <ForgeMark size={26} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <b>Yapımcı</b>
+          <b>{L('Yapımcı', 'Producer')}</b>
           <div className="dim small ellipsis">
-            {prov ? `${prov.name} · ${prov.model}` : conv ? `${conv.model} (sağlayıcı silinmiş — yeni sohbet aç)` : '—'}
+            {prov ? `${prov.name} · ${prov.model}` : conv ? L(`${conv.model} (sağlayıcı silinmiş — yeni sohbet aç)`, `${conv.model} (provider deleted — start a new chat)`) : '—'}
             {conv && conv.costUsd > 0 ? ` · $${conv.costUsd.toFixed(3)}` : ''}
           </div>
         </div>
-        <button className="btn ghost" title="Sohbetler" onClick={() => setShowList(!showList)}>
+        <button className="btn ghost" title={L('Sohbetler', 'Chats')} onClick={() => setShowList(!showList)}>
           <Icon name="list" size={15} />
         </button>
-        <button className="btn ghost" title="Yeni sohbet" onClick={newChat}>
+        <button className="btn ghost" title={L('Yeni sohbet', 'New chat')} onClick={newChat}>
           <Icon name="plus" size={15} />
         </button>
-        <button className="btn ghost" title="Kapat (Ctrl+J)" onClick={onClose}>
+        <button className="btn ghost" title={L('Kapat (Ctrl+J)', 'Close (Ctrl+J)')} onClick={onClose}>
           <Icon name="x" size={15} />
         </button>
       </div>
@@ -226,7 +227,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
       {showList && (
         <div className="as-list">
           <div className="row" style={{ marginBottom: 8 }}>
-            <span className="dim small">Yeni sohbet modeli</span>
+            <span className="dim small">{L('Yeni sohbet modeli', 'New chat model')}</span>
             <select className="input" style={{ flex: 1, height: 30, padding: '0 8px' }} value={providerId || defaultProvider} onChange={(e) => setProviderId(e.target.value)}>
               {providers.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -262,7 +263,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
               </button>
             </div>
           ))}
-          {!convs.length && <div className="dim small">Henüz sohbet yok.</div>}
+          {!convs.length && <div className="dim small">{L('Henüz sohbet yok.', 'No chats yet.')}</div>}
         </div>
       )}
 
@@ -270,8 +271,13 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
         {!conv?.view.length && (
           <div className="as-empty">
             <ForgeMark size={48} />
-            <h3>Oyununu birlikte yapalım</h3>
-            <p className="muted small">Asset üretir, sonuçlara bakıp eleştiririm, animasyon çıkarırım, Unreal’da sahne kurarım. Para harcayan ya da geri alınamayan her adımda önce onay isterim.</p>
+            <h3>{L('Oyununu birlikte yapalım', 'Let’s make your game together')}</h3>
+            <p className="muted small">
+              {L(
+                'Asset üretir, sonuçlara bakıp eleştiririm, animasyon çıkarırım, Unreal’da sahne kurarım. Para harcayan ya da geri alınamayan her adımda önce onay isterim.',
+                'I generate assets, review the results, make animations and build scenes in Unreal. I ask for approval first on every step that costs money or cannot be undone.'
+              )}
+            </p>
             {SUGGEST.map((s) => (
               <button key={s} className="as-sug" onClick={() => send(s)}>
                 {s}
@@ -315,7 +321,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
           <div className="typing" style={{ marginLeft: 0 }}>
             <i />
             <i />
-            <i /> {thinking ? 'Düşünüyor…' : 'Çalışıyor…'}
+            <i /> {thinking ? L('Düşünüyor…', 'Thinking…') : L('Çalışıyor…', 'Working…')}
           </div>
         )}
       </div>
@@ -323,7 +329,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
       <div className="as-input">
         {ctxLabel && (
           <div className="dim small" style={{ marginBottom: 6 }}>
-            <Icon name="link" size={11} /> Bağlam: {ctxLabel}
+            <Icon name="link" size={11} /> {L('Bağlam', 'Context')}: {ctxLabel}
           </div>
         )}
         {images.length > 0 && (
@@ -341,9 +347,9 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
         <div className="composer" style={{ maxWidth: 'none', padding: '6px 6px 6px 8px' }}>
           <button
             className="btn ghost"
-            title="Görsel ekle"
+            title={L('Görsel ekle', 'Add image')}
             onClick={async () => {
-              const f = await window.forge.pickFiles([{ name: 'Görseller', extensions: ['png', 'jpg', 'jpeg', 'webp'] }], true)
+              const f = await window.forge.pickFiles([{ name: L('Görseller', 'Images'), extensions: ['png', 'jpg', 'jpeg', 'webp'] }], true)
               setImages((cur) => [...cur, ...f.map((p) => ({ path: p }))])
             }}
           >
@@ -352,7 +358,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
           <textarea
             rows={1}
             value={text}
-            placeholder={busy ? 'Çalışıyor…' : 'Ne yapalım?'}
+            placeholder={busy ? L('Çalışıyor…', 'Working…') : L('Ne yapalım?', 'What shall we do?')}
             disabled={busy}
             onChange={(e) => {
               setText(e.target.value)
@@ -367,7 +373,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
             }}
           />
           {busy ? (
-            <button className="btn" title="Durdur" onClick={() => conv && window.forge.agent.stop(conv.id)}>
+            <button className="btn" title={L('Durdur', 'Stop')} onClick={() => conv && window.forge.agent.stop(conv.id)}>
               <Icon name="pause" size={14} />
             </button>
           ) : (
@@ -377,7 +383,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-      {drag && <div className="dropzone">Görseli bırak</div>}
+      {drag && <div className="dropzone">{L('Görseli bırak', 'Drop the image')}</div>}
     </aside>
   )
 }

@@ -5,6 +5,7 @@ import type { FlipbookMeta } from '../../../shared/types'
 import { BEHAVIOR_LABEL } from '../../../shared/vfx'
 import { forgeUrl } from '../store'
 
+import { L } from '../../../shared/i18n'
 export default function FlipbookPreview({ file, fb, size = 160 }: { file: string; fb: FlipbookMeta; size?: number }) {
   const [frame, setFrame] = useState(0)
   const [showAtlas, setShowAtlas] = useState(false)
@@ -20,7 +21,7 @@ export default function FlipbookPreview({ file, fb, size = 160 }: { file: string
       <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
         <div
           className="flipbook-view"
-          title="Önizleme: 20 kare/sn. Unreal'da kare parçacığın ömrüyle ilerler."
+          title={L("Önizleme: 20 kare/sn. Unreal'da kare parçacığın ömrüyle ilerler.", 'Preview: 20 frames/s. In Unreal, frames advance over the particle’s lifetime.')}
           style={{
             width: size,
             height: size,
@@ -34,12 +35,12 @@ export default function FlipbookPreview({ file, fb, size = 160 }: { file: string
         />
         <div className="small">
           <div>
-            <b>{fb.frames} kare</b> · {fb.cols}×{fb.rows} atlas
+            <b>{L(`${fb.frames} kare`, `${fb.frames} frames`)}</b> · {fb.cols}×{fb.rows} atlas
           </div>
           <div className="muted">Niagara: {BEHAVIOR_LABEL[fb.behavior]}</div>
-          <div className="muted">{fb.blend === 'additive' ? 'Toplamalı (parlayan)' : 'Saydam'} karışım</div>
+          <div className="muted">{fb.blend === 'additive' ? L('Toplamalı (parlayan) karışım', 'Additive (glowing) blend') : L('Saydam karışım', 'Translucent blend')}</div>
           <button className="btn ghost small" style={{ marginTop: 6 }} onClick={() => setShowAtlas((v) => !v)}>
-            {showAtlas ? 'Atlası gizle' : 'Atlası göster'}
+            {showAtlas ? L('Atlası gizle', 'Hide atlas') : L('Atlası göster', 'Show atlas')}
           </button>
         </div>
       </div>

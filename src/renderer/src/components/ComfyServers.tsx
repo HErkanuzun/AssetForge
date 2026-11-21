@@ -8,6 +8,7 @@ import { useStore } from '../store'
 import { Icon } from './icons'
 import { Toggle } from './ui'
 
+import { L } from '../../../shared/i18n'
 const rid = () => `cs_${Math.random().toString(36).slice(2, 8)}`
 const strip = (list: (ComfyServer & { hasToken?: boolean })[]): ComfyServer[] => list.map(({ id, name, url, enabled, managed }) => ({ id, name, url, enabled, managed }))
 
@@ -53,7 +54,7 @@ export default function ComfyServers() {
   const saveToken = async (id: string, value: string) => {
     await patch({ comfyTokens: { [id]: value } })
     setTokens((t) => ({ ...t, [id]: '' }))
-    toast(value ? 'Token kaydedildi' : 'Token silindi', 'ok')
+    toast(value ? L('Token kaydedildi', 'Token saved') : L('Token silindi', 'Token removed'), 'ok')
     void refresh()
   }
 
@@ -62,7 +63,7 @@ export default function ComfyServers() {
     try {
       const list = await window.forge.comfy.discover()
       setFound(list)
-      if (!list.length) toast('Bu bilgisayarda çalışan ComfyUI bulunamadı (8188, 8000, 8189, 8190, 8001)', 'info')
+      if (!list.length) toast(L('Bu bilgisayarda çalışan ComfyUI bulunamadı (8188, 8000, 8189, 8190, 8001)', 'No running ComfyUI found on this computer (8188, 8000, 8189, 8190, 8001)'), 'info')
     } finally {
       setBusy('')
     }
@@ -82,7 +83,7 @@ export default function ComfyServers() {
           <div key={x.id} className="mcp-row">
             <div className="row" style={{ marginBottom: 8 }}>
               <span className="svc" style={{ padding: 0, margin: 0, border: 0, background: 'none' }}>
-                <span className={`led ${led}`} title={st?.online ? 'Açık' : (st?.error ?? 'Kapalı')} />
+                <span className={`led ${led}`} title={st?.online ? L('Açık', 'Online') : (st?.error ?? L('Kapalı', 'Offline'))} />
               </span>
               <input className="input" style={{ width: 200 }} value={x.name} title="Ad" onChange={(e) => edit(x.id, { name: e.target.value })} />
               <input
@@ -90,7 +91,7 @@ export default function ComfyServers() {
                 style={{ flex: 1 }}
                 value={x.url}
                 placeholder="http://192.168.1.20:8188"
-                title="Adres"
+                title={L('Adres', 'Address')}
                 onChange={(e) => edit(x.id, { url: e.target.value })}
                 onBlur={(e) => {
                   const v = normalizeComfyUrl(e.target.value)
@@ -98,31 +99,35 @@ export default function ComfyServers() {
                 }}
               />
               <button className="btn" disabled={busy === `test:${x.id}` || !x.url.trim()} onClick={() => test(x)}>
-                {busy === `test:${x.id}` ? <span className="spinner" /> : 'Test et'}
+                {busy === `test:${x.id}` ? <span className="spinner" /> : L('Test et', 'Test')}
               </button>
               {st?.online && (
-                <button className="btn" title="ComfyUI’ın düğüm editörünü tarayıcıda açar" onClick={() => window.forge.comfy.open(x.id)}>
-                  <Icon name="link" size={13} /> Aç
+                <button className="btn" title={L('ComfyUI’ın düğüm editörünü tarayıcıda açar', 'Opens the ComfyUI node editor in the browser')} onClick={() => window.forge.comfy.open(x.id)}>
+                  <Icon name="link" size={13} /> {L('Aç', 'Open')}
                 </button>
               )}
               {!x.managed && (
-                <button className="btn ghost" title="Sunucuyu kaldır" onClick={() => setServers(s.comfyServers.filter((y) => y.id !== x.id))}>
+                <button className="btn ghost" title={L('Sunucuyu kaldır', 'Remove server')} onClick={() => setServers(s.comfyServers.filter((y) => y.id !== x.id))}>
                   <Icon name="trash" size={14} />
                 </button>
               )}
             </div>
             <div className="row">
-              <Toggle value={x.enabled} onChange={(v) => edit(x.id, { enabled: v })} label="Etkin" />
-              {x.managed && <span className="chip">AssetForge kurulumu</span>}
+              <Toggle value={x.enabled} onChange={(v) => edit(x.id, { enabled: v })} label={L('Etkin', 'Enabled')} />
+              {x.managed && <span className="chip">{L('AssetForge kurulumu', 'AssetForge install')}</span>}
               {st?.online ? (
                 <span className="chip ok ellipsis" style={{ maxWidth: 340 }} title={st.info}>
                   {st.info}
-                  {st.queue ? ` · kuyruk ${st.queue}` : ''}
+                  {st.queue ? L(` · kuyruk ${st.queue}`, ` · queue ${st.queue}`) : ''}
                 </span>
               ) : (
                 st?.error && (
                   <span className={`chip ${x.managed ? '' : 'pink'} ellipsis`} style={{ maxWidth: 340 }} title={st.error}>
-                    {/token|reddetti|ComfyUI değil/.test(st.error) ? st.error : x.managed ? 'kapalı · kuruluysa gerekince kendiliğinden açılır' : 'kapalı / ulaşılamıyor'}
+                    {/token|reddetti|refused|ComfyUI değil|not ComfyUI/i.test(st.error)
+                      ? st.error
+                      : x.managed
+                        ? L('kapalı · kuruluysa gerekince kendiliğinden açılır', 'off · starts by itself when needed if installed')
+                        : L('kapalı / ulaşılamıyor', 'off / unreachable')}
                   </span>
                 )
               )}
@@ -130,9 +135,9 @@ export default function ComfyServers() {
               {!x.managed &&
                 (x.hasToken ? (
                   <>
-                    <span className="chip ok">token kayıtlı</span>
+                    <span className="chip ok">{L('token kayıtlı', 'token saved')}</span>
                     <button className="btn ghost" onClick={() => saveToken(x.id, '')}>
-                      Sil
+                      {L('Sil', 'Delete')}
                     </button>
                   </>
                 ) : (
@@ -141,13 +146,16 @@ export default function ComfyServers() {
                       className="input"
                       type="password"
                       style={{ width: 200 }}
-                      placeholder="Token (isteğe bağlı)"
-                      title="Sunucu bir parola/token istiyorsa (ters vekil, kiralık GPU). Authorization: Bearer olarak gönderilir."
+                      placeholder={L('Token (isteğe bağlı)', 'Token (optional)')}
+                      title={L(
+                        'Sunucu bir parola/token istiyorsa (ters vekil, kiralık GPU). Authorization: Bearer olarak gönderilir.',
+                        'If the server asks for a password/token (reverse proxy, rented GPU). Sent as Authorization: Bearer.'
+                      )}
                       value={tokens[x.id] ?? ''}
                       onChange={(e) => setTokens((t) => ({ ...t, [x.id]: e.target.value }))}
                     />
                     <button className="btn" disabled={!tokens[x.id]?.trim()} onClick={() => saveToken(x.id, tokens[x.id])}>
-                      Kaydet
+                      {L('Kaydet', 'Save')}
                     </button>
                   </>
                 ))}
@@ -158,18 +166,23 @@ export default function ComfyServers() {
 
       <div className="row" style={{ flexWrap: 'wrap', margin: '4px 0 10px' }}>
         <button className="btn" onClick={() => add()}>
-          <Icon name="plus" size={13} /> Sunucu ekle
+          <Icon name="plus" size={13} /> {L('Sunucu ekle', 'Add server')}
         </button>
-        <button className="btn" disabled={busy === 'discover'} onClick={discover} title="8188 (ComfyUI), 8000 (ComfyUI Desktop) ve yakın portları dener">
-          {busy === 'discover' ? <span className="spinner" /> : <Icon name="search" size={13} />} Bu bilgisayarda ara
+        <button
+          className="btn"
+          disabled={busy === 'discover'}
+          onClick={discover}
+          title={L('8188 (ComfyUI), 8000 (ComfyUI Desktop) ve yakın portları dener', 'Tries 8188 (ComfyUI), 8000 (ComfyUI Desktop) and nearby ports')}
+        >
+          {busy === 'discover' ? <span className="spinner" /> : <Icon name="search" size={13} />} {L('Bu bilgisayarda ara', 'Search this computer')}
         </button>
         <span className="spacer" />
-        <span className="dim small">Varsayılan sunucu</span>
+        <span className="dim small">{L('Varsayılan sunucu', 'Default server')}</span>
         <select className="input" style={{ width: 220 }} value={s.comfyDefaultServer || 'auto'} onChange={(e) => patch({ comfyDefaultServer: e.target.value })}>
-          <option value="auto">Otomatik</option>
+          <option value="auto">{L('Otomatik', 'Automatic')}</option>
           {s.comfyServers.map((x) => (
             <option key={x.id} value={x.id}>
-              {x.enabled ? x.name : `${x.name} (kapalı)`}
+              {x.enabled ? x.name : L(`${x.name} (kapalı)`, `${x.name} (off)`)}
             </option>
           ))}
         </select>
@@ -184,16 +197,16 @@ export default function ComfyServers() {
                 <b>{f.url}</b> <span className="muted small">{f.info}</span>
               </span>
               {f.known ? (
-                <span className="dim small">listede var</span>
+                <span className="dim small">{L('listede var', 'already listed')}</span>
               ) : (
                 <button
                   className="btn"
                   onClick={() => {
-                    add(f.url, f.url.endsWith(':8000') ? 'ComfyUI Desktop' : 'Bu bilgisayar (kendi ComfyUI’ım)')
+                    add(f.url, f.url.endsWith(':8000') ? 'ComfyUI Desktop' : L('Bu bilgisayar (kendi ComfyUI’ım)', 'This computer (my own ComfyUI)'))
                     setFound(found.map((y) => (y.url === f.url ? { ...y, known: true } : y)))
                   }}
                 >
-                  <Icon name="plus" size={13} /> Ekle
+                  <Icon name="plus" size={13} /> {L('Ekle', 'Add')}
                 </button>
               )}
             </div>
@@ -202,9 +215,16 @@ export default function ComfyServers() {
       )}
 
       <p className="dim small">
-        <b>Otomatik</b>: açık, workflow’un düğüm ve modelleri kurulu, kuyruğu en kısa sunucu seçilir; uymayanlar iş günlüğünde nedeniyle yazılır. Başka bir bilgisayardaki ComfyUI’ı kullanmak için
-        orada ComfyUI’ı <code>--listen 0.0.0.0</code> ile başlatın ve güvenlik duvarında portuna (ör. 8188) izin verin. ComfyUI’ın kendi parolası yoktur; yalnızca güvendiğiniz ev/ofis ağında açın,
-        internete açacaksanız token isteyen bir vekilin arkasına koyun.
+        <b>{L('Otomatik', 'Automatic')}</b>
+        {L(
+          ': açık, workflow’un düğüm ve modelleri kurulu, kuyruğu en kısa sunucu seçilir; uymayanlar iş günlüğünde nedeniyle yazılır. Başka bir bilgisayardaki ComfyUI’ı kullanmak için orada ComfyUI’ı ',
+          ': picks the server that is online, has the workflow’s nodes and models, and has the shortest queue; the ones that do not fit are logged in the job with the reason. To use ComfyUI on another computer, start it there with '
+        )}
+        <code>--listen 0.0.0.0</code>
+        {L(
+          ' ile başlatın ve güvenlik duvarında portuna (ör. 8188) izin verin. ComfyUI’ın kendi parolası yoktur; yalnızca güvendiğiniz ev/ofis ağında açın, internete açacaksanız token isteyen bir vekilin arkasına koyun.',
+          ' and allow its port (e.g. 8188) in the firewall. ComfyUI has no password of its own; only open it on a home/office network you trust, and put it behind a token-checking proxy if you expose it to the internet.'
+        )}
       </p>
     </div>
   )

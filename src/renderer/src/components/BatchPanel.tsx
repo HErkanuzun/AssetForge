@@ -7,6 +7,7 @@ import { useStore } from '../store'
 import Markdown from './Markdown'
 import { AsyncButton } from './ui'
 
+import { L } from '../../../shared/i18n'
 export default function BatchPanel() {
   const { toast } = useStore()
   const [list, setList] = useState<BatchRecord[]>([])
@@ -20,14 +21,14 @@ export default function BatchPanel() {
   if (!list.length) return null
   return (
     <div className="batch-list">
-      <div className="muted small">Toplu üretimler</div>
+      <div className="muted small">{L('Toplu üretimler', 'Batch runs')}</div>
       {list.slice(0, 5).map((b) => {
         const finished = b.counts.done + b.counts.failed + b.counts.canceled
         return (
           <div key={b.id} className="batch-row">
             <div className="row between">
               <b className="ellipsis small">{b.name}</b>
-              <span className={`status ${b.status === 'done' ? 'ok' : ''}`}>{b.status === 'running' ? 'sürüyor' : b.status === 'done' ? 'bitti' : 'durdu'}</span>
+              <span className={`status ${b.status === 'done' ? 'ok' : ''}`}>{b.status === 'running' ? L('sürüyor', 'running') : b.status === 'done' ? L('bitti', 'done') : L('durdu', 'stopped')}</span>
             </div>
             <div className="progress inline" style={{ width: '100%' }}>
               <span style={{ width: `${b.counts.total ? (finished / b.counts.total) * 100 : 0}%` }} />
@@ -35,7 +36,7 @@ export default function BatchPanel() {
             <div className="muted small">
               {b.counts.done}✓ {b.counts.failed ? `${b.counts.failed}✗ ` : ''}
               {b.counts.canceled ? `${b.counts.canceled}⏹ ` : ''}/ {b.counts.total} · ~{b.spentUsd.toFixed(2)} ${b.budgetUsd ? ` / ${b.budgetUsd.toFixed(0)} $` : ''}
-              {b.status === 'running' && b.wallSeconds ? ` · tahmini ${fmtDuration(b.wallSeconds)}` : ''}
+              {b.status === 'running' && b.wallSeconds ? L(` · tahmini ${fmtDuration(b.wallSeconds)}`, ` · about ${fmtDuration(b.wallSeconds)}`) : ''}
             </div>
             {b.stoppedReason && <div className="small warn-text">{b.stoppedReason}</div>}
             <div className="row" style={{ gap: 6, marginTop: 4 }}>
@@ -54,10 +55,10 @@ export default function BatchPanel() {
                   className="ghost small"
                   onClick={async () => {
                     const r = await window.forge.batch.retry(b.id)
-                    toast(`${r.counts.total} iş yeniden kuyrukta (biten adımlar önbellekten)`, 'ok')
+                    toast(L(`${r.counts.total} iş yeniden kuyrukta (biten adımlar önbellekten)`, `${r.counts.total} jobs queued again (finished steps come from the cache)`), 'ok')
                   }}
                 >
-                  ↻ Başarısızları yeniden üret
+                  ↻ {L('Başarısızları yeniden üret', 'Regenerate failed ones')}
                 </AsyncButton>
               )}
             </div>
@@ -74,7 +75,7 @@ export default function BatchPanel() {
               </button>
             </div>
             <div className="report-md">
-              <Markdown text={report.text || 'Rapor henüz yazılmadı.'} />
+              <Markdown text={report.text || L('Rapor henüz yazılmadı.', 'The report has not been written yet.')} />
             </div>
           </div>
         </div>

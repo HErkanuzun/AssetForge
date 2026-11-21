@@ -6,6 +6,7 @@ import { BVHLoader } from 'three/examples/jsm/loaders/BVHLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { Icon } from './icons'
 
+import { L } from '../../../shared/i18n'
 export default function BvhViewer({ url }: { url: string }) {
   const host = useRef<HTMLDivElement>(null)
   const ctl = useRef<{ action?: THREE.AnimationAction; duration: number }>({ duration: 0 })
@@ -49,7 +50,7 @@ export default function BvhViewer({ url }: { url: string }) {
     const clock = new THREE.Clock()
 
     fetch(url)
-      .then((r) => (r.ok ? r.text() : Promise.reject(new Error('BVH okunamadı (' + r.status + ')'))))
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(L('BVH okunamadı (', 'Could not read BVH (') + r.status + ')'))))
       .then((text) => {
         if (disposed) return
         const res = new BVHLoader().parse(text)
@@ -177,7 +178,7 @@ export default function BvhViewer({ url }: { url: string }) {
           }}
         />
         <span className="mono dim">
-          {t.toFixed(2)} / {dur.toFixed(2)} sn
+          {t.toFixed(2)} / {dur.toFixed(2)} {L('sn', 's')}
         </span>
       </div>
     </div>

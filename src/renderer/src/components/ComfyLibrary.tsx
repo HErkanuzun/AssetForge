@@ -7,6 +7,7 @@ import { KIND_LABEL } from '../../../shared/comfyServers'
 import { useStore } from '../store'
 import { Icon } from './icons'
 
+import { L } from '../../../shared/i18n'
 function FitList({ fits }: { fits: ComfyFit[] }) {
   return (
     <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -17,10 +18,15 @@ function FitList({ fits }: { fits: ComfyFit[] }) {
           </span>
           <span className="muted" style={{ flex: 1, minWidth: 0 }}>
             {!f.online
-              ? `kapalı${f.error ? ` — ${f.error.slice(0, 120)}` : ''}`
+              ? L('kapalı', 'offline') + (f.error ? ` — ${f.error.slice(0, 120)}` : '')
               : f.ok
-                ? `çalıştırabilir${f.queue ? ` · kuyruk ${f.queue}` : ''}${f.error ? ` · ${f.error}` : ''}`
-                : [f.missingNodes.length ? `eksik düğüm: ${f.missingNodes.join(', ')}` : '', f.missingModels.length ? `eksik model: ${f.missingModels.join(', ')}` : ''].filter(Boolean).join(' · ')}
+                ? L('çalıştırabilir', 'can run') + (f.queue ? L(` · kuyruk ${f.queue}`, ` · queue ${f.queue}`) : '') + (f.error ? ` · ${f.error}` : '')
+                : [
+                    f.missingNodes.length ? L(`eksik düğüm: ${f.missingNodes.join(', ')}`, `missing nodes: ${f.missingNodes.join(', ')}`) : '',
+                    f.missingModels.length ? L(`eksik model: ${f.missingModels.join(', ')}`, `missing models: ${f.missingModels.join(', ')}`) : ''
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
           </span>
         </div>
       ))}
@@ -63,7 +69,7 @@ export default function ComfyLibrary() {
     setDrag(false)
     const files = [...e.dataTransfer.files].filter((f) => /\.json$/i.test(f.name))
     if (files.length) Promise.all(files.map((f) => window.forge.dropFile(f))).then(importFiles, (err: Error) => toast(err.message, 'error'))
-    else toast('Yalnızca .json workflow dosyaları eklenebilir', 'error')
+    else toast(L('Yalnızca .json workflow dosyaları eklenebilir', 'Only .json workflow files can be added'), 'error')
   }
 
   const lib = s.comfyWorkflows
@@ -83,13 +89,13 @@ export default function ComfyLibrary() {
           {busy === 'import' ? <span className="spinner" /> : <Icon name="plus" size={13} />} Dosyadan ekle…
         </button>
         <button className="btn" onClick={() => setPaste(paste ? null : { name: '', json: '' })}>
-          JSON yapıştır
+          {L('JSON yapıştır', 'Paste JSON')}
         </button>
-        <span className="dim small">ya da .json dosyalarını buraya sürükleyin</span>
+        <span className="dim small">{L('ya da .json dosyalarını buraya sürükleyin', 'or drag .json files here')}</span>
         <span className="spacer" />
-        <span className="dim small">Varsayılan</span>
+        <span className="dim small">{L('Varsayılan', 'Default')}</span>
         <select className="input" style={{ width: 220 }} value={s.comfyDefaultWorkflow} onChange={(e) => act('default', () => window.forge.comfy.wf.setDefault(e.target.value))}>
-          <option value="">Yerleşik SDXL şablonu</option>
+          <option value="">{L('Yerleşik SDXL şablonu', 'Built-in SDXL template')}</option>
           {lib.map((w) => (
             <option key={w.id} value={w.id}>
               {w.name}
@@ -103,7 +109,7 @@ export default function ComfyLibrary() {
           <input
             className="input"
             style={{ width: '100%', marginBottom: 6 }}
-            placeholder="Ad (ör. TRELLIS.2 görselden 3D)"
+            placeholder={L('Ad (ör. TRELLIS.2 görselden 3D)', 'Name (e.g. TRELLIS.2 image to 3D)')}
             value={paste.name}
             onChange={(e) => setPaste({ ...paste, name: e.target.value })}
           />
@@ -111,14 +117,14 @@ export default function ComfyLibrary() {
             className="input"
             rows={6}
             style={{ width: '100%', fontFamily: 'Cascadia Mono, Consolas, monospace', fontSize: 12 }}
-            placeholder='ComfyUI → Workflow → Export (API) çıktısı: {"3": {"class_type": "KSampler", …}}'
+            placeholder={L('ComfyUI → Workflow → Export (API) çıktısı: {"3": {"class_type": "KSampler", …}}', 'ComfyUI → Workflow → Export (API) output: {"3": {"class_type": "KSampler", …}}')}
             value={paste.json}
             onChange={(e) => setPaste({ ...paste, json: e.target.value })}
           />
           <div className="row" style={{ marginTop: 6 }}>
             <span className="spacer" />
             <button className="btn ghost" onClick={() => setPaste(null)}>
-              Vazgeç
+              {L('Vazgeç', 'Cancel')}
             </button>
             <button
               className="btn primary"
@@ -127,11 +133,11 @@ export default function ComfyLibrary() {
                 act('paste', async () => {
                   const w = await window.forge.comfy.wf.import({ json: paste.json, name: paste.name })
                   setPaste(null)
-                  toast(`Eklendi: ${w.name}`, 'ok')
+                  toast(L(`Eklendi: ${w.name}`, `Added: ${w.name}`), 'ok')
                 })
               }
             >
-              Ekle
+              {L('Ekle', 'Add')}
             </button>
           </div>
         </div>
@@ -141,8 +147,10 @@ export default function ComfyLibrary() {
         <div className="set-note">
           <Icon name="flow" size={15} />
           <span>
-            Henüz workflow yok. ComfyUI’da workflow’unuzu kurun, <b>Workflow → Export (API)</b> ile kaydedip buraya ekleyin. AssetForge’un dolduracağı düğümlerin başlığını <code>AF:prompt</code>,{' '}
-            <code>AF:image</code>, <code>AF:seed</code> … yapabilirsiniz; yoksa tahmin eder.
+            {L('Henüz workflow yok. ComfyUI’da workflow’unuzu kurun, ', 'No workflows yet. Build your workflow in ComfyUI, save it with ')}
+            <b>Workflow → Export (API)</b>
+            {L(' ile kaydedip buraya ekleyin. AssetForge’un dolduracağı düğümlerin başlığını ', ' and add it here. You can title the nodes AssetForge should fill as ')}
+            <code>AF:prompt</code>, <code>AF:image</code>, <code>AF:seed</code> …{L(' yapabilirsiniz; yoksa tahmin eder.', '; otherwise it guesses.')}
           </span>
         </div>
       )}
@@ -165,12 +173,12 @@ export default function ComfyLibrary() {
             <select
               className="input"
               style={{ width: 230 }}
-              title="Bu workflow’u tercihen hangi sunucu çalıştırsın? Düğümde ayrıca seçilebilir."
+              title={L('Bu workflow’u tercihen hangi sunucu çalıştırsın? Düğümde ayrıca seçilebilir.', 'Which server should preferably run this workflow? Nodes can override it.')}
               value={w.serverId}
               onChange={(e) => act(`srv:${w.id}`, () => window.forge.comfy.wf.update(w.id, { serverId: e.target.value }))}
             >
-              <option value="">Sunucu: düğümün / Ayarlar’ın seçimi</option>
-              <option value="auto">Sunucu: Otomatik</option>
+              <option value="">{L('Sunucu: düğümün / Ayarlar’ın seçimi', 'Server: node / Settings choice')}</option>
+              <option value="auto">{L('Sunucu: Otomatik', 'Server: Automatic')}</option>
               {s.comfyServers.map((x) => (
                 <option key={x.id} value={x.id}>
                   Sunucu: {x.name}
@@ -186,15 +194,15 @@ export default function ComfyLibrary() {
                 </span>
               ))
             ) : (
-              <span className="chip" title="Kaydetme düğümü tanınmadı; çıktılar dosya uzantısından anlaşılır">
-                çıktı: ?
+              <span className="chip" title={L('Kaydetme düğümü tanınmadı; çıktılar dosya uzantısından anlaşılır', 'No save node recognized; outputs are told apart by file extension')}>
+                {L('çıktı: ?', 'output: ?')}
               </span>
             )}
-            <span className="chip cyan" title="AssetForge’un doldurabildiği girişler">
-              girişler: {w.roles.length ? w.roles.join(', ') : 'yok'}
+            <span className="chip cyan" title={L('AssetForge’un doldurabildiği girişler', 'Inputs AssetForge can fill')}>
+              {L('girişler', 'inputs')}: {w.roles.length ? w.roles.join(', ') : L('yok', 'none')}
             </span>
             <span className="chip" title={w.classTypes.join('\n')}>
-              {w.classTypes.length} düğüm türü
+              {L(`${w.classTypes.length} düğüm türü`, `${w.classTypes.length} node types`)}
             </span>
             {w.models.length > 0 && (
               <span className="chip" title={w.models.join('\n')}>
@@ -205,7 +213,7 @@ export default function ComfyLibrary() {
             <button
               className="btn"
               disabled={busy === `fit:${w.id}`}
-              title="Her sunucuda bu workflow’un düğümleri ve modelleri kurulu mu?"
+              title={L('Her sunucuda bu workflow’un düğümleri ve modelleri kurulu mu?', 'Are this workflow’s nodes and models installed on each server?')}
               onClick={async () => {
                 setBusy(`fit:${w.id}`)
                 try {
@@ -218,25 +226,29 @@ export default function ComfyLibrary() {
                 }
               }}
             >
-              {busy === `fit:${w.id}` ? <span className="spinner" /> : <Icon name="check" size={13} />} Sunucularda denetle
+              {busy === `fit:${w.id}` ? <span className="spinner" /> : <Icon name="check" size={13} />} {L('Sunucularda denetle', 'Check servers')}
             </button>
             <button
               className="btn ghost"
-              title="ComfyUI’da yeniden dışa aktardığınız dosyayla değiştir"
+              title={L('ComfyUI’da yeniden dışa aktardığınız dosyayla değiştir', 'Replace with a file you exported again from ComfyUI')}
               onClick={async () => {
                 const [f] = await window.forge.pickFiles([{ name: 'ComfyUI workflow (API)', extensions: ['json'] }])
-                if (f) await act(`rep:${w.id}`, () => window.forge.comfy.wf.replace(w.id, { file: f }), `${w.name} güncellendi`)
+                if (f) await act(`rep:${w.id}`, () => window.forge.comfy.wf.replace(w.id, { file: f }), L(`${w.name} güncellendi`, `${w.name} updated`))
               }}
             >
               <Icon name="refresh" size={13} />
             </button>
-            <button className="btn ghost" title="Kopyasını oluştur" onClick={() => act(`dup:${w.id}`, () => window.forge.comfy.wf.duplicate(w.id))}>
+            <button className="btn ghost" title={L('Kopyasını oluştur', 'Duplicate')} onClick={() => act(`dup:${w.id}`, () => window.forge.comfy.wf.duplicate(w.id))}>
               <Icon name="plus" size={13} />
             </button>
-            <button className="btn ghost" title="Dosyayı klasörde göster" onClick={() => window.forge.comfy.wf.show(w.id)}>
+            <button className="btn ghost" title={L('Dosyayı klasörde göster', 'Show file in folder')} onClick={() => window.forge.comfy.wf.show(w.id)}>
               <Icon name="folder" size={13} />
             </button>
-            <button className="btn ghost" title="Kitaplıktan sil" onClick={() => act(`del:${w.id}`, () => window.forge.comfy.wf.remove(w.id), `${w.name} silindi`)}>
+            <button
+              className="btn ghost"
+              title={L('Kitaplıktan sil', 'Remove from library')}
+              onClick={() => act(`del:${w.id}`, () => window.forge.comfy.wf.remove(w.id), L(`${w.name} silindi`, `${w.name} removed`))}
+            >
               <Icon name="trash" size={14} />
             </button>
           </div>

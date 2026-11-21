@@ -6,6 +6,7 @@ import { fmtDuration, RATES } from '../../../shared/estimate'
 import { useStore } from '../store'
 import { AsyncButton, Field, NumberInput, Select, Toggle } from './ui'
 
+import { L } from '../../../shared/i18n'
 export default function BatchDialog({ assetIds, onClose, onStarted }: { assetIds: string[]; onClose: () => void; onStarted: () => void }) {
   const { project, toast, saveNow } = useStore()
   const [pipelineId, setPipelineId] = useState('')
@@ -48,45 +49,47 @@ export default function BatchDialog({ assetIds, onClose, onStarted }: { assetIds
 
   const start = async () => {
     await window.forge.batch.start(assetIds, { name, budgetUsd: budget ?? 0, useCache, skipDone, pipelineId: pipelineId || undefined })
-    toast(`Toplu üretim başladı: ${runnable} asset`, 'ok')
+    toast(L(`Toplu üretim başladı: ${runnable} asset`, `Batch run started: ${runnable} assets`), 'ok')
     onStarted()
   }
 
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal wide" onClick={(e) => e.stopPropagation()}>
-        <h2>Toplu üretim — {assetIds.length} asset</h2>
+        <h2>{L(`Toplu üretim — ${assetIds.length} asset`, `Batch run — ${assetIds.length} assets`)}</h2>
         <p className="muted small">
-          Her asset kendi hattıyla üretilir (asset’e atanmış ya da türüne göre önerilen). İşler kuyrukta sırayla ve “aynı anda çalışacak iş sayısı” kadar paralel ilerler; bütçe tavanı dolunca kalanlar
-          başlamaz. Bitince özet rapor yazılır.
+          {L(
+            'Her asset kendi hattıyla üretilir (asset’e atanmış ya da türüne göre önerilen). İşler kuyrukta sırayla ve “aynı anda çalışacak iş sayısı” kadar paralel ilerler; bütçe tavanı dolunca kalanlar başlamaz. Bitince özet rapor yazılır.',
+            'Each asset is generated with its own pipeline (assigned to the asset or suggested by its kind). Jobs run in queue order, as many in parallel as “concurrent jobs”; once the budget cap is reached, the rest do not start. A summary report is written at the end.'
+          )}
         </p>
         <div className="grid2">
-          <Field label="Hat">
+          <Field label={L('Hat', 'Pipeline')}>
             <Select
               value={pipelineId}
               onChange={setPipelineId}
-              options={[{ value: '', label: 'Her asset için önerilen hat' }, ...(project?.pipelines ?? []).map((p) => ({ value: p.id, label: p.name }))]}
+              options={[{ value: '', label: L('Her asset için önerilen hat', 'Suggested pipeline for each asset') }, ...(project?.pipelines ?? []).map((p) => ({ value: p.id, label: p.name }))]}
             />
           </Field>
-          <Field label="Ad (isteğe bağlı)">
-            <input className="input" value={name} placeholder="ör. Orman bölümü gece üretimi" onChange={(e) => setName(e.target.value)} />
+          <Field label={L('Ad (isteğe bağlı)', 'Name (optional)')}>
+            <input className="input" value={name} placeholder={L('ör. Orman bölümü gece üretimi', 'e.g. Forest chapter overnight run')} onChange={(e) => setName(e.target.value)} />
           </Field>
         </div>
         <div className="row" style={{ gap: 18, margin: '8px 0' }}>
-          <Toggle value={skipDone} onChange={setSkipDone} label="“Üretildi” olanları atla" />
-          <Toggle value={useCache} onChange={setUseCache} label="Önbelleği kullan (biten adımlar tekrar ödenmez)" />
+          <Toggle value={skipDone} onChange={setSkipDone} label={L('“Üretildi” olanları atla', 'Skip “Generated” ones')} />
+          <Toggle value={useCache} onChange={setUseCache} label={L('Önbelleği kullan (biten adımlar tekrar ödenmez)', 'Use the cache (finished steps are not paid for again)')} />
         </div>
 
         {err && <div className="error-box">{err}</div>}
-        {!plan && !err && <p className="muted">Tahmin hesaplanıyor…</p>}
+        {!plan && !err && <p className="muted">{L('Tahmin hesaplanıyor…', 'Estimating…')}</p>}
         {plan && (
           <>
             <table className="table">
               <thead>
                 <tr>
-                  <th>Hat</th>
+                  <th>{L('Hat', 'Pipeline')}</th>
                   <th style={{ width: 80 }}>Asset</th>
-                  <th style={{ width: 120 }}>Beklenen</th>
+                  <th style={{ width: 120 }}>{L('Beklenen', 'Expected')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -101,7 +104,7 @@ export default function BatchDialog({ assetIds, onClose, onStarted }: { assetIds
             </table>
             {skipped.length > 0 && (
               <p className="muted small">
-                Atlanacak {skipped.length}:{' '}
+                {L(`Atlanacak ${skipped.length}:`, `Will skip ${skipped.length}:`)}{' '}
                 {skipped
                   .slice(0, 6)
                   .map((x) => `${x.assetName} (${x.skip})`)
@@ -110,26 +113,34 @@ export default function BatchDialog({ assetIds, onClose, onStarted }: { assetIds
               </p>
             )}
             <div className="cost">
-              <b>Beklenen: ~{plan.expectedUsd.toFixed(2)} $</b> (Claude {plan.expected.usd.toFixed(2)} $ · Meshy {Math.round(plan.expected.credits)} kredi · ElevenLabs{' '}
-              {Math.round(plan.expected.chars)} karakter) · en kötü ~{plan.worstUsd.toFixed(2)} $ · süre ~{fmtDuration(plan.wallSeconds)}
+              <b>
+                {L('Beklenen', 'Expected')}: ~{plan.expectedUsd.toFixed(2)} $
+              </b>{' '}
+              (Claude {plan.expected.usd.toFixed(2)} $ · Meshy {Math.round(plan.expected.credits)} {L('kredi', 'credits')} · ElevenLabs {Math.round(plan.expected.chars)} {L('karakter', 'characters')})
+              · {L('en kötü', 'worst case')} ~{plan.worstUsd.toFixed(2)} $ · {L('süre', 'time')} ~{fmtDuration(plan.wallSeconds)}
               <div className="muted small">
-                {plan.learned ? 'Tahmin bu projenin geçmiş işlerinden öğrenildi.' : 'Tahmin varsayılan fiyatlarla; birkaç iş bittikçe projenin gerçek harcamasından öğrenir.'} Yerel üreticiler
-                (ComfyUI, Blender, Kimodo) ücretsizdir.
+                {plan.learned
+                  ? L('Tahmin bu projenin geçmiş işlerinden öğrenildi.', 'The estimate was learned from this project’s past jobs.')
+                  : L(
+                      'Tahmin varsayılan fiyatlarla; birkaç iş bittikçe projenin gerçek harcamasından öğrenir.',
+                      'The estimate uses default prices; it learns from the project’s real spending as jobs finish.'
+                    )}{' '}
+                {L('Yerel üreticiler (ComfyUI, Blender, Kimodo) ücretsizdir.', 'Local generators (ComfyUI, Blender, Kimodo) are free.')}
               </div>
             </div>
             <div className="row between" style={{ marginTop: 10 }}>
               <label className="row" style={{ gap: 8 }}>
-                <span>Bütçe tavanı ($, 0 = sınırsız)</span>
+                <span>{L('Bütçe tavanı ($, 0 = sınırsız)', 'Budget cap ($, 0 = unlimited)')}</span>
                 <span style={{ width: 110 }}>
                   <NumberInput value={budget ?? 0} onChange={(v) => setBudget(Math.max(0, v))} />
                 </span>
               </label>
               <div className="row">
                 <button className="btn ghost" onClick={onClose}>
-                  Vazgeç
+                  {L('Vazgeç', 'Cancel')}
                 </button>
                 <AsyncButton className="primary" disabled={!runnable} onClick={start}>
-                  ▶ {runnable} asset’i üret
+                  ▶ {L(`${runnable} asset’i üret`, `Generate ${runnable} assets`)}
                 </AsyncButton>
               </div>
             </div>

@@ -3,6 +3,7 @@ import type { AssetKind, Job } from '../../../shared/types'
 import { forgeUrl, useStore } from '../store'
 import KindArt from './KindArt'
 
+import { L } from '../../../shared/i18n'
 /** Asset önizlemesi: üretilmiş görsel varsa o, yoksa türün illüstrasyonu */
 export function AssetThumb({ id, kind, seed = 0 }: { id?: string; kind: AssetKind; seed?: number }) {
   const { thumbs } = useStore()
@@ -26,8 +27,8 @@ export function hashSeed(s: string): number {
 
 export function ago(t: number): string {
   const s = Math.max(0, (Date.now() - t) / 1000)
-  if (s < 60) return 'az önce'
-  if (s < 3600) return `${Math.floor(s / 60)} dk önce`
-  if (s < 86400) return `${Math.floor(s / 3600)} sa önce`
-  return `${Math.floor(s / 86400)} gün önce`
+  if (s < 60) return L('az önce', 'just now')
+  if (s < 3600) return L(`${Math.floor(s / 60)} dk önce`, `${Math.floor(s / 60)} min ago`)
+  if (s < 86400) return L(`${Math.floor(s / 3600)} sa önce`, `${Math.floor(s / 3600)} h ago`)
+  return L(`${Math.floor(s / 86400)} gün önce`, `${Math.floor(s / 86400)} days ago`)
 }

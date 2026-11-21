@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import type { AgentCliInfo } from '../../../shared/types'
 import { Icon } from './icons'
 
+import { L } from '../../../shared/i18n'
 export default function AgentClis() {
   const [list, setList] = useState<AgentCliInfo[] | null>(null)
   const [busy, setBusy] = useState(false)
@@ -27,17 +28,19 @@ export default function AgentClis() {
 
   return (
     <section className="card">
-      <h2>Aboneliğinle çalışan ajanlar</h2>
+      <h2>{L('Aboneliğinle çalışan ajanlar', 'Agents that run on your subscription')}</h2>
       <p className="muted small">
-        Ajan Görevi, Montaj ve Hareket Rigi ve Oyun Tasarımı adımları API anahtarı yerine bilgisayarında kurulu Claude Code ya da Codex CLI ile de çalışabilir. Kullanmadan önce bir kez terminalde açıp
-        giriş yapman yeterli.
+        {L(
+          'Ajan Görevi, Montaj ve Hareket Rigi ve Oyun Tasarımı adımları API anahtarı yerine bilgisayarında kurulu Claude Code ya da Codex CLI ile de çalışabilir. Kullanmadan önce bir kez terminalde açıp giriş yapman yeterli.',
+          'The Agent Task, Assembly and Motion Rig and Game Design steps can also run with Claude Code or Codex CLI installed on your computer instead of an API key. Just open it once in a terminal and sign in before use.'
+        )}
       </p>
       {error && <div className="set-note warn">{error}</div>}
       {list?.map((c) => (
         <div key={c.id} className={`set-note ${c.installed && !c.error ? 'ok' : ''}`}>
           <Icon name={c.installed && !c.error ? 'check' : 'link'} size={15} />
           <span style={{ flex: 1, minWidth: 0 }}>
-            <b>{c.name}</b> — {c.installed ? (c.version ?? c.error) : 'bulunamadı'}
+            <b>{c.name}</b> — {c.installed ? (c.version ?? c.error) : L('bulunamadı', 'not found')}
             {c.path && (
               <span className="dim small ellipsis" style={{ display: 'block' }}>
                 {c.path}
@@ -46,7 +49,7 @@ export default function AgentClis() {
           </span>
           {!c.installed && (
             <a className="small" href={c.install} target="_blank" rel="noreferrer">
-              Kurulum ↗
+              {L('Kurulum ↗', 'Install ↗')}
             </a>
           )}
         </div>

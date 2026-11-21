@@ -175,7 +175,7 @@ export default function BuildCard() {
         </div>
         <div className="row" style={{ gap: 10 }}>
           <Field label={L('itch.io hedefi', 'itch.io target')} help={L('kullanıcı/oyun (butler push)', 'user/game (butler push)')}>
-            <TextInput value={rs.itchTarget ?? ''} placeholder="kullanici/oyunum" onChange={(v) => set({ itchTarget: v.trim() })} />
+            <TextInput value={rs.itchTarget ?? ''} placeholder={L('kullanici/oyunum', 'user/my-game')} onChange={(v) => set({ itchTarget: v.trim() })} />
           </Field>
           <Field label={L('Motor klasörü', 'Engine folder')} help={L('Boş = otomatik (Epic Launcher kurulumu ya da açık editör)', 'Empty = automatic (Epic Launcher install or the open editor)')}>
             <TextInput value={rs.engineDir ?? ''} placeholder={info?.engineDir ?? 'otomatik'} onChange={(v) => set({ engineDir: v })} />

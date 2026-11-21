@@ -7,6 +7,7 @@ import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
+import { L, locale } from '../../../shared/i18n'
 type View = 'lit' | 'wire' | 'normals'
 
 export interface ModelInfo {
@@ -96,7 +97,7 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
         camera.updateProjectionMatrix()
         setInfo({ tris: Math.round(tris), meshes, collision: ucx.length, size: [size.x, size.y, size.z].map((v) => Math.round(v * 100) / 100) as [number, number, number] })
       })
-      .catch((e: Error) => setErr(e.message || 'Model okunamadı'))
+      .catch((e: Error) => setErr(e.message || L('Model okunamadı', 'Could not read the model')))
 
     const resize = () => {
       const w = el.clientWidth
@@ -133,18 +134,18 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
         <div className="seg">
           {(['lit', 'wire', 'normals'] as View[]).map((v) => (
             <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>
-              {{ lit: 'Dokulu', wire: 'Tel kafes', normals: 'Normaller' }[v]}
+              {{ lit: L('Dokulu', 'Textured'), wire: L('Tel kafes', 'Wireframe'), normals: L('Normaller', 'Normals') }[v]}
             </button>
           ))}
         </div>
         {info && info.collision > 0 && (
           <label className="row" style={{ gap: 4 }}>
-            <input type="checkbox" checked={showUcx} onChange={(e) => setShowUcx(e.target.checked)} /> Çarpışma ({info.collision})
+            <input type="checkbox" checked={showUcx} onChange={(e) => setShowUcx(e.target.checked)} /> {L('Çarpışma', 'Collision')} ({info.collision})
           </label>
         )}
         {info && (
           <span className="muted">
-            {info.tris.toLocaleString('tr')} üçgen · {info.meshes} mesh · {info.size.join(' × ')}
+            {info.tris.toLocaleString(locale())} {L('üçgen', 'tris')} · {info.meshes} mesh · {info.size.join(' × ')}
           </span>
         )}
         {err && <span style={{ color: 'var(--err, #f87171)' }}>{err}</span>}

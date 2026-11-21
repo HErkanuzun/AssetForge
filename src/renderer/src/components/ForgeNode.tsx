@@ -5,6 +5,7 @@ import { CATEGORY_META, NODE_DEF_MAP, PORT_COLORS, PROMPT_TARGETS } from '../../
 import type { NodeRunState, ParamValue } from '../../../shared/types'
 import { StatusPill } from './ui'
 
+import { L } from '../../../shared/i18n'
 export type ForgeNodeData = { defType: string; params: Record<string, ParamValue> }
 export type ForgeRFNode = Node<ForgeNodeData, 'forge'>
 
@@ -19,13 +20,13 @@ function summary(type: string, params: Record<string, ParamValue>): string {
     case 'model.meshy.image3d':
       return `${params.ai_model} · ${params.texture_resolution}${params.enable_pbr ? ' PBR' : ''}`
     case 'qa.review':
-      return `eşik ${params.min_score} · ${params.max_retries} deneme`
+      return L(`eşik ${params.min_score} · ${params.max_retries} deneme`, `threshold ${params.min_score} · ${params.max_retries} tries`)
     case 'audio.elevenlabs':
-      return `${params.variations} varyasyon`
+      return L(`${params.variations} varyasyon`, `${params.variations} variations`)
     case 'blender.process':
       return String(params.format).toUpperCase()
     case 'model.meshy.remesh':
-      return `${params.topology} · ${Number(params.target_polycount) || 'bütçe'}`
+      return `${params.topology} · ${Number(params.target_polycount) || L('bütçe', 'budget')}`
     default:
       return ''
   }

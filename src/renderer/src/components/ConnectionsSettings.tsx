@@ -6,15 +6,19 @@ import { useStore } from '../store'
 import { Icon } from './icons'
 import { Toggle } from './ui'
 
+import { L } from '../../../shared/i18n'
 const PRESETS: { label: string; p: Omit<LlmProvider, 'id'> }[] = [
-  { label: 'Ollama (yerel)', p: { name: 'Ollama', kind: 'openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen3:14b', vision: false } },
-  { label: 'LM Studio (yerel)', p: { name: 'LM Studio', kind: 'openai', baseUrl: 'http://127.0.0.1:1234/v1', model: 'local-model', vision: false } },
+  { label: L('Ollama (yerel)', 'Ollama (local)'), p: { name: 'Ollama', kind: 'openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen3:14b', vision: false } },
+  { label: L('LM Studio (yerel)', 'LM Studio (local)'), p: { name: 'LM Studio', kind: 'openai', baseUrl: 'http://127.0.0.1:1234/v1', model: 'local-model', vision: false } },
   { label: 'OpenRouter', p: { name: 'OpenRouter', kind: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-4-maverick', vision: true } },
-  { label: 'OpenAI (görsel + ses)', p: { name: 'OpenAI', kind: 'openai', baseUrl: 'https://api.openai.com/v1', model: '', vision: true } },
-  { label: 'Kokoro TTS (yerel ses)', p: { name: 'Kokoro', kind: 'openai', baseUrl: 'http://127.0.0.1:8880/v1', model: '', vision: false } },
-  { label: 'LocalAI (yerel görsel + ses)', p: { name: 'LocalAI', kind: 'openai', baseUrl: 'http://127.0.0.1:8080/v1', model: '', vision: false } },
-  { label: 'OpenAI uyumlu (özel)', p: { name: 'Özel', kind: 'openai', baseUrl: 'http://127.0.0.1:8000/v1', model: '', vision: false } },
-  { label: 'Anthropic uyumlu uç', p: { name: 'Claude (özel uç)', kind: 'anthropic', baseUrl: '', model: 'claude-sonnet-5-5', vision: true } }
+  { label: L('OpenAI (görsel + ses)', 'OpenAI (image + audio)'), p: { name: 'OpenAI', kind: 'openai', baseUrl: 'https://api.openai.com/v1', model: '', vision: true } },
+  { label: L('Kokoro TTS (yerel ses)', 'Kokoro TTS (local speech)'), p: { name: 'Kokoro', kind: 'openai', baseUrl: 'http://127.0.0.1:8880/v1', model: '', vision: false } },
+  { label: L('LocalAI (yerel görsel + ses)', 'LocalAI (local image + audio)'), p: { name: 'LocalAI', kind: 'openai', baseUrl: 'http://127.0.0.1:8080/v1', model: '', vision: false } },
+  { label: L('OpenAI uyumlu (özel)', 'OpenAI-compatible (custom)'), p: { name: L('Özel', 'Custom'), kind: 'openai', baseUrl: 'http://127.0.0.1:8000/v1', model: '', vision: false } },
+  {
+    label: L('Anthropic uyumlu uç', 'Anthropic-compatible endpoint'),
+    p: { name: L('Claude (özel uç)', 'Claude (custom endpoint)'), kind: 'anthropic', baseUrl: '', model: 'claude-sonnet-5-5', vision: true }
+  }
 ]
 
 const MCP_PRESETS: { label: string; s: Omit<McpServerConfig, 'id'> }[] = [
@@ -23,9 +27,9 @@ const MCP_PRESETS: { label: string; s: Omit<McpServerConfig, 'id'> }[] = [
     s: { name: 'Blender', transport: 'stdio', command: 'uvx', args: 'blender-mcp', env: '', url: '', headers: '', enabled: true, autoApprove: false }
   },
   {
-    label: 'Dosya sistemi',
+    label: L('Dosya sistemi', 'File system'),
     s: {
-      name: 'Dosyalar',
+      name: L('Dosyalar', 'Files'),
       transport: 'stdio',
       command: 'npx',
       args: '-y @modelcontextprotocol/server-filesystem C:/Projelerim/MyGame',
@@ -36,21 +40,24 @@ const MCP_PRESETS: { label: string; s: Omit<McpServerConfig, 'id'> }[] = [
       autoApprove: false
     }
   },
-  { label: 'Özel (komut)', s: { name: 'Araç', transport: 'stdio', command: '', args: '', env: '', url: '', headers: '', enabled: true, autoApprove: false } },
-  { label: 'Özel (HTTP)', s: { name: 'Sunucu', transport: 'http', command: '', args: '', env: '', url: 'http://127.0.0.1:8000/mcp', headers: '', enabled: true, autoApprove: false } }
+  { label: L('Özel (komut)', 'Custom (command)'), s: { name: L('Araç', 'Tool'), transport: 'stdio', command: '', args: '', env: '', url: '', headers: '', enabled: true, autoApprove: false } },
+  {
+    label: L('Özel (HTTP)', 'Custom (HTTP)'),
+    s: { name: L('Sunucu', 'Server'), transport: 'http', command: '', args: '', env: '', url: 'http://127.0.0.1:8000/mcp', headers: '', enabled: true, autoApprove: false }
+  }
 ]
 
 export const CLAUDE_MODELS = [
-  { value: 'claude-opus-5-5', label: 'Claude Opus 5.5 (önerilen)' },
-  { value: 'claude-fable-5-1', label: 'Claude Fable 5.1 (en güçlü, pahalı)' },
-  { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (hızlı/ucuz)' },
-  { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (en ucuz)' }
+  { value: 'claude-opus-5-5', label: L('Claude Opus 5.5 (önerilen)', 'Claude Opus 5.5 (recommended)') },
+  { value: 'claude-fable-5-1', label: L('Claude Fable 5.1 (en güçlü, pahalı)', 'Claude Fable 5.1 (most capable, expensive)') },
+  { value: 'claude-sonnet-5-5', label: L('Claude Sonnet 5.5 (hızlı/ucuz)', 'Claude Sonnet 5.5 (fast/cheap)') },
+  { value: 'claude-haiku-5-5', label: L('Claude Haiku 5.5 (en ucuz)', 'Claude Haiku 5.5 (cheapest)') }
 ]
 
 const rid = (p: string) => `${p}_${Math.random().toString(36).slice(2, 8)}`
 
 function copy(text: string, toast: (t: string, k?: 'ok') => void) {
-  navigator.clipboard.writeText(text).then(() => toast('Kopyalandı', 'ok'))
+  navigator.clipboard.writeText(text).then(() => toast(L('Kopyalandı', 'Copied'), 'ok'))
 }
 
 function useSettingsPatch() {
@@ -73,7 +80,7 @@ export function ModelSettings() {
   const test = async (id: string) => {
     setTesting(id)
     try {
-      toast(`Bağlantı tamam — ${await window.forge.llm.test(id)}`, 'ok')
+      toast(L('Bağlantı tamam — ', 'Connection OK — ') + (await window.forge.llm.test(id)), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -89,16 +96,22 @@ export function ModelSettings() {
 
   return (
     <section className="card">
-      <h2>Sağlayıcılar</h2>
+      <h2>{L('Sağlayıcılar', 'Providers')}</h2>
       <p className="muted small">
-        Claude varsayılandır. Yerel modeller (Ollama, LM Studio, vLLM) ya da başka API’ler (OpenRouter, OpenAI uyumlu her uç) eklenebilir ve görevlere ayrı ayrı atanabilir. Yerel modellerde araç
-        kullanımı (tool calling) destekleyen bir model seçin — ör. Qwen3, Llama 3.3/4, Mistral Small 3. OpenAI uyumlu kayıtlar ayrıca hatlardaki <b>OpenAI Uyumlu Görsel</b> ve <b>Ses Satırı (TTS)</b>{' '}
-        düğümlerinde kullanılır (görsel/ses modelinin adı düğümde seçilir); <b>HTTP İsteği</b> düğümü de anahtarını buradan alabilir.
+        {L(
+          'Claude varsayılandır. Yerel modeller (Ollama, LM Studio, vLLM) ya da başka API’ler (OpenRouter, OpenAI uyumlu her uç) eklenebilir ve görevlere ayrı ayrı atanabilir. Yerel modellerde araç kullanımı (tool calling) destekleyen bir model seçin — ör. Qwen3, Llama 3.3/4, Mistral Small 3. OpenAI uyumlu kayıtlar ayrıca hatlardaki ',
+          'Claude is the default. Local models (Ollama, LM Studio, vLLM) or other APIs (OpenRouter, any OpenAI-compatible endpoint) can be added and assigned to tasks one by one. For local models, pick one that supports tool calling — e.g. Qwen3, Llama 3.3/4, Mistral Small 3. OpenAI-compatible entries are also used by the pipeline nodes '
+        )}
+        <b>{L('OpenAI Uyumlu Görsel', 'OpenAI-Compatible Image')}</b>
+        {L(' ve ', ' and ')}
+        <b>{L('Ses Satırı (TTS)', 'Voice Line (TTS)')}</b> {L('düğümlerinde kullanılır (görsel/ses modelinin adı düğümde seçilir); ', '(the image/audio model name is chosen on the node); the ')}
+        <b>{L('HTTP İsteği', 'HTTP Request')}</b>
+        {L(' düğümü de anahtarını buradan alabilir.', ' node can take its key from here too.')}
       </p>
       <div className="prov">
         <b>Claude (Anthropic)</b>
-        <span className="muted small">Anthropic API · anahtar “Hesaplar ve API”de</span>
-        <select className="input" value={s.claudeModel} onChange={(e) => patch({ claudeModel: e.target.value })} title="Claude modeli">
+        <span className="muted small">{L('Anthropic API · anahtar “Hesaplar ve API”de', 'Anthropic API · key in “Accounts and API”')}</span>
+        <select className="input" value={s.claudeModel} onChange={(e) => patch({ claudeModel: e.target.value })} title={L('Claude modeli', 'Claude model')}>
           {CLAUDE_MODELS.map((m) => (
             <option key={m.value} value={m.value}>
               {m.label}
@@ -106,7 +119,7 @@ export function ModelSettings() {
           ))}
         </select>
         <span className="chip ok" style={{ justifySelf: 'start' }}>
-          görsel ✓
+          {L('görsel ✓', 'image ✓')}
         </span>
         <button className="btn" disabled={testing === 'claude'} onClick={() => test('claude')}>
           {testing === 'claude' ? <span className="spinner" /> : 'Test'}
@@ -114,27 +127,27 @@ export function ModelSettings() {
       </div>
       {custom.map((p) => (
         <div key={p.id} className="prov" style={{ gridTemplateColumns: '1fr 1.5fr 1.1fr 0.9fr auto' }}>
-          <input className="input" value={p.name} onChange={(e) => editProvider(p.id, { name: e.target.value })} title="Ad" />
+          <input className="input" value={p.name} onChange={(e) => editProvider(p.id, { name: e.target.value })} title={L('Ad', 'Name')} />
           <input
             className="input"
             value={p.baseUrl}
-            placeholder={p.kind === 'anthropic' ? 'boş = api.anthropic.com' : 'http://127.0.0.1:11434/v1'}
+            placeholder={p.kind === 'anthropic' ? L('boş = api.anthropic.com', 'empty = api.anthropic.com') : 'http://127.0.0.1:11434/v1'}
             onChange={(e) => editProvider(p.id, { baseUrl: e.target.value })}
-            title="Adres"
+            title={L('Adres', 'Address')}
           />
-          <input className="input" value={p.model} placeholder="model adı" onChange={(e) => editProvider(p.id, { model: e.target.value })} title="Model" />
+          <input className="input" value={p.model} placeholder={L('model adı', 'model name')} onChange={(e) => editProvider(p.id, { model: e.target.value })} title="Model" />
           <div className="row">
             <input
               className="input"
               type="password"
-              placeholder={p.hasKey ? '•••• kayıtlı' : 'anahtar (ops.)'}
+              placeholder={p.hasKey ? L('•••• kayıtlı', '•••• saved') : L('anahtar (ops.)', 'key (opt.)')}
               value={keys[p.id] ?? ''}
               onChange={(e) => setKeys({ ...keys, [p.id]: e.target.value })}
               onBlur={async () => {
                 if (keys[p.id] === undefined) return
                 await patch({ providerKeys: { [p.id]: keys[p.id] } })
                 setKeys(({ [p.id]: _x, ...rest }) => rest)
-                toast('Anahtar kaydedildi', 'ok')
+                toast(L('Anahtar kaydedildi', 'Key saved'), 'ok')
               }}
             />
           </div>
@@ -142,16 +155,16 @@ export function ModelSettings() {
             <button className="btn" disabled={testing === p.id} onClick={() => test(p.id)}>
               {testing === p.id ? <span className="spinner" /> : 'Test'}
             </button>
-            <button className="btn ghost" title="Sil" onClick={() => setProviders(custom.filter((x) => x.id !== p.id))}>
+            <button className="btn ghost" title={L('Sil', 'Delete')} onClick={() => setProviders(custom.filter((x) => x.id !== p.id))}>
               <Icon name="trash" size={14} />
             </button>
           </div>
           <div className="row small muted" style={{ gridColumn: '1 / -1' }}>
             <select className="input" style={{ width: 200, height: 30, padding: '0 8px' }} value={p.kind} onChange={(e) => editProvider(p.id, { kind: e.target.value as LlmProvider['kind'] })}>
-              <option value="openai">OpenAI uyumlu API</option>
-              <option value="anthropic">Anthropic uyumlu API</option>
+              <option value="openai">{L('OpenAI uyumlu API', 'OpenAI-compatible API')}</option>
+              <option value="anthropic">{L('Anthropic uyumlu API', 'Anthropic-compatible API')}</option>
             </select>
-            <Toggle value={p.vision} onChange={(v) => editProvider(p.id, { vision: v })} label="Görsel girdi destekliyor" />
+            <Toggle value={p.vision} onChange={(v) => editProvider(p.id, { vision: v })} label={L('Görsel girdi destekliyor', 'Supports image input')} />
           </div>
         </div>
       ))}
@@ -163,17 +176,17 @@ export function ModelSettings() {
         ))}
       </div>
 
-      <h3 style={{ marginTop: 10 }}>Görev atamaları</h3>
+      <h3 style={{ marginTop: 10 }}>{L('Görev atamaları', 'Task assignments')}</h3>
       <div className="kv2" style={{ gridTemplateColumns: '190px 1fr', alignItems: 'center' }}>
-        <span>Yapımcı asistanı</span>
+        <span>{L('Yapımcı asistanı', 'Producer assistant')}</span>
         <select className="input" value={s.llmRoles.assistant} onChange={(e) => setRole('assistant', e.target.value)}>
           {roleOpts}
         </select>
-        <span>Prompt motoru · Proje Kitabı · hareket</span>
+        <span>{L('Prompt motoru · Proje Kitabı · hareket', 'Prompt engine · Project Bible · motion')}</span>
         <select className="input" value={s.llmRoles.prompts} onChange={(e) => setRole('prompts', e.target.value)}>
           {roleOpts}
         </select>
-        <span>Görsel kalite kontrol</span>
+        <span>{L('Görsel kalite kontrol', 'Visual quality check')}</span>
         <select className="input" value={s.llmRoles.vision} onChange={(e) => setRole('vision', e.target.value)}>
           {s.llmProviders
             .filter((p) => p.vision)
@@ -183,11 +196,11 @@ export function ModelSettings() {
               </option>
             ))}
         </select>
-        <span>Web araması (Claude)</span>
-        <Toggle value={s.webSearch} onChange={(v) => patch({ webSearch: v })} label="Referans ve teknik araştırma için" />
+        <span>{L('Web araması (Claude)', 'Web search (Claude)')}</span>
+        <Toggle value={s.webSearch} onChange={(v) => patch({ webSearch: v })} label={L('Referans ve teknik araştırma için', 'For reference and technical research')} />
       </div>
       <p className="dim small" style={{ marginTop: 8 }}>
-        Brief sohbeti şimdilik Claude ile çalışır.
+        {L('Brief sohbeti şimdilik Claude ile çalışır.', 'The brief chat runs on Claude for now.')}
       </p>
     </section>
   )
@@ -214,13 +227,15 @@ export function McpSettings() {
   return (
     <>
       <section className="card">
-        <h2>Claude’u bağla — AssetForge MCP sunucusu</h2>
+        <h2>{L('Claude’u bağla — AssetForge MCP sunucusu', 'Connect Claude — AssetForge MCP server')}</h2>
         <p className="muted small">
-          AssetForge kendi araçlarını (asset oluşturma, üretim başlatma, sonuçları görme, animasyon, Unreal Python) MCP üzerinden dışarı açar. Claude Code ya da Claude Desktop bağlanınca projeni
-          sohbetten yönetebilir. Yalnızca bu bilgisayardan (127.0.0.1) ve aşağıdaki gizli anahtarla erişilir.
+          {L(
+            'AssetForge kendi araçlarını (asset oluşturma, üretim başlatma, sonuçları görme, animasyon, Unreal Python) MCP üzerinden dışarı açar. Claude Code ya da Claude Desktop bağlanınca projeni sohbetten yönetebilir. Yalnızca bu bilgisayardan (127.0.0.1) ve aşağıdaki gizli anahtarla erişilir.',
+            'AssetForge exposes its own tools (creating assets, starting generation, viewing results, animation, Unreal Python) over MCP. Once Claude Code or Claude Desktop connects, it can manage your project from chat. Only reachable from this computer (127.0.0.1) and with the secret key below.'
+          )}
         </p>
         <div className="row" style={{ marginBottom: 8 }}>
-          <Toggle value={s.mcpExpose.enabled} onChange={(v) => patch({ mcpExpose: { ...s.mcpExpose, enabled: v } }).then(refreshMcp)} label="Sunucu açık" />
+          <Toggle value={s.mcpExpose.enabled} onChange={(v) => patch({ mcpExpose: { ...s.mcpExpose, enabled: v } }).then(refreshMcp)} label={L('Sunucu açık', 'Server on')} />
           <span className="dim small">Port</span>
           <input
             className="input"
@@ -229,7 +244,7 @@ export function McpSettings() {
             value={s.mcpExpose.port}
             onChange={(e) => patch({ mcpExpose: { ...s.mcpExpose, port: Number(e.target.value) || 9560 } }).then(refreshMcp)}
           />
-          <span className={`chip ${mcp?.expose.running ? 'ok' : ''}`}>{mcp?.expose.running ? `çalışıyor · ${url}` : 'kapalı'}</span>
+          <span className={`chip ${mcp?.expose.running ? 'ok' : ''}`}>{mcp?.expose.running ? L(`çalışıyor · ${url}`, `running · ${url}`) : L('kapalı', 'off')}</span>
           <span className="spacer" />
           <button
             className="btn ghost"
@@ -238,16 +253,16 @@ export function McpSettings() {
               patch({ mcpExpose: { ...s.mcpExpose, token: t } }).then(refreshMcp)
             }}
           >
-            <Icon name="refresh" size={13} /> Anahtarı yenile
+            <Icon name="refresh" size={13} /> {L('Anahtarı yenile', 'Regenerate key')}
           </button>
         </div>
-        <div className="dim small">Claude Code (terminalde bir kez çalıştır):</div>
+        <div className="dim small">{L('Claude Code (terminalde bir kez çalıştır):', 'Claude Code (run once in a terminal):')}</div>
         <div className="row" style={{ alignItems: 'stretch' }}>
           <div className="codebox" style={{ flex: 1 }}>
             {ccCmd}
           </div>
           <button className="btn" onClick={() => copy(ccCmd, toast)}>
-            Kopyala
+            {L('Kopyala', 'Copy')}
           </button>
         </div>
         <div className="dim small">Claude Desktop (claude_desktop_config.json):</div>
@@ -256,14 +271,19 @@ export function McpSettings() {
             {desktop}
           </div>
           <button className="btn" onClick={() => copy(desktop, toast)}>
-            Kopyala
+            {L('Kopyala', 'Copy')}
           </button>
         </div>
       </section>
 
       <section className="card">
-        <h2>Dış araç sunucuları (MCP)</h2>
-        <p className="muted small">Blender MCP, Unreal MCP, dosya sistemi, arama gibi MCP sunucularını ekle; araçları Yapımcı’ya katılır. “Onaysız çalıştır” kapalıyken her çağrı için onay istenir.</p>
+        <h2>{L('Dış araç sunucuları (MCP)', 'External tool servers (MCP)')}</h2>
+        <p className="muted small">
+          {L(
+            'Blender MCP, Unreal MCP, dosya sistemi, arama gibi MCP sunucularını ekle; araçları Yapımcı’ya katılır. “Onaysız çalıştır” kapalıyken her çağrı için onay istenir.',
+            'Add MCP servers such as Blender MCP, Unreal MCP, file system or search; their tools join the Producer. While “Run without approval” is off, every call asks for approval.'
+          )}
+        </p>
         {s.mcpServers.map((x) => {
           const st = mcp?.servers.find((y) => y.id === x.id)
           return (
@@ -271,23 +291,23 @@ export function McpSettings() {
               <div className="row" style={{ marginBottom: 8 }}>
                 <input className="input" style={{ width: 160 }} value={x.name} onChange={(e) => editServer(x.id, { name: e.target.value })} />
                 <select className="input" style={{ width: 120 }} value={x.transport} onChange={(e) => editServer(x.id, { transport: e.target.value as 'stdio' | 'http' })}>
-                  <option value="stdio">Komut</option>
+                  <option value="stdio">{L('Komut', 'Command')}</option>
                   <option value="http">HTTP</option>
                 </select>
                 {x.transport === 'stdio' ? (
                   <>
-                    <input className="input" style={{ width: 110 }} placeholder="komut" value={x.command} onChange={(e) => editServer(x.id, { command: e.target.value })} />
-                    <input className="input" style={{ flex: 1 }} placeholder="argümanlar" value={x.args} onChange={(e) => editServer(x.id, { args: e.target.value })} />
+                    <input className="input" style={{ width: 110 }} placeholder={L('komut', 'command')} value={x.command} onChange={(e) => editServer(x.id, { command: e.target.value })} />
+                    <input className="input" style={{ flex: 1 }} placeholder={L('argümanlar', 'arguments')} value={x.args} onChange={(e) => editServer(x.id, { args: e.target.value })} />
                   </>
                 ) : (
                   <input className="input" style={{ flex: 1 }} placeholder="https://…/mcp" value={x.url} onChange={(e) => editServer(x.id, { url: e.target.value })} />
                 )}
               </div>
               <div className="row">
-                <Toggle value={x.enabled} onChange={(v) => editServer(x.id, { enabled: v })} label="Etkin" />
-                <Toggle value={x.autoApprove} onChange={(v) => editServer(x.id, { autoApprove: v })} label="Onaysız çalıştır" />
+                <Toggle value={x.enabled} onChange={(v) => editServer(x.id, { enabled: v })} label={L('Etkin', 'Enabled')} />
+                <Toggle value={x.autoApprove} onChange={(v) => editServer(x.id, { autoApprove: v })} label={L('Onaysız çalıştır', 'Run without approval')} />
                 <span className="spacer" />
-                {st?.connected && <span className="chip ok">{st.tools.length} araç</span>}
+                {st?.connected && <span className="chip ok">{L(`${st.tools.length} araç`, `${st.tools.length} tools`)}</span>}
                 {st?.error && (
                   <span className="chip pink ellipsis" style={{ maxWidth: 280 }} title={st.error}>
                     {st.error}
@@ -301,11 +321,11 @@ export function McpSettings() {
                     const r = await window.forge.mcp.test(x.id)
                     setTesting('')
                     await refreshMcp()
-                    if (r.connected) toast(`${x.name}: ${r.tools.length} araç — ${r.tools.slice(0, 6).join(', ')}`, 'ok')
+                    if (r.connected) toast(`${x.name}: ${r.tools.length} ${L('araç', 'tools')} — ${r.tools.slice(0, 6).join(', ')}`, 'ok')
                     else toast(`${x.name}: ${r.error}`, 'error')
                   }}
                 >
-                  {testing === x.id ? <span className="spinner" /> : 'Bağlan / test'}
+                  {testing === x.id ? <span className="spinner" /> : L('Bağlan / test', 'Connect / test')}
                 </button>
                 <button className="btn ghost" onClick={() => setServers(s.mcpServers.filter((y) => y.id !== x.id))}>
                   <Icon name="trash" size={14} />
@@ -313,7 +333,7 @@ export function McpSettings() {
               </div>
               <details style={{ marginTop: 6 }}>
                 <summary className="dim small" style={{ cursor: 'pointer' }}>
-                  {x.transport === 'stdio' ? 'Ortam değişkenleri' : 'Başlıklar'}
+                  {x.transport === 'stdio' ? L('Ortam değişkenleri', 'Environment variables') : L('Başlıklar', 'Headers')}
                 </summary>
                 <textarea
                   className="input"
