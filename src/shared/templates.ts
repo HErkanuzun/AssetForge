@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bible, Pipeline, PipelineEdge, PipelineNode, Project } from './types'
 import { defaultParams } from './nodes'
+import { L } from './i18n'
 
 type NodeSpec = [id: string, type: string, params?: Record<string, string | number | boolean>]
 type EdgeSpec = [from: string, fromPort: string, to: string, toPort: string]
@@ -25,8 +26,11 @@ function chain(id: string, name: string, description: string, nodes: NodeSpec[],
 export const PIPELINE_TEMPLATES: Pipeline[] = [
   chain(
     'tpl_prop_text3d',
-    'Prop — Metin→3D (QA)',
-    'Hızlı prop/yapı parçası: prompt → Meshy metin→3D (dokulu) → Blender temizlik → kalite kontrol → Unreal.',
+    L('Prop — Metin→3D (QA)', 'Prop — Text→3D (QA)'),
+    L(
+      'Hızlı prop/yapı parçası: prompt → Meshy metin→3D (dokulu) → Blender temizlik → kalite kontrol → Unreal.',
+      'Quick prop/building piece: prompt → Meshy text→3D (textured) → Blender cleanup → quality check → Unreal.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'meshy_text3d' }],
@@ -45,8 +49,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_prop_concept3d',
-    'Prop — Konsept→Görsel→3D (QA)',
-    'En yüksek kalite: önce referans görsel üretilip onaylanır, sonra görselden 3D yapılır. İki kalite kapısı vardır.',
+    L('Prop — Konsept→Görsel→3D (QA)', 'Prop — Concept→Image→3D (QA)'),
+    L(
+      'En yüksek kalite: önce referans görsel üretilip onaylanır, sonra görselden 3D yapılır. İki kalite kapısı vardır.',
+      'Highest quality: a reference image is generated and approved first, then 3D is made from the image. There are two quality gates.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'meshy_image_ref' }],
@@ -73,8 +80,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_character_rig',
-    'Karakter — Riglenmiş (A-pose)',
-    'İnsansı karakter: A-pose konsept → görsel→3D → rig (yürüme/koşma dahil) → Unreal. Rig yalnızca iki ayaklı insansılarda çalışır.',
+    L('Karakter — Riglenmiş (A-pose)', 'Character — Rigged (A-pose)'),
+    L(
+      'İnsansı karakter: A-pose konsept → görsel→3D → rig (yürüme/koşma dahil) → Unreal. Rig yalnızca iki ayaklı insansılarda çalışır.',
+      'Humanoid character: A-pose concept → image→3D → rig (walk/run included) → Unreal. Rigging only works on biped humanoids.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'meshy_image_character' }],
@@ -96,8 +106,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_sfx',
-    'Ses Efekti (ElevenLabs)',
-    'Ses listesindeki satırdan SFX/ambiyans: prompt → ElevenLabs (varyasyonlu) → kalite kontrol → yerel işleme (kırpma, döngü, yükseklik) → Unreal: ses sınıfı, 3B ses, varyasyonlar için rastgele MetaSound.',
+    L('Ses Efekti (ElevenLabs)', 'Sound Effect (ElevenLabs)'),
+    L(
+      'Ses listesindeki satırdan SFX/ambiyans: prompt → ElevenLabs (varyasyonlu) → kalite kontrol → yerel işleme (kırpma, döngü, yükseklik) → Unreal: ses sınıfı, 3B ses, varyasyonlar için rastgele MetaSound.',
+      'SFX/ambience from a row in the sound list: prompt → ElevenLabs (with variations) → quality check → local processing (trim, loop, loudness) → Unreal: sound class, 3D audio, a random MetaSound for variations.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'elevenlabs_sfx' }],
@@ -116,8 +129,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_music',
-    'Müzik — ElevenLabs Music',
-    'Oyun müziği: Proje Kitabı’na uygun müzik tarifi → ElevenLabs Music → yerel işleme (tempo, ölçüde kusursuz döngü, −18 LUFS) → kalite kontrol → Unreal: döngülü SoundWave, müzik ses sınıfı.',
+    L('Müzik — ElevenLabs Music', 'Music — ElevenLabs Music'),
+    L(
+      'Oyun müziği: Proje Kitabı’na uygun müzik tarifi → ElevenLabs Music → yerel işleme (tempo, ölçüde kusursuz döngü, −18 LUFS) → kalite kontrol → Unreal: döngülü SoundWave, müzik ses sınıfı.',
+      'Game music: a music description that fits the Project Bible → ElevenLabs Music → local processing (tempo, seamless loop on the bar, −18 LUFS) → quality check → Unreal: looping SoundWave, music sound class.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'music_track' }],
@@ -136,8 +152,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_music_local',
-    'Müzik — Yerel ACE-Step (ComfyUI, ücretsiz)',
-    'Kendi GPU’nda ücretsiz müzik: müzik tarifi → ComfyUI hazır ACE-Step workflow’u → yerel işleme (tempo, döngü, yükseklik) → kalite kontrol → Unreal.',
+    L('Müzik — Yerel ACE-Step (ComfyUI, ücretsiz)', 'Music — Local ACE-Step (ComfyUI, free)'),
+    L(
+      'Kendi GPU’nda ücretsiz müzik: müzik tarifi → ComfyUI hazır ACE-Step workflow’u → yerel işleme (tempo, döngü, yükseklik) → kalite kontrol → Unreal.',
+      'Free music on your own GPU: music description → the bundled ComfyUI ACE-Step workflow → local processing (tempo, loop, loudness) → quality check → Unreal.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'music_track' }],
@@ -156,12 +175,15 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_music_adaptive',
-    'Müzik — Uyarlanabilir (keşif / gerilim / savaş)',
-    'Aynı müziğin üç durumu aynı tempoda ve aynı ölçü sayısında döngü olarak üretilir → Unreal: “State” girişli MetaSound. Oyunda AudioComponent.SetFloatParameter("State", 0…2) ile durumlar arasında yumuşak geçiş.',
+    L('Müzik — Uyarlanabilir (keşif / gerilim / savaş)', 'Music — Adaptive (explore / tension / combat)'),
+    L(
+      'Aynı müziğin üç durumu aynı tempoda ve aynı ölçü sayısında döngü olarak üretilir → Unreal: “State” girişli MetaSound. Oyunda AudioComponent.SetFloatParameter("State", 0…2) ile durumlar arasında yumuşak geçiş.',
+      'Three states of the same music are generated as loops at the same tempo and bar count → Unreal: a MetaSound with a “State” input. In game, AudioComponent.SetFloatParameter("State", 0…2) blends smoothly between states.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'music_track' }],
-      ['music', 'audio.music', { states: 'keşif, gerilim, savaş' }],
+      ['music', 'audio.music', { states: L('keşif, gerilim, savaş', 'explore, tension, combat') }],
       ['proc', 'audio.process', { purpose: 'music', loop: 'yes' }],
       ['qa', 'qa.review', { on_fail: 'continue', max_retries: 0 }],
       ['export', 'export.ue']
@@ -176,8 +198,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_voice_eleven',
-    'Ses Satırı — Replik + ElevenLabs',
-    'Karakter repliği: Prompt Motoru repliği yazar → ElevenLabs karakter sesi (Ses kadrosundan) → yerel işleme (kırpma, −18 LUFS) → Unreal: konuşma ses sınıfı, altyazı.',
+    L('Ses Satırı — Replik + ElevenLabs', 'Voice Line — Line + ElevenLabs'),
+    L(
+      'Karakter repliği: Prompt Motoru repliği yazar → ElevenLabs karakter sesi (Ses kadrosundan) → yerel işleme (kırpma, −18 LUFS) → Unreal: konuşma ses sınıfı, altyazı.',
+      'Character line: the Prompt Engine writes the line → ElevenLabs character voice (from the voice cast) → local processing (trim, −18 LUFS) → Unreal: dialogue sound class, subtitles.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'voice_line' }],
@@ -196,8 +221,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_existing_model',
-    'Mevcut Model → Temizlik → Unreal',
-    'Elinizdeki modeli (ör. önceki Meshy çıktıları) boyuta ölçekler, bütçeye indirir, kalite kontrolden geçirir ve Unreal\'a aktarır. "Yerel Model" node\'unda dosya yolunu ayarlayın.',
+    L('Mevcut Model → Temizlik → Unreal', 'Existing Model → Cleanup → Unreal'),
+    L(
+      'Elinizdeki modeli (ör. önceki Meshy çıktıları) boyuta ölçekler, bütçeye indirir, kalite kontrolden geçirir ve Unreal\'a aktarır. "Yerel Model" node\'unda dosya yolunu ayarlayın.',
+      'Scales a model you already have (e.g. earlier Meshy outputs) to size, reduces it to budget, runs it through the quality check and imports it into Unreal. Set the file path in the "Local Model" node.'
+    ),
     [
       ['file', 'model.file'],
       ['blender', 'blender.process'],
@@ -212,8 +240,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_voice_tts',
-    'Ses Satırı — Replik + TTS',
-    'Karakter repliği: Prompt Motoru repliği yazar → OpenAI uyumlu konuşma ucu (OpenAI TTS, Kokoro, LocalAI…) seslendirir → Unreal.',
+    L('Ses Satırı — Replik + TTS', 'Voice Line — Line + TTS'),
+    L(
+      'Karakter repliği: Prompt Motoru repliği yazar → OpenAI uyumlu konuşma ucu (OpenAI TTS, Kokoro, LocalAI…) seslendirir → Unreal.',
+      'Character line: the Prompt Engine writes the line → an OpenAI-compatible speech endpoint (OpenAI TTS, Kokoro, LocalAI…) voices it → Unreal.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'voice_line' }],
@@ -232,8 +263,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_texture_comfy',
-    'Doku — ComfyUI → PBR Materyal (QA)',
-    'Malzeme/zemin dokusu: tileable prompt → yerel ComfyUI → kalite kontrol → PBR haritaları (normal, pürüzlülük, AO, yükseklik, ORM) → Unreal: dokular + materyal instance.',
+    L('Doku — ComfyUI → PBR Materyal (QA)', 'Texture — ComfyUI → PBR Material (QA)'),
+    L(
+      'Malzeme/zemin dokusu: tileable prompt → yerel ComfyUI → kalite kontrol → PBR haritaları (normal, pürüzlülük, AO, yükseklik, ORM) → Unreal: dokular + materyal instance.',
+      'Material/ground texture: tileable prompt → local ComfyUI → quality check → PBR maps (normal, roughness, AO, height, ORM) → Unreal: textures + material instance.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'comfy_texture' }],
@@ -252,8 +286,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_texture_openai',
-    'Doku — OpenAI Uyumlu Görsel → PBR Materyal',
-    'GPU’suz doku: tileable prompt → OpenAI uyumlu görsel (OpenAI, LocalAI, ağ geçidi) → kalite kontrol → döşenebilir PBR seti → Unreal materyal instance.',
+    L('Doku — OpenAI Uyumlu Görsel → PBR Materyal', 'Texture — OpenAI-Compatible Image → PBR Material'),
+    L(
+      'GPU’suz doku: tileable prompt → OpenAI uyumlu görsel (OpenAI, LocalAI, ağ geçidi) → kalite kontrol → döşenebilir PBR seti → Unreal materyal instance.',
+      'Texture without a GPU: tileable prompt → OpenAI-compatible image (OpenAI, LocalAI, a gateway) → quality check → tileable PBR set → Unreal material instance.'
+    ),
     [
       ['asset', 'asset.input'],
       [
@@ -276,8 +313,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
   ),
   chain(
     'tpl_agent_blender',
-    'Ajan — Blender MCP ile Model (QA)',
-    'Seçtiğin yapay zekâ Blender MCP üzerinden modeli Blender’da kendisi kurar (parçalar ayrı objeler), GLB kaydeder → Blender temizlik → kalite kontrol → Unreal. Kalite kontrol beğenmezse geri bildirim ajana gider. Blender açık ve BlenderMCP eklentisi bağlı olmalı (Ayarlar → MCP).',
+    L('Ajan — Blender MCP ile Model (QA)', 'Agent — Model with Blender MCP (QA)'),
+    L(
+      'Seçtiğin yapay zekâ Blender MCP üzerinden modeli Blender’da kendisi kurar (parçalar ayrı objeler), GLB kaydeder → Blender temizlik → kalite kontrol → Unreal. Kalite kontrol beğenmezse geri bildirim ajana gider. Blender açık ve BlenderMCP eklentisi bağlı olmalı (Ayarlar → MCP).',
+      'The AI you pick builds the model in Blender itself through Blender MCP (parts as separate objects) and saves a GLB → Blender cleanup → quality check → Unreal. If the quality check is not happy, feedback goes back to the agent. Blender must be open with the BlenderMCP add-on connected (Settings → MCP).'
+    ),
     [
       ['asset', 'asset.input'],
       [
@@ -305,8 +345,11 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
 PIPELINE_TEMPLATES.push(
   chain(
     'tpl_character_game',
-    'Karakter — Oyuna Hazır (Manny)',
-    'A-pose konsept → görsel→3D (bütçeli) → Meshy rig → Blender: Manny kemik adları + bütçeye indirme → kalite kontrol → Unreal: LOD 50/25/10, IK Rig, Manny→karakter retargeter.',
+    L('Karakter — Oyuna Hazır (Manny)', 'Character — Game-Ready (Manny)'),
+    L(
+      'A-pose konsept → görsel→3D (bütçeli) → Meshy rig → Blender: Manny kemik adları + bütçeye indirme → kalite kontrol → Unreal: LOD 50/25/10, IK Rig, Manny→karakter retargeter.',
+      'A-pose concept → image→3D (on budget) → Meshy rig → Blender: Manny bone names + reduce to budget → quality check → Unreal: LOD 50/25/10, IK Rig, Manny→character retargeter.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'meshy_image_character' }],
@@ -332,8 +375,11 @@ PIPELINE_TEMPLATES.push(
   ),
   chain(
     'tpl_vehicle_rig',
-    'Araç — Konsept→3D + Rig → Unreal',
-    'Araç: referans görsel → kalite kapısı → görsel→3D → Blender (boyut, bütçe, pivot) → montaj ve hareket rigi (tekerlek, kapı, bagaj, efekt noktaları, ezilme bölgeleri, klipler) → kalite kontrol → Unreal (iskeletli mesh, fizik, Anim BP, kit sesleri, araç Blueprint’i).',
+    L('Araç — Konsept→3D + Rig → Unreal', 'Vehicle — Concept→3D + Rig → Unreal'),
+    L(
+      'Araç: referans görsel → kalite kapısı → görsel→3D → Blender (boyut, bütçe, pivot) → montaj ve hareket rigi (tekerlek, kapı, bagaj, efekt noktaları, ezilme bölgeleri, klipler) → kalite kontrol → Unreal (iskeletli mesh, fizik, Anim BP, kit sesleri, araç Blueprint’i).',
+      'Vehicle: reference image → quality gate → image→3D → Blender (size, budget, pivot) → assembly and motion rig (wheels, doors, trunk, effect points, crush zones, clips) → quality check → Unreal (skeletal mesh, physics, Anim BP, kit sounds, vehicle Blueprint).'
+    ),
     [
       ['asset', 'asset.input'],
       [
@@ -364,8 +410,11 @@ PIPELINE_TEMPLATES.push(
   ),
   chain(
     'tpl_engine_dynamic',
-    'Dinamik Motor Sesi (MetaSound)',
-    'Motor karakteri → farklı devirlerde döngü katmanları (ElevenLabs) → Unreal: RPM + Throttle girişli MetaSound. Oyunda AudioComponent ile devir parametresi verilir.',
+    L('Dinamik Motor Sesi (MetaSound)', 'Dynamic Engine Sound (MetaSound)'),
+    L(
+      'Motor karakteri → farklı devirlerde döngü katmanları (ElevenLabs) → Unreal: RPM + Throttle girişli MetaSound. Oyunda AudioComponent ile devir parametresi verilir.',
+      'Engine character → loop layers at different RPMs (ElevenLabs) → Unreal: a MetaSound with RPM + Throttle inputs. In game, the RPM parameter is set with an AudioComponent.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'elevenlabs_engine' }],
@@ -382,8 +431,11 @@ PIPELINE_TEMPLATES.push(
   ),
   chain(
     'tpl_anim_kimodo',
-    'Animasyon — Kimodo → Karakter',
-    'Metinden hareket (NVIDIA Kimodo) → Blender: Manny adları + root motion → kalite kontrol (ayak kayması, titreme, hedef hız/yön; kötüyse yeniden üretir) → Unreal: ortak SOMA iskeleti → ana karaktere otomatik retarget.',
+    L('Animasyon — Kimodo → Karakter', 'Animation — Kimodo → Character'),
+    L(
+      'Metinden hareket (NVIDIA Kimodo) → Blender: Manny adları + root motion → kalite kontrol (ayak kayması, titreme, hedef hız/yön; kötüyse yeniden üretir) → Unreal: ortak SOMA iskeleti → ana karaktere otomatik retarget.',
+      'Motion from text (NVIDIA Kimodo) → Blender: Manny names + root motion → quality check (foot sliding, jitter, target speed/direction; regenerates if bad) → Unreal: shared SOMA skeleton → automatic retarget to the main character.'
+    ),
     [
       ['asset', 'asset.input'],
       ['anim', 'anim.kimodo'],
@@ -399,7 +451,10 @@ PIPELINE_TEMPLATES.push(
   chain(
     'tpl_vfx_sprite',
     'VFX — Sprite/Flipbook',
-    'Duman, toz, kıvılcım gibi parçacık sprite’ı: prompt → görsel (siyah zemin) → kalite kontrol → Unreal doku. Niagara şablonları VFX modülünde.',
+    L(
+      'Duman, toz, kıvılcım gibi parçacık sprite’ı: prompt → görsel (siyah zemin) → kalite kontrol → Unreal doku. Niagara şablonları VFX modülünde.',
+      'Particle sprites like smoke, dust, sparks: prompt → image (black background) → quality check → Unreal texture. Niagara templates are in the VFX module.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'vfx_sprite' }],
@@ -416,8 +471,11 @@ PIPELINE_TEMPLATES.push(
   ),
   chain(
     'tpl_modular_kit',
-    'Modüler yapı kiti (ızgara)',
-    'Bölgenin mimarisine göre döşenebilir doku (ComfyUI) → PBR haritaları → Blender’da ızgaraya oturan duvar / kapı / pencere / zemin / sütun / merdiven parçaları (UCX çarpışmalı) → Unreal: her parça ayrı statik mesh, tek materyal.',
+    L('Modüler yapı kiti (ızgara)', 'Modular building kit (grid)'),
+    L(
+      'Bölgenin mimarisine göre döşenebilir doku (ComfyUI) → PBR haritaları → Blender’da ızgaraya oturan duvar / kapı / pencere / zemin / sütun / merdiven parçaları (UCX çarpışmalı) → Unreal: her parça ayrı statik mesh, tek materyal.',
+      'A tileable texture matching the region’s architecture (ComfyUI) → PBR maps → grid-snapping wall / door / window / floor / pillar / stairs pieces in Blender (with UCX collision) → Unreal: every piece a separate static mesh, one material.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'comfy_texture' }],
@@ -438,8 +496,11 @@ PIPELINE_TEMPLATES.push(
   ),
   chain(
     'tpl_terrain',
-    'Arazi (biyom)',
-    'Bölgenin biyomuna göre Blender’da arazi: yükseklik haritası, erozyon, katman maskesi ve makro renk → Unreal: Nanite arazi mesh’i (karmaşık çarpışma); Landscape için 16 bit PNG ve içe aktarma ölçekleri export klasöründe.',
+    L('Arazi (biyom)', 'Terrain (biome)'),
+    L(
+      'Bölgenin biyomuna göre Blender’da arazi: yükseklik haritası, erozyon, katman maskesi ve makro renk → Unreal: Nanite arazi mesh’i (karmaşık çarpışma); Landscape için 16 bit PNG ve içe aktarma ölçekleri export klasöründe.',
+      'Terrain in Blender by the region’s biome: heightmap, erosion, layer mask and macro color → Unreal: Nanite terrain mesh (complex collision); a 16-bit PNG and import scales for Landscape in the export folder.'
+    ),
     [
       ['asset', 'asset.input'],
       ['terrain', 'world.terrain'],
@@ -449,8 +510,11 @@ PIPELINE_TEMPLATES.push(
   ),
   chain(
     'tpl_key_art',
-    'Tanıtım — Anahtar görsel (key art)',
-    'Mağaza kapsülleri için geniş anahtar görsel: Proje Kitabı’ndan sinematik prompt (metinsiz, konu sol üçte birde, başlık için sağda sakin alan) → OpenAI uyumlu görsel (1536×1024) → kalite kontrol. Sonra Yayın → Mağaza görselleri.',
+    L('Tanıtım — Anahtar görsel (key art)', 'Promo — Key art'),
+    L(
+      'Mağaza kapsülleri için geniş anahtar görsel: Proje Kitabı’ndan sinematik prompt (metinsiz, konu sol üçte birde, başlık için sağda sakin alan) → OpenAI uyumlu görsel (1536×1024) → kalite kontrol. Sonra Yayın → Mağaza görselleri.',
+      'Wide key art for store capsules: a cinematic prompt from the Project Bible (no text, subject on the left third, a calm area on the right for the title) → OpenAI-compatible image (1536×1024) → quality check. Then Release → Store art.'
+    ),
     [
       ['asset', 'asset.input'],
       [
@@ -472,8 +536,11 @@ PIPELINE_TEMPLATES.push(
   ),
   chain(
     'tpl_vfx_flipbook',
-    'VFX — Flipbook + Niagara',
-    'Efekt görseli → hareketli flipbook atlası (Blender) → flipbook materyali + Niagara sistemi. Davranış asset’in adından seçilir: ateş döngüsü, patlama, kıvılcım, toz, yağmur.',
+    L('VFX — Flipbook + Niagara', 'VFX — Flipbook + Niagara'),
+    L(
+      'Efekt görseli → hareketli flipbook atlası (Blender) → flipbook materyali + Niagara sistemi. Davranış asset’in adından seçilir: ateş döngüsü, patlama, kıvılcım, toz, yağmur.',
+      'Effect image → animated flipbook atlas (Blender) → flipbook material + Niagara system. The behavior is picked from the asset’s name: fire loop, burst, sparks, dust, rain.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'vfx_sprite' }],
@@ -492,8 +559,11 @@ PIPELINE_TEMPLATES.push(
   ),
   chain(
     'tpl_icon_2d',
-    'İkon — 2D çizim',
-    'Eşya / yetenek ikonu: Proje Kitabı stilinde çizim → kalite kontrol → kare, 512/256/128 px → Unreal UI dokusu.',
+    L('İkon — 2D çizim', 'Icon — 2D drawing'),
+    L(
+      'Eşya / yetenek ikonu: Proje Kitabı stilinde çizim → kalite kontrol → kare, 512/256/128 px → Unreal UI dokusu.',
+      'Item / skill icon: a drawing in the Project Bible style → quality check → square, 512/256/128 px → Unreal UI texture.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'icon_2d' }],
@@ -512,8 +582,11 @@ PIPELINE_TEMPLATES.push(
   ),
   chain(
     'tpl_item_icon3d',
-    'Eşya — 3D model + ikon',
-    'Konsept → görselden 3D → Blender temizliği → Unreal; aynı modelden tutarlı ışık ve açıyla envanter ikonu da render edilip UI dokusu olarak eklenir.',
+    L('Eşya — 3D model + ikon', 'Item — 3D model + icon'),
+    L(
+      'Konsept → görselden 3D → Blender temizliği → Unreal; aynı modelden tutarlı ışık ve açıyla envanter ikonu da render edilip UI dokusu olarak eklenir.',
+      'Concept → image to 3D → Blender cleanup → Unreal; an inventory icon is also rendered from the same model with consistent light and angle and added as a UI texture.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'meshy_image_ref' }],
@@ -543,8 +616,11 @@ PIPELINE_TEMPLATES.push(
   ),
   chain(
     'tpl_ui_element',
-    'Arayüz öğesi (buton, panel, çerçeve)',
-    'Proje stilinde UI öğesi → arka planı ayıkla, kırp, 9-slice kenarlarını bul → Unreal UI dokusu + 9-slice fırça (UMG’de gerilebilir).',
+    L('Arayüz öğesi (buton, panel, çerçeve)', 'UI element (button, panel, frame)'),
+    L(
+      'Proje stilinde UI öğesi → arka planı ayıkla, kırp, 9-slice kenarlarını bul → Unreal UI dokusu + 9-slice fırça (UMG’de gerilebilir).',
+      'A UI element in the project style → remove the background, crop, find 9-slice margins → Unreal UI texture + 9-slice brush (stretchable in UMG).'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'ui_element' }],
@@ -564,7 +640,10 @@ PIPELINE_TEMPLATES.push(
   chain(
     'tpl_sprite_2d',
     '2D sprite (Paper2D)',
-    '2D oyun karakteri / nesnesi → arka planı ayıkla, kırp (piksel sanatında keskin ölçekleme) → Unreal Paper2D sprite.',
+    L(
+      '2D oyun karakteri / nesnesi → arka planı ayıkla, kırp (piksel sanatında keskin ölçekleme) → Unreal Paper2D sprite.',
+      '2D game character / object → remove the background, crop (sharp scaling for pixel art) → Unreal Paper2D sprite.'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'sprite_2d' }],
@@ -584,7 +663,10 @@ PIPELINE_TEMPLATES.push(
   chain(
     'tpl_tileset_2d',
     '2D tileset (Paper2D)',
-    'Biyom / malzeme tileset’i → tam karo ızgarasına oturt → Unreal Paper2D tileset (Tile Map’te boyanabilir).',
+    L(
+      'Biyom / malzeme tileset’i → tam karo ızgarasına oturt → Unreal Paper2D tileset (Tile Map’te boyanabilir).',
+      'Biome / material tileset → snap to an exact tile grid → Unreal Paper2D tileset (paintable in a Tile Map).'
+    ),
     [
       ['asset', 'asset.input'],
       ['prompt', 'prompt.generate', { target: 'tileset_2d' }],
