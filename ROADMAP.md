@@ -28,6 +28,7 @@ About **40 %** of the way to 1.0. The core pipeline works end to end, but some p
 | Auto-update | ✅ Done in 0.18: installed app downloads, verifies (SHA-512) and installs from GitHub Releases; portable reports new versions |
 | Code signing | 🟡 Build signs when a certificate or Azure Trusted Signing is configured (0.18); releases are unsigned until a certificate is bought |
 | Stable project format and MCP API | ✅ Frozen in 0.18 (format 1, backups and upgrade steps; MCP tool list checked by tests) |
+| Documentation site | ✅ Done in 0.19: English guides, node and MCP reference generated from the code, search, published to GitHub Pages; Help button on every page |
 
 ## Direction
 

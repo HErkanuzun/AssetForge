@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Documentation site** at <https://herkanuzun.github.io/AssetForge/>: English guides for installing and updating, making a first asset, pipelines and quality checks, animation, world, game design and game data, release, Unreal, ComfyUI and other backends, agents and MCP, working as a team, and troubleshooting. Search, light and dark themes, works on phones.
+  - **Reference pages generated from the code:** every pipeline node with its inputs, outputs and settings, and every MCP tool with its parameters. Tests fail when they fall behind the code (`npm run docs:ref` updates them).
+  - `npm run docs:site` builds the site with no extra dependencies and fails on broken links; a GitHub Actions workflow publishes it to GitHub Pages.
+  - A **?** button in the top bar opens the guide for the page you are on; **Settings → About** links to the documentation.
+
+### Changed
+- **The Producer and MCP tools speak English** when the interface is English: tool descriptions, parameter help and tool results (project overview, job details, QA reports, animation systems, Unreal output). MCP clients such as Claude Code see English descriptions. Stored values (statuses, asset fields) are unchanged.
+- The taskbar jump list's Settings entry, the owner role label in the web server and the image size options are translated.
+
 ### Fixed
 - **GitHub releases now carry the auto-update files.** The release workflow uploads `latest.yml` and the installer's `.blockmap` next to the installers, so installed copies can see new versions, and it signs the installer when the repository has `CSC_LINK` / `CSC_KEY_PASSWORD` secrets. A test checks that the workflow keeps uploading these files.
 
