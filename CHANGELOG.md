@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-22
+
 ### Added
 - **Automatic updates.** The installed app checks GitHub Releases 15 seconds after start and once a day, and shows a "New version" button in the top bar when one is out.
   - **Settings → About → Updates:** current status, release notes, **Download** (with progress) and **Restart and install**. The check can be turned off; it only asks github.com for release info.
