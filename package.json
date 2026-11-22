@@ -57,7 +57,9 @@
     "audit": "npm audit --omit=dev --audit-level=moderate",
     "installer:art": "electron scripts/installer-art/render.cjs",
     "versions": "node scripts/archive-versions.mjs",
-    "api:snapshot": "vitest run tests/apiFreeze.test.ts -u"
+    "api:snapshot": "vitest run tests/apiFreeze.test.ts -u",
+    "docs:ref": "vitest run tests/docsReference.test.ts -u",
+    "docs:site": "node scripts/docs-site.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",

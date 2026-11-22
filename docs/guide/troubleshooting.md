@@ -1,0 +1,38 @@
+# Troubleshooting
+
+## Report a problem
+
+**Settings → About → Reporting problems → Save diagnostics file** writes versions, system info, a settings
+summary and the latest log lines. API keys, tokens and your user name are hidden automatically. Attach it to
+a [bug report](https://github.com/HErkanuzun/AssetForge/issues/new?template=bug_report.yml). **Open log
+folder** shows the raw logs.
+
+## Common problems
+
+**Windows protected your PC (SmartScreen).** Releases are not code-signed yet. Click **More info → Run
+anyway**. Each version's notes say whether it is signed.
+
+**"Could not open the project".** The project was saved by a newer AssetForge (a newer project format). The
+file is left untouched. Update AssetForge (**Check for updates** on the same screen) or choose another
+project folder. See [Project file format](../FORMAT.md).
+
+**Unreal is not found.** The editor must be open with the Python Editor Script Plugin enabled and **Enable
+Remote Execution** ticked (Project Settings → Plugins → Python). Then press **Find Unreal** in Settings →
+Unreal Engine. A firewall that blocks local multicast can stop discovery; the Unreal MCP fallback can help.
+
+**Blender is not found.** Install Blender 4 or 5, or set its path under Settings → Local tools.
+
+**Imports fail with "in use" errors in Unreal.** Fixed in 0.16: scripts now clean up after themselves. If you
+see it with an older version, restart the editor.
+
+**ComfyUI step fails with missing models.** Open Settings → Local tools: the workflow library shows which
+servers have the models each workflow needs, and the ready-made pack can download them.
+
+**Kimodo does not start.** It needs an NVIDIA GPU with CUDA, about 25 GB of disk and a Hugging Face token
+with the Llama-3 license accepted. The Animation page shows each setup step and the service log.
+
+**An update does not appear.** The check runs 15 seconds after start and once a day; press **Check now** in
+Settings → About → Updates. The portable version does not update itself.
+
+**The interface is in the wrong language.** Settings → General and project → Interface language. Automatic
+follows the Windows language.

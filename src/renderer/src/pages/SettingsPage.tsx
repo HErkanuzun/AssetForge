@@ -16,6 +16,7 @@ import WebSettings from '../components/WebSettings'
 import UpdateCard from '../components/UpdateCard'
 import { syncLanguage } from '../lang'
 import { L, type LangSetting } from '../../../shared/i18n'
+import { docsUrl } from '../../../shared/docs'
 
 type Section = 'connect' | 'models' | 'project' | 'tools' | 'anim' | 'unreal' | 'mcp' | 'web' | 'about'
 
@@ -580,6 +581,9 @@ export default function SettingsPage() {
             <span>{L('Windows DPAPI ile bu bilgisayarda şifreli', 'Encrypted on this computer with Windows DPAPI')}</span>
           </div>
           <div className="row" style={{ marginTop: 12, flexWrap: 'wrap' }}>
+            <a className="btn" href={docsUrl()} target="_blank" rel="noreferrer">
+              {L('Belgeler (İngilizce)', 'Documentation')}
+            </a>
             <a className="btn" href="https://github.com/HErkanuzun/AssetForge" target="_blank" rel="noreferrer">
               GitHub
             </a>

@@ -13,3 +13,6 @@ Thumbs.db
 # Yerel sürüm arşivi (kurulumlar büyük); yalnızca README depoda
 /versions/*
 !/versions/README.md
+
+# Belge sitesi çıktısı (npm run docs:site; GitHub Pages iş akışı üretir)
+/site

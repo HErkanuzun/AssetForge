@@ -6,7 +6,7 @@
 
 **Describe it once. Get a game-ready model, textures, sounds, VFX and synchronized animation systems imported straight into Unreal Engine.**
 
-[![Download for Windows](https://img.shields.io/badge/Download-Windows%20installer-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Download-Windows%20installer-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![Documentation](https://img.shields.io/badge/Docs-guides%20%26%20reference-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/)
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4)
@@ -104,6 +104,7 @@ npm run dev     # development with hot reload
 npm run dist    # build the Windows installer into dist/ and archive it in versions/
 npm run versions -- --download  # fill versions/ with every release (installer, source, notes)
 npm run check   # typecheck, lint, format check and tests (same as CI)
+npm run docs:site  # build the documentation site into site/ (docs:ref regenerates the reference pages)
 ```
 
 ## How it works
@@ -137,7 +138,7 @@ Yes. Any OpenAI-compatible or Anthropic-compatible endpoint works, including ful
 Yes. Connect any MCP client to `http://127.0.0.1:9560/mcp` with the token shown in Settings.
 
 **Can my team use it together?**
-Yes. Turn on the web server in Settings → "Web ve paylaşım", set an owner password and send invite links. By default it is reachable only from your PC. You can open it to your local network, or use Tailscale or Cloudflare Tunnel for access from outside. On a local network the connection is plain HTTP, so use a tunnel on networks you don't trust.
+Yes. Turn on the web server in Settings → "Web and sharing", set an owner password and send invite links. By default it is reachable only from your PC. You can open it to your local network, or use Tailscale or Cloudflare Tunnel for access from outside. On a local network the connection is plain HTTP, so use a tunnel on networks you don't trust.
 
 **Which skeleton do animations use?**
 Clips are generated on Kimodo's SOMA skeleton, renamed to UE5 Manny bones with root motion in Blender, and retargeted to your character in Unreal.

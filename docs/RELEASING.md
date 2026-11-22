@@ -76,3 +76,16 @@ With `FORGE_UPDATE_URL` the app checks, downloads and verifies but **never runs 
 the button nor on exit), so the AssetForge installed on this computer is not replaced. Add
 `FORGE_UPDATE_INSTALL=1` only on a test machine where installing is fine. `LOCALAPPDATA` moves the download
 cache (`assetforge-updater`) off the system drive.
+
+## Documentation site
+
+The guides in `docs/guide/`, the generated reference in `docs/reference/` and `docs/FORMAT.md` / this page
+are published to <https://herkanuzun.github.io/AssetForge/> by `.github/workflows/docs.yml` on every push to
+`main` that touches `docs/`. Enable it once under **Settings → Pages → Source: GitHub Actions**.
+
+- `npm run docs:site` builds the same site into `site/` with no dependencies; it fails on broken links or
+  missing anchors.
+- The node and MCP reference pages are generated from the code. `npm test` fails when they are out of date;
+  `npm run docs:ref` rewrites them.
+- A new guide page must be added to `NAV` in `scripts/docs-site.mjs` (a test checks that no page is left out).
+

@@ -1,0 +1,64 @@
+# Game design and game data
+
+## Game Design
+
+The **Game Design** page holds your design document in five tabs:
+
+- **Overview:** core idea (the game in one sentence), player fantasy, audience / platform, design pillars and
+  mechanics.
+- **Loops:** gameplay and story loops drawn as flowcharts (action → challenge → reward → progress).
+- **Story:** premise, themes, acts and plot, characters with their arcs.
+- **UI:** screens (HUD, full-screen menus, popups) with their elements (text, button, bar, image, icon,
+  list, input), data bindings such as `Player.Health`, and transitions between screens.
+- **Unreal:** builds the UI in Unreal and teaches Unreal's AI agent about your game (below).
+
+**Create with AI** / **Improve with AI** writes or improves a section from the Project Bible and asset list,
+through the API or your Claude Code / Codex subscription. **Export and open the GDD** writes a Markdown design
+document.
+
+### Genre starter templates
+
+**Genre starter template** (Overview) starts a project as third-person action, FPS, top-down, survival or
+racing: pillars, mechanics, a core loop, five UI screens shaped for the genre, 10–13 starter assets with
+suggested pipelines, and sample items and enemies. Only empty fields are filled; applying it twice adds
+nothing.
+
+### UI in Unreal (UMG)
+
+On the **Unreal** tab, **Build the UI in Unreal (UMG)** turns every screen into a Widget Blueprint (`WBP_AF_<Screen>`) under
+`<content root>/UI` with Unreal 5.8's UMG Toolset. Buttons are wired (continue, restart, quit, back, open a
+linked screen), menus pause the game and show the cursor, and every widget is a variable you can drive from
+Blueprints. It also creates `BP_AF_HUD` (opens the HUD and main menu, pause on Esc / P) and `BP_AF_GameMode`
+(inherits your default GameMode and uses that HUD; pick it in World Settings → GameMode Override). Existing
+widgets are left alone; **Rebuild** recreates them.
+
+**Teach the AI in Unreal** sends the design and naming rules to Unreal's agent as skills.
+
+## Game Data
+
+The **Game Data** page has four tables: items, enemies, quests and branching dialogue.
+
+- **Fill from assets** creates items from weapons and item models, enemies from creatures and hostile
+  characters (stats scaled by region), and a hunting quest per region with a conversation. Running it again
+  only adds what is missing.
+- **Write / balance with AI** writes and rebalances the selected tables from the Bible, design, story, world
+  and assets. Existing rows are kept; a row with the same id is updated.
+- Warnings point out broken links (unknown drops, quest targets, rewards, dialogue lines, assets).
+- **Export to Unreal** creates a data class per table, a Data Asset per row and a localizable StringTable for
+  dialogue (`ST_AF_Dialogue`). Mesh, icon and voice fields link to assets AssetForge already imported. CSV /
+  JSON copies go to `<project>/gamedata/`.
+
+## Gameplay templates (Unreal)
+
+**Build in Unreal** creates and compiles gameplay Blueprints in the open editor:
+
+| Blueprint | Behaviour |
+|---|---|
+| `BP_AF_Pickup` | Spins; on touch plays a sound, shows a message and disappears |
+| `BP_AF_Door` | Opens when the player comes near, closes when they leave |
+| `BP_AF_Breakable` | Takes damage and breaks with a sound |
+| `BP_AF_DamageZone` | Damages anything inside it |
+| `BP_AF_EnemyBase` | Patrols, sees (view cone + line of sight) and hears the player, chases, attacks, searches where it last saw them, returns home, reacts to hits and dies with a montage. Reads health, damage, speed and behaviour from its `EnemyData` asset. Needs a NavMesh |
+
+`ItemData` / `EnemyData` fields are typed to the game data classes. Existing Blueprints are not changed;
+**Rebuild** replaces them.

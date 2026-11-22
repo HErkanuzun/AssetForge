@@ -1,0 +1,42 @@
+name: Docs
+
+# docs/ → statik site (scripts/docs-site.mjs, bağımlılık yok) → GitHub Pages
+# Bir kez: Settings → Pages → Source: GitHub Actions
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'scripts/docs-site.mjs', 'build/icon.png', '.github/workflows/docs.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build the site (fails on broken links)
+        run: node scripts/docs-site.mjs site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

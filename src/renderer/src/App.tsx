@@ -19,6 +19,7 @@ import { useStore } from './store'
 import type { WebRole } from '../../shared/types'
 
 import { L } from '../../shared/i18n'
+import { docsUrl } from '../../shared/docs'
 const ROLE_LABEL: Record<WebRole, string> = { owner: L('Sahip', 'Owner'), editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
 
 export type Page = 'home' | 'library' | 'anim' | 'pipeline' | 'jobs' | 'design' | 'world' | 'gamedata' | 'release' | 'bible' | 'settings'
@@ -229,6 +230,16 @@ export default function App() {
               {project?.bible.projectName || project?.name || '…'}
             </span>
             <span className="spacer" />
+            <a
+              className="btn ghost small"
+              href={docsUrl(page)}
+              target="_blank"
+              rel="noreferrer"
+              title={L('Bu sayfanın belgesi (İngilizce)', 'Documentation for this page')}
+              aria-label={L('Yardım', 'Help')}
+            >
+              ?
+            </a>
             {canSettings && updatePending(update) && (
               <button className="btn ghost small" onClick={openUpdate} title={L('Ayarlar → Hakkında → Güncellemeler', 'Settings → About → Updates')}>
                 {update!.status === 'ready'

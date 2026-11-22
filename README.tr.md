@@ -6,7 +6,7 @@
 
 **Bir kez anlat; oyuna hazır model, doku, ses, VFX ve senkron animasyon sistemleri doğrudan Unreal Engine'e gelsin.**
 
-[![Windows için indir](https://img.shields.io/badge/%C4%B0ndir-Windows%20kurulum-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest)
+[![Windows için indir](https://img.shields.io/badge/%C4%B0ndir-Windows%20kurulum-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![Belgeler](https://img.shields.io/badge/Belgeler-rehber%20%28%C4%B0ngilizce%29-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/)
 
 [![Lisans: AGPL-3.0](https://img.shields.io/badge/lisans-AGPL--3.0-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4)

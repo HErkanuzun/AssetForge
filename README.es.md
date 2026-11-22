@@ -6,7 +6,7 @@
 
 **Descríbelo una vez. Obtén modelos, texturas, sonidos, VFX y sistemas de animación sincronizados, listos para el juego e importados directamente en Unreal Engine.**
 
-[![Descargar para Windows](https://img.shields.io/badge/Descargar-Instalador%20Windows-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest)
+[![Descargar para Windows](https://img.shields.io/badge/Descargar-Instalador%20Windows-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![Documentación](https://img.shields.io/badge/Docs-gu%C3%ADas%20%28ingl%C3%A9s%29-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/)
 
 [![Licencia: AGPL-3.0](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11-0078d4)
