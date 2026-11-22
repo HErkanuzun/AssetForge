@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-11-22
+
 ### Added
 - **Documentation site** at <https://herkanuzun.github.io/AssetForge/>: English guides for installing and updating, making a first asset, pipelines and quality checks, animation, world, game design and game data, release, Unreal, ComfyUI and other backends, agents and MCP, working as a team, and troubleshooting. Search, light and dark themes, works on phones.
   - **Reference pages generated from the code:** every pipeline node with its inputs, outputs and settings, and every MCP tool with its parameters. Tests fail when they fall behind the code (`npm run docs:ref` updates them).
