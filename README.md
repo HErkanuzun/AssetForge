@@ -76,6 +76,8 @@ It is built for indie developers, technical artists and students who want **cons
 3. Open **Settings** and add the API keys you plan to use. Keys are stored encrypted with Windows DPAPI on your machine.
 4. Pick a project folder and start in the **Workshop** ("Ne üretelim?").
 
+> **Updates:** the installed app checks for new versions and installs them from Settings → About → Updates (verified before installing; settings and projects are kept). The portable version tells you when a new one is out.
+
 > The interface is in **English** or **Turkish**. It follows the Windows language by default; change it under Settings → General and project → Interface language. Translations into other languages are welcome.
 
 ### Requirements
@@ -150,8 +152,8 @@ AssetForge uses [Semantic Versioning](https://semver.org). The current version i
 | 0.6 | Jan 2027 | English UI (done in 0.17) |
 | 0.7 | Feb 2027 | Tests, CI checks, crash reporting |
 | 0.8 | Mar 2027 | Vehicle rig tier 3, Niagara VFX templates |
-| 0.9 | Apr 2027 | Beta: auto-update, signed installer |
-| **1.0** | May 2027 | Stable project format and MCP API |
+| 0.9 | Apr 2027 | Beta: auto-update (done in 0.18), signed installer (signing ready in 0.18) |
+| **1.0** | May 2027 | Stable project format and MCP API (frozen in 0.18) |
 
 Full plan: [ROADMAP.md](ROADMAP.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
 

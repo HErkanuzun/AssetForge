@@ -68,7 +68,7 @@ Tek seferlik üretimler yerine **tutarlı, projeye özel asset** isteyen bağım
 ## İndirme ve kurulum
 
 1. [Son sürümden](https://github.com/HErkanuzun/AssetForge/releases/latest) **`AssetForge-Setup-x.y.z.exe`** dosyasını indir.
-2. Kurulumu çalıştır. Kurulum dosyası henüz imzalı değil; Windows SmartScreen uyarırsa **Ek bilgi → Yine de çalıştır**'a tıkla.
+2. Kurulumu çalıştır. Kurulum dosyası henüz imzalı değil; Windows SmartScreen uyarırsa **Ek bilgi → Yine de çalıştır**'a tıkla. Sonraki sürümleri uygulama kendisi bulur ve **Ayarlar → Hakkında → Güncellemeler**'den kurar (kurmadan önce doğrular; ayarlar ve projeler korunur).
 3. **Ayarlar**'dan kullanacağın API anahtarlarını gir. Anahtarlar bu bilgisayarda Windows şifrelemesiyle (DPAPI) saklanır.
 4. Proje klasörünü seç ve **Atölye**'de ("Ne üretelim?") başla.
 

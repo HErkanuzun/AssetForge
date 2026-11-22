@@ -62,7 +62,7 @@ Kalite notu: Meshy / TRELLIS / Hunyuan3D gibi üreticilerin çıktısı arka pla
 oyunlar için yeterli. Topoloji dağınık, UV parçalı olur. Ana karakter ve kahraman prop'larda temizlik
 (remesh, UV kontrolü, texel density) şart. Asıl tutarlılığı Proje Kitabı + referans görsel sağlar.
 
-### Güncel durum (v0.17.0, 2026-11-21)
+### Güncel durum (v0.18.0, 2026-11-22)
 
 | Sürüm | Durum | Canlı doğrulama |
 |---|---|---|
@@ -77,12 +77,13 @@ oyunlar için yeterli. Topoloji dağınık, UV parçalı olur. Ana karakter ve k
 | v0.15.0 Mağaza ve derleme | Tamam: tek tıkla Win64 oyun derlemesi (RunUAT BuildCookRun, Blueprint / C++ algılama, aşamalar, iptal, ZIP), Steam (SteamPipe VDF + yükleme betiği) ve itch.io (butler) betikleri, mağaza görselleri (12 Steam + 2 itch.io görseli, otomatik odak, başlık / logo yerleşimi), anahtar görsel hattı, Unreal kameralarından ekran görüntüsü | Gerçek UE 5.8.4 ile boş Blueprint projesi paketlendi (~2 dk); mağaza görselleri Blender 5.2'de canlı testli; ekran görüntüsü Kırılma_Proto'da canlı testli (görünüm ve editör ayarı geri kondu) |
 | v0.16.0 Oynanabilir dilim | Tamam: düşman AI (Blueprint durum makinesi: devriye, görüş konisi + işitme, kovalama, saldırı, arama, ölüm; EnemyData'dan davranış), tür başlangıç şablonları (üçüncü şahıs, FPS, top-down, hayatta kalma, yarış: tasarım, 5 ekran, başlangıç asset'leri, örnek eşya / düşman), tasarım ekranlarından UMG widget'ları (düğmeler bağlı, menüler duraklatır, Esc / P duraklatma) + BP_AF_HUD + BP_AF_GameMode, Sequencer mağaza fragmanı (otomatik çekim, müzik, MP4 render), rüzgârlı bitki materyali ve Nanite alan koruma (impostor yerine) | Hepsi UE 5.8'de canlı testli (`AF_UE_LIVE=1`): düşman BP'si uyarılar hata sayılarak derlenir, fragman gerçek MP4 render etti, UMG widget / HUD / GameMode derlenir ve olay grafikleri geri okunup denetlenir, bitki materyali derlenir. PIE'de oynayarak denenmedi (açık seviyeyi değiştirir) |
 | v0.17.0 İngilizce arayüz | Tamam: tüm sayfalar, bileşenler, düğüm kataloğu, tür / dünya / animasyon şablonları, iş günlükleri, kalite ve toplu üretim raporları, hata mesajları, derleme / mağaza / lisans belgeleri İngilizce ya da Türkçe. Dil Windows'u izler ya da Ayarlar'dan seçilir; değişince (iş yoksa) uygulama yeni dille yeniden başlar. Yapay zekâ yanıtları ve ürettiği metinler arayüz dilinde. Veri değerleri (durum, extra anahtarları) Türkçe kalır, iki dilde oluşturulmuş kategoriler tanınır | İngilizce açılış Electron'da yalıtılmış klasörle ekran görüntüsüyle denetlendi (Atölye, Hatlar, Ayarlar); `tests/i18n.test.ts` İngilizce açılışta düğüm kataloğunda Türkçe metin kalmadığını denetler. Ajan araç çıktıları (yalnızca yapay zekâ okur) ve UE ajan becerileri Türkçe kaldı |
-| v0.18.0 → v1.0 | Sırada: imzalı kurulum, otomatik güncelleme, belge sitesi, format dondurma; PIE'de uçtan uca dikey dilim testi | |
+| v0.18.0 Güncelleme, imza, format dondurma | Tamam: kurulu sürüm GitHub Releases'ten yeni sürümü bulur, indirir, SHA-512 ile doğrular (imzalıysa yayıncıyı da) ve iş yokken sessizce kurup yeniden açılır; taşınabilir sürüm haber verir. Derleme sertifika ya da Azure Trusted Signing tanımlıysa imzalar, imza durumunu NOTES.md ve arşive yazar. forge-project.json biçim 1'de donduruldu (eski biçim yedeklenip yükseltilir, yeni biçim açılmaz / üzerine yazılmaz); MCP araç listesi docs/api/mcp-tools.json'da, uyumsuz değişiklik test hatası | Güncelleme paketli uygulamada yerel deneme beslemesiyle uçtan uca denendi (denetim, sürüm notu, 123 MB indirme + SHA-512, kurulumun deneme modunda engellenmesi, arayüz); "daha yeni biçim" ekranı İngilizce denendi. Gerçek GitHub sürümü yayımlanmadığı için GitHub'dan denetim ve kurulumun kendisi denenmedi; sertifika olmadığından sürümler imzasız |
+| v0.19.0 → v1.0 | Sırada: belge sitesi (düğüm ve MCP başvurusu koddan üretilir); PIE'de uçtan uca dikey dilim testi (geçici boş projede); ajan araç çıktılarının İngilizcesi | |
 
 Güncel hazırlık (tahmini): müzik 60 %, SFX 75 %, konuşma 55 %, statik prop 75 %, doku 55 %,
-VFX 55 %, UI / 2D 65 %, dünya / seviye 60 %, oynanış 55 %, satışa hazırlık 90 %, **genel ~75 %**. Kalan büyük
-boşluklar ürünleşme (İngilizce arayüz, imzalı kurulum, otomatik güncelleme, belgeler) ve PIE'de uçtan uca
-oynanabilir dilim doğrulaması; UMG widget'larının oyun verisine bağlanması (can çubuğu ↔ karakter) elle.
+VFX 55 %, UI / 2D 65 %, dünya / seviye 60 %, oynanış 55 %, satışa hazırlık 90 %, ürünleşme 80 %, **genel ~78 %**.
+Kalan büyük boşluklar: belge sitesi, kod imzalama sertifikası (altyapı hazır), PIE'de uçtan uca oynanabilir dilim
+doğrulaması; UMG widget'larının oyun verisine bağlanması (can çubuğu ↔ karakter) elle.
 
 ---
 

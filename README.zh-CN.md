@@ -68,7 +68,7 @@ AssetForge 是一款 **Windows 桌面应用，可将一段简短的文字描述�
 ## 下载与安装
 
 1. 从 [最新版本](https://github.com/HErkanuzun/AssetForge/releases/latest) 下载 **`AssetForge-Setup-x.y.z.exe`**。
-2. 运行安装程序。安装包暂未签名，Windows SmartScreen 可能会提示：点击 **更多信息 → 仍要运行**。
+2. 运行安装程序。安装包暂未签名，Windows SmartScreen 可能会提示：点击 **更多信息 → 仍要运行**。之后，已安装的应用会自动检查新版本，并可在 Settings → About → Updates 中安装。
 3. 打开 **设置（Ayarlar）**，填入需要使用的 API 密钥。密钥通过 Windows DPAPI 加密保存在本机。
 4. 选择项目文件夹，从 **工作台（Atölye）** 开始。
 

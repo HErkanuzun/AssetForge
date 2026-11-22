@@ -25,7 +25,9 @@ About **40 %** of the way to 1.0. The core pipeline works end to end, but some p
 | Kimodo text-to-motion | 🟡 Pipeline tested with sample data; live generation not verified yet |
 | English UI | ✅ Done in 0.17: English and Turkish, follows Windows or Settings; AI replies follow the UI language |
 | Automated tests and CI | ✅ Done |
-| Code signing, auto-update | ❌ Not started |
+| Auto-update | ✅ Done in 0.18: installed app downloads, verifies (SHA-512) and installs from GitHub Releases; portable reports new versions |
+| Code signing | 🟡 Build signs when a certificate or Azure Trusted Signing is configured (0.18); releases are unsigned until a certificate is bought |
+| Stable project format and MCP API | ✅ Frozen in 0.18 (format 1, backups and upgrade steps; MCP tool list checked by tests) |
 
 ## Direction
 

@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Automatic updates.** The installed app checks GitHub Releases 15 seconds after start and once a day, and shows a "New version" button in the top bar when one is out.
+  - **Settings → About → Updates:** current status, release notes, **Download** (with progress) and **Restart and install**. The check can be turned off; it only asks github.com for release info.
+  - **Safe install:** the installer is verified with SHA-512 from `latest.yml` before it runs (and against the publisher certificate when the build is signed). Installing waits while a job, build or trailer is running; a downloaded update otherwise installs when you close the app. Settings, keys and projects are kept.
+  - **Portable version:** reports the new version and links to the release page instead of updating itself.
+  - **Testing:** `FORGE_UPDATE_URL` points the app at a local feed; in that mode it downloads and verifies but never installs. See [docs/RELEASING.md](docs/RELEASING.md).
+- **Code signing support.** `npm run dist` signs the installer when a certificate (`CSC_LINK` / `CSC_KEY_PASSWORD`) or Azure Trusted Signing is configured, checks the result and can refuse unsigned builds (`FORGE_REQUIRE_SIGNING=1`). Each version's `NOTES.md` and the archive index show whether it is signed.
+- **Frozen project file format.** `forge-project.json` is format 1 ([docs/FORMAT.md](docs/FORMAT.md)): the format number is written first, files from older formats are backed up once and upgraded step by step, and a file saved by a newer AssetForge is neither opened nor overwritten. Instead of hanging on "Loading…", the app explains why and offers to pick another folder or check for updates.
+- **Frozen MCP API.** The exposed MCP tools and their parameters are recorded in `docs/api/mcp-tools.json`; tests fail on a breaking change (removed tool or parameter, new required parameter, narrowed type, removed enum value). The MCP server now reports the AssetForge version.
+
+### Changed
+- Release builds go through `scripts/dist.mjs` and never upload anything. Each version folder now also holds `latest.yml` and the installer's `.blockmap`, the files GitHub releases need for auto-update.
+
 ## [0.17.0] - 2026-11-21
 
 ### Added

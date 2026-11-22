@@ -68,7 +68,7 @@ Está pensada para desarrolladores indie, artistas técnicos y estudiantes que q
 ## Descarga e instalación
 
 1. Descarga **`AssetForge-Setup-x.y.z.exe`** desde la [última versión](https://github.com/HErkanuzun/AssetForge/releases/latest).
-2. Ejecuta el instalador. Aún no está firmado, así que Windows SmartScreen puede avisarte: haz clic en **Más información → Ejecutar de todas formas**.
+2. Ejecuta el instalador. Aún no está firmado, así que Windows SmartScreen puede avisarte: haz clic en **Más información → Ejecutar de todas formas**. Después, la aplicación instalada busca nuevas versiones y las instala desde Ajustes → Acerca de → Actualizaciones (Settings → About → Updates).
 3. Abre **Ajustes (Ayarlar)** y añade las claves de API que vayas a usar. Se guardan cifradas con Windows DPAPI en tu equipo.
 4. Elige una carpeta de proyecto y empieza en el **Taller (Atölye)**.
 
