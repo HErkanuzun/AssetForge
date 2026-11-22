@@ -22,7 +22,11 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npx electron-vite build
+      # İmza: depo sırlarında CSC_LINK (base64 .pfx) ve CSC_KEY_PASSWORD varsa kurulum imzalanır; yoksa imzasız
       - run: npx electron-builder --win --publish never
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
       - name: Release notes from CHANGELOG.md
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
@@ -30,8 +34,11 @@ jobs:
       - uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
         with:
+          # latest.yml ve .blockmap: kurulu uygulamaların otomatik güncellemesi bunlarla çalışır
           files: |
             dist/AssetForge-Setup-*.exe
+            dist/AssetForge-Setup-*.exe.blockmap
+            dist/latest.yml
             dist/AssetForge-*-Portable.exe
           body_path: release-notes.md
           make_latest: true

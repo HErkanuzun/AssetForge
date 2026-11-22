@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- **GitHub releases now carry the auto-update files.** The release workflow uploads `latest.yml` and the installer's `.blockmap` next to the installers, so installed copies can see new versions, and it signs the installer when the repository has `CSC_LINK` / `CSC_KEY_PASSWORD` secrets. A test checks that the workflow keeps uploading these files.
+
 ## [0.18.0] - 2026-11-22
 
 ### Added

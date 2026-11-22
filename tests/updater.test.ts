@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Uygulama güncellemesi: kurulum türünün algılanması, sürüm karşılaştırma, sürüm notları ve hata mesajları.
+import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { friendlyError, newer, notesText, RELEASES_URL, updateMode } from '../src/main/updater'
 import pkg from '../package.json'
@@ -44,5 +45,11 @@ describe('güncelleme', () => {
     expect(pkg.repository.url).toContain(`${pub.owner}/${pub.repo}`)
     // Yerel derleme hiçbir şeyi yayımlamaz
     expect(pkg.scripts.dist).toContain('dist.mjs')
+  })
+
+  it('GitHub yayın iş akışı güncelleme dosyalarını da yükler', () => {
+    const wf = fs.readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8')
+    for (const f of ['dist/latest.yml', 'dist/AssetForge-Setup-*.exe.blockmap', 'dist/AssetForge-Setup-*.exe']) expect(wf).toContain(f)
+    expect(wf).toContain('--publish never')
   })
 })
