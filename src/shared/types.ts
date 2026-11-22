@@ -194,7 +194,8 @@ export interface Pipeline {
 }
 
 export interface Project {
-  version: 1
+  /** Proje dosyası biçimi (shared/projectFormat.ts PROJECT_FORMAT; docs/FORMAT.md) */
+  version: number
   /** Ortak düzenleme için sürüm numarası (diske yazılmaz; birleştirmede kullanılır) */
   rev?: number
   name: string
@@ -632,6 +633,24 @@ export interface BatchRecord {
   report?: boolean
 }
 
+/** Uygulama güncellemesi: kurulu sürüm indirip kurar, taşınabilir sürüm yalnızca haber verir */
+export interface UpdateState {
+  mode: 'installed' | 'portable' | 'dev'
+  current: string
+  status: 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'ready' | 'error'
+  /** Bulunan yeni sürüm */
+  version?: string
+  releaseDate?: string
+  /** Sürüm notları (Markdown ya da düz metin) */
+  notes?: string
+  /** İndirme yüzdesi (0–100) */
+  percent?: number
+  error?: string
+  checkedAt?: number
+  /** Sürüm sayfası (taşınabilir sürüm buradan indirir) */
+  pageUrl?: string
+}
+
 export interface SettingsPublic {
   claudeModel: string
   /** Arayüz dili: 'auto' = sistem dili */
@@ -675,6 +694,8 @@ export interface SettingsPublic {
   mcpServers: McpServerConfig[]
   mcpExpose: McpExpose
   webSearch: boolean
+  /** Açılışta yeni sürüm denetimi (GitHub Releases) */
+  updateCheck: boolean
 }
 
 export interface SettingsPatch {
@@ -709,6 +730,7 @@ export interface SettingsPatch {
   mcpServers?: McpServerConfig[]
   mcpExpose?: McpExpose
   webSearch?: boolean
+  updateCheck?: boolean
   /** Sağlayıcı anahtarları (id → anahtar; boş = sil) */
   providerKeys?: Record<string, string>
 }

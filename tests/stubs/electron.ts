@@ -8,6 +8,7 @@ const tmp = path.join(os.tmpdir(), 'assetforge-test')
 export const app = {
   getPath: (_name: string) => tmp,
   getAppPath: () => process.cwd(),
+  getVersion: () => '0.0.0-test',
   isPackaged: false
 }
 

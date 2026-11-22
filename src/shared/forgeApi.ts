@@ -135,6 +135,13 @@ export function createApi(b: ForgeBridge): ForgeApi {
       save: () => call('diag:save'),
       openLogs: () => call('diag:openLogs')
     },
+    update: {
+      state: () => call('update:state'),
+      check: () => call('update:check'),
+      download: () => call('update:download'),
+      install: () => call('update:install'),
+      onState: (cb) => b.on('update:state', cb)
+    },
     mcp: {
       status: () => call('mcp:status'),
       test: (id) => call('mcp:test', id)

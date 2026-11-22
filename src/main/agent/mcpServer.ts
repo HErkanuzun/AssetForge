@@ -4,6 +4,7 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import { app } from 'electron'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -34,7 +35,8 @@ export function mcpUrl(): string {
 
 function build(ctx: Omit<ToolCtx, 'source'>, onCall: (name: string) => void): Server {
   const tools = builtinTools()
-  const s = new Server({ name: 'assetforge', version: '0.2.0' }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS })
+  // Araç adları ve parametreleri docs/api/mcp-tools.json'da dondurulmuştur (tests/apiFreeze.test.ts)
+  const s = new Server({ name: 'assetforge', version: app.getVersion() }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS })
   s.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: tools.map((t) => ({
       name: t.name,

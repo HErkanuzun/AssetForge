@@ -1,0 +1,489 @@
+{
+  "api": 1,
+  "note": "AssetForge MCP araçları (tests/apiFreeze.test.ts üretir; elle düzenleme)",
+  "tools": [
+    {
+      "name": "build_anim_system",
+      "readOnly": false,
+      "confirm": true,
+      "params": {
+        "systemId": {
+          "type": "string",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "cancel_job",
+      "readOnly": false,
+      "confirm": false,
+      "params": {
+        "id": {
+          "type": "string",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "create_anim_system",
+      "readOnly": false,
+      "confirm": false,
+      "params": {
+        "characterId": {
+          "type": "string",
+          "required": true
+        },
+        "kind": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "aimoffset",
+            "blendspace1d",
+            "blendspace2d",
+            "montage",
+            "motionmatching",
+            "single",
+            "statemachine"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "required": false
+        },
+        "request": {
+          "type": "string",
+          "required": false
+        },
+        "style": {
+          "type": "string",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "delete_asset",
+      "readOnly": false,
+      "confirm": true,
+      "params": {
+        "id": {
+          "type": "string",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "generate_animation",
+      "readOnly": false,
+      "confirm": true,
+      "params": {
+        "characterId": {
+          "type": "string",
+          "required": true
+        },
+        "loop": {
+          "type": "boolean",
+          "required": false
+        },
+        "name": {
+          "type": "string",
+          "required": true
+        },
+        "rootMotion": {
+          "type": "string",
+          "required": false,
+          "enum": [
+            "inplace",
+            "raw",
+            "root"
+          ]
+        },
+        "segments": {
+          "type": "array",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "get_asset",
+      "readOnly": true,
+      "confirm": false,
+      "params": {
+        "id": {
+          "type": "string",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "get_bible",
+      "readOnly": true,
+      "confirm": false,
+      "params": {}
+    },
+    {
+      "name": "get_brief",
+      "readOnly": true,
+      "confirm": false,
+      "params": {
+        "id": {
+          "type": "string",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "get_game_design",
+      "readOnly": true,
+      "confirm": false,
+      "params": {}
+    },
+    {
+      "name": "get_job",
+      "readOnly": true,
+      "confirm": false,
+      "params": {
+        "id": {
+          "type": "string",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "kimodo_status",
+      "readOnly": true,
+      "confirm": false,
+      "params": {}
+    },
+    {
+      "name": "list_anim_systems",
+      "readOnly": true,
+      "confirm": false,
+      "params": {
+        "characterId": {
+          "type": "string",
+          "required": false
+        },
+        "systemId": {
+          "type": "string",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "list_assets",
+      "readOnly": true,
+      "confirm": false,
+      "params": {
+        "kind": {
+          "type": "string",
+          "required": false,
+          "enum": [
+            "animation",
+            "character",
+            "creature",
+            "icon",
+            "image",
+            "model",
+            "music",
+            "sfx",
+            "sprite",
+            "texture",
+            "tileset",
+            "ui",
+            "vehicle",
+            "vfx",
+            "weapon"
+          ]
+        },
+        "limit": {
+          "type": "number",
+          "required": false
+        },
+        "query": {
+          "type": "string",
+          "required": false
+        },
+        "status": {
+          "type": "string",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "list_briefs",
+      "readOnly": true,
+      "confirm": false,
+      "params": {}
+    },
+    {
+      "name": "list_jobs",
+      "readOnly": true,
+      "confirm": false,
+      "params": {
+        "assetId": {
+          "type": "string",
+          "required": false
+        },
+        "limit": {
+          "type": "number",
+          "required": false
+        },
+        "status": {
+          "type": "string",
+          "required": false,
+          "enum": [
+            "canceled",
+            "done",
+            "failed",
+            "queued",
+            "running"
+          ]
+        }
+      }
+    },
+    {
+      "name": "list_pipelines",
+      "readOnly": true,
+      "confirm": false,
+      "params": {}
+    },
+    {
+      "name": "produce_anim_system",
+      "readOnly": false,
+      "confirm": true,
+      "params": {
+        "force": {
+          "type": "boolean",
+          "required": false
+        },
+        "keys": {
+          "type": "array",
+          "required": false
+        },
+        "systemId": {
+          "type": "string",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "project_overview",
+      "readOnly": true,
+      "confirm": false,
+      "params": {}
+    },
+    {
+      "name": "run_pipeline",
+      "readOnly": false,
+      "confirm": true,
+      "params": {
+        "assetIds": {
+          "type": "array",
+          "required": true
+        },
+        "pipelineId": {
+          "type": "string",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "unreal_python",
+      "readOnly": false,
+      "confirm": true,
+      "params": {
+        "code": {
+          "type": "string",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "unreal_status",
+      "readOnly": true,
+      "confirm": false,
+      "params": {}
+    },
+    {
+      "name": "update_bible",
+      "readOnly": false,
+      "confirm": true,
+      "params": {
+        "artDirection": {
+          "type": "string",
+          "required": false
+        },
+        "audioDirection": {
+          "type": "string",
+          "required": false
+        },
+        "defaultTriBudget": {
+          "type": "number",
+          "required": false
+        },
+        "forbidden": {
+          "type": "array",
+          "required": false
+        },
+        "genre": {
+          "type": "string",
+          "required": false
+        },
+        "loreSummary": {
+          "type": "string",
+          "required": false
+        },
+        "masterMaterial": {
+          "type": "string",
+          "required": false
+        },
+        "moodKeywords": {
+          "type": "array",
+          "required": false
+        },
+        "palette": {
+          "type": "array",
+          "required": false
+        },
+        "projectName": {
+          "type": "string",
+          "required": false
+        },
+        "realism": {
+          "type": "string",
+          "required": false
+        },
+        "setting": {
+          "type": "string",
+          "required": false
+        },
+        "ueContentRoot": {
+          "type": "string",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "upsert_asset",
+      "readOnly": false,
+      "confirm": false,
+      "params": {
+        "category": {
+          "type": "string",
+          "required": false
+        },
+        "description": {
+          "type": "string",
+          "required": false
+        },
+        "extra": {
+          "type": "object",
+          "required": false
+        },
+        "id": {
+          "type": "string",
+          "required": false
+        },
+        "kind": {
+          "type": "string",
+          "required": false,
+          "enum": [
+            "animation",
+            "character",
+            "creature",
+            "icon",
+            "image",
+            "model",
+            "music",
+            "sfx",
+            "sprite",
+            "texture",
+            "tileset",
+            "ui",
+            "vehicle",
+            "vfx",
+            "weapon"
+          ]
+        },
+        "links": {
+          "type": "array",
+          "required": false
+        },
+        "materials": {
+          "type": "string",
+          "required": false
+        },
+        "name": {
+          "type": "string",
+          "required": false
+        },
+        "parentId": {
+          "type": "string",
+          "required": false
+        },
+        "priority": {
+          "type": "string",
+          "required": false
+        },
+        "size": {
+          "type": "string",
+          "required": false
+        },
+        "status": {
+          "type": "string",
+          "required": false
+        },
+        "style": {
+          "type": "string",
+          "required": false
+        },
+        "subcategory": {
+          "type": "string",
+          "required": false
+        },
+        "tier": {
+          "type": "string",
+          "required": false
+        },
+        "triBudget": {
+          "type": "number",
+          "required": false
+        },
+        "variants": {
+          "type": "string",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "view_asset",
+      "readOnly": true,
+      "confirm": false,
+      "params": {
+        "id": {
+          "type": "string",
+          "required": true
+        },
+        "max": {
+          "type": "number",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "wait_for_job",
+      "readOnly": true,
+      "confirm": false,
+      "params": {
+        "id": {
+          "type": "string",
+          "required": true
+        },
+        "timeoutSec": {
+          "type": "number",
+          "required": false
+        }
+      }
+    }
+  ]
+}

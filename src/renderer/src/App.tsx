@@ -14,6 +14,7 @@ import JobsPage from './pages/JobsPage'
 import LibraryPage from './pages/LibraryPage'
 import PipelinePage from './pages/PipelinePage'
 import SettingsPage from './pages/SettingsPage'
+import { updatePending, useUpdate } from './components/UpdateCard'
 import { useStore } from './store'
 import type { WebRole } from '../../shared/types'
 
@@ -64,7 +65,7 @@ const TITLES: Record<Page, string> = {
 }
 
 export default function App() {
-  const { project, settings, jobs, toasts, deferredCount, me, readOnly } = useStore()
+  const { project, settings, jobs, toasts, deferredCount, me, readOnly, loadError, reload, toast } = useStore()
   // Tarayıcıdan bağlanan editör/izleyici Ayarlar'ı görmez
   const canSettings = !me || me.role === 'owner'
   // #library, #anim … ya da #brief:<id> (geliştirme/test için doğrudan açılış)
@@ -109,6 +110,17 @@ export default function App() {
   }, [])
   const running = jobs.filter((j) => j.status === 'running' || j.status === 'queued').length
   const missingKeys = settings && (!settings.hasKeys.anthropic || !settings.hasKeys.meshy || !settings.hasKeys.elevenlabs)
+  const update = useUpdate()
+  const openUpdate = () => {
+    // Ayarlar açılırken (eksik anahtar olsa bile) doğrudan Hakkında; açıksa bölüm değişsin
+    try {
+      sessionStorage.setItem('forge.settingsJump', 'about')
+    } catch {
+      /* depolama kapalı */
+    }
+    window.dispatchEvent(new CustomEvent('forge:settings-section', { detail: 'about' }))
+    setPage('settings')
+  }
 
   const nav: Nav = {
     page,
@@ -130,11 +142,42 @@ export default function App() {
       {n.label}
       {n.id === 'jobs' && running > 0 && <span className="rail-badge">{running}</span>}
       {n.id === 'settings' && missingKeys && <span className="rail-badge warn">!</span>}
+      {n.id === 'settings' && !missingKeys && updatePending(update) && <span className="rail-badge">↑</span>}
     </button>
   )
 
   let body
-  if (!project) body = <div className="stage-empty">{L('Yükleniyor…', 'Loading…')}</div>
+  // Proje açılamadıysa yalnızca Ayarlar açılabilir (güncelleme, başka klasör)
+  const settingsOnly = !project && page === 'settings' && !!settings
+  if (!project && loadError && !settingsOnly)
+    body = (
+      <div className="stage-empty">
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, maxWidth: 620 }}>
+          <b style={{ color: 'var(--text)', fontSize: 16 }}>{L('Proje açılamadı', 'Could not open the project')}</b>
+          <span className="small">{loadError}</span>
+          <code className="small">{settings?.projectDir}</code>
+          {canSettings && (
+            <div className="row" style={{ justifyContent: 'center', marginTop: 6 }}>
+              <button
+                className="btn"
+                onClick={() =>
+                  window.forge.project
+                    .pickDir()
+                    .then((p) => p && reload())
+                    .catch((e: Error) => toast(e.message, 'error'))
+                }
+              >
+                {L('Başka proje klasörü seç', 'Choose another project folder')}
+              </button>
+              <button className="btn ghost" onClick={openUpdate}>
+                {L('Güncellemeleri denetle', 'Check for updates')}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  else if (!project && !settingsOnly) body = <div className="stage-empty">{L('Yükleniyor…', 'Loading…')}</div>
   else if (page === 'settings' && !canSettings) body = <div className="stage-empty">{L('Ayarlar yalnızca proje sahibine açık.', 'Only the project owner can open Settings.')}</div>
   else if (page === 'home') body = brief ? <BriefPage key={brief.id} id={brief.id} firstMessage={brief.first} onBack={() => setBrief(null)} /> : <HomePage />
   else if (page === 'library') body = <LibraryPage />
@@ -186,6 +229,13 @@ export default function App() {
               {project?.bible.projectName || project?.name || '…'}
             </span>
             <span className="spacer" />
+            {canSettings && updatePending(update) && (
+              <button className="btn ghost small" onClick={openUpdate} title={L('Ayarlar → Hakkında → Güncellemeler', 'Settings → About → Updates')}>
+                {update!.status === 'ready'
+                  ? L(`v${update!.version} kurulmaya hazır`, `v${update!.version} ready to install`)
+                  : L(`Yeni sürüm: v${update!.version}`, `New version: v${update!.version}`)}
+              </button>
+            )}
             {readOnly && (
               <span
                 className="chip pink"

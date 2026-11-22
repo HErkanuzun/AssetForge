@@ -48,7 +48,7 @@
     "notices:check": "node scripts/third-party-notices.mjs --check",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run notices:check && npm run audit",
     "start": "electron-vite preview",
-    "dist": "electron-vite build && electron-builder --win && node scripts/archive-versions.mjs",
+    "dist": "node scripts/dist.mjs",
     "version": "node scripts/sync-version.mjs && git add README.md README.tr.md README.es.md README.zh-CN.md ROADMAP.md llms.txt CHANGELOG.md",
     "postversion": "npm run dist",
     "release:patch": "npm version patch -m \"Release v%s\"",
@@ -56,12 +56,14 @@
     "release:major": "npm version major -m \"Release v%s\"",
     "audit": "npm audit --omit=dev --audit-level=moderate",
     "installer:art": "electron scripts/installer-art/render.cjs",
-    "versions": "node scripts/archive-versions.mjs"
+    "versions": "node scripts/archive-versions.mjs",
+    "api:snapshot": "vitest run tests/apiFreeze.test.ts -u"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@xyflow/react": "^12.12.1",
+    "electron-updater": "^6.8.12",
     "fflate": "^0.8.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -100,6 +102,14 @@
         "filter": [
           "**/*"
         ]
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "HErkanuzun",
+        "repo": "AssetForge",
+        "releaseType": "release"
       }
     ],
     "win": {

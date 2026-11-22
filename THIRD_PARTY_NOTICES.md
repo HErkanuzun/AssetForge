@@ -45,7 +45,7 @@ The Windows app is built on [Electron](https://www.electronjs.org/) (MIT), which
 
 Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. Each package's full license text is included in its folder under `resources/app.asar` in the installation.
 
-125 packages: MIT (103), ISC (15), BSD-3-Clause (3), Apache-2.0 (2), Unlicense (1), BSD-2-Clause (1).
+139 packages: MIT (113), ISC (17), BSD-3-Clause (3), Apache-2.0 (2), Python-2.0 (1), Unlicense (1), BSD-2-Clause (1), BlueOak-1.0.0 (1).
 
 | Package | Version | License |
 |---|---|---|
@@ -66,7 +66,9 @@ Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. Ea
 | [accepts](https://github.com/jshttp/accepts) | 2.0.0 | MIT |
 | [ajv](https://github.com/ajv-validator/ajv) | 8.20.0 | MIT |
 | [ajv-formats](https://github.com/ajv-validator/ajv-formats) | 3.0.1 | MIT |
+| [argparse](https://github.com/nodeca/argparse) | 2.0.1 | Python-2.0 |
 | [body-parser](https://github.com/expressjs/body-parser) | 2.4.0 | MIT |
+| [builder-util-runtime](https://github.com/electron-userland/electron-builder) | 9.7.1 | MIT |
 | [bytes](https://github.com/visionmedia/bytes.js) | 3.1.2 | MIT |
 | [call-bind-apply-helpers](https://github.com/ljharb/call-bind-apply-helpers) | 1.0.2 | MIT |
 | [call-bound](https://github.com/ljharb/call-bound) | 1.0.4 | MIT |
@@ -91,6 +93,7 @@ Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. Ea
 | [depd](https://github.com/dougwilson/nodejs-depd) | 2.0.0 | MIT |
 | [dunder-proto](https://github.com/es-shims/dunder-proto) | 1.0.1 | MIT |
 | [ee-first](https://github.com/jonathanong/ee-first) | 1.1.1 | MIT |
+| [electron-updater](https://github.com/electron-userland/electron-builder) | 6.8.12 | MIT |
 | [encodeurl](https://github.com/pillarjs/encodeurl) | 2.0.1 | MIT |
 | [es-define-property](https://github.com/ljharb/es-define-property) | 1.0.1 | MIT |
 | [es-errors](https://github.com/ljharb/es-errors) | 1.3.0 | MIT |
@@ -108,10 +111,12 @@ Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. Ea
 | [finalhandler](https://github.com/pillarjs/finalhandler) | 2.1.1 | MIT |
 | [forwarded](https://github.com/jshttp/forwarded) | 0.2.0 | MIT |
 | [fresh](https://github.com/jshttp/fresh) | 2.0.0 | MIT |
+| [fs-extra](https://github.com/jprichardson/node-fs-extra) | 10.1.0 | MIT |
 | [function-bind](https://github.com/Raynos/function-bind) | 1.1.2 | MIT |
 | [get-intrinsic](https://github.com/ljharb/get-intrinsic) | 1.3.0 | MIT |
 | [get-proto](https://github.com/ljharb/get-proto) | 1.0.1 | MIT |
 | [gopd](https://github.com/ljharb/gopd) | 1.2.0 | MIT |
+| [graceful-fs](https://github.com/isaacs/node-graceful-fs) | 4.2.11 | ISC |
 | [has-symbols](https://github.com/inspect-js/has-symbols) | 1.1.0 | MIT |
 | [hasown](https://github.com/inspect-js/hasOwn) | 2.0.4 | MIT |
 | [hono](https://github.com/honojs/hono) | 4.13.16 | MIT |
@@ -123,9 +128,14 @@ Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. Ea
 | [is-promise](https://github.com/then/is-promise) | 4.0.0 | MIT |
 | [isexe](https://github.com/isaacs/isexe) | 2.0.0 | ISC |
 | [jose](https://github.com/panva/jose) | 6.2.14 | MIT |
+| [js-yaml](https://github.com/nodeca/js-yaml) | 4.3.2 | MIT |
 | [json-schema-to-ts](https://github.com/ThomasAribart/json-schema-to-ts) | 3.1.1 | MIT |
 | [json-schema-traverse](https://github.com/epoberezkin/json-schema-traverse) | 1.0.0 | MIT |
 | [json-schema-typed](https://github.com/RemyRylan/json-schema-typed) | 8.0.2 | BSD-2-Clause |
+| [jsonfile](git@github.com:jprichardson/node-jsonfile) | 6.2.1 | MIT |
+| [lazy-val](https://github.com/develar/lazy-val) | 1.0.5 | MIT |
+| [lodash.escaperegexp](https://github.com/lodash/lodash) | 4.1.2 | MIT |
+| [lodash.isequal](https://github.com/lodash/lodash) | 4.5.0 | MIT |
 | [math-intrinsics](https://github.com/es-shims/math-intrinsics) | 1.1.0 | MIT |
 | [media-typer](https://github.com/jshttp/media-typer) | 1.1.1 | MIT |
 | [merge-descriptors](https://github.com/sindresorhus/merge-descriptors) | 2.0.0 | MIT |
@@ -150,7 +160,9 @@ Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. Ea
 | [require-from-string](https://github.com/floatdrop/require-from-string) | 2.0.2 | MIT |
 | [router](https://github.com/pillarjs/router) | 2.2.0 | MIT |
 | [safer-buffer](https://github.com/ChALkeR/safer-buffer) | 2.1.2 | MIT |
+| [sax](ssh://git@github.com/isaacs/sax-js) | 1.6.1 | BlueOak-1.0.0 |
 | [scheduler](https://github.com/react/react) | 0.28.0 | MIT |
+| [semver](https://github.com/npm/node-semver) | 7.7.4 | ISC |
 | [send](https://github.com/pillarjs/send) | 1.2.1 | MIT |
 | [serve-static](https://github.com/expressjs/serve-static) | 2.2.1 | MIT |
 | [setprototypeof](https://github.com/wesleytodd/setprototypeof) | 1.2.0 | ISC |
@@ -163,9 +175,11 @@ Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. Ea
 | [standardwebhooks](https://github.com/standard-webhooks/standard-webhooks) | 1.1.1 | MIT |
 | [statuses](https://github.com/jshttp/statuses) | 2.0.2 | MIT |
 | [three](https://github.com/mrdoob/three.js) | 0.187.0 | MIT |
+| [tiny-typed-emitter](https://github.com/binier/tiny-typed-emitter) | 2.1.0 | MIT |
 | [toidentifier](https://github.com/component/toidentifier) | 1.0.1 | MIT |
 | [ts-algebra](https://github.com/ThomasAribart/ts-algebra) | 2.0.0 | MIT |
 | [type-is](https://github.com/jshttp/type-is) | 2.1.0 | MIT |
+| [universalify](https://github.com/RyanZim/universalify) | 2.0.1 | MIT |
 | [unpipe](https://github.com/stream-utils/unpipe) | 1.0.0 | MIT |
 | [use-sync-external-store](https://github.com/react/react) | 1.7.0 | MIT |
 | [vary](https://github.com/jshttp/vary) | 1.1.2 | MIT |

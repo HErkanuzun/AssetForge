@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
+import { signatureLabel, signatureOf } from './signature.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const VERSIONS = join(root, 'versions')
@@ -28,8 +29,19 @@ const mb = (f) => `${(statSync(f).size / 1024 / 1024).toFixed(0)} MB`
 const files = (v) => ({
   setup: `AssetForge-Setup-${v}.exe`,
   portable: `AssetForge-${v}-Portable.exe`,
-  source: `AssetForge-${v}-source.zip`
+  source: `AssetForge-${v}-source.zip`,
+  // Otomatik güncelleme için GitHub sürümüne kurulumla birlikte yüklenir
+  feed: 'latest.yml',
+  blockmap: `AssetForge-Setup-${v}.exe.blockmap`
 })
+/** dist/latest.yml hangi sürümün (yalnızca o sürümün klasörüne kopyalanır) */
+const distFeedVersion = () => {
+  try {
+    return /^version:\s*(\S+)/m.exec(readFileSync(join(DIST, 'latest.yml'), 'utf8'))?.[1] ?? ''
+  } catch {
+    return ''
+  }
+}
 
 /** CHANGELOG.md içindeki "## [x.y.z] - tarih" bölümü: { date, body } */
 function changelog(version) {
@@ -166,6 +178,18 @@ for (const v of all) {
       status.push(`${k === 'setup' ? 'kurulum' : 'taşınabilir exe'} dist/ klasöründen kopyalandı`)
     }
   }
+  // Güncelleme bilgisi: yalnızca dist/ bu sürümün derlemesini taşıyorsa (latest.yml'de sürüm ve SHA-512 var)
+  if (distFeedVersion() === v && existsSync(join(DIST, f.blockmap))) {
+    for (const k of ['feed', 'blockmap']) {
+      const src = join(DIST, f[k])
+      const dst = join(dir, f[k])
+      if (!existsSync(dst) || statSync(dst).mtimeMs < statSync(src).mtimeMs) {
+        copyFileSync(src, dst)
+        status.push(`${f[k]} kopyalandı`)
+      }
+    }
+  }
+  const sig = has('setup') ? signatureOf(join(dir, f.setup)) : { status: 'missing' }
   if (!has('setup') && download && tags.includes(v)) {
     process.stdout.write(`v${v}: kurulum indiriliyor… `)
     const err = await fetchInstaller(v, join(dir, f.setup))
@@ -183,8 +207,26 @@ for (const v of all) {
   const inFolder = [
     has('setup') && `- \`${f.setup}\` — **kurulum.** Çift tıkla. Kurulu AssetForge'un yerine bu sürüm kurulur; ayarların, şifreli anahtarların ve projelerin korunur.`,
     has('portable') && `- \`${f.portable}\` — **kurmadan çalıştır.** Kurulu sürüme dokunmaz; ilk açılış birkaç saniye sürer.`,
-    has('source') && `- \`${f.source}\` — bu sürümün kaynak kodu (\`npm install\` ve \`npm run dev\` ile çalışır).`
+    has('source') && `- \`${f.source}\` — bu sürümün kaynak kodu (\`npm install\` ve \`npm run dev\` ile çalışır).`,
+    has('feed') && `- \`${f.feed}\`, \`${f.blockmap}\` — otomatik güncelleme bilgisi (sürüm, SHA-512, parça haritası).`
   ].filter(Boolean)
+  const sigNote =
+    sig.status === 'missing'
+      ? []
+      : sig.status === 'Valid'
+        ? ['', `İmza: **${signatureLabel(sig)}**. Windows yayıncıyı gösterir; otomatik güncelleme indirilen kurulumun aynı yayıncıdan geldiğini de denetler.`]
+        : [
+            '',
+            `İmza: **${signatureLabel(sig)}**. Windows SmartScreen ilk açılışta "Windows bilgisayarınızı korudu" diyebilir: **Ek bilgi → Yine de çalıştır**. Otomatik güncelleme yine de SHA-512 ile doğrular.`
+          ]
+  const publishNote = has('feed')
+    ? [
+        '',
+        '## GitHub’da yayımlarken',
+        '',
+        `Sürüme şu dosyaları yükle: \`${f.setup}\`, \`${f.blockmap}\`, \`${f.feed}\`${has('portable') ? ` ve \`${f.portable}\`` : ''}. \`${f.feed}\` olmadan kurulu uygulamalar yeni sürümü göremez.`
+      ]
+    : []
   writeFileSync(
     join(dir, 'NOTES.md'),
     [
@@ -195,6 +237,8 @@ for (const v of all) {
       '## Bu klasörde',
       '',
       ...(inFolder.length ? inFolder : ['- Bu sürümün kurulum dosyası bu bilgisayarda yok.']),
+      ...sigNote,
+      ...publishNote,
       '',
       '## Bu sürümde neler var',
       '',
@@ -203,7 +247,7 @@ for (const v of all) {
     ].join('\n')
   )
   if (status.length) console.log(`v${v}: ${status.join(', ')}`)
-  entries.push({ v, date, f, has: { setup: has('setup'), portable: has('portable'), source: has('source') }, dir, verified: existsSync(join(dir, '.smoke-ok')), cl })
+  entries.push({ v, date, f, has: { setup: has('setup'), portable: has('portable'), source: has('source') }, dir, verified: existsSync(join(dir, '.smoke-ok')), cl, sig })
 }
 
 const latest = entries.at(-1)?.v
@@ -217,11 +261,11 @@ writeFileSync(
     '',
     `Son güncelleme: ${localStamp(true)}. Tarayıcıda görmek için \`index.html\` dosyasını aç; geri dönme yolları README.md'de.`,
     '',
-    '| Sürüm | Tarih | Kurulum | Kurmadan çalıştır | Kaynak kodu | Notlar |',
-    '|---|---|---|---|---|---|',
+    '| Sürüm | Tarih | Kurulum | Kurmadan çalıştır | Kaynak kodu | İmza | Notlar |',
+    '|---|---|---|---|---|---|---|',
     ...newestFirst.map(
       (e) =>
-        `| v${e.v}${e.v === latest ? ' (en yeni)' : ''} | ${e.date} | ${e.has.setup ? `[kurulum](v${e.v}/${e.f.setup}) (${size(e, 'setup')})` : '—'} | ${e.has.portable ? `[taşınabilir](v${e.v}/${e.f.portable}) (${size(e, 'portable')})` : '—'} | ${e.has.source ? `[kaynak](v${e.v}/${e.f.source})` : '—'} | [notlar](v${e.v}/NOTES.md) |`
+        `| v${e.v}${e.v === latest ? ' (en yeni)' : ''} | ${e.date} | ${e.has.setup ? `[kurulum](v${e.v}/${e.f.setup}) (${size(e, 'setup')})` : '—'} | ${e.has.portable ? `[taşınabilir](v${e.v}/${e.f.portable}) (${size(e, 'portable')})` : '—'} | ${e.has.source ? `[kaynak](v${e.v}/${e.f.source})` : '—'} | ${signatureLabel(e.sig)} | [notlar](v${e.v}/NOTES.md) |`
     ),
     ''
   ].join('\n')
@@ -233,7 +277,7 @@ const card = (e) => {
   return `<article class="card${e.v === latest ? ' latest' : ''}" id="v${e.v}">
   <header>
     <div><h2>v${e.v}</h2><div class="date">${e.date ? esc(e.date) : 'tarih yok'}</div></div>
-    <div class="badges">${e.v === latest ? '<span class="badge new">En yeni</span>' : ''}${e.verified ? '<span class="badge ok" title="Derlenen uygulama açılıp ekran görüntüsü alındı">Açılış testi geçti</span>' : ''}</div>
+    <div class="badges">${e.v === latest ? '<span class="badge new">En yeni</span>' : ''}${e.verified ? '<span class="badge ok" title="Derlenen uygulama açılıp ekran görüntüsü alındı">Açılış testi geçti</span>' : ''}${e.sig.status === 'Valid' ? `<span class="badge ok" title="${esc(e.sig.signer ?? '')}">İmzalı</span>` : e.sig.status === 'missing' ? '' : '<span class="badge" title="SmartScreen uyarabilir: Ek bilgi → Yine de çalıştır">İmzasız</span>'}</div>
   </header>
   ${hl.length ? `<ul class="hl">${hl.map((h) => `<li>${inline(h)}</li>`).join('')}</ul>` : ''}
   <div class="actions">${link('setup', 'Kur', 'primary')}${link('portable', 'Kurmadan çalıştır', '')}${link('source', 'Kaynak kodu', 'ghost')}<a class="btn ghost" href="v${e.v}/">Klasörü aç</a></div>

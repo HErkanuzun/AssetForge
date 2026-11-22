@@ -2,33 +2,50 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Brief, Job, Project } from '../shared/types'
-import { defaultBible, defaultProject, PIPELINE_TEMPLATES } from '../shared/templates'
+import { defaultProject } from '../shared/templates'
+import { formatOf, headFormat, PROJECT_FILE, PROJECT_FORMAT, ProjectTooNewError, serializeProject, upgradeProject } from '../shared/projectFormat'
 import { ensureDir } from './util'
-
-const PROJECT_FILE = 'forge-project.json'
 
 export function loadProject(dir: string): Project {
   ensureDir(dir)
   const file = path.join(dir, PROJECT_FILE)
   // Yeni proje de diskten okunup aynı tamamlamadan geçer (ilk yükleme ile sonrakiler aynı olsun)
   if (!fs.existsSync(file)) saveProject(dir, defaultProject(path.basename(dir)))
-  const p = JSON.parse(fs.readFileSync(file, 'utf8')) as Project
-  // Eski dosyalarda eksik alanları tamamla
-  const b = defaultBible()
-  p.bible = { ...b, ...p.bible, technical: { ...b.technical, ...p.bible?.technical, naming: { ...b.technical.naming, ...p.bible?.technical?.naming } } }
-  p.assets ??= []
-  p.pipelines ??= []
-  p.clips ??= []
-  // Uygulama güncellemesiyle gelen yeni hazır hatları ekle
-  for (const t of PIPELINE_TEMPLATES) if (!p.pipelines.some((x) => x.id === t.id)) p.pipelines.push(structuredClone(t))
-  return p
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown
+  const { project, from, upgraded } = upgradeProject(raw)
+  if (upgraded) {
+    // Eski biçimli dosya: yükseltmeden önce bir kez yedekle (eski sürümle açmak isteyen geri dönebilsin)
+    const backup = path.join(dir, `forge-project.format${from}.backup.json`)
+    if (!fs.existsSync(backup)) fs.copyFileSync(file, backup)
+    saveProject(dir, project)
+    console.info(`[project] proje biçimi ${from} → ${PROJECT_FORMAT} yükseltildi (yedek: ${path.basename(backup)})`)
+  }
+  return project
+}
+
+/** Diskteki dosyanın biçimi (yalnızca başını okur; dosya yoksa 0) */
+function diskFormat(file: string): number {
+  let fd: number | null = null
+  try {
+    fd = fs.openSync(file, 'r')
+    const buf = Buffer.alloc(256)
+    const n = fs.readSync(fd, buf, 0, buf.length, 0)
+    return headFormat(buf.subarray(0, n).toString('utf8'))
+  } catch {
+    return 0
+  } finally {
+    if (fd !== null) fs.closeSync(fd)
+  }
 }
 
 export function saveProject(dir: string, project: Project): void {
   ensureDir(dir)
   const file = path.join(dir, PROJECT_FILE)
+  // Bu arada daha yeni bir AssetForge kaydettiyse üzerine yazma (yeni biçimdeki alanlar kaybolmasın)
+  const onDisk = Math.max(diskFormat(file), formatOf(project))
+  if (onDisk > PROJECT_FORMAT) throw new ProjectTooNewError(onDisk)
   const tmp = file + '.tmp'
-  fs.writeFileSync(tmp, JSON.stringify(project, null, 2))
+  fs.writeFileSync(tmp, serializeProject(project))
   fs.renameSync(tmp, file)
 }
 

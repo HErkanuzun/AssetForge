@@ -34,6 +34,8 @@ interface Store {
   me: WebMe | null
   /** İzleyici: değişiklik yapamaz */
   readOnly: boolean
+  /** Proje açılamadı (ör. daha yeni bir sürümle kaydedilmiş) */
+  loadError: string | null
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -58,6 +60,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const saveTimer = useRef<number | undefined>(undefined)
   const latest = useRef<Project | null>(null)
   const [me, setMe] = useState<WebMe | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const readOnly = me?.role === 'viewer'
   const readOnlyRef = useRef(false)
   readOnlyRef.current = readOnly
@@ -137,12 +140,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   )
 
   const reload = useCallback(async () => {
-    const [p, s, j, who] = await Promise.all([window.forge.project.load(), window.forge.settings.get(), window.forge.jobs(), window.forge.web.me()])
+    const [s, j, who] = await Promise.all([window.forge.settings.get(), window.forge.jobs(), window.forge.web.me()])
     if (syncLanguage(s.language)) return
-    setProject(p)
     setSettings(s)
     setJobs(j)
     setMe(who)
+    // Proje açılamasa da ayarlar yüklü kalsın: hata ekranından başka bir klasör seçilebilir
+    try {
+      setProject(await window.forge.project.load())
+      setLoadError(null)
+    } catch (e) {
+      setLoadError((e as Error).message)
+      return
+    }
     window.forge.library.thumbs().then(setThumbs, () => undefined)
   }, [setProject])
 
@@ -214,7 +224,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         startRun,
         deferredCount,
         me,
-        readOnly
+        readOnly,
+        loadError
       }}
     >
       {children}

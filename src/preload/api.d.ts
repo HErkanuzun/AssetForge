@@ -38,6 +38,7 @@ import type {
   SettingsPatch,
   SettingsPublic,
   UeNode,
+  UpdateState,
   WebMe,
   WebRole,
   WebStatus,
@@ -219,6 +220,15 @@ export interface ForgeApi {
     /** Tanılama dosyasını kaydeder; kaydedilen yol ya da iptalde null */
     save(): Promise<string | null>
     openLogs(): Promise<void>
+  }
+  /** Uygulama güncellemesi (kurulu sürüm indirip kurar, taşınabilir yalnızca haber verir) */
+  update: {
+    state(): Promise<UpdateState>
+    check(): Promise<UpdateState>
+    download(): Promise<void>
+    /** Uygulama kapanır, güncelleme sessizce kurulur ve yeniden açılır */
+    install(): Promise<void>
+    onState(cb: (s: UpdateState) => void): () => void
   }
   mcp: {
     status(): Promise<{ servers: McpServerStatus[]; expose: { running: boolean; url: string } }>

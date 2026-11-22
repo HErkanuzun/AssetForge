@@ -13,6 +13,7 @@ import ComfyPack from '../components/ComfyPack'
 import CustomBackends from '../components/CustomBackends'
 import AgentClis from '../components/AgentClis'
 import WebSettings from '../components/WebSettings'
+import UpdateCard from '../components/UpdateCard'
 import { syncLanguage } from '../lang'
 import { L, type LangSetting } from '../../../shared/i18n'
 
@@ -80,8 +81,8 @@ const SECTIONS: { id: Section; label: string; icon: IconName; desc: string; keyw
     id: 'about',
     label: L('Hakkında', 'About'),
     icon: 'gauge',
-    desc: L('Sürüm, lisans, destek ve tanılama', 'Version, license, support and diagnostics'),
-    keywords: 'sürüm version versiyon hakkında about lisans license github hata bildir destek tanılama günlük log sorun'
+    desc: L('Sürüm, güncellemeler, lisans, destek ve tanılama', 'Version, updates, license, support and diagnostics'),
+    keywords: 'sürüm version versiyon hakkında about lisans license github hata bildir destek tanılama günlük log sorun güncelle güncelleme update upgrade otomatik'
   }
 ]
 
@@ -173,6 +174,14 @@ export default function SettingsPage() {
 
   // Eksik anahtar varsa doğrudan bağlantılar açılır; yoksa son bakılan bölüm
   const [section, setSection] = useState<Section>(() => {
+    // Başka sayfadan belirli bir bölüme gelindi (ör. güncelleme bildirimi → Hakkında)
+    try {
+      const jump = sessionStorage.getItem('forge.settingsJump') as Section | null
+      sessionStorage.removeItem('forge.settingsJump')
+      if (jump && SECTIONS.some((x) => x.id === jump)) return jump
+    } catch {
+      /* depolama kapalı */
+    }
     if (missingCore) return 'connect'
     try {
       const v = localStorage.getItem(STORE_KEY) as Section | null
@@ -182,6 +191,19 @@ export default function SettingsPage() {
     }
     return 'connect'
   })
+  useEffect(() => {
+    const onJump = (e: Event) => {
+      const id = (e as CustomEvent<Section>).detail
+      try {
+        sessionStorage.removeItem('forge.settingsJump')
+      } catch {
+        /* depolama kapalı */
+      }
+      if (SECTIONS.some((x) => x.id === id)) setSection(id)
+    }
+    window.addEventListener('forge:settings-section', onJump)
+    return () => window.removeEventListener('forge:settings-section', onJump)
+  }, [])
   useEffect(() => {
     try {
       localStorage.setItem(STORE_KEY, section)
@@ -582,6 +604,8 @@ export default function SettingsPage() {
       body = (
         <>
           {body}
+          <div style={{ height: 14 }} />
+          <UpdateCard />
           <div style={{ height: 14 }} />
           <Card title={L('Sorun bildirme', 'Reporting problems')}>
             <p className="muted small" style={{ marginTop: 0 }}>

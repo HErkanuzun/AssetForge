@@ -53,6 +53,8 @@ interface SettingsFile {
   web: WebConfig
   /** Claude için web araması (referans araştırması) */
   webSearch: boolean
+  /** Açılışta yeni sürüm denetimi */
+  updateCheck: boolean
   /** safeStorage ile şifrelenmiş, base64 */
   secrets: Partial<Record<SecretName, string>>
 }
@@ -108,6 +110,7 @@ function defaults(): SettingsFile {
     mcpExpose: { enabled: true, port: 9560, token: crypto.randomBytes(18).toString('base64url') },
     web: { enabled: false, port: 9570, lan: false, headless: false },
     webSearch: true,
+    updateCheck: true,
     secrets: {}
   }
 }
@@ -255,6 +258,7 @@ export function publicSettings(): SettingsPublic {
     mcpExpose: s.mcpExpose,
     web: s.web,
     webSearch: s.webSearch,
+    updateCheck: s.updateCheck ?? true,
     hasKeys: {
       anthropic: !!getSecret('anthropic'),
       meshy: !!getSecret('meshy'),

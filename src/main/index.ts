@@ -54,6 +54,7 @@ import { buildLedger, ledgerCsv, ledgerMarkdown, steamDisclosure } from '../shar
 import { downloadPack, packStatus } from './integrations/comfyPack'
 import { importAssetList } from './importers/assetList'
 import { resourcePath } from './util'
+import { checkUpdates, downloadUpdate, initUpdater, installUpdate, updateState } from './updater'
 import { discoverUe, runInUe, ueStatus } from './integrations/ue'
 import { envFor } from '../shared/world'
 import { gameDataCsv, normalizeGameData, ueGameDataManifest, ueGameplayManifest } from '../shared/gamedata'
@@ -599,6 +600,12 @@ function registerIpc(): void {
     const err = await shell.openPath(logDir())
     if (err) throw new Error(err)
   })
+
+  // Uygulama güncellemesi (yalnızca sahip: web'den bağlanan kişiler göremez ve kuramaz)
+  handle('update:state', () => updateState())
+  handle('update:check', () => checkUpdates(false))
+  handle('update:download', () => downloadUpdate())
+  handle('update:install', () => installUpdate())
 }
 
 /** Davet bağlantısı için adres: ağa açıksa bu bilgisayarın ağ adresi */
@@ -701,6 +708,7 @@ app.whenReady().then(() => {
     if (cfg.enabled) startWeb().catch((e) => console.error('[web]', e))
   }
   startMcp().catch((e) => console.error('[mcp]', e))
+  initUpdater({ emit: (st) => emit('update:state', st), log: writeLog, busy: () => runner.busy() || buildRunning() || trailerRunning() }, { auto: () => getSettings().updateCheck ?? true })
   // Geliştirme: FORGE_AGENT_TEST="mesaj" → Yapımcı'ya mesaj gönder, sohbeti yazdır, kapan
   const agentTest = process.env.FORGE_AGENT_TEST
   if (agentTest) {
