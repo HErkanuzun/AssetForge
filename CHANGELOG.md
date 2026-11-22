@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-11-22
+
 ### Fixed
 - The top bar's help link is now a **Help** button with a book icon instead of an underlined "?", and link buttons are no longer underlined anywhere in the app.
 
