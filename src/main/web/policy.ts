@@ -103,7 +103,7 @@ export function shellEscalation(before: Project | null, after: Project): string 
   return null
 }
 
-export const ROLE_LABEL: Record<WebRole, string> = { owner: 'Sahip', editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
+export const ROLE_LABEL: Record<WebRole, string> = { owner: L('Sahip', 'Owner'), editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
 
 const ABS_WIN = /^(?:[A-Za-z]:[\\/]|\\\\)/
 const UE_PATH = /^\/(?:Game|Script|Engine)\//

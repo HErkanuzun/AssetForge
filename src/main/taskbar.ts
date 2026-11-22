@@ -9,7 +9,7 @@ export const JUMP_PAGES = [
   { page: 'library', title: L('Kütüphane', 'Library'), description: L('Asset kütüphanesini aç', 'Open the asset library') },
   { page: 'anim', title: L('Animasyon Stüdyosu', 'Animation Studio'), description: L('Animasyon sistemlerini aç', 'Open animation systems') },
   { page: 'jobs', title: L('Üretim Kuyruğu', 'Production Queue'), description: L('Çalışan işleri gör', 'See running jobs') },
-  { page: 'settings', title: 'Ayarlar', description: L('Hesaplar, araçlar ve MCP', 'Accounts, tools and MCP') }
+  { page: 'settings', title: L('Ayarlar', 'Settings'), description: L('Hesaplar, araçlar ve MCP', 'Accounts, tools and MCP') }
 ] as const
 
 const PAGES = new Set<string>([...JUMP_PAGES.map((p) => p.page), 'pipeline', 'bible', 'design'])

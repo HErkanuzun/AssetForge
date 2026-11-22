@@ -550,7 +550,13 @@ export const NODE_DEFS: NodeDef[] = [
         label: L('Boyut', 'Size'),
         type: 'select',
         default: '',
-        options: opts(['', L('Sunucunun varsayılanı', 'Server default')], ['1024x1024', '1024×1024'], ['1536x1024', '1536×1024 (yatay)'], ['1024x1536', '1024×1536 (dikey)'], ['512x512', '512×512'])
+        options: opts(
+          ['', L('Sunucunun varsayılanı', 'Server default')],
+          ['1024x1024', '1024×1024'],
+          ['1536x1024', L('1536×1024 (yatay)', '1536×1024 (landscape)')],
+          ['1024x1536', L('1024×1536 (dikey)', '1024×1536 (portrait)')],
+          ['512x512', '512×512']
+        )
       },
       {
         id: 'quality',
