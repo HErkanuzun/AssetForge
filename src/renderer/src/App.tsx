@@ -230,15 +230,9 @@ export default function App() {
               {project?.bible.projectName || project?.name || '…'}
             </span>
             <span className="spacer" />
-            <a
-              className="btn ghost small"
-              href={docsUrl(page)}
-              target="_blank"
-              rel="noreferrer"
-              title={L('Bu sayfanın belgesi (İngilizce)', 'Documentation for this page')}
-              aria-label={L('Yardım', 'Help')}
-            >
-              ?
+            <a className="btn ghost small" href={docsUrl(page)} target="_blank" rel="noreferrer" title={L('Bu sayfanın belgesi (İngilizce)', 'Documentation for this page')}>
+              <Icon name="book" size={14} />
+              {L('Yardım', 'Help')}
             </a>
             {canSettings && updatePending(update) && (
               <button className="btn ghost small" onClick={openUpdate} title={L('Ayarlar → Hakkında → Güncellemeler', 'Settings → About → Updates')}>

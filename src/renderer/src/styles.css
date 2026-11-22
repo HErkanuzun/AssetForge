@@ -2381,7 +2381,7 @@ select.input {
 .set-steps b {
   color: var(--text);
 }
-.set-page a.btn {
+a.btn {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
