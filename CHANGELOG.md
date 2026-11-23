@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-11-23
+
 ### Added
 - **Live content test for Unreal** (`AF_CONTENT_LIVE=1 npx vitest run tests/content.live.test.ts`): opens a throwaway blank UE 5.8 project (with its own Unreal MCP port, so it never touches another open editor), runs the Unreal Export node with real files for every content type and checks the result in the editor: sound effect variations, a dialogue line with subtitle, a looping music track, adaptive music, an engine sound, a VFX flipbook with its Niagara system, a 9-slice UI button and icons, a Paper2D sprite and tile set, a PBR material, a skeletal character, a modular kit, terrain, a region's lighting and a region's scatter. It also checks that nothing is left unsaved.
 
