@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-11-23
+
 ### Added
 - **Test level in Unreal.** Game data → **Test level (Unreal)** → **Build the level** builds `Maps/L_AF_Slice` from what the project already has: a floor with walls and a gated middle, light, sky and fog, a player start, a NavMesh, the five gameplay templates (pickups, breakables, a door, a damage zone, a patrolling enemy) and a row of your generated props. The world's GameMode is `BP_AF_GameMode` when the UMG widgets are built, so pressing Play shows your menu and HUD.
   - Building it again only renews the actors AssetForge placed (tagged `AF_Slice`); actors you add yourself are kept. It refuses while Play in Editor is running or when another level has unsaved changes.
