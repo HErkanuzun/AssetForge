@@ -8,6 +8,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # Patch and minor updates are merged automatically when CI passes (.github/workflows/ci.yml).
+    # Waiting a week first leaves time for a hijacked or broken release to be found and pulled from npm.
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
   - package-ecosystem: github-actions
     directory: /
     schedule:

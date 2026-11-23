@@ -1,0 +1,37 @@
+name: PR triage
+
+# Posts a risk report and labels on every pull request, forks included (scripts/pr-triage.mjs).
+# Safe by design: pull_request_target runs this file and the script from main, never from the pull request,
+# and the script only reads the diff through the API. Never add a checkout of the PR head, npm install or a
+# build step here: this workflow has a write token.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-triage-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  triage:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The base branch (main), not the pull request
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Report
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/pr-triage.mjs "$PR_NUMBER"

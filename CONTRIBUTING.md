@@ -54,7 +54,7 @@ The content and end-to-end tests open their own editor on a throwaway blank proj
 - **New AI service:** add a node definition in `src/shared/nodes.ts` and an executor in `src/main/engine/executors.ts`. The template tests check that every built-in pipeline still connects valid ports.
 - **Python scripts** in `resources/python` run inside Blender or the Unreal Editor (Python 3.11). Do not add third-party packages there.
 - **License header:** every source file starts with `SPDX-License-Identifier: AGPL-3.0-only` (a test checks this).
-- **UI text** is Turkish for now; English UI is planned (see [ROADMAP.md](ROADMAP.md)).
+- **UI text** is Turkish and English: write it as `L('Türkçe', 'English')` from `src/shared/i18n.ts`. Talk to us in an issue before adding another language.
 
 ## Pull requests
 
@@ -63,6 +63,12 @@ The content and end-to-end tests open their own editor on a throwaway blank proj
 3. Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
 4. Run `npm run check`.
 5. Open the pull request and tick the CLA box in the template.
+
+### What happens after you open it
+
+- **CI** runs `npm run check` and a build on Windows. Pull requests from forks get a read-only token and no secrets.
+- **An automatic check** (`scripts/pr-triage.mjs`) reads the diff, never runs it, and posts one comment with labels: `triage: low risk`, `triage: review` or `triage: sensitive`, a `size:` label, and `needs CLA` or `conflicts` when they apply. Changes to workflows, build scripts, tool configs, the preload, the web server, security, settings, the updater or install hooks are always `sensitive`. The comment is updated on every push.
+- **A maintainer reviews and merges.** Pull requests from people are never merged automatically. The only automatic merges are Dependabot's npm patch and minor updates. They are merged after CI passes and once the release is at least a week old.
 
 ### Contributor License Agreement
 
@@ -74,3 +80,10 @@ AssetForge is dual-licensed (AGPL-3.0 and commercial, see [COMMERCIAL.md](COMMER
 npm version 0.4.3 -m "Release v%s"   # updates READMEs, ROADMAP, llms.txt and CHANGELOG, commits and tags
 git push origin main v0.4.3          # CI builds the installer and publishes the release with the CHANGELOG notes
 ```
+
+### Repository settings the pull request automation expects (maintainers)
+
+- **Settings → Actions → General → Workflow permissions:** keep "Read repository contents" (the workflows ask for more where they need it).
+- **Settings → Actions → General → Fork pull request workflows:** "Require approval for first-time contributors" (the default) or stricter.
+- **Settings → Rules → Rulesets → `main`:** block force pushes and deletion. Do not require status checks: the Dependabot job adds a notices commit that has no check run of its own, so a required check would block it.
+- To try the triage on any pull request without posting: `node scripts/pr-triage.mjs <number> --dry-run`.

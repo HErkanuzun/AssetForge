@@ -5,11 +5,20 @@ on:
     branches: [main]
   pull_request:
 
+# Read-only by default. Pull requests from forks always get a read-only token and no secrets.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: windows-latest
+    outputs:
+      notices: ${{ steps.notices.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The token is not left in .git/config, so dependency install scripts cannot use it
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -18,6 +27,21 @@ jobs:
         with:
           python-version: '3.11'
       - run: npm ci
+      # Dependabot cannot run commands: regenerate the notices here, test with them,
+      # and let the dependabot job below commit the file
+      - name: Dependabot - regenerate third-party notices
+        id: notices
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+        shell: bash
+        run: |
+          npm run notices
+          if git diff --quiet -- THIRD_PARTY_NOTICES.md; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v7
+        if: steps.notices.outputs.changed == 'true'
+        with:
+          name: third-party-notices
+          path: THIRD_PARTY_NOTICES.md
+          retention-days: 3
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
@@ -31,3 +55,62 @@ jobs:
           pip install ruff
           ruff check resources
       - run: npx electron-vite build
+
+  # Merges Dependabot's npm patch and minor updates once every check above has passed.
+  # Major updates, GitHub Actions updates and every pull request from a person stay for a manual review.
+  # This job installs and runs nothing from the pull request: it only commits the notices file and merges.
+  dependabot:
+    needs: check
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@v3
+      - name: Decide
+        id: decide
+        env:
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          UPDATE: ${{ steps.meta.outputs.update-type }}
+        run: |
+          if [[ "$ECOSYSTEM" =~ ^npm ]] && [[ "$UPDATE" == "version-update:semver-patch" || "$UPDATE" == "version-update:semver-minor" ]]; then
+            echo "merge=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "merge=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Left for a manual review: $ECOSYSTEM $UPDATE"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.decide.outputs.merge == 'true' && needs.check.outputs.notices == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/download-artifact@v8
+        if: steps.decide.outputs.merge == 'true' && needs.check.outputs.notices == 'true'
+        with:
+          name: third-party-notices
+      - name: Commit the notices
+        id: commit
+        if: steps.decide.outputs.merge == 'true'
+        env:
+          TESTED: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          NOTICES: ${{ needs.check.outputs.notices }}
+        run: |
+          if [ "$NOTICES" != "true" ]; then echo "sha=$TESTED" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Dependabot pushed again after the tests started: the newer run decides
+          if [ "$(git rev-parse HEAD)" != "$TESTED" ]; then echo "::notice::Branch moved on; skipping."; echo "sha=" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add THIRD_PARTY_NOTICES.md
+          git commit --no-verify -m "Update third-party notices"
+          git push --no-verify origin "HEAD:refs/heads/$BRANCH"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Merge
+        if: steps.decide.outputs.merge == 'true' && steps.commit.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: gh pr merge "$PR_URL" --squash --delete-branch --match-head-commit "$SHA"

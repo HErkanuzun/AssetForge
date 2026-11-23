@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Pull request automation.** Every pull request, forks included, gets an automatic risk report and labels (`scripts/pr-triage.mjs`, `.github/workflows/pr-triage.yml`). The report only reads the diff and never runs it. It flags workflow, build-script, security and install-hook changes, risky lock file entries, hidden Unicode and text aimed at AI reviewers. Dependabot's npm patch and minor updates are merged automatically once CI passes. CI regenerates `THIRD_PARTY_NOTICES.md` for them, and the update must be at least 7 days old. Pull requests from people are always merged by hand.
+
+### Changed
+- CI runs with a read-only token and does not leave the token in the checkout.
+
 ## [0.21.0] - 2026-11-23
 
 ### Added
