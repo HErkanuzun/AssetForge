@@ -47,6 +47,8 @@ const RENDERER = [
 export interface TempProjectOptions {
   /** Paketli oyunun açılış haritası, ör. /Game/Slice/Maps/L_AF_Slice */
   gameDefaultMap?: string
+  /** Ek eklentiler (ör. ModelContextProtocol, NiagaraToolsets) */
+  plugins?: string[]
 }
 
 /** dir/<name>/<name>.uproject yazar ve yolunu döndürür */
@@ -54,7 +56,7 @@ export function writeTempProject(dir: string, name: string, o: TempProjectOption
   const pdir = path.join(dir, name)
   for (const d of ['Config', 'Content']) fs.mkdirSync(path.join(pdir, d), { recursive: true })
   const uproject = path.join(pdir, `${name}.uproject`)
-  const plugins = ['PythonScriptPlugin', 'EditorToolset', 'UMGToolSet'].map((Name) => ({ Name, Enabled: true }))
+  const plugins = [...new Set(['PythonScriptPlugin', 'EditorToolset', 'UMGToolSet', ...(o.plugins ?? [])])].map((Name) => ({ Name, Enabled: true }))
   fs.writeFileSync(uproject, JSON.stringify({ FileVersion: 3, EngineAssociation: '5.8', Category: '', Description: 'AssetForge live test (temporary)', Plugins: plugins }, null, '\t'))
   const map = (p: string) => `${p}.${p.split('/').pop()}`
   const engine = [
@@ -98,9 +100,9 @@ export function writeTempProject(dir: string, name: string, o: TempProjectOption
 export const editorLog = (uproject: string): string => path.join(path.dirname(uproject), 'Saved', 'Logs', `${path.basename(uproject, '.uproject')}.log`)
 
 /** Editörü açar (iletişim kutusu sormadan). Remote Execution'da görünmesini çağıran bekler */
-export function launchEditor(uproject: string, engineDir = UE_ENGINE): ChildProcess {
+export function launchEditor(uproject: string, engineDir = UE_ENGINE, extraArgs: string[] = []): ChildProcess {
   const exe = path.join(engineDir, 'Binaries', 'Win64', 'UnrealEditor.exe')
-  const proc = spawn(exe, [uproject, '-unattended', '-nosplash', '-NoLiveCoding', '-NoSound'], { detached: false, stdio: 'ignore' })
+  const proc = spawn(exe, [uproject, '-unattended', '-nosplash', '-NoLiveCoding', '-NoSound', ...extraArgs], { detached: false, stdio: 'ignore' })
   proc.unref()
   return proc
 }

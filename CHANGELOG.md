@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Live content test for Unreal** (`AF_CONTENT_LIVE=1 npx vitest run tests/content.live.test.ts`): opens a throwaway blank UE 5.8 project (with its own Unreal MCP port, so it never touches another open editor), runs the Unreal Export node with real files for every content type and checks the result in the editor: sound effect variations, a dialogue line with subtitle, a looping music track, adaptive music, an engine sound, a VFX flipbook with its Niagara system, a 9-slice UI button and icons, a Paper2D sprite and tile set, a PBR material, a skeletal character, a modular kit, terrain, a region's lighting and a region's scatter. It also checks that nothing is left unsaved.
+
+### Fixed
+- **Sound effect variations** (footsteps, hits) never became a random-pick MetaSound in UE 5.8: the random pitch node had a wrong name and the source was built as looping, which has no "On Finished" output. They now build as a one-shot MetaSound.
+- **Dialogue subtitles** were not added in UE 5.8: the old spoken-text property is deprecated there and its error stopped the subtitle too.
+- **Paper2D sprites and tile sets** could not be created in UE 5.8 (the factory's texture is not reachable from Python). The texture is now set on the new sprite or tile set, and the sprite takes the texture's full size.
+- Region scatter left the rocks' and plants' material unsaved: Unreal changes it when it first draws them as instanced meshes. Scatter now saves it shortly after, and turns on "Used with Instanced Static Meshes" on project materials itself.
+- The parent sound class `SC_Master` was left unsaved after the first sound import.
+- Unreal steps that failed (subtitle, varied MetaSound, LOD, collision, Niagara system, 9-slice brush) were shown as done (✓) in the job log. They are now warnings; skipped optional steps (no Mannequin IK Rig for retargeting) are shown with "·".
+- A failed engine MetaSound in the vehicle setup was reported as done.
+- Unreal MCP tool calls (the Niagara emitter, vehicle physics) now check the target Unreal project like Python calls do, so with several editors open they cannot change another project.
+- The "no models to scatter" message was Turkish in the English interface.
+
 ## [0.20.0] - 2026-11-23
 
 ### Added

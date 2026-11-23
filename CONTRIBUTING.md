@@ -32,6 +32,21 @@ Other useful commands:
 | `npm run notices` | Regenerates `THIRD_PARTY_NOTICES.md` — run it after adding, removing or updating dependencies (CI checks it) |
 | `npm run dist` | Windows installer in `dist/` |
 
+### Live Unreal tests
+
+These tests run against a real Unreal Editor (UE 5.8) and are skipped unless you turn them on.
+
+The content and end-to-end tests open their own editor on a throwaway blank project (under `AF_UE_TMP`, default `D:\GameDev` or the system temp folder) and delete it afterwards:
+
+| Command | What it checks |
+|---|---|
+| `AF_CONTENT_LIVE=1 npx vitest run tests/content.live.test.ts` | Every content type through the Unreal Export node (sound, music, VFX, UI, Paper2D, materials, characters, kits, terrain), then region lighting and scatter, and that nothing is left unsaved (about 5 minutes) |
+| `AF_SLICE_LIVE=1 npx vitest run tests/slice.live.test.ts` | The whole path: asset → import → gameplay → UI → Play in Editor → packaged Win64 build (about 30 minutes) |
+
+`AF_CONTENT_KEEP=1` keeps the throwaway project for a look. The content test gives its editor its own Unreal MCP port (`AF_CONTENT_MCP_PORT`, default 8131), so other open editors are not touched.
+
+`AF_UE_LIVE=1 npx vitest run tests/gameplay.live.test.ts` uses the editor you already have open: it builds the game data and gameplay Blueprints in `/Game/__AFTest` and deletes that folder at the end.
+
 ## Code guidelines
 
 - **TypeScript everywhere** in `src/`. Shared types live in `src/shared/types.ts`.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest'
-import { doorBones, physicsBoxes, soundSlot, templateOrder, type Assembly } from '../src/main/engine/ueAssembly'
+import { doorBones, importErrors, physicsBoxes, soundSlot, templateOrder, type Assembly } from '../src/main/engine/ueAssembly'
 import { findPythonTool, parseToolsets } from '../src/main/integrations/ue'
 import { suggestPipeline } from '../src/shared/templates'
 import type { AssetSpec } from '../src/shared/types'
@@ -85,5 +85,15 @@ describe('Unreal MCP keşfi', () => {
     expect(findPythonTool('Tools:\n- ExecutePython(code: string): runs python')).toEqual({ tool: 'ExecutePython', arg: 'code' })
     expect(findPythonTool('{"name": "run_python_script", "inputSchema": {"properties": {"script": {"type": "string"}}}}')).toEqual({ tool: 'run_python_script', arg: 'script' })
     expect(findPythonTool('- CreateVehicleAnimBlueprint(mesh, assetPath)')).toBeNull()
+  })
+})
+
+describe('ue_import sonuç satırı', () => {
+  it('öğe hataları okunur; betik başarılı bitse de kurulum başarısız sayılır', () => {
+    const out = 'log\nFORGE_RESULT [{"name":"MS_Car_Engine","imported":[],"errors":["MetaSound adımı başarısız: düğüm X"],"notes":[]},{"name":"ok","errors":[]}]\n'
+    expect(importErrors(out)).toEqual(['MS_Car_Engine: MetaSound adımı başarısız: düğüm X'])
+    expect(importErrors('FORGE_RESULT [{"name":"a","errors":[]}]')).toEqual([])
+    expect(importErrors('sonuç yok')).toEqual([])
+    expect(importErrors('FORGE_RESULT {bozuk')).toEqual([])
   })
 })

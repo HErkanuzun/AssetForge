@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { regionScatterLayers, scatterPoints, sizedRule, type HeightField, type ScatterLayerPlan } from '../../shared/scatter'
 import { assetBaseName } from '../../shared/templates'
 import type { AssetSpec, Job, Project, TerrainMeta } from '../../shared/types'
-import { runInUe } from '../integrations/ue'
+import { runInUe, saveDirtyIn } from '../integrations/ue'
 import { resourcePath } from '../util'
 import { readPng } from './png'
 import { L } from '../../shared/i18n'
@@ -76,7 +76,12 @@ export function planScatter(project: Project, jobs: Job[], regionId: string, o: 
 export async function runScatter(project: Project, jobs: Job[], regionId: string, o: ScatterOptions = {}) {
   const plan = planScatter(project, jobs, regionId, o)
   if (!plan.layers.length)
-    throw new Error(`Dağıtılacak model yok: bölgenin kaya / bitki / dekor asset’lerini üretip Unreal’a aktarın${plan.skipped.length ? ` (üretilmemiş: ${plan.skipped.join(', ')})` : ''}`)
+    throw new Error(
+      L(
+        `Dağıtılacak model yok: bölgenin kaya / bitki / dekor asset’lerini üretip Unreal’a aktarın${plan.skipped.length ? ` (üretilmemiş: ${plan.skipped.join(', ')})` : ''}`,
+        `No models to scatter: generate the region’s rock / plant / decor assets and export them to Unreal${plan.skipped.length ? ` (not generated: ${plan.skipped.join(', ')})` : ''}`
+      )
+    )
   const sc = {
     region: regionId,
     label: plan.label,
@@ -89,6 +94,22 @@ export async function runScatter(project: Project, jobs: Job[], regionId: string
   const r = await runInUe(script, 10 * 60 * 1000)
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
   if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
-  const res = JSON.parse(line.slice(13)) as { actor: string; terrain: string; layers: { mesh: string; placed: number; rejected: number; missing: boolean }[]; errors: string[]; notes: string[] }
+  const res = JSON.parse(line.slice(13)) as {
+    actor: string
+    terrain: string
+    layers: { mesh: string; placed: number; rejected: number; missing: boolean }[]
+    materials?: string[]
+    errors: string[]
+    notes: string[]
+  }
+  // Örneklenmiş mesh kullanım bayrağı materyali kirletir (editör bunu bileşeni çizerken, betikten sonra da yapar);
+  // kaydedilmezse paketli oyunda kayalar varsayılan materyalle görünür
+  const folders = [...new Set((res.materials ?? []).map((m) => m.slice(0, m.lastIndexOf('/'))))]
+  try {
+    const saved = await saveDirtyIn(folders)
+    if (saved.length) res.notes.push(L(`materyal kaydedildi: ${saved.map((n) => n.split('/').pop()).join(', ')}`, `material saved: ${saved.map((n) => n.split('/').pop()).join(', ')}`))
+  } catch {
+    /* editör meşgul: kullanıcı kaydederken materyal de kaydedilir */
+  }
   return { ...res, planned: plan.layers.map((l) => ({ name: l.name, points: l.points.length })), skipped: plan.skipped, via: r.via }
 }

@@ -41,6 +41,7 @@ import { clearCache } from './engine/nodeCache'
 import { checkPipelineLicenses } from './engine/provenance'
 import { buildPack } from './release/pack'
 import { runScatter, type ScatterOptions } from './world/scatter'
+import { applyEnvironment } from './world/env'
 import { buildRunning, cancelBuild, runBuild, ueProjectInfo } from './release/build'
 import { restrictPluginsToEditor } from './release/uePlugins'
 import { producedImages, runPromo } from './release/promo'
@@ -56,10 +57,8 @@ import type { PackOptions } from '../shared/pack'
 import { buildLedger, ledgerCsv, ledgerMarkdown, steamDisclosure } from '../shared/licenses'
 import { downloadPack, packStatus } from './integrations/comfyPack'
 import { importAssetList } from './importers/assetList'
-import { resourcePath } from './util'
 import { checkUpdates, downloadUpdate, initUpdater, installUpdate, updateState } from './updater'
-import { discoverUe, runInUe, ueStatus } from './integrations/ue'
-import { envFor } from '../shared/world'
+import { discoverUe, ueStatus } from './integrations/ue'
 import { gameDataCsv, normalizeGameData } from '../shared/gamedata'
 import { generateGameData } from './providers/gamedata'
 import type { GameDataTable } from '../shared/types'
@@ -384,12 +383,7 @@ function registerIpc(): void {
   handle('world:env', async (regionId: string) => {
     const region = loadProject(dir()).world?.regions.find((r) => r.id === regionId)
     if (!region) throw new Error(L('Bölge bulunamadı', 'Region not found'))
-    const b64 = Buffer.from(JSON.stringify(envFor(region)), 'utf8').toString('base64')
-    const script = `import base64, json\nENV = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_env.py'), 'utf8')
-    const r = await runInUe(script, 2 * 60 * 1000)
-    const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-    if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
-    return { ...(JSON.parse(line.slice(13)) as { notes: string[]; errors: string[] }), via: r.via }
+    return applyEnvironment(region)
   })
   handle('world:scatter', (regionId: string, o?: ScatterOptions) => runScatter(loadProject(dir()), listJobs(dir(), 100000), regionId, o))
   handle('setup:status', () => ({ blender: !!getSettings().blenderPath && fs.existsSync(getSettings().blenderPath) }))

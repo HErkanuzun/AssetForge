@@ -141,6 +141,17 @@ async function py(file: string, manifest: Record<string, unknown>, what: string)
   return JSON.parse(line.slice(13)) as Record<string, unknown>
 }
 
+/** ue_import.py sonuç satırındaki öğe hataları (FORGE_RESULT [{name, errors}]) */
+export function importErrors(output: string): string[] {
+  const line = output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+  if (!line) return []
+  try {
+    return (JSON.parse(line.slice(13)) as { name: string; errors?: string[] }[]).flatMap((e) => (e.errors ?? []).map((x) => `${e.name}: ${x}`))
+  } catch {
+    return []
+  }
+}
+
 const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((res, rej) => {
     const t = setTimeout(res, ms)
@@ -192,7 +203,12 @@ export async function exportAssemblyToUe(
         items: [{ type: 'dynamic_sound', name: msName, dest: `${o.dest}/Audio`, file: '', layers, inputs: { idle: kit.engine.dynamic.idleRpm, max: kit.engine.dynamic.maxRpm } }]
       })
     )
-    if (!r.success) ctx.warn(L(`Motor MetaSound'u kurulamadı: ${r.result || r.output.slice(-300)}`, `Could not set up the engine MetaSound: ${r.result || r.output.slice(-300)}`))
+    // ue_import.py öğe hatalarını sonuç satırına yazar (betik başarılı biter): hata varsa ses kurulmamıştır
+    const errs = importErrors(r.output)
+    if (!r.success || errs.length)
+      ctx.warn(
+        L(`Motor MetaSound'u kurulamadı: ${errs.join('; ') || r.result || r.output.slice(-300)}`, `Could not set up the engine MetaSound: ${errs.join('; ') || r.result || r.output.slice(-300)}`)
+      )
     else {
       sounds.engine = `${o.dest}/Audio/${msName}`
       notes.push(`motor sesi: ${msName} (${layers.length} katman)`)

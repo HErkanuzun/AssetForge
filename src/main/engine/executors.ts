@@ -1361,7 +1361,7 @@ const executors: Record<string, Executor> = {
       }
       try {
         const r = await exportAssemblyToUe(ctx, { assemblyFile: subject.assembly, exportDir, dest, name: base, template: str(p.template), kitWaitMin: num(p.kit_wait, 20) })
-        for (const n of r.notes) ctx.log(`  ✓ ${n}`)
+        for (const n of r.notes) logNote(ctx, base, n)
         ctx.log(r.blueprint ? `Unreal'da hazır: ${r.blueprint}` : L(`Unreal'a aktarıldı → ${dest}`, `Imported into Unreal → ${dest}`))
       } catch (e) {
         if (ctx.signal.aborted) throw e
@@ -1581,7 +1581,7 @@ const executors: Record<string, Executor> = {
           try {
             const res = JSON.parse(line ? line.slice(13) : '[]') as { name: string; errors: string[]; notes?: string[]; niagara?: { system: string; created: boolean } }[]
             for (const e of res) {
-              for (const n of e.notes ?? []) ctx.log(`  ✓ ${n}`)
+              for (const n of e.notes ?? []) logNote(ctx, e.name, n)
               for (const er of e.errors) ctx.warn(`${e.name}: ${er}`)
               if (e.niagara && niagara) await setupNiagara(ctx, e.niagara, niagara, base)
             }
@@ -1610,6 +1610,13 @@ const executors: Record<string, Executor> = {
     }
     return { outputs: {} }
   }
+}
+
+/** Unreal betiğinin notu: "! " ile başlayan başarısızlıktır (uyarı), "· " ile başlayan bilgidir, gerisi tamamlanan adım */
+export function logNote(ctx: Pick<ExecCtx, 'log' | 'warn'>, name: string, n: string): void {
+  if (n.startsWith('! ')) ctx.warn(`${name}: ${n.slice(2)}`)
+  else if (n.startsWith('· ')) ctx.log(`  ${n}`)
+  else ctx.log(`  ✓ ${n}`)
 }
 
 async function setupNiagara(ctx: ExecCtx, ns: { system: string; created: boolean }, fx: { mi: string; behavior: VfxBehavior }, base: string): Promise<void> {

@@ -387,7 +387,7 @@ def setup_static(mesh, item, notes):
             n = _sm("set_lods", mesh, opts)
             notes.append("LOD: %d seviye (%s)" % (n, ", ".join("%d%%" % round(p * 100) for p in lods)))
         except Exception as e:  # noqa: BLE001
-            notes.append("statik LOD kurulamadı: %s" % e)
+            notes.append("! statik LOD kurulamadı: %s" % e)
     mode = item.get("collision") or "auto"
     try:
         existing = _sm("get_simple_collision_count", mesh)
@@ -410,7 +410,7 @@ def setup_static(mesh, item, notes):
         else:
             notes.append("çarpışma: %d UCX parçası (Blender)" % existing)
     except Exception as e:  # noqa: BLE001
-        notes.append("çarpışma kurulamadı: %s" % e)
+        notes.append("! çarpışma kurulamadı: %s" % e)
     unreal.EditorAssetLibrary.save_loaded_asset(mesh)
 
 # ---------------------------------------------------------------------------
@@ -583,6 +583,8 @@ def ensure_audio_infra(purpose):
         except Exception:  # noqa: BLE001
             pass
         unreal.EditorAssetLibrary.save_loaded_asset(sc)
+        # alt sınıf bağlanınca üst sınıfın listesi de değişir
+        unreal.EditorAssetLibrary.save_loaded_asset(master)
     att = None
     if purpose in ("sfx", "voice"):
         att, made = _ensure_asset(dest, "ATT_%s" % ("Voice" if purpose == "voice" else "SFX"), unreal.SoundAttenuation, unreal.SoundAttenuationFactory())
@@ -623,14 +625,18 @@ def setup_sound(wave, item, notes):
     text = item.get("subtitle") or ""
     if text:
         try:
-            wave.set_editor_property("spoken_text", text)
             cue = unreal.SubtitleCue()
             cue.set_editor_property("text", text)
             cue.set_editor_property("time", 0.0)
             wave.set_editor_property("subtitles", [cue])
             notes.append("altyazı: %s" % text[:60])
         except Exception as e:  # noqa: BLE001
-            notes.append("altyazı eklenemedi: %s" % e)
+            notes.append("! altyazı eklenemedi: %s" % e)
+        try:
+            # eski sürümler (UE 5.7 ve öncesi) konuşma metnini ayrıca tutar
+            wave.set_editor_property("spoken_text", text)
+        except Exception:  # noqa: BLE001
+            pass
     unreal.EditorAssetLibrary.save_loaded_asset(wave)
     space = (", 3B (" + att.get_name() + ")") if att else ", 2B"
     notes.append("%s → %s%s%s" % (wave.get_name(), sc.get_name(), space, ", döngü" if item.get("loop") else ""))
@@ -639,10 +645,11 @@ def setup_sound(wave, item, notes):
 class _MsGraph:
     """MetaSound builder kısayolları"""
 
-    def __init__(self, name, stereo):
+    def __init__(self, name, stereo, one_shot=False):
         sub = unreal.get_engine_subsystem(unreal.MetaSoundBuilderSubsystem)
         fmt = unreal.MetaSoundOutputAudioFormat.STEREO if stereo else unreal.MetaSoundOutputAudioFormat.MONO
-        res = sub.create_source_builder(name + "_ForgeBuilder", fmt, False)
+        # OnFinished çıkışı yalnızca tek seferlik (one-shot) kaynakta vardır; döngülü kaynakta yoktur
+        res = sub.create_source_builder(name + "_ForgeBuilder", fmt, one_shot)
         self.builder, self.on_play, self.on_finished, self.outs = res[0], res[1], res[2], res[3]
 
     def node(self, ns, nm, variant=""):
@@ -677,7 +684,7 @@ class _MsGraph:
 
 def build_variants_metasound(dest, name, waves):
     """Her çalışta varyasyonlardan rastgele biri (aynısı üst üste gelmez), ±1 yarım ton perde farkıyla."""
-    g = _MsGraph(name, False)
+    g = _MsGraph(name, False, one_shot=True)
     sub = unreal.get_engine_subsystem(unreal.MetaSoundBuilderSubsystem)
     lit = sub.create_object_array_meta_sound_literal(waves)
     arr = _ms_ok(g.builder.add_graph_input_node("Waves", "WaveAsset:Array", lit[0] if isinstance(lit, tuple) else lit, False), "Waves girişi")
@@ -685,7 +692,7 @@ def build_variants_metasound(dest, name, waves):
     g.link(g.on_play, g.pin_in(pick, "Next"), "OnPlay→Random")
     g.link(arr, g.pin_in(pick, "In Array"), "dizi")
     g.default(g.pin_in(pick, "No Repeats"), "int", 1)
-    pitch = g.node("UE", "Random", "Float")
+    pitch = g.node("UE", "RandomFloat")
     g.link(g.on_play, g.pin_in(pitch, "Next"), "OnPlay→perde")
     g.default(g.pin_in(pitch, "Min"), "float", -1.0)
     g.default(g.pin_in(pitch, "Max"), "float", 1.0)
@@ -752,7 +759,7 @@ def setup_character(mesh, dest, base, lods, source_ik_rig_path):
             counts = [sub.get_num_verts(mesh, i) for i in range(sub.get_lod_count(mesh))]
             notes.append("LOD: %d seviye (%s) · vertex: %s" % (len(groups), ", ".join("%d%%" % round(p * 100) for p in lods), "/".join(str(c) for c in counts)))
         else:
-            notes.append("LOD üretilemedi")
+            notes.append("! LOD üretilemedi")
         unreal.EditorAssetLibrary.save_loaded_asset(mesh)
         out.append(lod_asset.get_path_name())
 
@@ -782,7 +789,7 @@ def setup_character(mesh, dest, base, lods, source_ik_rig_path):
         out.append(rtg.get_path_name())
         notes.append("Retargeter: Manny → " + base)
     elif source_ik_rig_path:
-        notes.append("Manny IK Rig bulunamadı (%s) — retargeter atlandı" % source_ik_rig_path)
+        notes.append("· Manny IK Rig bulunamadı (%s); retargeter atlandı" % source_ik_rig_path)
     return out, notes
 
 
@@ -980,27 +987,26 @@ def make_slate_brush(name, dest, tex, nine, size):
 
 
 def make_paper_sprite(name, dest, tex):
-    f = unreal.PaperSpriteFactory()
-    f.set_editor_property("initial_texture", tex)
     path = dest + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         unreal.EditorAssetLibrary.delete_asset(path)
-    sprite = asset_tools.create_asset(name, dest, unreal.PaperSprite, f)
+    sprite = asset_tools.create_asset(name, dest, unreal.PaperSprite, unreal.PaperSpriteFactory())
     if sprite is None:
         raise RuntimeError("PaperSprite oluşturulamadı (Paper2D eklentisi açık mı?)")
+    # fabrikanın InitialTexture'ı Python'a kapalı: doku sonradan verilir, yeni sprite tüm dokuyu kaplar
+    sprite.set_editor_property("source_texture", tex)
     unreal.EditorAssetLibrary.save_loaded_asset(sprite)
     return sprite
 
 
 def make_tileset(name, dest, tex, tile):
-    f = unreal.PaperTileSetFactory()
-    f.set_editor_property("initial_texture", tex)
     path = dest + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         unreal.EditorAssetLibrary.delete_asset(path)
-    ts = asset_tools.create_asset(name, dest, unreal.PaperTileSet, f)
+    ts = asset_tools.create_asset(name, dest, unreal.PaperTileSet, unreal.PaperTileSetFactory())
     if ts is None:
         raise RuntimeError("PaperTileSet oluşturulamadı (Paper2D eklentisi açık mı?)")
+    ts.set_editor_property("tile_sheet", tex)
     ts.set_editor_property("tile_size", unreal.IntPoint(tile, tile))
     unreal.EditorAssetLibrary.save_loaded_asset(ts)
     return ts
@@ -1109,7 +1115,7 @@ def setup_flipbook(item, entry):
                 entry["imported"].append(ns.get_path_name())
                 entry["niagara"] = {"system": ns.get_path_name(), "created": created}
         except Exception as e:  # noqa: BLE001
-            entry["notes"].append("Niagara sistemi oluşturulamadı: %s" % e)
+            entry["notes"].append("! Niagara sistemi oluşturulamadı: %s" % e)
 
 
 for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
@@ -1141,7 +1147,7 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
                 entry["imported"].append(build_variants_metasound(item["dest"], item["name"], waves))
                 entry["notes"].append("varyasyon MetaSound: %d ses, rastgele + perde farkı" % len(waves))
             except Exception as e:  # noqa: BLE001
-                entry["notes"].append("varyasyonlar ayrı SoundWave olarak kaldı; rastgele MetaSound kurulamadı: %s" % e)
+                entry["notes"].append("! varyasyonlar ayrı SoundWave olarak kaldı; rastgele MetaSound kurulamadı: %s" % e)
             results.append(entry)
             continue
         if item["type"] == "music_states":
@@ -1159,7 +1165,7 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
                 labels = ", ".join("%d=%s" % (i, st["label"]) for i, st in enumerate(item["states"]))
                 entry["notes"].append("uyarlanabilir müzik: State girişi → %s%s" % (labels, (" · %s BPM" % item["bpm"]) if item.get("bpm") else ""))
             except Exception as e:  # noqa: BLE001
-                entry["notes"].append("durum döngüleri ayrı SoundWave olarak kaldı; MetaSound kurulamadı: %s" % e)
+                entry["notes"].append("! durum döngüleri ayrı SoundWave olarak kaldı; MetaSound kurulamadı: %s" % e)
             results.append(entry)
             continue
         if item["type"] == "flipbook":
@@ -1175,7 +1181,7 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
                     entry["imported"].append(b.get_path_name())
                     entry["notes"].append("9-slice fırça: %s (kenarlar %s px)" % (item["brush"], "/".join(str(v) for v in item["nine"])))
                 except Exception as e:  # noqa: BLE001
-                    entry["notes"].append("9-slice fırça kurulamadı (%s); UMG'de Draw As = Box, Margin %s px" % (e, "/".join(str(v) for v in item["nine"])))
+                    entry["notes"].append("! 9-slice fırça kurulamadı (%s); UMG'de Draw As = Box, Margin %s px" % (e, "/".join(str(v) for v in item["nine"])))
             else:
                 entry["notes"].append("UI dokusu: mip yok, UI sıkıştırması")
             results.append(entry)

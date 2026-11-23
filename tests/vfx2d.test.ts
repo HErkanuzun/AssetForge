@@ -201,3 +201,17 @@ describe('Unreal Export: VFX ve 2D', () => {
     expect(ts.manifest.items[0]).toMatchObject({ type: 'paper_tileset', tileset: `TS_${B('Forest')}`, tile: 32 })
   })
 })
+
+describe('logNote', () => {
+  it('"! " uyarı, "· " bilgi, gerisi tamamlanan adım', async () => {
+    const { logNote } = await import('../src/main/engine/executors')
+    const logs: string[] = []
+    const warns: string[] = []
+    const c = { log: (m: string) => logs.push(m), warn: (m: string) => warns.push(m) }
+    logNote(c, 'S_X', '! altyazı eklenemedi: hata')
+    logNote(c, 'SK_X', '· Manny IK Rig bulunamadı')
+    logNote(c, 'SM_X', 'LOD: 4 seviye')
+    expect(warns).toEqual(['S_X: altyazı eklenemedi: hata'])
+    expect(logs).toEqual(['  · Manny IK Rig bulunamadı', '  ✓ LOD: 4 seviye'])
+  })
+})

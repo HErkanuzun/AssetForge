@@ -25,14 +25,13 @@ import { assetBaseName, defaultProject } from '../src/shared/templates'
 import type { AssetSpec, Job, Pipeline, Project, UiScreen } from '../src/shared/types'
 import { writeBoxGlb } from './helpers/glb'
 import { editorLog, launchEditor, logReader, UE_ENGINE, writeTempProject } from './helpers/ueTemp'
+import { MIN, py, sleep, StopWait, waitFor } from './helpers/ueSession'
 
 const LIVE = process.env.AF_SLICE_LIVE === '1'
 const REUSE = process.env.AF_SLICE_REUSE ?? ''
 const NAME = REUSE || 'AFSliceTest'
 const ROOT = '/Game/Slice'
 const MAP = `${ROOT}/Maps/L_AF_Slice`
-const MIN = 60_000
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const s: { tmp: string; uproject: string; proc: ChildProcess | null; project: Project; afDir: string; log: () => string; pieLog: string } = {
   tmp: '',
@@ -42,32 +41,6 @@ const s: { tmp: string; uproject: string; proc: ChildProcess | null; project: Pr
   afDir: '',
   log: () => '',
   pieLog: ''
-}
-
-async function py<T = Record<string, unknown>>(code: string, tag = 'OUT', timeoutMs = 2 * MIN): Promise<T> {
-  const r = await runInUe(code, timeoutMs)
-  const line = r.output.split('\n').find((l) => l.startsWith(`${tag} `))
-  if (!line) throw new Error(r.result || r.output.slice(-800) || `${tag} satırı yok`)
-  return JSON.parse(line.slice(tag.length + 1)) as T
-}
-
-/** waitFor içinde atılırsa beklemeyi hemen bitirir (ör. süreç kapandı) */
-class StopWait extends Error {}
-
-async function waitFor<T>(what: string, timeoutMs: number, fn: () => Promise<T | null | undefined | false>, stepMs = 1000): Promise<T> {
-  const until = Date.now() + timeoutMs
-  let last: unknown = null
-  while (Date.now() < until) {
-    try {
-      const v = await fn()
-      if (v) return v
-    } catch (e) {
-      if (e instanceof StopWait) throw new Error(`${what}: ${e.message}`, { cause: e })
-      last = e
-    }
-    await sleep(stepMs)
-  }
-  throw new Error(`${what}: zaman aşımı${last ? ` (${(last as Error).message})` : ''}`)
 }
 
 const scr = (id: string, name: string, layer: UiScreen['layer'], widgets: UiScreen['widgets'], next: string[] = []): UiScreen => ({ id, name, purpose: '', when: '', layer, widgets, next })

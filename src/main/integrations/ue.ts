@@ -214,6 +214,18 @@ function mcpText(r: unknown): { text: string; isError: boolean } {
 /** Unreal MCP araç seti aracını çağırır (call_tool meta-aracı). JSON dönerse çözülmüş hali döner. */
 export async function ueTool(toolset: string, tool: string, args: Record<string, unknown>, timeoutMs = 10 * 60 * 1000): Promise<unknown> {
   const c = await ueMcp()
+  // Hedef proje ayarlıysa MCP'nin bağlı olduğu editör de o olmalı (Python Remote Execution ile hedefe giderken araç
+  // çağrısı başka bir projeyi değiştirmesin). Python aracı yoksa proje sorulamaz; eski davranış sürer.
+  const want = ueTargetProject()
+  if (want) {
+    const py = await mcpPythonTool(c).catch(() => null)
+    const project = py ? await mcpProject(c, py) : ''
+    if (py && project.toLowerCase() !== want.toLowerCase()) throw notTarget(want, [project ? `${project} (MCP)` : 'MCP'])
+  }
+  return callMcpTool(c, toolset, tool, args, timeoutMs)
+}
+
+async function callMcpTool(c: McpConn, toolset: string, tool: string, args: Record<string, unknown>, timeoutMs: number): Promise<unknown> {
   let r: unknown
   try {
     r = await c.client.callTool({ name: 'call_tool', arguments: { toolset_name: toolset, tool_name: tool, arguments: args } }, undefined, { timeout: timeoutMs })
@@ -304,7 +316,7 @@ export function mcpSafeCode(code: string): string {
 /** MCP sunucusunun editöründeki proje adı (bağlantı başına bir kez) */
 async function mcpProject(c: McpConn, py: NonNullable<McpConn['python']>): Promise<string> {
   if (c.project !== undefined) return c.project
-  const r = await ueTool(py.toolset, py.tool, { [py.arg]: mcpSafeCode('import unreal\nprint("AF_PROJECT=" + unreal.SystemLibrary.get_game_name())') }, 60_000)
+  const r = await callMcpTool(c, py.toolset, py.tool, { [py.arg]: mcpSafeCode('import unreal\nprint("AF_PROJECT=" + unreal.SystemLibrary.get_game_name())') }, 60_000)
   const text = typeof r === 'string' ? r : JSON.stringify(r)
   c.project = /AF_PROJECT=([^\s"\\]+)/.exec(text)?.[1] ?? ''
   return c.project
@@ -320,7 +332,7 @@ export async function execInUeMcp(code: string, timeoutMs = 10 * 60 * 1000): Pro
     if (project.toLowerCase() !== want.toLowerCase()) throw notTarget(want, [project ? `${project} (MCP)` : 'MCP'])
   }
   try {
-    const r = await ueTool(py.toolset, py.tool, { [py.arg]: mcpSafeCode(code) }, timeoutMs)
+    const r = await callMcpTool(c, py.toolset, py.tool, { [py.arg]: mcpSafeCode(code) }, timeoutMs)
     const out = typeof r === 'string' ? r : String((r as { returnValue?: unknown }).returnValue ?? JSON.stringify(r))
     return { success: !/^Traceback|\nTraceback \(most recent/m.test(out), result: '', output: out.replace(/\r\n?/g, '\n').replace(/\n\n/g, '\n') }
   } catch (e) {

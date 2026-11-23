@@ -11,7 +11,7 @@ import math
 
 import unreal
 
-result = {"actor": "", "terrain": "", "layers": [], "errors": [], "notes": []}
+result = {"actor": "", "terrain": "", "layers": [], "materials": [], "errors": [], "notes": []}
 TAG = "AFScatter:" + SC["region"]  # noqa: F821 — SC üstte eklenir
 TTAG = "AFTerrain:" + SC["region"]  # noqa: F821
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -46,6 +46,26 @@ def trace(x, y, z):
     if not t[0]:  # blocking_hit
         return None
     return t[4], t[7]  # location, impact_normal
+
+
+def ensure_ism_usage(mesh):
+    """Örneklenmiş mesh'in materyallerinde "Used with Instanced Static Meshes" açık ve kayıtlı olmalı; değilse paketli
+    oyunda bu mesh'ler varsayılan materyalle görünür. Bayrak açılır; editör bileşeni çizerken materyali sonradan da
+    kirletebildiği için paket yolları sonuca yazılır, AssetForge kısa süre sonra kaydedilmemiş kalanları kaydeder."""
+    for i in range(max(1, len(mesh.get_editor_property("static_materials") or []))):
+        mat = mesh.get_material(i)
+        if mat is None:
+            continue
+        base = mat.get_base_material()
+        if base is not None and base.get_path_name().startswith("/Game/"):
+            try:
+                unreal.MaterialEditingLibrary.set_material_usage(base, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+            except Exception as e:  # noqa: BLE001
+                result["notes"].append("! %s: örneklenmiş mesh kullanımı açılamadı (%s)" % (base.get_name(), e))
+        for m in (base, mat):
+            pkg = m.get_path_name().split(".")[0] if m is not None else ""
+            if pkg.startswith("/Game/") and pkg not in result["materials"]:
+                result["materials"].append(pkg)
 
 
 def rot_for(normal, yaw, align):
@@ -103,6 +123,7 @@ with unreal.ScopedEditorTransaction("AssetForge dağıtım"):
             if xforms:
                 comp.add_instances(xforms, False, True)
             info["placed"] = len(xforms)
+            ensure_ism_usage(mesh)
     except Exception as e:  # noqa: BLE001
         result["errors"].append(str(e))
 

@@ -6,9 +6,9 @@ AssetForge follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH
 - **1.0.0** = first stable release. The project file format and the MCP tool API are frozen, and later breaking changes need a new MAJOR version.
 - Tags look like `v0.4.0`. Pushing a tag builds the Windows installer on GitHub Actions and publishes it as a GitHub Release.
 
-## Where we are: v0.20.0 (alpha), November 2026
+## Where we are: v0.21.0 (alpha), November 2026
 
-About **85 %** of the way to 1.0. The core pipeline works end to end and is tested in a live Unreal editor; vehicles, skeletal setups and some services are still untested live, and releases are unsigned.
+About **88 %** of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor; the Unreal vehicle setup and some services are still untested live, and releases are unsigned.
 
 | Area | Status |
 |---|---|
@@ -29,6 +29,7 @@ About **85 %** of the way to 1.0. The core pipeline works end to end and is test
 | Code signing | 🟡 Build signs when a certificate or Azure Trusted Signing is configured (0.18); releases are unsigned until a certificate is bought |
 | Stable project format and MCP API | ✅ Frozen in 0.18 (format 1, backups and upgrade steps; MCP tool list checked by tests) |
 | Documentation site | ✅ Done in 0.19: English guides, node and MCP reference generated from the code, search, published to GitHub Pages; Help button on every page |
+| Live content check | ✅ Done in 0.21: an automated test imports every content type into a throwaway UE 5.8 project and checks the result in the editor; the UE 5.8 bugs it found are fixed |
 | End-to-end Unreal test | ✅ Done in 0.20: one click builds a playable test level from the project's templates and props; an automated test runs asset → import → gameplay → UI → Play in Editor → packaged build in a throwaway UE 5.8 project |
 
 ## Direction
