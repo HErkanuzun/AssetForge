@@ -42,9 +42,12 @@ import { checkPipelineLicenses } from './engine/provenance'
 import { buildPack } from './release/pack'
 import { runScatter, type ScatterOptions } from './world/scatter'
 import { buildRunning, cancelBuild, runBuild, ueProjectInfo } from './release/build'
+import { restrictPluginsToEditor } from './release/uePlugins'
 import { producedImages, runPromo } from './release/promo'
 import { captureScreenshots, type ShotOptions } from './release/shots'
 import { buildTrailer, cancelTrailer, trailerRunning, trailerSounds } from './release/trailer'
+import { buildGameplay, exportGameDataToUe } from './integrations/ueGame'
+import { buildSlice } from './integrations/ueSlice'
 import { buildUmg } from './integrations/ueUmg'
 import type { TrailerOptions } from '../shared/trailer'
 import type { PromoOptions } from '../shared/promo'
@@ -57,7 +60,7 @@ import { resourcePath } from './util'
 import { checkUpdates, downloadUpdate, initUpdater, installUpdate, updateState } from './updater'
 import { discoverUe, runInUe, ueStatus } from './integrations/ue'
 import { envFor } from '../shared/world'
-import { gameDataCsv, normalizeGameData, ueGameDataManifest, ueGameplayManifest } from '../shared/gamedata'
+import { gameDataCsv, normalizeGameData } from '../shared/gamedata'
 import { generateGameData } from './providers/gamedata'
 import type { GameDataTable } from '../shared/types'
 import { deleteBrief, listBriefs, listJobs, loadBrief, loadProject, saveBrief } from './project'
@@ -66,6 +69,7 @@ import { generateDesignSection } from './providers/design'
 import { teachUe } from './integrations/ueSkills'
 import { designMarkdown } from '../shared/design'
 import type { DesignSection } from '../shared/types'
+import type { SliceOptions } from '../shared/slice'
 import type { AgentEngine } from './agent/taskAgent'
 import { animSystemInfo, newAnimSystem } from '../shared/animSystems'
 import type { AnimSystem, AnimSystemKind } from '../shared/types'
@@ -298,37 +302,10 @@ function registerIpc(): void {
     fs.writeFileSync(path.join(out, 'gamedata.json'), JSON.stringify(d, null, 2))
     return out
   })
-  handle('gamedata:exportUe', async (project: Project, tables?: GameDataTable[]) => {
-    const manifest = ueGameDataManifest(project, normalizeGameData(project.gameData), tables)
-    if (!manifest.tables.length) throw new Error(L('Aktarılacak oyun verisi yok', 'No game data to export'))
-    const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
-    const script = `import base64, json\nGD = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_gamedata.py'), 'utf8')
-    fs.mkdirSync(path.join(dir(), 'gamedata'), { recursive: true })
-    fs.writeFileSync(path.join(dir(), 'gamedata', 'ue_gamedata.py'), script)
-    const r = await runInUe(script, 5 * 60 * 1000)
-    const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-    if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
-    const res = JSON.parse(line.slice(13)) as {
-      tables: { key: string; class: string; created: number; updated: number; missing_refs: string[] }[]
-      errors: string[]
-      notes: string[]
-    }
-    return { ...res, root: manifest.root, via: r.via }
-  })
-  handle('gameplay:build', async (project: Project, o?: { only?: string[]; rebuild?: boolean }) => {
-    const b64 = Buffer.from(JSON.stringify(ueGameplayManifest(project, o)), 'utf8').toString('base64')
-    const script = `import base64, json\nGP = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_gameplay.py'), 'utf8')
-    const r = await runInUe(script, 10 * 60 * 1000)
-    const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-    if (!line)
-      throw new Error(
-        r.result ||
-          r.output.slice(-400) ||
-          L('Unreal betiği çalışmadı (Unreal 5.8 Editor Toolset eklentisi açık mı?)', 'The Unreal script did not run (is the Unreal 5.8 Editor Toolset plugin enabled?)')
-      )
-    return { ...(JSON.parse(line.slice(13)) as { blueprints: { name: string; path: string; status: string; compile?: string }[]; errors: string[] }), via: r.via }
-  })
+  handle('gamedata:exportUe', (project: Project, tables?: GameDataTable[]) => exportGameDataToUe(project, tables, path.join(dir(), 'gamedata')))
+  handle('gameplay:build', (project: Project, o?: { only?: string[]; rebuild?: boolean }) => buildGameplay(project, o))
   handle('umg:build', (project: Project, o?: { rebuild?: boolean }) => buildUmg(project, o))
+  handle('slice:build', (project: Project, o?: SliceOptions) => buildSlice(project, o))
   const ledgerOf = (project: Project) => {
     const entries = buildLedger(project, listJobs(dir(), 100000), { paidPlans: getSettings().paidPlans ?? [] })
     return { entries, steam: steamDisclosure(entries) }
@@ -360,6 +337,11 @@ function registerIpc(): void {
       clearInterval(timer)
       flush()
     }
+  })
+  handle('release:fixPlugins', async (rs: ReleaseSettings, names: string[]) => {
+    if (buildRunning()) throw new Error(L('Derleme sürerken .uproject değiştirilmez', 'The .uproject is not changed while a build is running'))
+    const info = await ueProjectInfo(rs)
+    return { uproject: info.uproject, ...restrictPluginsToEditor(info.uproject, names) }
   })
   handle('release:build:cancel', () => cancelBuild())
   handle('release:build:running', () => buildRunning())

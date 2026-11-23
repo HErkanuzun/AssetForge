@@ -1,7 +1,8 @@
 # Unreal Engine
 
 AssetForge drives the **open Unreal Editor** with Python. No plugin is installed into your project and your
-`.uproject` is not changed; AssetForge only creates assets under its content folder.
+`.uproject` is not changed; AssetForge only creates assets under its content folder. Project config is only
+written when you ask (Game Data → Test level → start map).
 
 ## Connect
 
@@ -9,6 +10,10 @@ AssetForge drives the **open Unreal Editor** with Python. No plugin is installed
 2. **Project Settings → Plugins → Python → Enable Remote Execution**: tick it.
 3. Open your project, then press **Find Unreal** under **Settings → Unreal Engine**. The Workshop's Setup panel
    shows it as connected.
+
+With several editors open, set **Settings → Unreal Engine → Target project** to the project name that **Find
+Unreal** shows (for example `KirilmaProto`). Commands then go only to that editor, and AssetForge refuses to run
+them anywhere else, including over MCP.
 
 If Remote Execution cannot be reached, AssetForge can use Unreal's MCP server instead (address under
 Settings → Unreal Engine). Features built on Unreal 5.8's toolsets (UMG widgets, gameplay Blueprints) need
@@ -30,9 +35,12 @@ Everything goes under the **UE content root** from the Project Bible (for exampl
 - **VFX** flipbooks with Niagara systems, **UI** textures and Paper2D sprites.
 - **World**: terrain meshes, scattered instances and environment settings in the open level.
 - **Game data**: Data Assets, a dialogue StringTable, gameplay Blueprints and UMG widgets.
+- **Test level**: a playable grey-box map with the gameplay templates, a NavMesh and the AssetForge GameMode
+  ([Test level](game.md#test-level-unreal)).
 
 Scripts run in their own Python namespace, which is cleared afterwards, so AssetForge does not keep your
-assets "in use". Level changes (environment, scatter) are not saved for you, so you can review and undo them.
+assets "in use". Level changes (environment, scatter) are not saved for you, so you can review and undo them. The test level
+is AssetForge's own map and is saved.
 
 ## Tips
 

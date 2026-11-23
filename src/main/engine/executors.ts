@@ -17,7 +17,7 @@ import { runMusic, runProcess, runVoiceEleven } from './audioExec'
 import { parseBvh } from '../../shared/bvh'
 import { judgeMotion, measureMotion } from '../../shared/motionQa'
 import { loadMotion, motionInfo, saveMotion, type StoredMotion } from '../anim/store'
-import { runInUe } from '../integrations/ue'
+import { runInUe, saveDirtyIn } from '../integrations/ue'
 import { exportAssemblyToUe } from './ueAssembly'
 import { runFlipbook, runIconRender, runModularKit, runUiPrep } from './image2dExec'
 import { buildNiagara } from './ueNiagara'
@@ -37,6 +37,7 @@ import { createTask, downloadModelTask, waitTask, type MeshyTask } from '../prov
 import { allProviders, getSecret, getSettings, providerKey } from '../settings'
 import { openaiImage, openaiSpeech } from '../providers/openaiMedia'
 import { httpRun, type HttpKind } from '../providers/httpGeneric'
+import { renameGltfAssets } from './gltfNames'
 import { downloadTo, ensureDir, fileToDataUri, resourcePath, truncateWords } from '../util'
 import { aiLang } from '../../shared/i18n'
 import { L } from '../../shared/i18n'
@@ -1401,8 +1402,12 @@ const executors: Record<string, Executor> = {
       const name = prefix + base
       const textures: Record<string, string> = {}
       for (const [role, f] of Object.entries(subject.textures ?? {})) textures[role] = copy(f, `${t.naming.texture}${base}_${role}`)
+      const file = copy(subject.file, name)
+      // GLB'nin "Material_0" gibi ortak adları aynı klasördeki başka asset'in materyalini ezmesin
+      if (renameGltfAssets(file, base, { material: 'M_', texture: t.naming.texture }))
+        ctx.log(L(`GLB materyal / doku adları: M_${base}, ${t.naming.texture}${base}_…`, `GLB material / texture names: M_${base}, ${t.naming.texture}${base}_…`))
       const item: Record<string, unknown> = {
-        file: copy(subject.file, name),
+        file,
         dest: contentPath,
         name,
         type: subject.rigged ? 'skeletal_mesh' : 'static_mesh',
@@ -1583,6 +1588,16 @@ const executors: Record<string, Executor> = {
           } catch {
             /* sonuç satırı yok */
           }
+          // Interchange materyali / dokuları betik bittikten sonra bitirip kirli bırakabilir (derleme diskteki hâli kullanır):
+          // hedef klasörlerde kalanlar kaydedilir
+          // (bu ek adım başarısız olursa içe aktarma başarısız sayılmaz)
+          let saved: string[] = []
+          try {
+            saved = await saveDirtyIn([...new Set(items.map((i) => String(i.dest ?? '')).filter(Boolean))])
+          } catch {
+            /* editör meşgul / bağlantı koptu */
+          }
+          if (saved.length) ctx.log(L(`  ✓ kaydedildi: ${saved.join(', ')}`, `  ✓ saved: ${saved.join(', ')}`))
         }
       } catch (e) {
         ctx.warn(

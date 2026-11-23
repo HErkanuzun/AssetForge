@@ -115,4 +115,22 @@ describe('Unreal skill’leri', () => {
     expect(skills[1].instructions).toContain('dmg_*')
     for (const s of skills) expect(s.instructions.length).toBeLessThan(16000)
   })
+
+  it('arayüz İngilizceyken kural skill’i İngilizce yazılır', async () => {
+    const { buildSkills } = await import('../src/main/integrations/ueSkills')
+    const { setLang } = await import('../src/shared/i18n')
+    setLang('en')
+    try {
+      const p = defaultProject('Sand')
+      p.bible.projectName = 'Sand Courier'
+      p.bible.categories = []
+      const [rules] = buildSkills(p)
+      expect(rules.description).toContain('Folder, naming and setup rules')
+      expect(rules.instructions).toContain('L_AF_Slice')
+      expect(`${rules.description}
+${rules.instructions}`).not.toMatch(/[çğıöşüÇĞİÖŞÜ]/)
+    } finally {
+      setLang('tr')
+    }
+  })
 })

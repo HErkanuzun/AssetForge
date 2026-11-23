@@ -87,10 +87,40 @@ export interface UeExecResult {
   output: string
 }
 
+/**
+ * Komutların gideceği Unreal projesi (FApp::GetProjectName, ör. "KirilmaProto"). Birden çok editör açıkken yanlış
+ * projeye asset / Blueprint kurulmasın diye: FORGE_UE_PROJECT (testler) ya da Ayarlar → Unreal Engine → Hedef proje.
+ * Boş = ilk bulunan editör.
+ */
+export function ueTargetProject(): string {
+  return (process.env.FORGE_UE_PROJECT ?? getSettings().ueProject ?? '').trim()
+}
+
+/** Hedef proje adıyla eşleşen editör (büyük / küçük harf fark etmez); hedef yoksa ilki */
+export function pickUeNode(nodes: UeNode[], want = ueTargetProject()): UeNode | undefined {
+  if (!want) return nodes[0]
+  const w = want.toLowerCase()
+  return nodes.find((n) => n.projectName.toLowerCase() === w)
+}
+
+function notTarget(want: string, open: string[]): Error {
+  return new Error(
+    L(
+      `Açık Unreal editörlerinden hiçbiri “${want}” projesi değil (açık: ${open.join(', ') || 'yok'}). Ayarlar → Unreal Engine → Hedef proje.`,
+      `None of the open Unreal editors is the “${want}” project (open: ${open.join(', ') || 'none'}). Settings → Unreal Engine → Target project.`
+    )
+  )
+}
+
 /** Python kodunu açık Unreal Editor'de çalıştırır. */
 export async function execInUe(code: string, target?: string, timeoutMs = 10 * 60 * 1000): Promise<UeExecResult> {
   const nodes = await discoverUe()
-  const ue = target ? nodes.find((n) => n.nodeId === target) : nodes[0]
+  const ue = target ? nodes.find((n) => n.nodeId === target) : pickUeNode(nodes)
+  if (!ue && !target && nodes.length && ueTargetProject())
+    throw notTarget(
+      ueTargetProject(),
+      nodes.map((n) => n.projectName)
+    )
   if (!ue) throw new Error(L('Açık bir Unreal Editor bulunamadı (Python Remote Execution açık mı?)', 'No open Unreal Editor found (is Python Remote Execution enabled?)'))
 
   const server = net.createServer()
@@ -156,6 +186,8 @@ interface McpConn {
   url: string
   client: Client
   python?: { toolset: string; tool: string; arg: string } | null
+  /** MCP sunucusunun bağlı olduğu editörün projesi (hedef proje denetimi için, bir kez sorulur) */
+  project?: string
   /** describe_toolset çıktıları (araç arama için) */
   described?: { name: string; text: string }[]
 }
@@ -269,10 +301,24 @@ export function mcpSafeCode(code: string): string {
   ].join('\n')
 }
 
+/** MCP sunucusunun editöründeki proje adı (bağlantı başına bir kez) */
+async function mcpProject(c: McpConn, py: NonNullable<McpConn['python']>): Promise<string> {
+  if (c.project !== undefined) return c.project
+  const r = await ueTool(py.toolset, py.tool, { [py.arg]: mcpSafeCode('import unreal\nprint("AF_PROJECT=" + unreal.SystemLibrary.get_game_name())') }, 60_000)
+  const text = typeof r === 'string' ? r : JSON.stringify(r)
+  c.project = /AF_PROJECT=([^\s"\\]+)/.exec(text)?.[1] ?? ''
+  return c.project
+}
+
 /** Python'u Unreal MCP üzerinden çalıştırır; print çıktısı output'a gelir */
 export async function execInUeMcp(code: string, timeoutMs = 10 * 60 * 1000): Promise<UeExecResult> {
   const c = await ueMcp()
   const py = await mcpPythonTool(c)
+  const want = ueTargetProject()
+  if (want) {
+    const project = await mcpProject(c, py)
+    if (project.toLowerCase() !== want.toLowerCase()) throw notTarget(want, [project ? `${project} (MCP)` : 'MCP'])
+  }
   try {
     const r = await ueTool(py.toolset, py.tool, { [py.arg]: mcpSafeCode(code) }, timeoutMs)
     const out = typeof r === 'string' ? r : String((r as { returnValue?: unknown }).returnValue ?? JSON.stringify(r))
@@ -282,13 +328,21 @@ export async function execInUeMcp(code: string, timeoutMs = 10 * 60 * 1000): Pro
   }
 }
 
-/** Önce Remote Execution, bulunamazsa Unreal MCP. */
+/** Önce Remote Execution, bulunamazsa Unreal MCP. Hedef proje ayarlıysa yalnız o projenin editörü kullanılır. */
 export async function runInUe(code: string, timeoutMs = 10 * 60 * 1000): Promise<UeExecResult & { via: 'remote' | 'mcp' }> {
   const nodes = await discoverUe().catch(() => [])
-  if (nodes.length) return { ...(await execInUe(code, nodes[0].nodeId, timeoutMs)), via: 'remote' }
+  const node = pickUeNode(nodes)
+  if (node) return { ...(await execInUe(code, node.nodeId, timeoutMs)), via: 'remote' }
+  // Başka projelerin editörleri açık: MCP de muhtemelen onlardan birine bağlı, yine de proje adı denetlenir
+  const want = ueTargetProject()
   try {
     return { ...(await execInUeMcp(code, timeoutMs)), via: 'mcp' }
   } catch (e) {
+    if (want && nodes.length)
+      throw notTarget(
+        want,
+        nodes.map((n) => n.projectName)
+      )
     throw new Error(
       L(
         `Açık bir Unreal Editor bulunamadı: Remote Execution yanıt vermedi, MCP: ${(e as Error).message}`,
@@ -297,6 +351,29 @@ export async function runInUe(code: string, timeoutMs = 10 * 60 * 1000): Promise
       { cause: e }
     )
   }
+}
+
+/** Python: klasörlerin doğrudan içindeki kirli paketleri kaydeder, kaydedilenleri FORGE_RESULT ile yazar */
+export function saveDirtyInPy(folders: string[]): string {
+  return [
+    'import json, unreal',
+    `F = set(${JSON.stringify(folders.map((f) => f.replace(/\/+$/, '')))})`,
+    'out = []',
+    'for p in unreal.EditorLoadingAndSavingUtils.get_dirty_content_packages():',
+    '    n = str(p.get_name())',
+    '    if n.rsplit("/", 1)[0] in F and unreal.EditorAssetLibrary.save_asset(n, only_if_is_dirty=True):',
+    '        out.append(n)',
+    'print("FORGE_RESULT " + json.dumps(out))'
+  ].join('\n')
+}
+
+/** İçe aktarmadan kısa süre sonra hedef klasörlerde kirli kalanları kaydeder (Interchange bazı asset'leri sonradan bitirir) */
+export async function saveDirtyIn(folders: string[], delayMs = 1500): Promise<string[]> {
+  if (!folders.length) return []
+  await new Promise((r) => setTimeout(r, delayMs))
+  const r = await runInUe(saveDirtyInPy(folders), 60_000)
+  const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+  return line ? (JSON.parse(line.slice(13)) as string[]) : []
 }
 
 /** Unreal'a herhangi bir yoldan ulaşılabiliyor mu (ayarlar ekranı için) */

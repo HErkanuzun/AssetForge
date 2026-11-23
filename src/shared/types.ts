@@ -680,6 +680,8 @@ export interface SettingsPublic {
   blenderPath: string
   /** Unreal MCP sunucusu (Remote Execution yoksa yedek yol) */
   ueMcpUrl: string
+  /** Komutların gideceği Unreal projesi (birden çok editör açıkken); boş = ilk bulunan */
+  ueProject: string
   projectDir: string
   audioFormat: string
   concurrency: number
@@ -712,6 +714,7 @@ export interface SettingsPatch {
   backendsHome?: string
   blenderPath?: string
   ueMcpUrl?: string
+  ueProject?: string
   projectDir?: string
   audioFormat?: string
   concurrency?: number

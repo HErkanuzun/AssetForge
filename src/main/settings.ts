@@ -30,6 +30,8 @@ interface SettingsFile {
   blenderPath: string
   /** Unreal MCP sunucusu (Remote Execution yoksa yedek yol) */
   ueMcpUrl: string
+  /** Komutların gideceği Unreal projesi (birden çok editör açıkken); boş = ilk bulunan */
+  ueProject: string
   projectDir: string
   audioFormat: string
   concurrency: number
@@ -88,6 +90,7 @@ function defaults(): SettingsFile {
     comfyHome: path.join(app.getPath('userData'), 'comfyui'),
     blenderPath: detectBlender(),
     ueMcpUrl: 'http://127.0.0.1:8000/mcp',
+    ueProject: '',
     projectDir: path.join(app.getPath('documents'), 'AssetForge', 'Projem'),
     // 44.1 kHz PCM ElevenLabs Pro plan ister; 24 kHz tüm planlarda çalışır
     audioFormat: 'pcm_24000',
@@ -240,6 +243,7 @@ export function publicSettings(): SettingsPublic {
     comfyHome: s.comfyHome,
     blenderPath: s.blenderPath,
     ueMcpUrl: s.ueMcpUrl,
+    ueProject: s.ueProject ?? '',
     projectDir: s.projectDir,
     audioFormat: s.audioFormat,
     concurrency: s.concurrency,

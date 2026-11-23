@@ -4,7 +4,7 @@
 import { designMarkdown } from '../../shared/design'
 import type { Project } from '../../shared/types'
 import { ueFindToolset, ueTool } from './ue'
-import { aiLang } from '../../shared/i18n'
+import { aiLang, L } from '../../shared/i18n'
 
 export interface SkillSpec {
   assetName: string
@@ -15,7 +15,7 @@ export interface SkillSpec {
 const MAX = 14000
 
 function clip(s: string, n = MAX): string {
-  return s.length > n ? `${s.slice(0, n)}\n\n(… kısaltıldı; tamamı AssetForge’daki get_game_design aracında)` : s
+  return s.length > n ? `${s.slice(0, n)}\n\n${L('(… kısaltıldı; tamamı AssetForge’daki get_game_design aracında)', '(… shortened; the full text is in AssetForge’s get_game_design tool)')}` : s
 }
 
 /** Asset adı: PascalCase, yalnızca harf/rakam */
@@ -41,14 +41,29 @@ export function buildSkills(p: Project): SkillSpec[] {
   if (p.design) {
     out.push({
       assetName: skillName('AF', game, 'Game Design'),
-      description: `${game} oyununun tasarımı (tasarım sütunları, oyun ve hikâye döngüleri, karakterler, arayüz ekranları). Oyuna mekanik, seviye, görev, UI ya da içerik eklerken ve bir özelliğin oyuna uyup uymadığına karar verirken kullan.`,
+      description: L(
+        `${game} oyununun tasarımı (tasarım sütunları, oyun ve hikâye döngüleri, karakterler, arayüz ekranları). Oyuna mekanik, seviye, görev, UI ya da içerik eklerken ve bir özelliğin oyuna uyup uymadığına karar verirken kullan.`,
+        `The design of ${game} (design pillars, gameplay and story loops, characters, UI screens). Use it when adding mechanics, levels, quests, UI or content to the game and when deciding whether a feature fits.`
+      ),
       instructions: clip(
         [
-          'Bu oyunun tasarım dokümanı aşağıda. Kurallar:',
-          '- Eklediğin her şey tasarım sütunlarından en az birine hizmet etmeli; çelişiyorsa kullanıcıya söyle.',
-          '- Oyun döngülerindeki adımlar (eylem → zorluk → ödül → ilerleme) oyunda karşılığı olan sistemlerdir; bir adımı kuruyorsan bağlı olduğu döngüyü bozma.',
-          '- UI kurarken ekran adlarını, öğeleri ve veri bağlantılarını buradaki listeden al; ekranlar arası geçişler buradaki akışa uysun.',
-          `- Hikâye olayları ve karakter adları buradakiyle tutarlı olsun. Kullanıcı ${aiLang()} konuşur (yanıtları bu dilde ver).`,
+          L('Bu oyunun tasarım dokümanı aşağıda. Kurallar:', 'The design document of this game is below. Rules:'),
+          L(
+            '- Eklediğin her şey tasarım sütunlarından en az birine hizmet etmeli; çelişiyorsa kullanıcıya söyle.',
+            '- Everything you add must serve at least one design pillar; if it conflicts, tell the user.'
+          ),
+          L(
+            '- Oyun döngülerindeki adımlar (eylem → zorluk → ödül → ilerleme) oyunda karşılığı olan sistemlerdir; bir adımı kuruyorsan bağlı olduğu döngüyü bozma.',
+            '- The steps of the gameplay loops (action → challenge → reward → progression) are systems in the game; when you build a step, do not break the loop it belongs to.'
+          ),
+          L(
+            '- UI kurarken ekran adlarını, öğeleri ve veri bağlantılarını buradaki listeden al; ekranlar arası geçişler buradaki akışa uysun.',
+            '- When building UI, take screen names, elements and data bindings from the list here; transitions between screens follow the flow here.'
+          ),
+          L(
+            `- Hikâye olayları ve karakter adları buradakiyle tutarlı olsun. Kullanıcı ${aiLang()} konuşur (yanıtları bu dilde ver).`,
+            `- Story events and character names stay consistent with this. The user speaks ${aiLang()} (reply in that language).`
+          ),
           '',
           designMarkdown(p)
         ].join('\n')
@@ -58,26 +73,66 @@ export function buildSkills(p: Project): SkillSpec[] {
 
   out.push({
     assetName: skillName('AF', game, 'Asset Rules'),
-    description: `${game} için AssetForge’un ürettiği asset’lerin klasör, adlandırma ve kurulum kuralları; oyuna asset yerleştirirken, içe aktarılan asset’leri optimize ederken ya da araç / hareketli obje kurarken kullan.`,
+    description: L(
+      `${game} için AssetForge’un ürettiği asset’lerin klasör, adlandırma ve kurulum kuralları; oyuna asset yerleştirirken, içe aktarılan asset’leri optimize ederken ya da araç / hareketli obje kurarken kullan.`,
+      `Folder, naming and setup rules for the assets AssetForge makes for ${game}; use it when placing assets in the game, optimizing imported assets or setting up vehicles / moving objects.`
+    ),
     instructions: [
-      `Asset’ler ${root}/<kategori>/ altında. Adlandırma: statik mesh ${n.staticMesh}, iskeletli mesh ${n.skeletalMesh}, doku ${n.texture}, materyal örneği ${n.materialInstance}, ses ${n.sound}.`,
-      `Bütçe: varsayılan ${t.defaultTriBudget} üçgen, doku ${t.textureRes}${t.masterMaterial ? `, master materyal ${t.masterMaterial}` : ''}. Kategori kuralları:`,
-      ...p.bible.categories.map((c) => `- ${c.code} ${c.name}: ${c.triBudget || t.defaultTriBudget} üçgen, ${c.textureRes}${c.styleNotes ? ` — ${c.styleNotes}` : ''}`),
+      L(
+        `Asset’ler ${root}/<kategori>/ altında. Adlandırma: statik mesh ${n.staticMesh}, iskeletli mesh ${n.skeletalMesh}, doku ${n.texture}, materyal örneği ${n.materialInstance}, ses ${n.sound}.`,
+        `Assets are under ${root}/<category>/. Naming: static mesh ${n.staticMesh}, skeletal mesh ${n.skeletalMesh}, texture ${n.texture}, material instance ${n.materialInstance}, sound ${n.sound}.`
+      ),
+      L(
+        `Bütçe: varsayılan ${t.defaultTriBudget} üçgen, doku ${t.textureRes}${t.masterMaterial ? `, master materyal ${t.masterMaterial}` : ''}. Kategori kuralları:`,
+        `Budget: ${t.defaultTriBudget} triangles by default, textures ${t.textureRes}${t.masterMaterial ? `, master material ${t.masterMaterial}` : ''}. Category rules:`
+      ),
+      ...p.bible.categories.map((c) => `- ${c.code} ${c.name}: ${c.triBudget || t.defaultTriBudget} ${L('üçgen', 'triangles')}, ${c.textureRes}${c.styleNotes ? ` — ${c.styleNotes}` : ''}`),
       '',
-      'Montajlı araçlar ve hareketli objeler (AssetForge montaj rigi):',
-      '- Klasörleri <kategori>/<asset>/: iskeletli mesh, PA_ fizik asset’i, ABP_ araç Anim Blueprint’i, BP_ araç Blueprint’i, Anims/ (açılma/kapanma klipleri), Audio/ (kit sesleri, MS_*_Engine motor MetaSound’u).',
-      '- Kemikler: root, her hareketli parça için bir kemik (tekerlek, kapı, kaput, bagaj…; pivot menteşede), efekt noktaları fx_* kemikleri (egzoz, far, toz, kıvılcım). Efekt eklerken bu kemiklere bağla.',
-      '- Ezilme: dmg_* morph target’ları (ön, arka, sol, sağ…) ve vertex color R kanalı = hasar maskesi. Çarpışma hasarını morph ağırlığıyla ve materyalde maskeyle göster; tekerleklerde maske yok.',
-      '- Motor sesi MetaSound’unun girişleri: RPM, Throttle ve RPMAlpha (0-1 devir oranı). Araç yalnızca oran gönderiyorsa RPMAlpha’yı kullan.',
-      '- Araç Blueprint’leri projedeki KV araç şablonlarından türetilir: tekerlek yarıçapı/genişliği, kapılar, koltuklar, farlar ve egzoz montajdan ayarlıdır; elle değiştirirken montajla çelişme.',
+      L('Montajlı araçlar ve hareketli objeler (AssetForge montaj rigi):', 'Assembled vehicles and moving objects (AssetForge assembly rig):'),
+      L(
+        '- Klasörleri <kategori>/<asset>/: iskeletli mesh, PA_ fizik asset’i, ABP_ araç Anim Blueprint’i, BP_ araç Blueprint’i, Anims/ (açılma/kapanma klipleri), Audio/ (kit sesleri, MS_*_Engine motor MetaSound’u).',
+        '- Their folder is <category>/<asset>/: skeletal mesh, PA_ physics asset, ABP_ vehicle Anim Blueprint, BP_ vehicle Blueprint, Anims/ (open / close clips), Audio/ (kit sounds, MS_*_Engine engine MetaSound).'
+      ),
+      L(
+        '- Kemikler: root, her hareketli parça için bir kemik (tekerlek, kapı, kaput, bagaj…; pivot menteşede), efekt noktaları fx_* kemikleri (egzoz, far, toz, kıvılcım). Efekt eklerken bu kemiklere bağla.',
+        '- Bones: root, one bone per moving part (wheel, door, hood, trunk…; pivot at the hinge), effect points are fx_* bones (exhaust, headlight, dust, sparks). Attach effects to these bones.'
+      ),
+      L(
+        '- Ezilme: dmg_* morph target’ları (ön, arka, sol, sağ…) ve vertex color R kanalı = hasar maskesi. Çarpışma hasarını morph ağırlığıyla ve materyalde maskeyle göster; tekerleklerde maske yok.',
+        '- Denting: dmg_* morph targets (front, rear, left, right…) and the vertex color R channel = damage mask. Show crash damage with the morph weight and the mask in the material; wheels have no mask.'
+      ),
+      L(
+        '- Motor sesi MetaSound’unun girişleri: RPM, Throttle ve RPMAlpha (0-1 devir oranı). Araç yalnızca oran gönderiyorsa RPMAlpha’yı kullan.',
+        '- Engine sound MetaSound inputs: RPM, Throttle and RPMAlpha (0-1 rev ratio). If the vehicle only sends a ratio, use RPMAlpha.'
+      ),
+      L(
+        '- Araç Blueprint’leri projedeki KV araç şablonlarından türetilir: tekerlek yarıçapı/genişliği, kapılar, koltuklar, farlar ve egzoz montajdan ayarlıdır; elle değiştirirken montajla çelişme.',
+        '- Vehicle Blueprints derive from the project’s KV vehicle templates: wheel radius / width, doors, seats, headlights and exhaust come from the assembly; when editing by hand, do not contradict the assembly.'
+      ),
       '',
-      'İçe aktarılan asset’leri optimize ederken:',
-      '- Üçgen sayısını bütçeyle karşılaştır; statik mesh’lerde Nanite uygunsa aç, iskeletli mesh’lerde LOD’ları (≈%50/%25/%10) kontrol et.',
-      '- Çarpışma: statik mesh’lerde basit çarpışma; iskeletli mesh’lerde fizik asset’i kutuları gövdeyi sarmalı, tekerlekler fizik asset’ine girmez.',
-      '- Dokular: renk sRGB, normal/maske doğrusal ve doğru sıkıştırma; gereksiz yüksek çözünürlüğü düşür.',
-      '- Değişiklikten önce ve sonra kaydet; birden fazla asset’e dokunan işleri tek tek yap.',
+      L('İçe aktarılan asset’leri optimize ederken:', 'When optimizing imported assets:'),
+      L(
+        '- Üçgen sayısını bütçeyle karşılaştır; statik mesh’lerde Nanite uygunsa aç, iskeletli mesh’lerde LOD’ları (≈%50/%25/%10) kontrol et.',
+        '- Compare the triangle count with the budget; turn on Nanite for static meshes where it fits, check LODs (≈50%/25%/10%) on skeletal meshes.'
+      ),
+      L(
+        '- Çarpışma: statik mesh’lerde basit çarpışma; iskeletli mesh’lerde fizik asset’i kutuları gövdeyi sarmalı, tekerlekler fizik asset’ine girmez.',
+        '- Collision: simple collision on static meshes; on skeletal meshes the physics asset boxes wrap the body, wheels are not in the physics asset.'
+      ),
+      L(
+        '- Dokular: renk sRGB, normal/maske doğrusal ve doğru sıkıştırma; gereksiz yüksek çözünürlüğü düşür.',
+        '- Textures: color sRGB, normal / mask linear with the right compression; lower needlessly high resolutions.'
+      ),
+      L('- Değişiklikten önce ve sonra kaydet; birden fazla asset’e dokunan işleri tek tek yap.', '- Save before and after changes; do jobs that touch several assets one by one.'),
+      L(
+        '- AssetForge’un deneme haritası (Maps/L_AF_Slice) AF_Slice etiketli aktörlerle kurulur; yeniden kurulumda yalnız onlar yenilenir, haritaya eklediğin başka aktörler korunur.',
+        '- AssetForge’s test level (Maps/L_AF_Slice) is built from actors tagged AF_Slice; building it again only renews those, other actors you add to the map are kept.'
+      ),
       '',
-      'Yeni asset gerekiyorsa (model, ses, doku, efekt): kullanıcıya AssetForge’da üretmesini öner ya da AssetForge MCP araçları erişilebilirse onları kullan.'
+      L(
+        'Yeni asset gerekiyorsa (model, ses, doku, efekt): kullanıcıya AssetForge’da üretmesini öner ya da AssetForge MCP araçları erişilebilirse onları kullan.',
+        'If a new asset is needed (model, sound, texture, effect): suggest making it in AssetForge, or use the AssetForge MCP tools if they are available.'
+      )
     ].join('\n')
   })
   return out
@@ -90,7 +145,10 @@ function textOf(r: unknown): string {
 /** Skill'leri Unreal'a yazar (varsa günceller). Dönen: yapılanların listesi */
 export async function teachUe(p: Project): Promise<string[]> {
   const ts = await ueFindToolset('CreateSkill')
-  if (!ts) throw new Error('Unreal’da Agent Skill araç seti yok (Unreal MCP ve Toolset Registry eklentisi açık mı?)')
+  if (!ts)
+    throw new Error(
+      L('Unreal’da Agent Skill araç seti yok (Unreal MCP ve Toolset Registry eklentisi açık mı?)', 'Unreal has no Agent Skill toolset (are Unreal MCP and the Toolset Registry plugin enabled?)')
+    )
   const folder = `${p.bible.technical.ueContentRoot.replace(/\/$/, '')}/Skills/`
   const existing = textOf(await ueTool(ts, 'ListSkills', {}).catch(() => ''))
   const done: string[] = []
@@ -98,10 +156,10 @@ export async function teachUe(p: Project): Promise<string[]> {
     const found = new RegExp(`[\\w/]*/${s.assetName}\\.${s.assetName}(?:_C)?`).exec(existing)?.[0]
     if (found) {
       await callEither(ts, 'UpdateSkill', { skillPath: found, description: s.description, details: { instructions: s.instructions } })
-      done.push(`güncellendi: ${found}`)
+      done.push(L(`güncellendi: ${found}`, `updated: ${found}`))
     } else {
       await callEither(ts, 'CreateSkill', { folderPath: folder, assetName: s.assetName, description: s.description, details: { instructions: s.instructions } })
-      done.push(`oluşturuldu: ${folder}${s.assetName}`)
+      done.push(L(`oluşturuldu: ${folder}${s.assetName}`, `created: ${folder}${s.assetName}`))
     }
   }
   return done

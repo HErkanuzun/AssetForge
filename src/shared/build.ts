@@ -45,6 +45,38 @@ export interface BuildOptions {
   clean: boolean
   /** Derlemeyi ZIP'le (itch.io / elle yükleme için) */
   zip: boolean
+  /** Derlemeden sonra oyunu penceresiz kısa süre açıp haritanın yüklendiğini denetle (varsayılan açık) */
+  launchTest?: boolean
+  /** Eklenti denetimi sorun bulsa da derle */
+  ignorePluginIssues?: boolean
+}
+
+/** Paketli oyunu açılışta çökerten eklenti zinciri: `plugin` oyun için açık, `missing` pakette yok */
+export interface PluginIssue {
+  plugin: string
+  missing: string
+  chain: string[]
+  source: 'project' | 'default'
+  /** Eklentinin oyunda modülü yok: .uproject'te editörle sınırlamak güvenli */
+  editorOnly: boolean
+}
+
+export function describePluginIssue(i: PluginIssue): string {
+  const why = i.source === 'default' ? L('varsayılan açık', 'enabled by default') : L('.uproject’te açık', 'enabled in the .uproject')
+  return i.missing === i.plugin
+    ? L(`${i.plugin} (${why}) pakette yok`, `${i.plugin} (${why}) is not in the build`)
+    : L(`${i.chain.join(' → ')} (${why}): “${i.missing}” pakette yok`, `${i.chain.join(' → ')} (${why}): “${i.missing}” is not in the build`)
+}
+
+/** Derlemeden sonra paketli oyunun kısa açılış denemesi (-nullrhi, pencere yok) */
+export interface LaunchTest {
+  ok: boolean
+  seconds: number
+  map?: string
+  gameMode?: string
+  exitCode?: number | null
+  error?: string
+  log?: string
 }
 
 export interface BuildTarget {
@@ -66,6 +98,8 @@ export interface UeProjectInfo {
   /** Editörde kaydedilmemiş paketler (pişirme diskteki hâli kullanır) */
   dirty: string[]
   via: 'editor' | 'file'
+  /** Paketli oyunu açılışta çökertecek eklentiler (derleme öncesi tahmin) */
+  pluginIssues: PluginIssue[]
 }
 
 export interface BuildResult {
@@ -84,6 +118,8 @@ export interface BuildResult {
   errors: string[]
   warnings: string[]
   command: string
+  pluginIssues?: PluginIssue[]
+  launch?: LaunchTest
 }
 
 /** Windows yolu: ileri eğik çizgiler ters çevrilir, sondaki ayraç atılır */
@@ -133,7 +169,7 @@ export function quoteArg(a: string): string {
   return `"${a.replace(/"/g, '')}"`
 }
 
-export type BuildStage = 'prepare' | 'build' | 'cook' | 'stage' | 'package' | 'archive' | 'done' | 'failed'
+export type BuildStage = 'prepare' | 'build' | 'cook' | 'stage' | 'package' | 'archive' | 'launch' | 'done' | 'failed'
 export const STAGE_LABEL: Record<BuildStage, string> = {
   prepare: L('Hazırlık', 'Preparing'),
   build: L('Derleme', 'Compiling'),
@@ -141,6 +177,7 @@ export const STAGE_LABEL: Record<BuildStage, string> = {
   stage: L('Sahneleme', 'Staging'),
   package: L('Paketleme', 'Packaging'),
   archive: L('Arşivleme', 'Archiving'),
+  launch: L('Açılış denemesi', 'Launch test'),
   done: L('Bitti', 'Done'),
   failed: L('Başarısız', 'Failed')
 }

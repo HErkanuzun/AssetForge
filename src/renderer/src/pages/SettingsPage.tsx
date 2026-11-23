@@ -549,6 +549,15 @@ export default function SettingsPage() {
             {L('Unreal’ı bul', 'Find Unreal')}
           </AsyncButton>
           <div style={{ height: 14 }} />
+          <Field
+            label={L('Hedef Unreal projesi', 'Target Unreal project')}
+            help={L(
+              'Birden çok editör açıkken komutlar yalnız bu projeye gider (ör. KirilmaProto; “Unreal’ı bul” adları gösterir). Boş = ilk bulunan editör.',
+              'With several editors open, commands go only to this project (e.g. KirilmaProto; “Find Unreal” shows the names). Empty = the first editor found.'
+            )}
+          >
+            <TextInput value={s.ueProject} onChange={(v) => patch({ ueProject: v.trim() })} />
+          </Field>
           <Field label={L('Unreal MCP adresi', 'Unreal MCP address')} help={L('Remote Execution yoksa yedek yol; boş = kullanma', 'Fallback when Remote Execution is off; empty = do not use')}>
             <TextInput value={s.ueMcpUrl} onChange={(v) => patch({ ueMcpUrl: v })} />
           </Field>

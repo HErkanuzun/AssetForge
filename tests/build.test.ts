@@ -31,13 +31,28 @@ function fakeProject(name: string, opts: { assoc?: string; source?: string; vers
 }
 
 /** Sahte motor: RunUAT.bat aşama satırlarını basar, arşiv klasörüne exe + pak yazar (ya da bekler) */
-function fakeEngine(name: string, archive: string, mode: 'ok' | 'fail' | 'slow') {
+function fakeEngine(name: string, archive: string, mode: 'ok' | 'fail' | 'slow' | 'plugin', uproject?: string) {
   const eng = path.join(tmp, name, 'Engine')
   const bat = path.join(eng, 'Build', 'BatchFiles')
   fs.mkdirSync(bat, { recursive: true })
   const w = path.join(archive, 'Windows')
-  const L = ['@echo off', 'echo Parsing command line: %*', 'echo ********** BUILD COMMAND STARTED **********', 'echo ********** COOK COMMAND STARTED **********']
-  if (mode === 'slow') L.push('ping -n 60 127.0.0.1 >nul')
+  const L = ['@echo off', 'echo Parsing command line: %*', 'echo ********** BUILD COMMAND STARTED **********']
+  if (mode === 'plugin' && uproject) {
+    // UBT'nin hedef makbuzu: EditorToolset pakette, bağımlılığı ToolsetRegistry yok (UE 5.8)
+    const pl = path.join(eng, 'Plugins', 'Experimental', 'EditorToolset')
+    fs.mkdirSync(pl, { recursive: true })
+    fs.writeFileSync(
+      path.join(pl, 'EditorToolset.uplugin'),
+      JSON.stringify({ EditorOnly: true, Modules: [{ Name: 'EditorToolset', Type: 'Editor', TargetAllowList: ['Editor'] }], Plugins: [{ Name: 'ToolsetRegistry', Enabled: true }] })
+    )
+    const tpl = path.join(eng, 'receipt.json')
+    fs.writeFileSync(tpl, JSON.stringify({ TargetType: 'Game', RuntimeDependencies: [{ Path: '$(EngineDir)/Plugins/Experimental/EditorToolset/EditorToolset.uplugin', Type: 'UFS' }] }))
+    const bin = path.join(path.dirname(uproject), 'Binaries', 'Win64')
+    // "type" yeni dosya yazar (copy eski zaman damgasını korur)
+    L.push(`mkdir "${bin}" 2>nul`, `type "${tpl}" > "${bin}\\${path.basename(uproject, '.uproject')}.target"`)
+  }
+  L.push('echo ********** COOK COMMAND STARTED **********')
+  if (mode === 'slow' || mode === 'plugin') L.push('ping -n 60 127.0.0.1 >nul')
   if (mode === 'fail') L.push('echo LogCook: Error: Missing package /Game/Broken', 'echo BUILD FAILED', 'echo AutomationTool exiting with ExitCode=25 (Error_UnknownCookFailure)', 'exit /b 25')
   L.push(
     'echo ********** STAGE COMMAND STARTED **********',
@@ -156,11 +171,12 @@ describe.skipIf(!win)('derleme (sahte RunUAT)', () => {
       project,
       pdir,
       { uproject: fakeProject('OkProj', { version: '0.9.0' }), engineDir, steamAppId: '480', steamDepotId: '481', itchTarget: 'ben/oyun' },
-      { config: 'Shipping', version: '', clean: false, zip: true },
+      { config: 'Shipping', version: '', clean: false, zip: true, launchTest: false },
       (l) => lines.push(l),
       (s) => stages.push(s)
     )
     expect(r.ok).toBe(true)
+    expect(r.launch).toBeUndefined()
     expect(path.basename(r.dir)).toBe('KirilmaOyunu_0.9.0_Shipping')
     expect(stages).toEqual(['prepare', 'build', 'cook', 'stage', 'archive', 'done'])
     expect(r.exe).toBe('Oyun.exe')
@@ -195,6 +211,67 @@ describe.skipIf(!win)('derleme (sahte RunUAT)', () => {
     expect(r.warnings.join(' ')).toMatch(/çıkış kodu 25/)
     expect(r.steam).toBeUndefined()
     expect(r.zip).toBeUndefined()
+  }, 60000)
+
+  it('açılış denemesi: açılmayan oyun derlemeyi başarısız yapar, ZIP / betik yazılmaz', async () => {
+    const pdir = path.join(tmp, 'af-launch')
+    const out = path.join(pdir, 'release', 'builds', buildFolder(project, '1.0.0', 'Development'))
+    const engineDir = fakeEngine('EngLaunch', path.join(out, 'Game'), 'ok')
+    const stages: BuildStage[] = []
+    const r = await runBuild(
+      project,
+      pdir,
+      { uproject: fakeProject('LaunchProj'), engineDir, itchTarget: 'ben/oyun' },
+      { config: 'Development', version: '', clean: false, zip: true },
+      () => undefined,
+      (s) => stages.push(s)
+    )
+    expect(stages).toContain('launch')
+    expect(stages.at(-1)).toBe('failed')
+    expect(r.ok).toBe(false)
+    expect(r.launch?.ok).toBe(false)
+    expect(r.errors[0]).toMatch(/Paketli oyun açılmıyor/)
+    expect(r.zip).toBeUndefined()
+    expect(r.itch).toBeUndefined()
+  }, 60000)
+
+  it('eklenti denetimi: makbuz pişirmeden önce okunur, derleme durur; sonraki derleme hiç başlamaz', async () => {
+    const pdir = path.join(tmp, 'af-plugin')
+    const out = path.join(pdir, 'release', 'builds', buildFolder(project, '1.0.0', 'Development'))
+    const up = fakeProject('PluginProj')
+    fs.writeFileSync(up, JSON.stringify({ FileVersion: 3, EngineAssociation: '5.8', Plugins: [{ Name: 'EditorToolset', Enabled: true }] }))
+    const old = new Date(Date.now() - 60_000)
+    fs.utimesSync(up, old, old)
+    const engineDir = fakeEngine('EngPlugin', path.join(out, 'Game'), 'plugin', up)
+    const t0 = Date.now()
+    const stages: BuildStage[] = []
+    const r = await runBuild(
+      project,
+      pdir,
+      { uproject: up, engineDir },
+      { config: 'Development', version: '', clean: false, zip: false },
+      () => undefined,
+      (s) => stages.push(s)
+    )
+    expect(Date.now() - t0).toBeLessThan(30000)
+    expect(r.ok).toBe(false)
+    expect(stages).toContain('cook')
+    expect(stages).not.toContain('stage')
+    expect(r.pluginIssues).toEqual([{ plugin: 'EditorToolset', missing: 'ToolsetRegistry', chain: ['EditorToolset', 'ToolsetRegistry'], source: 'project', editorOnly: true }])
+    expect(r.errors[0]).toMatch(/EditorToolset → ToolsetRegistry/)
+    expect(r.errors[0]).toMatch(/uproject/)
+    // makbuz .uproject'ten yeni: ikinci derleme RunUAT'ı hiç çalıştırmaz
+    const stages2: BuildStage[] = []
+    const r2 = await runBuild(
+      project,
+      pdir,
+      { uproject: up, engineDir },
+      { config: 'Development', version: '', clean: false, zip: false },
+      () => undefined,
+      (s) => stages2.push(s)
+    )
+    expect(stages2).toEqual(['failed'])
+    expect(r2.pluginIssues?.[0].plugin).toBe('EditorToolset')
   }, 60000)
 
   it('iptal: süreç ağacı kapanır, ikinci derleme reddedilir', async () => {

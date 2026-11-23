@@ -64,6 +64,9 @@ export function createApi(b: ForgeBridge): ForgeApi {
     umg: {
       build: (project, o) => call('umg:build', project, o)
     },
+    slice: {
+      build: (project, o) => call('slice:build', project, o)
+    },
     release: {
       ledger: (project) => call('release:ledger', project),
       export: (project) => call('release:export', project),
@@ -74,6 +77,7 @@ export function createApi(b: ForgeBridge): ForgeApi {
       shots: (o) => call('release:shots', o),
       build: (project, rs, o) => call('release:build', project, rs, o),
       cancelBuild: () => call('release:build:cancel'),
+      fixPlugins: (rs, names) => call('release:fixPlugins', rs, names),
       buildRunning: () => call('release:build:running'),
       onBuildLog: (cb) => b.on('release:build:log', cb),
       onBuildStage: (cb) => b.on('release:build:stage', cb),

@@ -11,6 +11,7 @@ import type { Artifact, AssetSpec, Job } from '../src/shared/types'
 
 const ue = vi.hoisted(() => ({
   scripts: [] as string[],
+  saved: [] as string[][],
   calls: [] as { tool: string; args: Record<string, unknown> }[],
   result: [] as unknown[],
   toolset: 'NiagaraToolset_System' as string | null,
@@ -21,6 +22,10 @@ vi.mock('../src/main/integrations/ue', () => ({
   runInUe: async (code: string) => {
     ue.scripts.push(code)
     return { success: true, result: '', output: code.includes('MANIFEST') ? `FORGE_RESULT ${JSON.stringify(ue.result)}` : '', via: 'remote' }
+  },
+  saveDirtyIn: async (folders: string[]) => {
+    ue.saved.push(folders)
+    return []
   },
   ueFindToolset: async () => ue.toolset,
   ueTool: async (_ts: string, tool: string, args: Record<string, unknown>) => {
@@ -164,6 +169,8 @@ describe('Unreal Export: VFX ve 2D', () => {
     expect(JSON.stringify(set.args)).toContain('"rendererIndex":1')
     expect(JSON.stringify(set.args)).toContain(`MI_${B('Fire')}.MI_${B('Fire')}`)
     expect(ue.scripts.at(-1)).toContain('save_asset')
+    // içe aktarmadan sonra hedef klasörde kirli kalanlar kaydedilir
+    expect(ue.saved.at(-1)).toEqual(['/Game/AssetForge/FX'])
     expect(warns).toEqual([])
     expect(logs.some((l) => /Niagara: NS_Fire/.test(l))).toBe(true)
   })

@@ -62,3 +62,24 @@ The **Game Data** page has four tables: items, enemies, quests and branching dia
 
 `ItemData` / `EnemyData` fields are typed to the game data classes. Existing Blueprints are not changed;
 **Rebuild** replaces them.
+
+## Test level (Unreal)
+
+**Build the level** (below the gameplay templates) creates a playable vertical slice, `<content root>/Maps/L_AF_Slice`:
+
+- A 40 × 24 m grey-box floor with walls, and a middle wall whose gate is closed by `BP_AF_Door`.
+- Sun, sky atmosphere, sky light and fog, a player start and a navigation mesh, so the enemy patrols. AssetForge
+  rebuilds the navigation and waits for it before saving.
+- Three pickups, two breakables, a damage zone and an enemy from the gameplay templates. Static meshes you imported
+  into the content root go along the walls. A mesh named like a crate or barrel becomes the breakable's look, and
+  one named like a coin, gem or potion becomes the pickup's look.
+- World Settings → GameMode is `BP_AF_GameMode` when the UI was built, so Play opens the main menu, the HUD and
+  pause on Esc / P.
+
+Every actor it places is tagged `AF_Slice`. Building again only replaces those actors and keeps anything you added.
+If the open level has unsaved changes, nothing happens, so your work is never lost. Tick **Make it the game and
+editor start map** to set Project Settings → Maps & Modes (it writes `Config/DefaultEngine.ini`); a packaged build
+then opens this level.
+
+AssetForge tests this whole chain in a temporary blank project: import, game data, templates, UMG, test level,
+playing in the editor (menu button, pickup, door, breaking, damage, patrol) and a packaged Win64 build.

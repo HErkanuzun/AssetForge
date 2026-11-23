@@ -154,7 +154,7 @@ AssetForge uses [Semantic Versioning](https://semver.org). The current version i
 | 0.7 | Feb 2027 | Tests, CI checks, crash reporting |
 | 0.8 | Mar 2027 | Vehicle rig tier 3, Niagara VFX templates |
 | 0.9 | Apr 2027 | Beta: auto-update (done in 0.18), signed installer (signing ready in 0.18), [documentation site](https://herkanuzun.github.io/AssetForge/) (done in 0.19) |
-| **1.0** | May 2027 | Stable project format and MCP API (frozen in 0.18) |
+| **1.0** | May 2027 | Stable project format and MCP API (frozen in 0.18), end-to-end Unreal test (done in 0.20) |
 
 Full plan: [ROADMAP.md](ROADMAP.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
 

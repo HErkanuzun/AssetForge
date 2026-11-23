@@ -72,6 +72,7 @@ const EDIT = new Set([
   'gamedata:exportUe',
   'gameplay:build',
   'umg:build',
+  'slice:build',
   'release:export',
   'release:pack',
   'release:promo',

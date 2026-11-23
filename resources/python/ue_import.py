@@ -35,9 +35,57 @@ def make_task(filename, dest, name, options=None):
     return task
 
 
+def _gltf_pipelines():
+    """Projenin glTF içe aktarma yığınındaki Generic Assets pipeline'ları (Project Settings → Interchange)"""
+    out = []
+    try:
+        c = unreal.get_default_object(unreal.InterchangeProjectSettings).get_editor_property("content_import_settings")
+        stack = c.get_editor_property("pipeline_stacks")[c.get_editor_property("default_pipeline_stack")]
+        paths = stack.get_editor_property("pipelines")
+        for t in stack.get_editor_property("per_translator_pipelines"):
+            if t.get_editor_property("translator") == unreal.InterchangeGLTFTranslator.static_class():
+                paths = t.get_editor_property("pipelines")
+        for sp in paths:
+            a = unreal.load_asset(sp.export_text())
+            if isinstance(a, unreal.InterchangeGenericAssetsPipeline):
+                out.append(a)
+    except Exception:  # noqa: BLE001 — Interchange yok / eski sürüm: varsayılan davranış
+        pass
+    return out
+
+
 def import_one(task):
-    asset_tools.import_asset_tasks([task])
+    # UE 5.8'in glTF varsayılanı asset'leri sahne ve tür alt klasörlerine koyar (SM_X/StaticMeshes/SM_X): mesh beklenen
+    # yolda olmaz, LOD / çarpışma / materyal kurulumu atlanır. İçe aktarma süresince kapatılır (yalnız bellekte, bildirimsiz:
+    # motor asset'i kirli işaretlenmez) ve sonra eski haline döner.
+    restore = []
+    if task.filename.lower().endswith((".glb", ".gltf")):
+        never = unreal.PropertyAccessChangeNotifyMode.NEVER
+        for p in _gltf_pipelines():
+            old = (p.get_editor_property("scene_name_sub_folder"), p.get_editor_property("asset_type_sub_folders"))
+            if any(old):
+                restore.append((p, old))
+                p.set_editor_property("scene_name_sub_folder", False, never)
+                p.set_editor_property("asset_type_sub_folders", False, never)
+    try:
+        asset_tools.import_asset_tasks([task])
+    finally:
+        for p, (scene, types) in restore:
+            p.set_editor_property("scene_name_sub_folder", scene, unreal.PropertyAccessChangeNotifyMode.NEVER)
+            p.set_editor_property("asset_type_sub_folders", types, unreal.PropertyAccessChangeNotifyMode.NEVER)
     return list(task.imported_object_paths or [])
+
+
+def imported_mesh(paths, dest, name, cls):
+    """Beklenen yoldaki mesh; değilse içe aktarılanlar arasından (yolu sonuçta görünsün diye)"""
+    mesh = unreal.load_asset(dest + "/" + name)
+    if isinstance(mesh, cls):
+        return mesh, ""
+    for p in paths:
+        a = unreal.load_asset(p.split(".")[0])
+        if isinstance(a, cls):
+            return a, a.get_path_name().split(".")[0]
+    return None, ""
 
 
 TEX_SETTINGS = {
@@ -1186,8 +1234,14 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
                         options.static_mesh_import_data.build_nanite = True
                     except Exception:  # noqa: BLE001 — eski sürüm
                         pass
-        entry["imported"] += import_one(make_task(item["file"], item["dest"], item["name"], options))
-        mesh = unreal.load_asset(item["dest"] + "/" + item["name"])
+        paths = import_one(make_task(item["file"], item["dest"], item["name"], options))
+        entry["imported"] += paths
+        want = unreal.SkeletalMesh if item["type"] == "skeletal_mesh" else unreal.StaticMesh
+        mesh, moved = imported_mesh(paths, item["dest"], item["name"], want)
+        if moved:
+            entry["errors"].append("mesh beklenen yerde değil: %s (Interchange alt klasörü?) — %s/%s bekleniyordu" % (moved, item["dest"], item["name"]))
+        elif mesh is None and item["type"] in ("static_mesh", "skeletal_mesh"):
+            entry["errors"].append("mesh içe aktarılamadı: %s" % item["file"])
         if item["type"] == "skeletal_mesh" and (item.get("lods") or item.get("ik_rig")):
             if isinstance(mesh, unreal.SkeletalMesh):
                 base = item["name"].split("_", 1)[-1]
@@ -1215,5 +1269,14 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
     except Exception as e:  # noqa: BLE001
         entry["errors"].append(str(e))
     results.append(entry)
+
+# İçe aktarılan her şey diskte olsun: Interchange'in oluşturduğu materyal / dokular kurulumda değişip kirli kalabiliyor
+# (paket derlemesi diskteki hâli kullanır)
+for entry in results:
+    for p in dict.fromkeys(entry["imported"]):
+        try:
+            unreal.EditorAssetLibrary.save_asset(p.split(".")[0], only_if_is_dirty=True)
+        except Exception as e:  # noqa: BLE001
+            entry["errors"].append("kaydedilemedi: %s (%s)" % (p, e))
 
 print("FORGE_RESULT " + json.dumps(results))

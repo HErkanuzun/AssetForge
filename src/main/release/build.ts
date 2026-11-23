@@ -18,12 +18,15 @@ import {
   type BuildResult,
   type BuildStage,
   type BuildTarget,
+  type PluginIssue,
   type ReleaseSettings,
   type UeProjectInfo
 } from '../../shared/build'
 import { packFolderName } from '../../shared/pack'
 import type { Project } from '../../shared/types'
 import { runInUe } from '../integrations/ue'
+import { launchTest } from './launchTest'
+import { issueFromGameError, pluginIssuesMessage, stagedPluginIssues } from './uePlugins'
 import { L } from '../../shared/i18n'
 
 const LAUNCHER_DAT = 'C:\\ProgramData\\Epic\\UnrealEngineLauncher\\LauncherInstalled.dat'
@@ -123,7 +126,17 @@ export async function ueProjectInfo(rs: ReleaseSettings = {}): Promise<UeProject
     projectVersion: projectVersionOf(file),
     ...detectTarget(file),
     dirty: same ? ed.dirty : [],
-    via: same ? 'editor' : 'file'
+    via: same ? 'editor' : 'file',
+    pluginIssues: safePluginIssues(path.resolve(file), engineDir)
+  }
+}
+
+/** Son derlemenin makbuzuyla eklenti denetimi (makbuz yoksa ya da .uproject daha yeniyse boş) */
+function safePluginIssues(uproject: string, engineDir: string) {
+  try {
+    return stagedPluginIssues(uproject, engineDir)?.issues ?? []
+  } catch {
+    return []
   }
 }
 
@@ -229,11 +242,49 @@ async function buildInner(
       )
     )
   const errors: string[] = []
+  // Önceki derlemenin makbuzu paketli oyunun açılışta çökeceğini gösteriyorsa hiç pişirmeden dur
+  if (info.pluginIssues.length && !o.ignorePluginIssues) {
+    out.end()
+    onStage('failed')
+    return {
+      ok: false,
+      stage: 'failed',
+      dir,
+      gameDir: archive,
+      files: 0,
+      bytes: 0,
+      seconds: 0,
+      log: logFile,
+      errors: [pluginIssuesMessage(info.pluginIssues)],
+      warnings,
+      command,
+      pluginIssues: info.pluginIssues
+    }
+  }
   let stage: BuildStage = 'prepare'
+  let killUat: (() => void) | null = null
+  // Paketin eklenti listesi: UBT makbuzu pişirmeden önce (kendi hedefi derlenen projede), sahneleme manifest'i
+  // sahnelemeden sonra (her projede). Paketli oyun açılışta çökecekse pak / arşivi beklemeden dur.
+  let pluginStop: PluginIssue[] | null = null
+  const checkStaged = (only: 'manifest' | 'receipt') => {
+    if (o.ignorePluginIssues || pluginStop) return
+    let issues: PluginIssue[] | undefined
+    try {
+      issues = stagedPluginIssues(info.uproject, info.engineDir, { since: t0 - 5000, only })?.issues
+    } catch {
+      return
+    }
+    if (!issues?.length) return
+    pluginStop = issues
+    emitLine(`[AssetForge] ${pluginIssuesMessage(issues).replace(/\n/g, ' ')}`)
+    killUat?.()
+  }
   const setStage = (s: BuildStage) => {
     if (s === stage) return
     stage = s
     onStage(s)
+    if (s === 'cook') checkStaged('receipt')
+    if (s === 'package' || s === 'archive') checkStaged('manifest')
   }
   const emitLine = (l: string) => {
     out.write(l + '\n')
@@ -245,14 +296,17 @@ async function buildInner(
       if (errors.length > 40) errors.shift()
     }
   }
-  emitLine(`[AssetForge] ${info.uproject} → ${archive} (${o.config}, ${version}${info.blueprintOnly ? ', yalnızca Blueprint' : `, C++ hedef ${info.gameTarget ?? '?'}`})`)
+  emitLine(
+    `[AssetForge] ${info.uproject} → ${archive} (${o.config}, ${version}${info.blueprintOnly ? L(', yalnızca Blueprint', ', Blueprint only') : `, ${L('C++ hedef', 'C++ target')} ${info.gameTarget ?? '?'}`})`
+  )
   emitLine(`[AssetForge] ${command}`)
   onStage('prepare')
-  if (isCanceled()) throw new Error('Derleme iptal edildi')
+  if (isCanceled()) throw new Error(L('Derleme iptal edildi', 'Build canceled'))
   const code = await new Promise<number>((resolve) => {
     const proc = spawn('cmd.exe', ['/d', '/s', '/c', `"${command}"`], { windowsVerbatimArguments: true, windowsHide: true, cwd: path.dirname(uat) })
     // cmd.exe'yi öldürmek UAT / cook alt süreçlerini bırakır; ağacın tamamı
-    setKill(() => proc.pid && spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true }))
+    killUat = () => proc.pid && spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true })
+    setKill(killUat)
     let pending = ''
     const onData = (d: Buffer) => {
       pending += d.toString('utf8')
@@ -273,16 +327,59 @@ async function buildInner(
   })
   const canceled = isCanceled()
   const gameDir = fs.existsSync(path.join(archive, 'Windows')) ? path.join(archive, 'Windows') : archive
-  const ok = code === 0 && !canceled && fs.existsSync(gameDir) && fs.readdirSync(gameDir).some((f) => f.toLowerCase().endsWith('.exe'))
+  // sahneleme son aşamaysa (ya da aşama satırı gelmediyse) liste şimdi denetlenir
+  if (code === 0 && !isCanceled()) checkStaged('manifest')
+  const stopped = pluginStop as PluginIssue[] | null
+  const ok = !stopped && code === 0 && !canceled && fs.existsSync(gameDir) && fs.readdirSync(gameDir).some((f) => f.toLowerCase().endsWith('.exe'))
   const res: BuildResult = { ok, stage: ok ? 'done' : 'failed', dir, gameDir, files: 0, bytes: 0, seconds: 0, log: logFile, errors, warnings, command }
-  if (canceled) warnings.push('Derleme iptal edildi')
+  if (stopped) {
+    res.errors = [pluginIssuesMessage(stopped)]
+    res.pluginIssues = stopped
+  } else if (canceled) warnings.push(L('Derleme iptal edildi', 'Build canceled'))
   else if (!ok) warnings.push(L(`RunUAT çıkış kodu ${code}; ayrıntı: build.log`, `RunUAT exit code ${code}; details: build.log`))
   if (ok) {
     res.exe = fs.readdirSync(gameDir).find((f) => f.toLowerCase().endsWith('.exe'))
     Object.assign(res, walk(gameDir))
+    if (o.launchTest !== false && res.exe) {
+      setStage('launch')
+      emitLine(L('[AssetForge] Açılış denemesi (pencere ve ses yok)…', '[AssetForge] Launch test (no window, no sound)…'))
+      const t = await launchTest(gameDir, res.exe, { log: path.join(dir, 'launch-test.log'), shipping: o.config === 'Shipping' })
+      res.launch = t
+      if (t.ok)
+        emitLine(
+          t.map
+            ? L(
+                `[AssetForge] Oyun açıldı: ${t.map}${t.gameMode ? ` (${t.gameMode})` : ''}, ${t.seconds} sn`,
+                `[AssetForge] The game started: ${t.map}${t.gameMode ? ` (${t.gameMode})` : ''}, ${t.seconds} s`
+              )
+            : L(`[AssetForge] Oyun ${t.seconds} sn çökmeden açık kaldı (Shipping günlük yazmaz)`, `[AssetForge] The game stayed up for ${t.seconds} s (Shipping writes no log)`)
+        )
+      else {
+        emitLine(`[AssetForge] ${t.error}`)
+        res.ok = false
+        res.stage = 'failed'
+        res.errors = [L(`Paketli oyun açılmıyor: ${t.error}`, `The packaged game does not start: ${t.error}`), ...errors.slice(-5)]
+        const issues = (() => {
+          try {
+            const staged = stagedPluginIssues(info.uproject, info.engineDir, { since: t0 - 5000 })?.issues
+            if (staged?.length) return staged
+            const one = t.error ? issueFromGameError(t.error, info.uproject, info.engineDir) : undefined
+            return one ? [one] : undefined
+          } catch {
+            return undefined
+          }
+        })()
+        if (issues?.length) {
+          res.pluginIssues = issues
+          res.errors.unshift(pluginIssuesMessage(issues))
+        }
+      }
+    }
+  }
+  if (res.ok) {
     const name = path.basename(dir)
     if (o.zip) {
-      emitLine('[AssetForge] ZIP hazırlanıyor…')
+      emitLine(L('[AssetForge] ZIP hazırlanıyor…', '[AssetForge] Making the ZIP…'))
       res.zip = path.join(dir, `${name}_Win64.zip`)
       try {
         await tarZip(gameDir, res.zip)

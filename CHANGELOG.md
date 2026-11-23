@@ -5,6 +5,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Test level in Unreal.** Game data → **Test level (Unreal)** → **Build the level** builds `Maps/L_AF_Slice` from what the project already has: a floor with walls and a gated middle, light, sky and fog, a player start, a NavMesh, the five gameplay templates (pickups, breakables, a door, a damage zone, a patrolling enemy) and a row of your generated props. The world's GameMode is `BP_AF_GameMode` when the UMG widgets are built, so pressing Play shows your menu and HUD.
+  - Building it again only renews the actors AssetForge placed (tagged `AF_Slice`); actors you add yourself are kept. It refuses while Play in Editor is running or when another level has unsaved changes.
+  - **Make it the game and editor start map** (optional) writes `GameDefaultMap` / `EditorStartupMap` to `Config/DefaultEngine.ini`, so a packaged build opens the test level.
+  - The NavMesh is rebuilt and the level saved once it is ready; if it takes too long you get a "Build → Build Paths" note instead.
+- **Target Unreal project** (Settings → Unreal Engine): when several editors are open, AssetForge sends its work to the one with this project name, over Python Remote Execution and over Unreal MCP. If none of them is the target it stops with a message instead of changing the wrong project.
+- **End-to-end Unreal test** (`AF_SLICE_LIVE=1 npx vitest run tests/slice.live.test.ts`): creates a throwaway blank UE project on D:, opens the editor, imports a generated GLB through a pipeline, builds game data, gameplay templates, UMG widgets and the test level, plays it in PIE (menu button, pickup, door, breakable, enemy patrol and chase, damage zone, no Blueprint errors in the log), packages a Win64 build, starts it and checks that it opens the test level with the AssetForge GameMode. Then it closes the editor and deletes the project.
+
+- **Launch test after every game build.** The packaged game is started for a few seconds without a window or sound; the build only counts as ready when it loads a map (the result shows the map and GameMode). A build that crashes at startup is reported as failed with the reason from the game's log, and no ZIP or upload scripts are written for it.
+- **Plugin check for game builds.** AssetForge checks the build's plugin list the way the packaged game does at startup: before cooking when UBT builds a target for the project, otherwise right after staging (Blueprint-only projects). In UE 5.8 the experimental Toolset plugins (EditorToolset, UMGToolSet → ToolsetRegistry) and some Fab plugins in the engine (Cargo → USDImporter) make the packaged game close at once with "Unable to load plugin". The build now stops, lists every broken chain at once, and **Fix the .uproject** limits those editor-only plugins to the editor (`TargetAllowList: Editor`, backup first); they stay available in the editor.
+
+### Changed
+- **Unreal agent skills follow the interface language.** The game design and asset rules skills written into Unreal are English when the interface is English. The asset rules skill now explains the test level.
+- GLB / glTF models get asset-specific material and image names (`M_<asset>`, `T_<asset>_1`…) before Unreal import, so the common names in Meshy or Blender output ("Material_0") no longer overwrite another asset's material in the same folder.
+
+### Fixed
+- **GLB models imported into UE 5.8 skipped their setup.** UE 5.8's glTF import puts each asset in its own subfolders (`SM_X/StaticMeshes/SM_X`), so AssetForge did not find the mesh and silently skipped LODs, collision, the material instance and the pivot. The subfolders are now turned off during the import (only in memory; the engine's pipeline asset is not changed), and a mesh found in an unexpected place is reported as an error.
+- An untranslated "Ayarlar:" label on the Game data page.
+- Imported assets are saved at the end of an Unreal import, and again shortly after for the target folders, because UE finishes some materials after the import script returns. Before, a new material could stay unsaved and the game build used what was on disk.
+- The launch test and the end-to-end test now also close the real game process. A packaged game's exe is only a launcher that starts `Binaries/Win64/<Game>.exe`, and that process was left running.
+- A canceled game build reported "Derleme iptal edildi" in Turkish in the English interface.
+
 ## [0.19.1] - 2026-11-22
 
 ### Fixed

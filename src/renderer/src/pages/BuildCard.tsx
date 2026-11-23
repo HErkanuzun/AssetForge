@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Oyun derlemesi kartı: Unreal projesi, sürüm / yapılandırma, Steam ve itch.io kimlikleri; canlı aşama ve günlük.
 import { useEffect, useRef, useState } from 'react'
-import { STAGE_LABEL, type BuildConfig, type BuildResult, type BuildStage, type ReleaseSettings, type UeProjectInfo } from '../../../shared/build'
+import { STAGE_LABEL, describePluginIssue, type BuildConfig, type BuildResult, type BuildStage, type ReleaseSettings, type UeProjectInfo } from '../../../shared/build'
 import { AsyncButton, Field, Select, TextInput } from '../components/ui'
 import { useStore } from '../store'
 
 import { L } from '../../../shared/i18n'
-const STAGES: BuildStage[] = ['prepare', 'build', 'cook', 'stage', 'package', 'archive', 'done']
+const STAGES: BuildStage[] = ['prepare', 'build', 'cook', 'stage', 'package', 'archive', 'launch', 'done']
 const MAX_LOG = 400
 
 function stageClass(i: number, cur: BuildStage, at: number): string {
@@ -27,7 +27,7 @@ export default function BuildCard() {
   const [busy, setBusy] = useState(false)
   const [log, setLog] = useState<string[]>([])
   const [result, setResult] = useState<BuildResult | null>(null)
-  const [opts, setOpts] = useState({ clean: false, zip: true })
+  const [opts, setOpts] = useState({ clean: false, zip: true, launchTest: true })
   const logRef = useRef<HTMLPreElement>(null)
 
   useEffect(() => {
@@ -53,9 +53,12 @@ export default function BuildCard() {
 
   if (!project) return null
   const config: BuildConfig = rs.config ?? 'Shipping'
-  const stages = STAGES.filter((s) => s !== 'build' || sawBuild || (info && !info.blueprintOnly))
+  const stages = STAGES.filter((s) => (s !== 'build' || sawBuild || (info && !info.blueprintOnly)) && (s !== 'launch' || opts.launchTest || !!result?.launch))
   const at = Math.max(0, stages.indexOf(stage === 'failed' || stage === 'done' ? last : (stage ?? 'prepare')))
-  const issues = result ? [...result.warnings, ...(result.ok ? [] : result.errors.slice(-6))] : []
+  const pluginIssues = result?.pluginIssues ?? info?.pluginIssues ?? []
+  const fixable = [...new Set(pluginIssues.filter((i) => i.editorOnly).map((i) => i.plugin))]
+  // eklenti sorunu ayrı kutuda gösterilir
+  const issues = result ? [...result.warnings, ...(result.ok || result.pluginIssues?.length ? [] : result.errors.slice(-6))] : []
 
   return (
     <section className="card">
@@ -192,12 +195,63 @@ export default function BuildCard() {
         <label className="small" title={L('itch.io ya da elle yükleme için tek dosya', 'One file for itch.io or manual upload')}>
           <input type="checkbox" checked={opts.zip} onChange={(e) => setOpts({ ...opts, zip: e.target.checked })} /> ZIP
         </label>
+        <label
+          className="small"
+          title={L(
+            'Derlemeden sonra oyunu penceresiz birkaç saniye açar; açılışta çöken derleme “hazır” sayılmaz',
+            'Starts the game for a few seconds without a window after the build; a build that crashes at startup is not reported as ready'
+          )}
+        >
+          <input type="checkbox" checked={opts.launchTest} onChange={(e) => setOpts({ ...opts, launchTest: e.target.checked })} /> {L('Açılış denemesi', 'Launch test')}
+        </label>
         {info && (
           <span className="muted small">
             {info.engineVersion ?? info.engineDir} · {info.via === 'editor' ? L('açık editörden', 'from the open editor') : L('dosyadan', 'from file')}
           </span>
         )}
       </div>
+      {pluginIssues.length > 0 && (
+        <div className="pack-result">
+          <div className="small">
+            <b>{L('Paketli oyun açılışta kapanır: eklenti bağımlılığı pakette yok', 'The packaged game closes at startup: a plugin dependency is not in the build')}</b>
+          </div>
+          <ul className="small gd-issues">
+            {pluginIssues.map((i, k) => (
+              <li key={k}>⚠ {describePluginIssue(i)}</li>
+            ))}
+          </ul>
+          {fixable.length > 0 && (
+            <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <AsyncButton
+                className="small"
+                disabled={busy}
+                onClick={async () => {
+                  const r = await window.forge.release.fixPlugins(rs, fixable)
+                  toast(
+                    r.changed.length
+                      ? L(
+                          `${r.changed.join(', ')} editörle sınırlandı; yedek: ${r.backup.split(/[\\/]/).pop()}`,
+                          `${r.changed.join(', ')} limited to the editor; backup: ${r.backup.split(/[\\/]/).pop()}`
+                        )
+                      : L('.uproject zaten düzgün', 'The .uproject is already fine'),
+                    'ok'
+                  )
+                  setResult(null)
+                  setInfo(await window.forge.release.ueProject(rs))
+                }}
+              >
+                {L('.uproject’i düzelt', 'Fix the .uproject')}
+              </AsyncButton>
+              <span className="muted small">
+                {L(
+                  `${fixable.join(', ')} yalnızca editörde yüklenir (TargetAllowList: Editor). Editörde açık kalırlar; önce yedek alınır. Sonra yeniden derleyin.`,
+                  `${fixable.join(', ')} load only in the editor (TargetAllowList: Editor). They stay on in the editor; a backup is made first. Then build again.`
+                )}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
       {stage && (
         <div className="build-stages">
           {stages.map((s, i) => (
@@ -221,6 +275,11 @@ export default function BuildCard() {
                 {result.zip ? ' · ZIP' : ''}
                 {result.steam ? L(' · Steam betiği', ' · Steam script') : ''}
                 {result.itch ? L(' · itch.io betiği', ' · itch.io script') : ''}
+                {result.launch?.ok
+                  ? result.launch.map
+                    ? L(` · açılış denendi: ${result.launch.map.split('/').pop()}`, ` · launch tested: ${result.launch.map.split('/').pop()}`)
+                    : L(' · açılış denendi', ' · launch tested')
+                  : ''}
               </>
             ) : (
               <b>{L('Derleme başarısız', 'Build failed')}</b>

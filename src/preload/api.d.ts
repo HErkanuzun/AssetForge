@@ -50,6 +50,7 @@ import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectI
 import type { PromoOptions, PromoResult } from '../shared/promo'
 import type { TrailerOptions, TrailerResult, TrailerSound } from '../shared/trailer'
 import type { UmgResult } from '../shared/umg'
+import type { SliceOptions, SliceResult } from '../shared/slice'
 
 export interface ForgeApi {
   /** Tarayıcıdan (web sunucusu üzerinden) mı açıldı */
@@ -139,6 +140,8 @@ export interface ForgeApi {
     /** RunUAT BuildCookRun ile Win64 oyun derlemesi (release/builds/<ad>_<sürüm>_<yapılandırma>); Steam / itch betikleri */
     build(project: Project, rs: ReleaseSettings, o: BuildOptions): Promise<BuildResult>
     cancelBuild(): Promise<boolean>
+    /** Paketli oyunu çökerten, yalnızca editör modülü olan eklentileri .uproject'te editörle sınırlar (önce yedek) */
+    fixPlugins(rs: ReleaseSettings, names: string[]): Promise<{ uproject: string; changed: string[]; backup: string }>
     buildRunning(): Promise<boolean>
     onBuildLog(cb: (lines: string[]) => void): () => void
     onBuildStage(cb: (stage: BuildStage) => void): () => void
@@ -157,6 +160,10 @@ export interface ForgeApi {
   /** Tasarım sayfasındaki ekranları UMG Widget Blueprint'leri ve BP_AF_HUD olarak kurar (var olanlara dokunmaz) */
   umg: {
     build(project: Project, o?: { rebuild?: boolean }): Promise<UmgResult>
+  }
+  /** Oynanabilir deneme haritası: zemin, ışık, NavMesh, oynanış şablonları ve import edilen mesh'ler tek seviyede */
+  slice: {
+    build(project: Project, o?: SliceOptions): Promise<SliceResult>
   }
   jobs(): Promise<Job[]>
   /** Görev çubuğu kısayolundan sayfa açma isteği */

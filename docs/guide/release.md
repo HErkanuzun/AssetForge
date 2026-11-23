@@ -60,3 +60,18 @@ optionally Steam app / depot ids and branch or an itch.io target. Output goes to
 `release/builds/<Game>_<version>_<config>/` with a ZIP, a SteamPipe build script, an itch.io butler script
 and `BUILD_INFO.md` with an upload checklist. Save your work in Unreal first: the build uses what is on
 disk, and AssetForge warns about unsaved packages.
+
+**Launch test.** After the build, AssetForge starts the packaged game for a few seconds without a window or
+sound and reads its log: the build is only reported as ready when the game loads a map (Development) or stays
+up (Shipping writes no log). The result shows the map and the GameMode; the log is `launch-test.log` next
+to the build.
+
+**Plugins that crash the packaged game.** Some editor plugins depend on plugins that never go into a game
+build. In UE 5.8 this happens with the experimental Toolset plugins (EditorToolset, UMGToolSet →
+ToolsetRegistry) and with some Fab plugins installed into the engine (for example Cargo → USDImporter). The
+game then closes at startup with *Unable to load plugin*. AssetForge checks the build's plugin list the way
+the game does at startup: before cooking when UBT builds a target for the project (its target receipt),
+otherwise right after staging (the plugin manifest the game reads). When a chain is broken, the build stops
+there and lists every broken chain at once. **Fix the .uproject** limits these plugins to the editor
+(`"TargetAllowList": ["Editor"]`): they stay on in the editor, the game does not load them, and a backup of the
+`.uproject` is made first. Build again afterwards.

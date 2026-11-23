@@ -8,7 +8,7 @@ AssetForge follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH
 
 ## Where we are: v0.19.1 (alpha), November 2026
 
-About **40 %** of the way to 1.0. The core pipeline works end to end, but some parts are untested with live services and the UI is Turkish only.
+About **85 %** of the way to 1.0. The core pipeline works end to end and is tested in a live Unreal editor; vehicles, skeletal setups and some services are still untested live, and releases are unsigned.
 
 | Area | Status |
 |---|---|
@@ -29,6 +29,7 @@ About **40 %** of the way to 1.0. The core pipeline works end to end, but some p
 | Code signing | 🟡 Build signs when a certificate or Azure Trusted Signing is configured (0.18); releases are unsigned until a certificate is bought |
 | Stable project format and MCP API | ✅ Frozen in 0.18 (format 1, backups and upgrade steps; MCP tool list checked by tests) |
 | Documentation site | ✅ Done in 0.19: English guides, node and MCP reference generated from the code, search, published to GitHub Pages; Help button on every page |
+| End-to-end Unreal test | ✅ Done in 0.20: one click builds a playable test level from the project's templates and props; an automated test runs asset → import → gameplay → UI → Play in Editor → packaged build in a throwaway UE 5.8 project |
 
 ## Direction
 

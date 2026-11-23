@@ -20,6 +20,7 @@ import { AsyncButton, Field, Select, TextInput } from '../components/ui'
 import { useStore } from '../store'
 
 import { L } from '../../../shared/i18n'
+import { sliceMapPath, type SliceResult } from '../../../shared/slice'
 type Engine = 'api' | 'claude-code' | 'codex'
 const ENGINES: { value: Engine; label: string }[] = [
   { value: 'claude-code', label: L('Claude Code (aboneliğinle)', 'Claude Code (your subscription)') },
@@ -74,6 +75,8 @@ export default function GameDataPage() {
   const [engine, setEngine] = useState<Engine>(pref)
   const [text, setText] = useState('')
   const [aiTables, setAiTables] = useState<Set<GameDataTable>>(new Set(TABLES))
+  const [sliceStart, setSliceStart] = useState(false)
+  const [slice, setSlice] = useState<SliceResult | null>(null)
   const data = useMemo(() => normalizeGameData(project?.gameData), [project?.gameData])
   const issues = useMemo(() => (project ? validateGameData(data, project.assets) : []), [project, data])
   if (!project) return null
@@ -565,12 +568,79 @@ export default function GameDataPage() {
                 </td>
                 <td className="small">
                   {b.description}
-                  <div className="muted">Ayarlar: {b.vars.join(', ')}</div>
+                  <div className="muted">
+                    {L('Ayarlar', 'Settings')}: {b.vars.join(', ')}
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section className="card">
+        <div className="row between">
+          <div>
+            <h3>{L('Deneme haritası (Unreal)', 'Test level (Unreal)')}</h3>
+            <p className="muted small">
+              {L(
+                `Oynanabilir bir dikey dilim: ${sliceMapPath(project)} haritasına zemin, duvarlar, kapılı geçit, ışık ve gökyüzü, oyuncu başlangıcı, gezinme ağı ve yukarıdaki şablonlar yerleşir; GameMode olarak BP_AF_GameMode (HUD ve menüler) seçilir. Projeye import edilmiş mesh’ler sergilenir, sandık / fıçı adlısı kırılabilir obje olur. Yeniden kurunca yalnız AF_Slice etiketli aktörler yenilenir. Açık seviyede kaydedilmemiş değişiklik varsa hiçbir şey yapılmaz. Kurduktan sonra Unreal’da Play’e basın.`,
+                `A playable vertical slice: ${sliceMapPath(project)} gets a floor, walls, a gate with a door, light and sky, a player start, a navigation mesh and the templates above; BP_AF_GameMode (HUD and menus) becomes its GameMode. Meshes imported into the project are put on show, and one named crate / barrel becomes the breakable object. Building again only renews the actors tagged AF_Slice. Nothing happens if the open level has unsaved changes. After building, press Play in Unreal.`
+              )}
+            </p>
+            <label
+              className="small"
+              title={L(
+                'Project Settings → Maps & Modes → Game Default Map / Editor Startup Map (Config/DefaultEngine.ini)',
+                'Project Settings → Maps & Modes → Game Default Map / Editor Startup Map (Config/DefaultEngine.ini)'
+              )}
+            >
+              <input type="checkbox" checked={sliceStart} onChange={(e) => setSliceStart(e.target.checked)} />{' '}
+              {L('Oyunun ve editörün açılış haritası yap (paketli oyun bununla açılır)', 'Make it the game and editor start map (the packaged game opens with it)')}
+            </label>
+          </div>
+          <AsyncButton
+            className="primary"
+            onClick={async () => {
+              const r = await window.forge.slice.build(project, { defaultMap: sliceStart })
+              setSlice(r)
+              const placed = Object.values(r.actors).reduce((a, b) => a + b, 0)
+              toast(
+                r.errors.length
+                  ? L(`Deneme haritası kurulamadı: ${r.errors[0]}`, `Could not build the test level: ${r.errors[0]}`)
+                  : L(`${r.map} hazır: ${placed} oynanış aktörü, ${r.props.length} mesh`, `${r.map} is ready: ${placed} gameplay actors, ${r.props.length} meshes`),
+                r.errors.length ? 'error' : 'ok'
+              )
+            }}
+          >
+            {L('Haritayı kur', 'Build the level')}
+          </AsyncButton>
+        </div>
+        {slice && (
+          <ul className="small" style={{ margin: '8px 0 0' }}>
+            {slice.status && (
+              <li>
+                {slice.status === 'created' ? L('Oluşturuldu', 'Created') : L('Güncellendi', 'Updated')}: {slice.map} ·{' '}
+                {Object.entries(slice.actors)
+                  .map(([k, v]) => `${k} ×${v}`)
+                  .join(', ') || L('oynanış şablonu yok', 'no gameplay templates')}
+                {' · '}
+                {slice.nav ? L('NavMesh hazır', 'NavMesh ready') : L('NavMesh yok', 'no NavMesh')}
+                {slice.game_mode && ` · GameMode: ${slice.game_mode.split('.').pop()}`}
+              </li>
+            )}
+            {slice.notes.map((n) => (
+              <li key={n} className="muted">
+                {n}
+              </li>
+            ))}
+            {slice.errors.map((e) => (
+              <li key={e} style={{ color: 'var(--err)' }}>
+                {e}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   )

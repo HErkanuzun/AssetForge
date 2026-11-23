@@ -20,6 +20,11 @@ project folder. See [Project file format](../FORMAT.md).
 Remote Execution** ticked (Project Settings → Plugins → Python). Then press **Find Unreal** in Settings →
 Unreal Engine. A firewall that blocks local multicast can stop discovery; the Unreal MCP fallback can help.
 
+**The packaged game closes right away ("Unable to load plugin").** An editor-only plugin is enabled for the
+game but its dependency is not in the build (UE 5.8: EditorToolset / UMGToolSet → ToolsetRegistry, Fab's
+Cargo → USDImporter). Release → Game build shows the chain and a **Fix the .uproject** button; see
+[Game build](release.md#game-build-win64).
+
 **Blender is not found.** Install Blender 4 or 5, or set its path under Settings → Local tools.
 
 **Imports fail with "in use" errors in Unreal.** Fixed in 0.16: scripts now clean up after themselves. If you
