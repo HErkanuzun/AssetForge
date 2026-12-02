@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.23.2] - 2026-12-02
+
 ### Fixed
 - Accounts: the code box also takes the link from the email (right-click → copy link address), for sign-up and for password reset. Supabase's default emails hold only a link, and password reset could not be finished in the app without a code in the email.
 - Sign-up with an address the account server cannot email yet (Supabase's built-in sender only reaches the project team) now says so and asks to tell the admin, instead of showing the server's raw message.
