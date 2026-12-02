@@ -21,6 +21,7 @@ About **88 %** of the way to 1.0. The core pipeline and every content type (soun
 | Game design page (loops, story, UI screens, GDD, Unreal Agent Skills) | ✅ Done |
 | Brief chat, production kits, project bible, spreadsheet import | ✅ Done |
 | Producer agent, multi-LLM providers, MCP server and client | ✅ Done |
+| No-key language model | ✅ Done in 0.22: a signed-in Claude Code or Codex on the computer runs the prompt engine, brief chat, quality checks, Project Bible, Producer and agent tasks with the user's subscription |
 | Animation systems (Blend Space, Montage, Aim Offset, State Machine, Motion Matching) | ✅ Built and verified in UE 5.8 |
 | Kimodo text-to-motion | 🟡 Pipeline tested with sample data; live generation not verified yet |
 | English UI | ✅ Done in 0.17: English and Turkish, follows Windows or Settings; AI replies follow the UI language |
