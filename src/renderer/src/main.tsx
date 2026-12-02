@@ -6,6 +6,7 @@ import './styles.css'
 import './assistant.css'
 import './animsys.css'
 import App from './App'
+import AccountGate from './components/AccountGate'
 import { StoreProvider } from './store'
 import { installWebBridge } from './webBridge'
 import { getLang } from '../../shared/i18n'
@@ -17,8 +18,10 @@ installWebBridge()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <StoreProvider>
-      <App />
-    </StoreProvider>
+    <AccountGate>
+      <StoreProvider>
+        <App />
+      </StoreProvider>
+    </AccountGate>
   </StrictMode>
 )

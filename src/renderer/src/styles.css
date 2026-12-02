@@ -2654,3 +2654,157 @@ a.btn {
 .promo-grid .promo-logo img {
   background: repeating-conic-gradient(#2a2a2a 0% 25%, #3a3a3a 0% 50%) 50% / 16px 16px;
 }
+
+/* Üyelik: giriş / kayıt ekranı */
+.gate-loading {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}
+.gate {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background:
+    radial-gradient(900px 520px at 85% -10%, color-mix(in srgb, var(--accent3) 22%, transparent), transparent 60%),
+    radial-gradient(800px 600px at 0% 110%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%), var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+.gate-card {
+  width: min(420px, 100%);
+  background: var(--panel-solid);
+  border: 1px solid var(--line2);
+  border-radius: var(--radius-lg);
+  padding: 26px 26px 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+}
+.gate-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.gate-brand b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+.gate-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.gate-tabs button {
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  padding: 7px 0;
+  cursor: pointer;
+}
+.gate-tabs button.active {
+  background: var(--panel3);
+  color: var(--text);
+  font-weight: 600;
+}
+.gate-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  margin: 2px 0 12px;
+}
+.gate-card .input {
+  padding: 9px 10px;
+}
+.gate-code {
+  font-size: 20px;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+.gate-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin: 2px 0 10px;
+  cursor: pointer;
+}
+.gate-check input {
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+.gate-privacy a,
+.gate-links .link {
+  color: var(--accent2);
+}
+.gate-submit {
+  justify-content: center;
+  padding: 10px 12px;
+  margin-top: 6px;
+}
+.gate-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  min-height: 18px;
+}
+.gate-links .link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.gate-links .link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.account-chip {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px 3px 4px;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.account-chip:hover {
+  border-color: var(--line2);
+}
+
+/* Yönetici: kullanıcı listesi */
+.admin-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.admin-tile {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--panel2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.admin-tile b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.admin-table td {
+  vertical-align: top;
+}

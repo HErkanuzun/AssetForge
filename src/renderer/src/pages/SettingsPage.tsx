@@ -14,13 +14,22 @@ import CustomBackends from '../components/CustomBackends'
 import AgentClis from '../components/AgentClis'
 import WebSettings from '../components/WebSettings'
 import UpdateCard from '../components/UpdateCard'
+import AccountSettings from '../components/AccountSettings'
+import { useAccount } from '../components/AccountGate'
 import { syncLanguage } from '../lang'
 import { L, type LangSetting } from '../../../shared/i18n'
 import { docsUrl } from '../../../shared/docs'
 
-type Section = 'connect' | 'models' | 'project' | 'tools' | 'anim' | 'unreal' | 'mcp' | 'web' | 'about'
+type Section = 'account' | 'connect' | 'models' | 'project' | 'tools' | 'anim' | 'unreal' | 'mcp' | 'web' | 'about'
 
 const SECTIONS: { id: Section; label: string; icon: IconName; desc: string; keywords: string }[] = [
+  {
+    id: 'account',
+    label: L('Hesabım', 'My account'),
+    icon: 'user',
+    desc: L('AssetForge hesabı, kullanım paylaşımı, şifre, çıkış; yöneticiye kullanıcı listesi', 'AssetForge account, usage sharing, password, sign out; user list for admins'),
+    keywords: 'hesap account üyelik membership e-posta email şifre password çıkış sign out gizlilik privacy kullanıcı users yönetici admin istatistik'
+  },
   {
     id: 'connect',
     label: L('Hesaplar ve API', 'Accounts and API'),
@@ -226,12 +235,16 @@ export default function SettingsPage() {
     }
   }, [section])
 
+  // Hesabım yalnızca üyelik açıkken
+  const acct = useAccount()
+  const hasAccount = !!acct?.state.required && !!acct.state.user
+  const sections = useMemo(() => (hasAccount ? SECTIONS : SECTIONS.filter((x) => x.id !== 'account')), [hasAccount])
   const [q, setQ] = useState('')
   const shown = useMemo(() => {
     const t = q.trim().toLocaleLowerCase('tr')
-    if (!t) return SECTIONS
-    return SECTIONS.filter((x) => `${x.label} ${x.desc} ${x.keywords}`.toLocaleLowerCase('tr').includes(t))
-  }, [q])
+    if (!t) return sections
+    return sections.filter((x) => `${x.label} ${x.desc} ${x.keywords}`.toLocaleLowerCase('tr').includes(t))
+  }, [q, sections])
 
   const badge = (id: Section): ReactNode => {
     if (id === 'connect') return missingCore ? <span className="set-dot warn" title={L('Eksik anahtar var', 'A key is missing')} /> : <span className="set-count">{keyCount}/4</span>
@@ -249,9 +262,13 @@ export default function SettingsPage() {
     }
   }
 
-  const current = SECTIONS.find((x) => x.id === section)!
+  const active: Section = section === 'account' && !hasAccount ? 'connect' : section
+  const current = SECTIONS.find((x) => x.id === active)!
   let body: ReactNode
-  switch (section) {
+  switch (active) {
+    case 'account':
+      body = <AccountSettings />
+      break
     case 'connect':
       body = (
         <>
@@ -688,7 +705,7 @@ export default function SettingsPage() {
           />
         </div>
         {shown.map((x) => (
-          <button key={x.id} className={`set-item ${section === x.id ? 'active' : ''}`} aria-current={section === x.id ? 'page' : undefined} onClick={() => setSection(x.id)}>
+          <button key={x.id} className={`set-item ${active === x.id ? 'active' : ''}`} aria-current={active === x.id ? 'page' : undefined} onClick={() => setSection(x.id)}>
             <Icon name={x.icon} size={17} />
             <span className="ellipsis">{x.label}</span>
             {badge(x.id)}

@@ -4,7 +4,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net,
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { AgentInput, AssetKind, Bible, Brief, BriefInput, CliEngine, ConnectEvent, ConnectService, Job, Project, SettingsPatch } from '../shared/types'
+import type { AccountSignUp, AgentInput, AssetKind, Bible, Brief, BriefInput, CliEngine, ConnectEvent, ConnectService, Job, Project, SettingsPatch } from '../shared/types'
 import { connectCancel, connectStart, connectTryClipboard } from './connect'
 import { buildDiagnostics, saveDiagnostics } from './diagnostics'
 import { initLog, logDir, writeLog } from './log'
@@ -80,6 +80,26 @@ import { allProviders, getSettings, publicSettings, setSettings } from './settin
 import { adoptSynced, loadSynced, saveSynced } from './projectSync'
 import { currentCaller } from './web/caller'
 import { dropUser, emit, onlineClients, setDesktopSink } from './web/hub'
+import {
+  accountActive,
+  accountAllows,
+  accountState,
+  accountStateForWeb,
+  adminUsers,
+  deleteAccount,
+  initAccount,
+  recoverAccount,
+  resendAccount,
+  setNewPassword,
+  shutdownAccount,
+  signInAccount,
+  signOutAccount,
+  signUpAccount,
+  trackPage,
+  updateAccount,
+  verifyAccount,
+  whenAccountActive
+} from './account/account'
 import { shellEscalation } from './web/policy'
 import { syncWebServer, webError, webRunning, webUrls, type Handler } from './web/server'
 import { createInvite, listInvites, listUsers, ownerSet, removeUser, revokeInvite, setOwner, setRole } from './web/access'
@@ -229,6 +249,8 @@ const registry = new Map<string, Handler>()
 function handle<T extends unknown[], R>(channel: string, fn: (...args: T) => R | Promise<R>): void {
   registry.set(channel, fn as unknown as Handler)
   ipcMain.handle(channel, async (_e, ...args) => {
+    // Üyelik açıksa girişten önce yalnızca hesap, güncelleme ve tanılama işlemleri
+    if (!accountAllows(channel)) return { ok: false, error: L('Önce AssetForge hesabınızla giriş yapın', 'Sign in with your AssetForge account first') }
     try {
       return { ok: true, value: await fn(...(args as T)) }
     } catch (e) {
@@ -526,6 +548,19 @@ function registerIpc(): void {
     if (engine !== 'claude' && engine !== 'codex') throw new Error(L('Bilinmeyen CLI', 'Unknown CLI'))
     cliLogin(engine)
   })
+  // Üyelik (yalnızca bu bilgisayarda; web'den bağlananlar ana bilgisayarın hesabını görmez)
+  handle('account:state', () => (currentCaller().kind === 'web' ? accountStateForWeb() : accountState()))
+  handle('account:signUp', (input: AccountSignUp) => signUpAccount(input))
+  handle('account:signIn', (email: string, password: string) => signInAccount(email, password))
+  handle('account:verify', (email: string, code: string, kind: 'signup' | 'recovery') => verifyAccount(email, code, kind))
+  handle('account:resend', (email: string) => resendAccount(email))
+  handle('account:recover', (email: string) => recoverAccount(email))
+  handle('account:setPassword', (password: string) => setNewPassword(password))
+  handle('account:update', (patch: { name?: string; usageStats?: boolean }) => updateAccount(patch))
+  handle('account:signOut', () => signOutAccount())
+  handle('account:delete', () => deleteAccount())
+  handle('account:admin', () => adminUsers())
+  handle('account:track', (page: string) => trackPage(page))
   handle('mcp:status', async () => ({ servers: await mcpStatus(), expose: { running: mcpServerRunning(), url: mcpUrl() } }))
   handle('mcp:test', (id: string) => mcpTest(id))
 
@@ -680,9 +715,11 @@ app.whenReady().then(() => {
   setDesktopSink((channel, payload) => {
     if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
   })
-  // Pencereli ya da yalnızca sunucu (--headless ya da Ayarlar → Web → "Pencere açılmasın")
+  // Üyelik: kayıtlı oturum arka planda doğrulanır; giriş yoksa pencere giriş ekranıyla açılır
+  void initAccount((s) => emit('account:state', s))
+  // Pencereli ya da yalnızca sunucu (--headless ya da Ayarlar → Web → "Pencere açılmasın"); giriş gerekiyorsa pencere
   const cfg = getSettings().web
-  const headless = !devHook && (process.argv.includes('--headless') || (cfg.enabled && cfg.headless))
+  const headless = !devHook && accountActive() && (process.argv.includes('--headless') || (cfg.enabled && cfg.headless))
   if (headless) {
     if (!cfg.enabled) setSettings({ web: { ...cfg, enabled: true } })
     startWeb()
@@ -696,9 +733,9 @@ app.whenReady().then(() => {
       .catch((e) => console.error('[web]', e))
   } else {
     createWindow()
-    if (cfg.enabled) startWeb().catch((e) => console.error('[web]', e))
+    if (cfg.enabled) whenAccountActive(() => startWeb().catch((e) => console.error('[web]', e)))
   }
-  startMcp().catch((e) => console.error('[mcp]', e))
+  whenAccountActive(() => startMcp().catch((e) => console.error('[mcp]', e)))
   initUpdater({ emit: (st) => emit('update:state', st), log: writeLog, busy: () => runner.busy() || buildRunning() || trailerRunning() }, { auto: () => getSettings().updateCheck ?? true })
   // Geliştirme: FORGE_AGENT_TEST="mesaj" → Yapımcı'ya mesaj gönder, sohbeti yazdır, kapan
   const agentTest = process.env.FORGE_AGENT_TEST
@@ -726,6 +763,8 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
+
+app.on('will-quit', () => shutdownAccount())
 
 app.on('window-all-closed', () => {
   // Web sunucusu açıksa uygulama bildirim alanında çalışmaya devam eder

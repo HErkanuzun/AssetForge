@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Accounts.** When the build is connected to an account server, AssetForge opens with a sign-up / sign-in screen: name, email and password, a 6-digit code from the email, and password reset with a code. The session is stored encrypted on the computer and AssetForge keeps opening offline for 14 days. Before sign-in only account, update and diagnostics calls run; the MCP and web servers start after sign-in. **Settings → My account** changes the name, password and usage sharing, signs out or deletes the account. The server is a free Supabase project: `server/accounts.sql` sets it up, `npm run account:setup -- <url> <publishable key>` checks it and connects the build, and secret keys are refused. Builds without a server (`account.config.json` empty) never ask for an account. See [Accounts and privacy](docs/guide/accounts.md).
+- **Who uses AssetForge.** Admins see **Settings → My account → Users**: how many people signed up, were seen in the last 7 and 30 days or joined this week, and per person when they joined and were last seen, version, opens, active days and most viewed pages, with search and CSV copy. AssetForge sends only the account, start and daily "open" check-ins with version, Windows version and language, and the pages someone opens if they turned **Share which pages I open** on (off by default; turning it off deletes past page records). Projects, files, prompts and keys are never sent.
+
+### Security
+- `cross-spawn` 7.1.2: command injection on Windows when spawning batch files (GHSA-ghv9-86vm-4v8m), reached through the MCP SDK's stdio client.
+
 ## [0.22.0] - 2026-12-02
 
 ### Added

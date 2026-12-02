@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
+  AccountResult,
+  AccountSignUp,
+  AccountState,
+  AdminUserRow,
   GameData,
   GameDataTable,
   AnimSystem,
@@ -222,6 +226,24 @@ export interface ForgeApi {
     selectCli(engine: CliEngine): Promise<SettingsPublic>
     /** CLI'nın giriş penceresini açar (tarayıcıda giriş yapılır) */
     cliLogin(engine: CliEngine): Promise<void>
+  }
+  /** Üyelik: kayıt, giriş, e-posta kodu, şifre sıfırlama, profil ve yönetici görünümü (yalnızca masaüstü) */
+  account: {
+    state(): Promise<AccountState>
+    signUp(input: AccountSignUp): Promise<AccountResult>
+    signIn(email: string, password: string): Promise<AccountResult>
+    /** E-postadaki kod: kayıt doğrulaması ya da şifre sıfırlama */
+    verify(email: string, code: string, kind: 'signup' | 'recovery'): Promise<AccountResult>
+    resend(email: string): Promise<void>
+    recover(email: string): Promise<void>
+    setPassword(password: string): Promise<AccountResult>
+    update(patch: { name?: string; usageStats?: boolean }): Promise<AccountState>
+    signOut(): Promise<AccountState>
+    remove(): Promise<AccountState>
+    admin(): Promise<AdminUserRow[]>
+    /** Sayfa açılışı (yalnızca kullanıcı paylaşmayı kabul ettiyse gönderilir) */
+    track(page: string): Promise<void>
+    onState(cb: (s: AccountState) => void): () => void
   }
   /** Hızlı bağlantı: servis sayfasını tarayıcıda açar, anahtarı otomatik yakalar */
   connect: {

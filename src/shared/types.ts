@@ -1305,3 +1305,66 @@ export interface WebMe {
   /** Tarayıcıdan mı bağlı (false = masaüstü penceresi) */
   web: boolean
 }
+
+/**
+ * Üyelik: uygulamayı kullanmak için hesap. account.config.json'da sunucu tanımlıysa zorunludur.
+ * off = üyelik kapalı (sunucu tanımlı değil); checking = kayıtlı oturum doğrulanıyor (bu sırada uygulama açık);
+ * offline = sunucuya ulaşılamıyor ama son doğrulama yakın (çevrimdışı süre içinde).
+ */
+export type AccountStatus = 'off' | 'checking' | 'signedOut' | 'signedIn' | 'offline'
+
+export interface AccountUser {
+  id: string
+  email: string
+  name: string
+  admin: boolean
+  /** Hangi sayfaların açıldığını paylaşmayı kabul etti */
+  usageStats: boolean
+  createdAt?: string
+}
+
+export interface AccountState {
+  required: boolean
+  status: AccountStatus
+  user?: AccountUser
+  /** Çevrimdışıyken uygulamanın açık kalacağı gün sayısı */
+  offlineDaysLeft?: number
+  /** Gizlilik bildirimi */
+  privacyUrl: string
+  /** Oturum düştüyse nedeni (ör. hesap silindi, süre doldu) */
+  notice?: string
+}
+
+export interface AccountSignUp {
+  name: string
+  email: string
+  password: string
+  usageStats: boolean
+}
+
+export interface AccountResult {
+  state: AccountState
+  /** verify: e-postadaki kod bekleniyor; reset: yeni şifre belirlenecek */
+  next?: 'verify' | 'reset'
+  info?: string
+}
+
+/** Yönetici görünümü: bir kullanıcı ve kullanım özeti */
+export interface AdminUserRow {
+  id: string
+  email: string
+  name: string
+  role: 'user' | 'admin'
+  confirmed: boolean
+  usageStats: boolean
+  createdAt: string
+  lastSeenAt?: string
+  appVersion?: string
+  os?: string
+  locale?: string
+  opens: number
+  /** Son 30 günde uygulamanın açık olduğu gün sayısı */
+  activeDays30: number
+  /** Son 30 günde sayfa açılışları (yalnızca paylaşmayı kabul edenler) */
+  pages30: Record<string, number>
+}

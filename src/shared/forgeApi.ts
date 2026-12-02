@@ -132,6 +132,21 @@ export function createApi(b: ForgeBridge): ForgeApi {
       selectCli: (engine) => call('llm:selectCli', engine),
       cliLogin: (engine) => call('llm:cliLogin', engine)
     },
+    account: {
+      state: () => call('account:state'),
+      signUp: (input) => call('account:signUp', input),
+      signIn: (email, password) => call('account:signIn', email, password),
+      verify: (email, code, kind) => call('account:verify', email, code, kind),
+      resend: (email) => call('account:resend', email),
+      recover: (email) => call('account:recover', email),
+      setPassword: (password) => call('account:setPassword', password),
+      update: (patch) => call('account:update', patch),
+      signOut: () => call('account:signOut'),
+      remove: () => call('account:delete'),
+      admin: () => call('account:admin'),
+      track: (page) => call('account:track', page),
+      onState: (cb) => b.on('account:state', cb)
+    },
     connect: {
       start: (service) => call('connect:start', service),
       cancel: () => call('connect:cancel'),

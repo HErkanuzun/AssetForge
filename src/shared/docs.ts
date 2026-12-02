@@ -14,7 +14,9 @@ export const DOCS_PAGE: Record<string, string> = {
   gamedata: 'guide/game.html#game-data',
   release: 'guide/release.html',
   bible: 'guide/workshop.html#4-the-project-bible',
-  settings: 'guide/install.html#connect-services'
+  settings: 'guide/install.html#connect-services',
+  account: 'guide/accounts.html',
+  privacy: 'guide/accounts.html#privacy'
 }
 
 export const docsUrl = (page?: string): string => DOCS_URL + ((page && DOCS_PAGE[page]) || 'guide/index.html')

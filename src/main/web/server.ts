@@ -28,6 +28,17 @@ export interface WebServerDeps {
 
 /** Bu bilgisayardaki pencereleri/dosya gezginini açan işlemler: tarayıcıdan anlamsız ve tehlikeli */
 const HOST_ONLY = new Set([
+  'account:signUp',
+  'account:signIn',
+  'account:verify',
+  'account:resend',
+  'account:recover',
+  'account:setPassword',
+  'account:update',
+  'account:signOut',
+  'account:delete',
+  'account:admin',
+  'account:track',
   'dialog:pickFiles',
   'project:pickDir',
   'shell:openPath',

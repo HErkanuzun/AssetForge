@@ -21,6 +21,8 @@ Only the LLM and Blender are required. The **Setup** panel on the Workshop page 
 2. Run it. Until releases are code-signed, Windows SmartScreen may say "Windows protected your PC": click
    **More info → Run anyway**. You can pick the folder, all users or just you, and a desktop shortcut.
 3. Prefer not to install? `AssetForge-x.y.z-Portable.exe` runs without installing and uses the same settings.
+4. If AssetForge opens with a sign-in screen, create a free account with your email: see
+   [Accounts and privacy](accounts.md).
 
 To pin AssetForge to the taskbar, right-click its icon while it is open and choose **Pin to taskbar**. The
 pinned icon's right-click menu jumps straight to the Workshop, Library, Animation Studio, Production Queue or

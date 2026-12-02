@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createContext, useContext, useEffect, useState } from 'react'
 import AssistantPanel from './components/AssistantPanel'
+import { useAccount } from './components/AccountGate'
 import { ForgeMark, Icon, type IconName } from './components/icons'
 import AnimPage from './pages/AnimPage'
 import BiblePage from './pages/BiblePage'
@@ -109,6 +110,13 @@ export default function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+  // Üyelik: sayfa açılışı (kullanıcı paylaşmayı kabul ettiyse; ana süreç yine denetler)
+  const acct = useAccount()
+  const account = acct?.state.required ? acct.state : null
+  const shareUsage = !!account?.user?.usageStats && !window.forge.isWeb
+  useEffect(() => {
+    if (shareUsage) window.forge.account.track(page).catch(() => undefined)
+  }, [page, shareUsage])
   const running = jobs.filter((j) => j.status === 'running' || j.status === 'queued').length
   const missingKeys = settings && (!settings.hasKeys.anthropic || !settings.hasKeys.meshy || !settings.hasKeys.elevenlabs)
   const update = useUpdate()
@@ -120,6 +128,16 @@ export default function App() {
       /* depolama kapalı */
     }
     window.dispatchEvent(new CustomEvent('forge:settings-section', { detail: 'about' }))
+    setPage('settings')
+  }
+
+  const openAccount = () => {
+    try {
+      sessionStorage.setItem('forge.settingsJump', 'account')
+    } catch {
+      /* depolama kapalı */
+    }
+    window.dispatchEvent(new CustomEvent('forge:settings-section', { detail: 'account' }))
     setPage('settings')
   }
 
@@ -262,6 +280,23 @@ export default function App() {
             <button className={`as-toggle ${assistant ? 'on' : ''}`} onClick={() => setAssistant(!assistant)} title={L('Yapımcı asistanı (Ctrl+J)', 'Producer assistant (Ctrl+J)')}>
               <Icon name="spark" size={15} /> {L('Yapımcı', 'Producer')}
             </button>
+            {account?.status === 'offline' && (
+              <span
+                className="chip pink"
+                title={L(
+                  `Üyelik sunucusuna ulaşılamıyor; AssetForge ${account.offlineDaysLeft ?? 0} gün daha çevrimdışı açılır`,
+                  `The account server cannot be reached; AssetForge keeps opening offline for ${account.offlineDaysLeft ?? 0} more days`
+                )}
+              >
+                {L('Çevrimdışı', 'Offline')}
+              </span>
+            )}
+            {account?.user && !me?.web && (
+              <button className="web-user account-chip" onClick={openAccount} title={L(`${account.user.email} · Hesabım`, `${account.user.email} · My account`)}>
+                <span className="web-avatar">{(account.user.name || account.user.email).slice(0, 1).toLocaleUpperCase('tr')}</span>
+                <span className="small">{account.user.name || account.user.email}</span>
+              </button>
+            )}
             {me?.web && (
               <span className="web-user" title={L(`Tarayıcıdan bağlısınız (${ROLE_LABEL[me.role]})`, `Connected from a browser (${ROLE_LABEL[me.role]})`)}>
                 <span className="web-avatar">{me.name.slice(0, 1).toLocaleUpperCase('tr')}</span>

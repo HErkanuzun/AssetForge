@@ -14,7 +14,7 @@ export const SITE_URL = 'https://herkanuzun.github.io/AssetForge/'
 export const NAV = [
   { title: 'Get started', pages: ['guide/index.md', 'guide/install.md', 'guide/workshop.md', 'guide/pipelines.md'] },
   { title: 'Build a game', pages: ['guide/animation.md', 'guide/world.md', 'guide/game.md', 'guide/release.md'] },
-  { title: 'Connect tools', pages: ['guide/unreal.md', 'guide/comfyui.md', 'guide/agents.md', 'guide/team.md'] },
+  { title: 'Connect tools', pages: ['guide/unreal.md', 'guide/comfyui.md', 'guide/agents.md', 'guide/team.md', 'guide/accounts.md'] },
   { title: 'Reference', pages: ['reference/nodes.md', 'reference/mcp.md', 'FORMAT.md', 'guide/troubleshooting.md', 'RELEASING.md'] }
 ]
 export const PAGES = NAV.flatMap((s) => s.pages)
