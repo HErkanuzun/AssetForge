@@ -48,7 +48,9 @@ import type {
   WebMe,
   WebRole,
   WebStatus,
-  WebUserPublic
+  WebUserPublic,
+  CloudProject,
+  CloudState
 } from '../shared/types'
 import type { LedgerEntry } from '../shared/licenses'
 import type { PackOptions, PackResult } from '../shared/pack'
@@ -64,6 +66,8 @@ export interface ForgeApi {
   settings: {
     get(): Promise<SettingsPublic>
     set(patch: SettingsPatch): Promise<SettingsPublic>
+    /** Ayarlar başka yerden değişti (ör. bu bilgisayarda ilk girişte buluttaki tercihler alındı) */
+    onChanged(cb: (s: SettingsPublic) => void): () => void
   }
   project: {
     load(): Promise<Project>
@@ -244,6 +248,17 @@ export interface ForgeApi {
     /** Sayfa açılışı (yalnızca kullanıcı paylaşmayı kabul ettiyse gönderilir) */
     track(page: string): Promise<void>
     onState(cb: (s: AccountState) => void): () => void
+  }
+  /** Bulut depolama: projeler ve gizli olmayan ayarlar hesaba yedeklenir (server/cloud.sql) */
+  cloud: {
+    state(): Promise<CloudState>
+    /** Şimdi eşitle: bulutta yeni hal varsa al ve birleştir, yereldeki farkı gönder */
+    sync(): Promise<CloudState>
+    list(): Promise<CloudProject[]>
+    /** Boş bir klasör seçtirir, projeyi oraya indirir ve açar (vazgeçilirse null) */
+    download(id: string): Promise<Project | null>
+    remove(id: string): Promise<void>
+    onState(cb: (s: CloudState) => void): () => void
   }
   /** Hızlı bağlantı: servis sayfasını tarayıcıda açar, anahtarı otomatik yakalar */
   connect: {

@@ -78,6 +78,21 @@ import { applyPlan, buildSystemInUe, deleteSystem, getSystem, listSystems, produ
 import { balance } from './providers/meshy'
 import { allProviders, getSettings, publicSettings, setSettings } from './settings'
 import { adoptSynced, loadSynced, saveSynced } from './projectSync'
+import { onProjectSaved } from './project'
+import {
+  cloudPending,
+  cloudState,
+  deleteCloudProject,
+  downloadCloudProject,
+  flushCloud,
+  initCloud,
+  listCloudProjects,
+  noteProjectSaved,
+  noteSettingsChanged,
+  stopCloud,
+  syncCloud,
+  takeCloudSettingsOnce
+} from './account/cloud'
 import { currentCaller } from './web/caller'
 import { dropUser, emit, onlineClients, setDesktopSink } from './web/hub'
 import {
@@ -270,6 +285,8 @@ function registerIpc(): void {
   })
   handle('settings:set', async (patch: SettingsPatch) => {
     setSettings(patch)
+    noteSettingsChanged(publicSettings())
+    if (patch.cloudSync) void syncCloud()
     if (patch.mcpExpose) await startMcp()
     if (patch.web) await startWeb()
     // Dil değişti: ana süreçteki sabit metinler (yapay zekâ istemleri, düğüm adları) açılışta oluştuğu için
@@ -300,6 +317,7 @@ function registerIpc(): void {
     const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], title: L('Proje klasörü seç', 'Choose project folder') })
     if (r.canceled || !r.filePaths[0]) return null
     setSettings({ projectDir: r.filePaths[0] })
+    void syncCloud()
     return loadProject(r.filePaths[0])
   })
 
@@ -561,6 +579,18 @@ function registerIpc(): void {
   handle('account:delete', () => deleteAccount())
   handle('account:admin', () => adminUsers())
   handle('account:track', (page: string) => trackPage(page))
+  handle('cloud:state', () => cloudState())
+  handle('cloud:sync', () => syncCloud())
+  handle('cloud:list', () => listCloudProjects())
+  handle('cloud:delete', (id: string) => deleteCloudProject(String(id)))
+  // Bulut projesini boş bir klasöre indirir ve onu açar
+  handle('cloud:download', async (id: string) => {
+    const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], title: L('Projenin indirileceği boş klasör', 'Empty folder for the project') })
+    if (r.canceled || !r.filePaths[0]) return null
+    const p = await downloadCloudProject(String(id), r.filePaths[0])
+    setSettings({ projectDir: r.filePaths[0] })
+    return adoptSynced(r.filePaths[0], p)
+  })
   handle('mcp:status', async () => ({ servers: await mcpStatus(), expose: { running: mcpServerRunning(), url: mcpUrl() } }))
   handle('mcp:test', (id: string) => mcpTest(id))
 
@@ -716,7 +746,30 @@ app.whenReady().then(() => {
     if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
   })
   // Üyelik: kayıtlı oturum arka planda doğrulanır; giriş yoksa pencere giriş ekranıyla açılır
-  void initAccount((s) => emit('account:state', s))
+  // Bulut: proje her kaydedildiğinde gönderilir, girişte ve birkaç dakikada bir buluttaki değişiklikler alınır
+  initCloud({
+    enabled: () => getSettings().cloudSync !== false,
+    dir: () => getSettings().projectDir,
+    onPulled: (d, p) => emit('project:changed', adoptSynced(d, p)),
+    emit: (st) => emit('cloud:state', st)
+  })
+  onProjectSaved(noteProjectSaved)
+  let signedIn = false
+  const cloudOnSignIn = async (): Promise<void> => {
+    // Bu bilgisayarda bu hesapla ilk giriş: buluttaki tercihler (dil, model, ticari mod…) bir kez alınır
+    const prefs = await takeCloudSettingsOnce().catch(() => null)
+    if (prefs && Object.keys(prefs).length) {
+      setSettings(prefs)
+      emit('settings:changed', publicSettings())
+    }
+    await syncCloud()
+  }
+  void initAccount((s) => {
+    emit('account:state', s)
+    const now = s.status === 'signedIn'
+    if (now && !signedIn) void cloudOnSignIn()
+    signedIn = now
+  })
   // Pencereli ya da yalnızca sunucu (--headless ya da Ayarlar → Web → "Pencere açılmasın"); giriş gerekiyorsa pencere
   const cfg = getSettings().web
   const headless = !devHook && accountActive() && (process.argv.includes('--headless') || (cfg.enabled && cfg.headless))
@@ -764,7 +817,18 @@ app.whenReady().then(() => {
   })
 })
 
-app.on('will-quit', () => shutdownAccount())
+// Kapanırken son kayıt henüz buluta gitmediyse kısa süre beklenir (en çok 4 sn)
+let cloudFlushed = false
+app.on('before-quit', (e) => {
+  if (cloudFlushed || !cloudPending()) return
+  e.preventDefault()
+  cloudFlushed = true
+  void Promise.race([flushCloud(), new Promise((r) => setTimeout(r, 4000))]).finally(() => app.quit())
+})
+app.on('will-quit', () => {
+  stopCloud()
+  shutdownAccount()
+})
 
 app.on('window-all-closed', () => {
   // Web sunucusu açıksa uygulama bildirim alanında çalışmaya devam eder

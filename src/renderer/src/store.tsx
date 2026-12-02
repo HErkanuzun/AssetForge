@@ -172,6 +172,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setProject(p)
     })
     const offExternal = window.forge.agent.onExternal((name) => toast(`Claude (MCP) → ${name}`, 'info'))
+    // Ayarlar arka planda değişti (ör. bu bilgisayarda ilk girişte buluttaki tercihler alındı)
+    const offSettings = window.forge.settings.onChanged(setSettings)
     const offJobs = window.forge.onJobUpdate((job) => {
       const prev = lastStatus.current.get(job.id)
       lastStatus.current.set(job.id, job.status)
@@ -200,6 +202,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       offJobs()
       offProject()
       offExternal()
+      offSettings()
     }
   }, [reload, toast, update, setProject, persist])
 

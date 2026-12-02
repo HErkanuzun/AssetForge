@@ -698,6 +698,7 @@ export interface SettingsPublic {
   webSearch: boolean
   /** Açılışta yeni sürüm denetimi (GitHub Releases) */
   updateCheck: boolean
+  cloudSync: boolean
 }
 
 export interface SettingsPatch {
@@ -734,6 +735,7 @@ export interface SettingsPatch {
   mcpExpose?: McpExpose
   webSearch?: boolean
   updateCheck?: boolean
+  cloudSync?: boolean
   /** Sağlayıcı anahtarları (id → anahtar; boş = sil) */
   providerKeys?: Record<string, string>
 }
@@ -1367,4 +1369,34 @@ export interface AdminUserRow {
   activeDays30: number
   /** Son 30 günde sayfa açılışları (yalnızca paylaşmayı kabul edenler) */
   pages30: Record<string, number>
+}
+
+// ---------------------------------------------------------------------------
+// Bulut depolama (hesaba bağlı projeler ve ayarlar; server/cloud.sql)
+
+export type CloudStatus = 'off' | 'signedOut' | 'idle' | 'syncing' | 'offline' | 'error' | 'missing'
+
+export interface CloudState {
+  status: CloudStatus
+  /** Açık projenin buluttaki kimliği (henüz gönderilmediyse yok) */
+  projectId?: string
+  /** Son başarılı eşitleme (ms) */
+  lastSync?: number
+  /** Son eşitlemede buluta gitmeyen (gizli ya da çok büyük) alan sayısı */
+  dropped?: number
+  /** Son eşitlemede buluttaki değişiklikler bu bilgisayardakilerle birleştirildi */
+  merged?: boolean
+  error?: string
+}
+
+export interface CloudProject {
+  id: string
+  name: string
+  rev: number
+  bytes: number
+  source: 'desktop' | 'web'
+  createdAt: string
+  updatedAt: string
+  /** Bu bilgisayarda bağlı olduğu klasör */
+  localDir?: string
 }

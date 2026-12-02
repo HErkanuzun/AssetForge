@@ -853,3 +853,114 @@ textarea.input {
   font-size: 12px;
   line-height: 1.45;
 }
+
+/* --- Bulut yedeği kartı ------------------------------------------------------------------------------------ */
+.cloud-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.cloud-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dim);
+  flex-shrink: 0;
+}
+.cloud-status.ok::before {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.15);
+}
+.cloud-status.warn::before {
+  background: var(--warn);
+}
+.cloud-status.warn {
+  color: var(--warn);
+}
+.cloud-status.busy::before {
+  background: var(--cyan);
+  animation: af-pulse 1.1s ease-in-out infinite;
+}
+@keyframes af-pulse {
+  50% {
+    opacity: 0.3;
+    transform: scale(0.7);
+  }
+}
+.cloud-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 4px 0 14px;
+}
+.cloud-list {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.cloud-list-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.cloud-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.cloud-rows li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  transition:
+    border-color 0.18s var(--ease),
+    background 0.18s var(--ease);
+}
+.cloud-rows li:hover {
+  border-color: var(--line2);
+  background: rgba(255, 255, 255, 0.04);
+}
+.cloud-rows li.here {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+.cr-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--panel2);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.cr-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.cr-main b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.btn.icon-only {
+  padding: 6px 8px;
+}
+.btn .spinner + svg {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud-status.busy::before {
+    animation: none;
+  }
+}

@@ -57,6 +57,8 @@ interface SettingsFile {
   webSearch: boolean
   /** Açılışta yeni sürüm denetimi */
   updateCheck: boolean
+  /** Projeler ve gizli olmayan ayarlar hesaba (Supabase) yedeklenir */
+  cloudSync: boolean
   /** safeStorage ile şifrelenmiş, base64 */
   secrets: Partial<Record<SecretName, string>>
 }
@@ -114,6 +116,7 @@ function defaults(): SettingsFile {
     web: { enabled: false, port: 9570, lan: false, headless: false },
     webSearch: true,
     updateCheck: true,
+    cloudSync: true,
     secrets: {}
   }
 }
@@ -263,6 +266,7 @@ export function publicSettings(): SettingsPublic {
     web: s.web,
     webSearch: s.webSearch,
     updateCheck: s.updateCheck ?? true,
+    cloudSync: s.cloudSync ?? true,
     hasKeys: {
       anthropic: !!getSecret('anthropic'),
       meshy: !!getSecret('meshy'),

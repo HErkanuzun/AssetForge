@@ -38,6 +38,13 @@ function diskFormat(file: string): number {
   }
 }
 
+const saveListeners = new Set<(dir: string) => void>()
+/** Proje diske her yazıldığında (arayüz, asistan, MCP, bulut) çağrılır: bulut eşitlemesi bunu dinler */
+export function onProjectSaved(fn: (dir: string) => void): () => void {
+  saveListeners.add(fn)
+  return () => saveListeners.delete(fn)
+}
+
 export function saveProject(dir: string, project: Project): void {
   ensureDir(dir)
   const file = path.join(dir, PROJECT_FILE)
@@ -47,6 +54,13 @@ export function saveProject(dir: string, project: Project): void {
   const tmp = file + '.tmp'
   fs.writeFileSync(tmp, serializeProject(project))
   fs.renameSync(tmp, file)
+  for (const fn of saveListeners) {
+    try {
+      fn(dir)
+    } catch {
+      /* dinleyici hatası kaydı bozmasın */
+    }
+  }
 }
 
 export function jobsDir(dir: string): string {

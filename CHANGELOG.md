@@ -5,6 +5,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Cloud backup of projects and preferences.** When you are signed in, the open project is saved to your account a few seconds after each save. AssetForge also checks for changes from other computers at sign-in, when you switch projects and every few minutes. Settings → My account → **Cloud backup**:
+  - Shows the sync state and has a **Sync now** button.
+  - Has an on/off switch. It is on by default.
+  - Lists your cloud projects. You can **Download** one into an empty folder on another computer, or delete the cloud copy.
+- When the same project changed in two places, both sets of changes are merged. Different assets, pipelines and sections are kept from both sides. If both sides changed the same field, this computer wins.
+- **Never uploaded:**
+  - API keys, tokens and `Authorization` header lines.
+  - Folder paths and server addresses.
+  - Embedded files.
+  - Models, images and sounds.
+
+  The card shows how many private fields were left out.
+- Preferences (language, model, commercial mode, concurrency) come over once, on the first sign-in on a new computer.
+- The project folder keeps a small `.forge-cloud.json` link file. After a reinstall, the same folder reconnects to its cloud copy. A copied folder becomes a separate cloud project.
+- If the app closes right after a save, it waits up to 4 seconds for the upload to finish.
+- Limits: 50 projects per account, 4 MB per project file.
+- Server side: `server/cloud.sql` adds the `af_projects` and `af_user_settings` tables and their functions. Every call touches only the caller's own rows, and deleting the account deletes them too. `npm run account:setup` checks that it ran. The sign-up privacy note and the [accounts guide](docs/guide/accounts.md#cloud-backup) say what is stored.
+
 ### Changed
 - **A cleaner, calmer interface.** Pages show less text and are easier to find your way around:
   - Page and card titles show one short line. The longer explanation moves to an ⓘ next to the title and appears when you hover over it. Long field help moves next to the field label the same way.
@@ -30,6 +49,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The Production page's cost total and the Library's asset count were not translated in English.
 
 ### Tests
+- `tests/cloud.test.ts` runs against a fake Supabase. It covers:
+  - the first upload, with secrets left out;
+  - no upload when nothing changed;
+  - pulling and merging a change made elsewhere;
+  - a conflict during upload;
+  - listing, downloading into an empty folder and deleting;
+  - a project deleted in the cloud;
+  - reconnecting after a reinstall, and a copied folder;
+  - preferences;
+  - offline, a missing server schema, backup turned off, and signed out.
+- `tests/cloudData.test.ts` checks what is left out before upload.
+- `server/cloud.sql` was checked in PGlite with stand-ins for Supabase's auth and roles. It is safe to run twice. Signed-out callers and direct table access are refused, and no one can read, overwrite or delete another person's project. The tests also cover revision conflicts, the size and project-count limits, and cascade deletion with the account.
 - `tests/vehicle.live.test.ts` (`AF_VEHICLE_LIVE=1`, `AF_VEHICLE_SOURCE=<Unreal project with KirilmaVehicles>`): builds a test sedan in Blender, makes the vehicle Blueprint in a temporary Unreal project and drives it in Play in Editor beside the template car. Checks bones, wheel classes and sizes, doors, seats, damage morphs, root bone scale, hidden template visuals, wheel contact and ground gap at rest, distance and roll under throttle.
 
 ## [0.23.2] - 2026-12-02

@@ -208,8 +208,8 @@ function SignIn({ state, onState }: { state: AccountState; onState: (s: AccountS
             </label>
             <p className="dim small gate-privacy">
               {L(
-                'Hesabınız için e-posta adresiniz, adınız, kayıt ve son giriş zamanınız, AssetForge sürümünüz, işletim sisteminiz ve arayüz diliniz saklanır. Projeleriniz, dosyalarınız, yazdıklarınız ve API anahtarlarınız gönderilmez. ',
-                'For your account we store your email address, name, sign-up and last sign-in time, AssetForge version, operating system and interface language. Your projects, files, prompts and API keys are never sent. '
+                'Hesabınız için e-posta adresiniz, adınız, kayıt ve son giriş zamanınız, AssetForge sürümünüz, işletim sisteminiz ve arayüz diliniz saklanır. Bulut yedeği açıkken (Ayarlar → Hesabım’dan kapatılabilir) proje dosyanız ve tercihleriniz yalnız sizin görebileceğiniz şekilde hesabınıza kaydedilir. API anahtarları, token’lar, klasör yolları ve model / görsel / ses dosyaları hiç gönderilmez. ',
+                'For your account we store your email address, name, sign-up and last sign-in time, AssetForge version, operating system and interface language. While cloud backup is on (you can turn it off in Settings → My account), your project file and preferences are saved to your account where only you can see them. API keys, tokens, folder paths and model / image / sound files are never sent. '
               )}
               <a href={state.privacyUrl} target="_blank" rel="noreferrer">
                 {L('Gizlilik bildirimi', 'Privacy notice')}

@@ -84,6 +84,15 @@ async function main() {
   if (r.status >= 200 && r.status < 300) fail('af_checkin giriş yapmadan çağrılabiliyor: server/accounts.sql’in sonundaki "revoke" satırları çalışmamış görünüyor.')
   console.log('✓ AssetForge tabloları ve işlevleri kurulu (giriş yapmadan erişim kapalı)')
 
+  // Bulut yedeği (server/cloud.sql) isteğe bağlı: kurulu değilse uygulama bulut kartında bunu söyler
+  const c = await get('/rest/v1/rpc/af_projects_list', { method: 'POST', body: '{}' })
+  const ccode = String(c.body?.code ?? '')
+  if (c.status === 404 || ccode === 'PGRST202') {
+    console.log('! Bulut yedeği kurulu değil: server/cloud.sql dosyasını da SQL Editor’da çalıştırın (projeler ve ayarlar hesaba yedeklenir).')
+  } else if (c.status >= 200 && c.status < 300) {
+    fail('af_projects_list giriş yapmadan çağrılabiliyor: server/cloud.sql’in sonundaki "revoke" satırları çalışmamış görünüyor.')
+  } else console.log('✓ Bulut yedeği kurulu (projeler ve ayarlar; giriş yapmadan erişim kapalı)')
+
   write({ url: base, key })
   console.log(`✓ account.config.json yazıldı. Bundan sonraki derlemeler (npm run dev / release) hesap ister.`)
   console.log('  Uygulamada ilk kayıt olan hesap kendiliğinden yönetici olur: önce siz kayıt olun.')

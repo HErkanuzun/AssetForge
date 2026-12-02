@@ -20,7 +20,8 @@ export function createApi(b: ForgeBridge): ForgeApi {
     isWeb: b.web,
     settings: {
       get: () => call('settings:get'),
-      set: (patch) => call('settings:set', patch)
+      set: (patch) => call('settings:set', patch),
+      onChanged: (cb) => b.on('settings:changed', cb)
     },
     project: {
       load: () => call('project:load'),
@@ -146,6 +147,14 @@ export function createApi(b: ForgeBridge): ForgeApi {
       admin: () => call('account:admin'),
       track: (page) => call('account:track', page),
       onState: (cb) => b.on('account:state', cb)
+    },
+    cloud: {
+      state: () => call('cloud:state'),
+      sync: () => call('cloud:sync'),
+      list: () => call('cloud:list'),
+      download: (id) => call('cloud:download', id),
+      remove: (id) => call('cloud:delete', id),
+      onState: (cb) => b.on('cloud:state', cb)
     },
     connect: {
       start: (service) => call('connect:start', service),

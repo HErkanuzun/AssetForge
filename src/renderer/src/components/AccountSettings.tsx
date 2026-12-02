@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Ayarlar → Hesabım: ad, sayfa paylaşımı, şifre, çıkış ve hesabı silme. Yöneticiye kullanıcı listesi de görünür.
+// Ayarlar → Hesabım: ad, sayfa paylaşımı, bulut yedeği, şifre, çıkış ve hesabı silme. Yöneticiye kullanıcı listesi de görünür.
 import { CardHead } from './overlay'
 import { useEffect, useState } from 'react'
 import { L } from '../../../shared/i18n'
 import { useStore } from '../store'
 import { useAccount } from './AccountGate'
 import AdminUsers from './AdminUsers'
+import CloudCard from './CloudCard'
 import { AsyncButton, Field, TextInput, Toggle } from './ui'
 
 const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(L('tr-TR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' }) : '')
@@ -86,8 +87,10 @@ export default function AccountSettings() {
         </p>
       </section>
 
+      <CloudCard offline={offline} />
+
       <section className="card">
-        <h2>{L('Şifre ve oturum', 'Password and session')}</h2>
+        <CardHead title={L('Şifre ve oturum', 'Password and session')} />
         <div className="row" style={{ alignItems: 'flex-end' }}>
           <Field label={L('Yeni şifre', 'New password')} help={L('En az 8 karakter', 'At least 8 characters')}>
             <TextInput type="password" value={password} onChange={setPassword} />
@@ -126,8 +129,8 @@ export default function AccountSettings() {
             <span className="row" style={{ gap: 8 }}>
               <span className="small">
                 {L(
-                  'Hesabınız ve kullanım kayıtlarınız kalıcı olarak silinir. Projeleriniz bu bilgisayarda kalır.',
-                  'Your account and usage records are deleted for good. Your projects stay on this computer.'
+                  'Hesabınız, kullanım kayıtlarınız ve buluttaki projeleriniz kalıcı olarak silinir. Bu bilgisayardaki proje klasörleri kalır.',
+                  'Your account, usage records and cloud projects are deleted for good. Project folders on this computer stay.'
                 )}
               </span>
               <AsyncButton

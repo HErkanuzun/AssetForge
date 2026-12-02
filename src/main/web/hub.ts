@@ -16,7 +16,7 @@ export interface HubClient {
 
 const OWNER_ONLY = new Set(['connect:event', 'comfy:log', 'kimodo:log', 'backends:log', 'release:build:log', 'release:build:stage', 'release:trailer:progress', 'update:state'])
 /** Yalnızca masaüstü penceresine (görev çubuğundan sayfa açma) */
-const DESKTOP_ONLY = new Set(['nav:page', 'account:state'])
+const DESKTOP_ONLY = new Set(['nav:page', 'account:state', 'cloud:state', 'settings:changed'])
 
 let desktop: ((channel: string, payload: unknown) => void) | null = null
 const clients = new Map<string, HubClient>()

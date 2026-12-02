@@ -37,7 +37,7 @@ function stable(v: unknown): string {
       .join(',')}}`
   return JSON.stringify(v) ?? 'null'
 }
-const same = (a: unknown, b: unknown) => a === b || stable(a) === stable(b)
+export const same = (a: unknown, b: unknown) => a === b || stable(a) === stable(b)
 const hasIds = (v: unknown): v is { id: string }[] => Array.isArray(v) && v.length > 0 && v.every((x) => isObj(x) && typeof x.id === 'string')
 
 function mergeById(base: { id: string }[], mine: { id: string }[], theirs: { id: string }[]): unknown[] {

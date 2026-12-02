@@ -2,7 +2,8 @@
 
 When a build of AssetForge is connected to an account server, it asks you to create a free account and sign
 in before the app opens. The account lets the maintainer see how many people use AssetForge and which version
-they run. Your projects stay on your computer.
+they run, and backs up your projects so you can open them on another computer. Your files stay on your
+computer.
 
 Builds made from the source code without an account server (`account.config.json` empty) never ask for an
 account.
@@ -23,7 +24,36 @@ the email's link the same way) and pick a new password.
 **No internet**: once signed in, AssetForge keeps opening for **14 days** without reaching the account server.
 After that it asks you to connect and sign in again.
 
-**Settings → My account** changes your name, password and usage sharing, signs you out or deletes the account.
+**Settings → My account** changes your name, password, usage sharing and cloud backup, signs you out or deletes
+the account.
+
+## Cloud backup
+
+While **Back up my projects and preferences to my account** is on (Settings → My account, on by default), the
+open project is uploaded a few seconds after each save, and AssetForge checks for changes when you sign in, when
+you switch projects and every few minutes.
+
+- **What is uploaded:** the project file (Project Bible, asset list, pipelines, game design, world, game data,
+  release settings) and your preferences (language, model, commercial mode, concurrency, search and update
+  choices).
+- **What is never uploaded:** API keys and tokens (fields named like `api_key`, `token`, `secret`, `password`,
+  values that look like keys, `Authorization` header lines), folder paths, server addresses, embedded files
+  (`data:` content), generated models, images, sounds and the Unreal project. The card shows how many private
+  fields were left out; they stay in the project on your computer.
+- **Another computer:** sign in with the same account, open **Settings → My account → Projects in the cloud**
+  and choose **Download** on a project. Pick an empty folder; it opens there and stays linked to the same cloud
+  copy. Preferences come over once, on the first sign-in on that computer.
+- **Reinstalled or moved?** The project folder keeps a small `.forge-cloud.json` file with the cloud copy's id,
+  so after a reinstall the same folder links back to the same cloud project (both sides are merged). A copied
+  folder becomes a separate cloud project. Delete the file to unlink a folder.
+- **Changes in two places:** if the cloud copy changed since this computer last synced, the two are merged
+  (different assets, pipelines and sections are kept from both sides; when both changed the same field, this
+  computer wins). **Sync now** does it straight away.
+- **Limits:** up to 50 projects per account and 4 MB per project file.
+- **Delete from the cloud** (the bin icon) removes only the cloud copy. With backup on, the open project is
+  uploaded again on its next save.
+- **Turn it off** and nothing more is uploaded; what is already in the cloud stays until you delete it or your
+  account.
 
 ## Privacy
 
@@ -33,14 +63,18 @@ After that it asks you to connect and sign in again.
 | Sign-up time, last time the app was open, number of times it was opened, days it was open | Each start and once a day while open |
 | AssetForge version, Windows version, interface language | Each start |
 | Which pages you open (page name and time only) | Only if you turn on **Share which pages I open** (off by default) |
+| Your project files and preferences, without keys, tokens, paths or media | While **cloud backup** is on (on by default); see [Cloud backup](#cloud-backup) |
 
-**Never sent:** your projects, files, prompts, generated assets, chats, API keys and anything you type into
-the app.
+**Never sent:** API keys, tokens, folder paths, files on your computer, generated models, images and sounds,
+assistant chats and prompts you type into AI boxes.
+
+Only you can read your cloud projects: every request goes through a database function that touches the
+caller's own rows only. The maintainer's admins can see their size and count in Supabase.
 
 - **Usage sharing** can be turned on or off any time in **Settings → My account**. Turning it off also deletes
   your past page records.
-- **Delete account** (Settings → My account) removes your account and all its records from the server. Your
-  projects stay on your computer.
+- **Delete account** (Settings → My account) removes your account and all its records from the server,
+  including the cloud copies of your projects and preferences. Project folders on your computer stay.
 - The data is stored in the maintainer's [Supabase](https://supabase.com) project and is only visible to its
   admins. It is not sold or shared.
 - The session on your computer is encrypted with Windows (the same protection as the API keys).
@@ -55,6 +89,9 @@ app talks to it directly, so there is no server of your own to run.
    `af_profiles` and `af_usage` tables and the functions the app calls. Running it again is safe. The tables
    cannot be read or written directly: every call goes through a function that only touches the caller's own
    record, and only admins can list users.
+   Then run [`server/cloud.sql`](../../server/cloud.sql) the same way: it adds `af_projects` and
+   `af_user_settings` for cloud backup, with the same rules (each person reaches only their own rows). Until it
+   runs, the app's cloud card says "Cloud storage is not set up on the server".
 3. **Authentication → Sign In / Providers → Email**: on. Leave **Confirm email** on so people verify their
    address with a code.
 4. **Authentication → Emails → SMTP Settings**: set up your own email sender (for example Resend, Brevo or a
@@ -85,7 +122,8 @@ app talks to it directly, so there is no server of your own to run.
 
    They see it after the next start. **Settings → My account → Users** lists everyone: when they joined, when they were last
    seen, version, opens, active days in the last 30 days and the most viewed pages, with search and CSV copy.
-   The same data is in Supabase → **Table Editor** (`af_profiles`, `af_usage`).
+   The same data is in Supabase → **Table Editor** (`af_profiles`, `af_usage`, `af_projects`,
+   `af_user_settings`).
 
 **Remove someone's access**: Supabase → **Authentication → Users** → delete the user. Their app asks for
 sign-in at the next start or within an hour.

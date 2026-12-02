@@ -28,8 +28,11 @@ const SECTIONS: { id: Section; label: string; icon: IconName; desc: string; keyw
     id: 'account',
     label: L('Hesabım', 'My account'),
     icon: 'user',
-    desc: L('AssetForge hesabı, kullanım paylaşımı, şifre, çıkış; yöneticiye kullanıcı listesi', 'AssetForge account, usage sharing, password, sign out; user list for admins'),
-    keywords: 'hesap account üyelik membership e-posta email şifre password çıkış sign out gizlilik privacy kullanıcı users yönetici admin istatistik'
+    desc: L(
+      'AssetForge hesabı, bulut yedeği, kullanım paylaşımı, şifre, çıkış; yöneticiye kullanıcı listesi',
+      'AssetForge account, cloud backup, usage sharing, password, sign out; user list for admins'
+    ),
+    keywords: 'hesap account üyelik membership e-posta email şifre password çıkış sign out gizlilik privacy kullanıcı users yönetici admin istatistik bulut cloud yedek backup eşitle sync'
   },
   {
     id: 'connect',

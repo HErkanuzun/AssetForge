@@ -2,7 +2,8 @@
 // Üyelik: account.config.json'da sunucu tanımlıysa AssetForge hesapla açılır (kayıt, e-posta kodu, giriş, şifre sıfırlama).
 // Oturum bu bilgisayarda şifreli saklanır ve açılışta arka planda yenilenir; sunucuya ulaşılamazsa son doğrulamadan
 // sonra OFFLINE_DAYS gün çevrimdışı kullanılabilir. Sunucuya giden: hesap (e-posta, ad), açılış ve son görülme, uygulama
-// sürümü, işletim sistemi, arayüz dili; yalnızca kabul edenin hangi sayfaları açtığı. Proje, dosya, istem ve anahtar gitmez.
+// sürümü, işletim sistemi, arayüz dili; yalnızca kabul edenin hangi sayfaları açtığı. Bulut depolama açıksa proje dosyası ve
+// gizli olmayan ayarlar da gider (cloud.ts); API anahtarları, token'lar ve model / görsel / ses dosyaları hiç gitmez.
 import { app, safeStorage } from 'electron'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -141,6 +142,13 @@ function setState(status: AccountStatus, notice?: string): void {
 }
 
 export const accountState = (): AccountState => state
+
+/** Bulut depolama için sunucu ve geçerli erişim anahtarı; üyelik kapalıysa, giriş yoksa ya da çevrimdışıysa null */
+export async function cloudAuth(): Promise<{ cfg: AccountConfig; token: string; userId: string } | null> {
+  if (!cfg || !stored || state.status !== 'signedIn') return null
+  const s = await freshSession()
+  return { cfg, token: s.access_token, userId: s.user.id }
+}
 
 /** Web'den bağlananlar ana bilgisayarın hesabını görmez; onların girişi web sunucusunun kendi kullanıcılarıyla */
 export const accountStateForWeb = (): AccountState => ({ required: false, status: 'off', privacyUrl: state.privacyUrl })
