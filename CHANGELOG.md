@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-02
+
 ### Added
 - **Cloud backup of projects and preferences.** When you are signed in, the open project is saved to your account a few seconds after each save. AssetForge also checks for changes from other computers at sign-in, when you switch projects and every few minutes. Settings → My account → **Cloud backup**:
   - Shows the sync state and has a **Sync now** button.
