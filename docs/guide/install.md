@@ -5,7 +5,7 @@
 | Component | Needed for | Notes |
 |---|---|---|
 | Windows 10 / 11 x64 | the app | About 400 MB on disk |
-| An LLM: Anthropic API key, or any OpenAI-compatible endpoint | prompts, brief chat, quality checks, the Producer | Local models through Ollama or LM Studio work too |
+| An LLM: Claude Code or Codex on this computer (no key), an Anthropic API key, or any OpenAI-compatible endpoint | prompts, brief chat, quality checks, the Producer | Local models through Ollama or LM Studio work too |
 | Blender 4.x / 5.x | cleanup, LODs, collision, PBR maps, icons, terrain | Found automatically in `C:\Program Files\Blender Foundation`. Tested with Blender 5.2 |
 | Unreal Engine 5.x | importing and building in your project | See [Unreal Engine](unreal.md). Tested with UE 5.8 |
 | Meshy API key (optional) | 3D models, retexturing, rigging | Or generate 3D locally with ComfyUI |
@@ -28,12 +28,33 @@ Settings.
 
 ## Connect services
 
+### The easiest way: AI on this computer (no API key)
+
+If [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex) is installed
+on your computer, AssetForge can use it as its language model with your Claude or ChatGPT subscription. You
+don't need an API key.
+
+1. Open **Settings → Accounts and API**. The **AI on this computer** card at the top shows each CLI.
+2. If it says **not signed in**, press **Sign in**. A small window opens and your browser asks you to sign in;
+   the card updates by itself when you are done.
+3. Press **Use**. AssetForge tests the connection and uses it for the prompt engine, brief chat, quality
+   checks, the Project Bible, the Producer assistant and agent tasks.
+
+Each call runs as a fresh, unsaved CLI session with your own CLAUDE.md, hooks, plugins and MCP servers turned
+off. Under **AI models** you can set a model for it (for example `sonnet` or `opus` for Claude Code; empty uses
+the CLI's default) or assign the tasks to different providers.
+
+The token that `claude setup-token` prints (`sk-ant-oat…`) is **not** an API key, and pasting it into the
+Claude key field gives an "invalid key" error. Use the **Use** button instead.
+
+### API keys
+
 Open **Settings → Accounts and API**. **Quick connect** opens each service's key page: sign in, create or
 copy a key, and AssetForge picks it up from the clipboard, tests it and stores it. You can also paste keys
 by hand. Keys are encrypted on this computer with Windows DPAPI and never written to project files.
 
 - **AI models:** choose which LLM writes prompts, runs the assistant and checks images. Add OpenAI-compatible
-  providers (OpenRouter, Ollama, LM Studio, vLLM…) and connect Claude Code / Codex CLI for agent steps here.
+  providers (OpenRouter, Ollama, LM Studio, vLLM…) here, and the Claude Code / Codex entries added with **Use**.
 - **General and project:** interface language, project folder, how many jobs run at once, audio format.
 - **Local tools:** Blender path, ComfyUI (servers, the ready-made workflow pack, the workflow library, a local
   install AssetForge manages) and custom backends.

@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { PROMPT_TARGETS } from '../../shared/nodes'
 import type { AssetSpec, Bible, GeneratedPrompt, QAReport } from '../../shared/types'
 import type { LlmProvider } from '../../shared/types'
+import { cliStructured, type Block } from '../ai/cli'
 import { oaStructured, toOaParts } from '../ai/openai'
 import { getSecret, getSettings, providerFor, providerKey } from '../settings'
 import { sniffImage, truncateWords } from '../util'
@@ -40,18 +41,39 @@ export function client(): Anthropic {
 
 /** Sağlayıcıya göre Anthropic istemcisi (yerleşik Claude ya da Anthropic uyumlu özel uç) */
 export function clientFor(p: LlmProvider): Anthropic {
+  if (p.kind === 'cli') throw new Error(L(`${p.name}: bu işlem bu bilgisayardaki CLI ile yapılamıyor`, `${p.name}: this can't be done with the CLI on this computer`))
   if (p.builtin) return client()
   return new Anthropic({ apiKey: providerKey(p) ?? 'none', baseURL: p.baseUrl || undefined })
 }
 
 export type Content = Anthropic.Beta.BetaContentBlockParam[]
 
+/**
+ * Claude Code'un `claude setup-token` ile verdiği abonelik token'ı (sk-ant-oat…) API anahtarı değildir: Claude API onu
+ * reddeder. Aboneliği kullanmanın yolu Claude Code'un kendisini sağlayıcı olarak seçmektir.
+ */
+export function isSubscriptionToken(key: string | undefined): boolean {
+  return !!key && /^sk-ant-oat/i.test(key.trim())
+}
+
+export const SUBSCRIPTION_TOKEN_MSG = () =>
+  L(
+    'Girilen değer bir Claude abonelik token’ı (sk-ant-oat…), API anahtarı değil; Claude API bunu kabul etmez. Aboneliğinizi kullanmak için Ayarlar → Bağlantılar → “Bu bilgisayardaki yapay zekâ” → Claude Code’u kullanın. API anahtarı (sk-ant-api…) platform.claude.com → API Keys’ten alınır.',
+    'This is a Claude subscription token (sk-ant-oat…), not an API key, and the Claude API does not accept it. To use your subscription: Settings → Connections → “AI on this computer” → use Claude Code. API keys (sk-ant-api…) come from platform.claude.com → API Keys.'
+  )
+
+const INVALID_KEY_MSG = () =>
+  L(
+    'Claude API anahtarı geçersiz (Ayarlar → Bağlantılar). Anahtarsız kullanmak için “Bu bilgisayardaki yapay zekâ” bölümünden Claude Code ya da Codex’i seçebilirsiniz.',
+    'The Claude API key is invalid (Settings → Connections). To work without a key, pick Claude Code or Codex under “AI on this computer”.'
+  )
+
 /** SDK hatalarını kullanıcıya anlaşılır Türkçe mesajlara çevirir. */
 export async function callClaude<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn()
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new Error(L('Claude API anahtarı geçersiz (Ayarlar)', 'The Claude API key is invalid (Settings)'), { cause: e })
+    if (e instanceof Anthropic.AuthenticationError) throw new Error(isSubscriptionToken(getSecret('anthropic')) ? SUBSCRIPTION_TOKEN_MSG() : INVALID_KEY_MSG(), { cause: e })
     if (e instanceof Anthropic.PermissionDeniedError) throw new Error(L('Claude: bu model/özellik için yetki yok', 'Claude: no access to this model/feature'), { cause: e })
     if (e instanceof Anthropic.NotFoundError) throw new Error(L(`Claude modeli bulunamadı: ${getSettings().claudeModel}`, `Claude model not found: ${getSettings().claudeModel}`), { cause: e })
     if (e instanceof Anthropic.RateLimitError)
@@ -63,7 +85,14 @@ export async function callClaude<T>(fn: () => Promise<T>): Promise<T> {
       throw new Error(L('Claude sunucusuna bağlanılamadı (internet bağlantısı?)', 'Could not connect to the Claude server (internet connection?)'), { cause: e })
     if (e instanceof Anthropic.APIError) throw new Error(L(`Claude hatası (${e.status}): ${e.message}`, `Claude error (${e.status}): ${e.message}`), { cause: e })
     const msg = (e as Error).message ?? String(e)
-    if (/authentication method/i.test(msg)) throw new Error(L('Claude API anahtarı girilmemiş (Ayarlar → Claude)', 'No Claude API key entered (Settings → Claude)'), { cause: e })
+    if (/authentication method/i.test(msg))
+      throw new Error(
+        L(
+          'Claude API anahtarı girilmemiş. Anahtarsız kullanmak için: Ayarlar → Bağlantılar → “Bu bilgisayardaki yapay zekâ” (Claude Code ya da Codex)',
+          'No Claude API key entered. To work without a key: Settings → Connections → “AI on this computer” (Claude Code or Codex)'
+        ),
+        { cause: e }
+      )
     throw e
   }
 }
@@ -83,6 +112,11 @@ export async function structured<S extends z.ZodType>(
   provider?: LlmProvider
 ): Promise<CallResult<z.infer<S>>> {
   const p = provider ?? providerFor(role)
+  if (p.kind === 'cli') {
+    const sys = system.map((b) => b.text).join('\n\n')
+    const r = await cliStructured(p, schema, sys, content as unknown as Block[], { timeoutMs: 15 * 60 * 1000 })
+    return { data: r.data, usd: r.usd }
+  }
   if (p.kind === 'openai') {
     const sys = system.map((b) => b.text).join('\n\n')
     const data = await oaStructured(p, schema, sys, toOaParts(content as Parameters<typeof toOaParts>[0], p.vision), maxTokens)
@@ -327,6 +361,7 @@ export async function extractBible(input: { pdfs: string[]; current: Bible; cate
 }
 
 export async function testClaude(): Promise<string> {
+  if (isSubscriptionToken(getSecret('anthropic'))) throw new Error(SUBSCRIPTION_TOKEN_MSG())
   const res = await callClaude(() =>
     client().messages.create({
       model: getSettings().claudeModel,

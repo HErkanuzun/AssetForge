@@ -38,7 +38,8 @@ const HOST_ONLY = new Set([
   'backends:open',
   'diag:save',
   'diag:openLogs',
-  'web:headless'
+  'web:headless',
+  'llm:cliLogin'
 ])
 
 const COOKIE = 'af_session'

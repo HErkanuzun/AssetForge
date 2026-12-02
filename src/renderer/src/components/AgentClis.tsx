@@ -1,62 +1,137 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Ayarlar → Yapay zeka modelleri: aboneliğinle çalışan ajan CLI'ları (Claude Code, Codex) kurulu mu?
-// Tarama yalnızca düğmeyle ya da bu kart ilk açıldığında bir kez yapılır; sonuç oturum boyunca saklanır.
-import { useEffect, useState } from 'react'
-import type { AgentCliInfo } from '../../../shared/types'
+// Bu bilgisayardaki yapay zekâ: kurulu Claude Code / Codex CLI'sını API anahtarı olmadan dil modeli olarak kullanır.
+// Kart CLI'nın kurulu ve giriş yapılmış olup olmadığını gösterir; "Giriş yap" CLI'nın giriş penceresini açar (tarayıcıda
+// giriş yapılır), "Kullan" onu sağlayıcı olarak ekleyip prompt, brief, kalite kontrol ve asistan görevlerini ona atar.
+import { useCallback, useEffect, useState } from 'react'
+import type { CliEngine, CliStatus } from '../../../shared/types'
+import { useStore } from '../store'
 import { Icon } from './icons'
 
 import { L } from '../../../shared/i18n'
+
+const LOGIN_WAIT_MS = 5 * 60 * 1000
+
 export default function AgentClis() {
-  const [list, setList] = useState<AgentCliInfo[] | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { settings, setSettings, toast } = useStore()
+  const [list, setList] = useState<CliStatus[] | null>(null)
+  const [busy, setBusy] = useState<CliEngine | 'scan' | ''>('')
+  const [waiting, setWaiting] = useState<CliEngine | ''>('')
   const [error, setError] = useState('')
 
-  const scan = async (force: boolean) => {
-    setBusy(true)
+  const scan = useCallback(async () => {
+    setBusy('scan')
     setError('')
     try {
-      setList(await window.forge.agent.clis(force))
+      setList(await window.forge.llm.clis())
     } catch (e) {
       setError((e as Error).message)
     } finally {
-      setBusy(false)
+      setBusy('')
+    }
+  }, [])
+  useEffect(() => {
+    void scan()
+  }, [scan])
+
+  // Giriş penceresi açıldıktan sonra: giriş görülene kadar birkaç saniyede bir sor
+  useEffect(() => {
+    if (!waiting) return
+    const started = Date.now()
+    const t = setInterval(async () => {
+      const l = await window.forge.llm.clis().catch(() => null)
+      if (l) setList(l)
+      if (l?.find((x) => x.engine === waiting)?.loggedIn || Date.now() - started > LOGIN_WAIT_MS) setWaiting('')
+    }, 3000)
+    return () => clearInterval(t)
+  }, [waiting])
+
+  const inUse = (e: CliEngine) => settings?.llmRoles.prompts === `cli_${e}`
+
+  const choose = async (e: CliEngine) => {
+    setBusy(e)
+    try {
+      setSettings(await window.forge.llm.selectCli(e))
+      const r = await window.forge.llm.test(`cli_${e}`)
+      toast(L(`Bağlantı tamam — ${r}`, `Connection OK — ${r}`), 'ok')
+    } catch (err) {
+      toast((err as Error).message, 'error')
+    } finally {
+      setBusy('')
     }
   }
-  useEffect(() => {
-    void scan(false)
-  }, [])
+
+  const login = async (e: CliEngine) => {
+    try {
+      await window.forge.llm.cliLogin(e)
+      setWaiting(e)
+      toast(
+        L(
+          'Giriş penceresi açıldı: tarayıcıda giriş yapın, bitince bu kart kendiliğinden güncellenir',
+          'The sign-in window is open: sign in in the browser; this card updates by itself when you are done'
+        ),
+        'ok'
+      )
+    } catch (err) {
+      toast((err as Error).message, 'error')
+    }
+  }
+
+  const status = (c: CliStatus) => {
+    if (!c.installed) return L('kurulu değil', 'not installed')
+    if (waiting === c.engine && !c.loggedIn) return L('tarayıcıda giriş bekleniyor…', 'waiting for the sign-in in the browser…')
+    if (c.loggedIn === false) return L('kurulu, giriş yapılmamış', 'installed, not signed in')
+    const state = c.loggedIn ? L(`giriş yapıldı${c.method ? ` (${c.method})` : ''}`, `signed in${c.method ? ` (${c.method})` : ''}`) : L('kurulu', 'installed')
+    return [state, c.version].filter(Boolean).join(' · ')
+  }
 
   return (
     <section className="card">
-      <h2>{L('Aboneliğinle çalışan ajanlar', 'Agents that run on your subscription')}</h2>
+      <h2>{L('Bu bilgisayardaki yapay zekâ', 'AI on this computer')}</h2>
       <p className="muted small">
         {L(
-          'Ajan Görevi, Montaj ve Hareket Rigi ve Oyun Tasarımı adımları API anahtarı yerine bilgisayarında kurulu Claude Code ya da Codex CLI ile de çalışabilir. Kullanmadan önce bir kez terminalde açıp giriş yapman yeterli.',
-          'The Agent Task, Assembly and Motion Rig and Game Design steps can also run with Claude Code or Codex CLI installed on your computer instead of an API key. Just open it once in a terminal and sign in before use.'
+          'API anahtarı gerekmez. Bilgisayarınızda Claude Code ya da Codex kuruluysa ve Claude / ChatGPT hesabınızla giriş yaptıysanız AssetForge onu kullanır: prompt motoru, brief sohbeti, kalite kontrol, Proje Kitabı, Yapımcı asistanı ve ajan görevleri. “Kullan”a basmanız yeterli.',
+          'No API key needed. If Claude Code or Codex is installed on your computer and signed in with your Claude / ChatGPT account, AssetForge uses it for the prompt engine, brief chat, quality check, Project Bible, Producer assistant and agent tasks. Just press “Use”.'
         )}
       </p>
       {error && <div className="set-note warn">{error}</div>}
-      {list?.map((c) => (
-        <div key={c.id} className={`set-note ${c.installed && !c.error ? 'ok' : ''}`}>
-          <Icon name={c.installed && !c.error ? 'check' : 'link'} size={15} />
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <b>{c.name}</b> — {c.installed ? (c.version ?? c.error) : L('bulunamadı', 'not found')}
-            {c.path && (
-              <span className="dim small ellipsis" style={{ display: 'block' }}>
-                {c.path}
-              </span>
+      {list === null && !error && <span className="spinner" />}
+      {list?.map((c) => {
+        const ready = c.installed && c.loggedIn !== false
+        const active = inUse(c.engine)
+        return (
+          <div key={c.engine} className={`set-note ${active ? 'ok' : ready ? 'plain' : ''}`}>
+            <Icon name={active ? 'check' : ready ? 'spark' : 'link'} size={15} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b>{c.name}</b> — {status(c)}
+              {active && <span className="dim small"> · {L('kullanılıyor', 'in use')}</span>}
+            </span>
+            {!c.installed && (
+              <a className="btn small" href={c.install} target="_blank" rel="noreferrer">
+                {L('Kurulum sayfası ↗', 'Install page ↗')}
+              </a>
             )}
-          </span>
-          {!c.installed && (
-            <a className="small" href={c.install} target="_blank" rel="noreferrer">
-              {L('Kurulum ↗', 'Install ↗')}
-            </a>
-          )}
-        </div>
-      ))}
+            {c.installed && c.loggedIn === false && (
+              <button className="btn small" disabled={waiting === c.engine} onClick={() => login(c.engine)}>
+                {waiting === c.engine && <span className="spinner" />} {L('Giriş yap', 'Sign in')}
+              </button>
+            )}
+            {ready && (
+              <button className={`btn small ${active ? 'ghost' : ''}`} disabled={busy === c.engine} onClick={() => choose(c.engine)}>
+                {busy === c.engine && <span className="spinner" />} {active ? L('Test et', 'Test') : L('Kullan', 'Use')}
+              </button>
+            )}
+          </div>
+        )
+      })}
+      <p className="dim small" style={{ marginTop: 6 }}>
+        {L(
+          'Not: Claude Code’un “setup-token” ile verdiği token (sk-ant-oat…) bir API anahtarı değildir; anahtar alanına yapıştırılırsa “geçersiz” hatası verir. Aboneliği kullanmanın yolu buradaki “Kullan” düğmesidir.',
+          'Note: the token Claude Code gives with “setup-token” (sk-ant-oat…) is not an API key; pasted into the key field it gives an “invalid” error. The way to use your subscription is the “Use” button here.'
+        )}
+      </p>
       <div className="row" style={{ marginTop: 8 }}>
-        <button className="btn" disabled={busy} onClick={() => scan(true)}>
-          {busy ? <span className="spinner" /> : <Icon name="refresh" size={13} />} Yeniden tara
+        <button className="btn ghost small" disabled={busy === 'scan'} onClick={() => scan()}>
+          {busy === 'scan' ? <span className="spinner" /> : <Icon name="refresh" size={13} />} {L('Yeniden tara', 'Scan again')}
         </button>
       </div>
     </section>

@@ -6,10 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **AI on this computer, no API key.** If Claude Code or Codex is installed and signed in, press **Use** under Settings → Accounts and API → **AI on this computer**. AssetForge then uses it with your Claude or ChatGPT subscription for the prompt engine, brief chat, quality checks, the Project Bible, the Producer assistant and agent tasks. The card shows whether each CLI is installed and signed in, and **Sign in** opens the CLI's sign-in in the browser. Each call is a fresh, unsaved CLI session with your own CLAUDE.md, hooks, plugins and MCP servers off; replies are checked against a JSON schema, and tool steps of the brief chat and the Producer run in AssetForge.
 - **Pull request automation.** Every pull request, forks included, gets an automatic risk report and labels (`scripts/pr-triage.mjs`, `.github/workflows/pr-triage.yml`). The report only reads the diff and never runs it. It flags workflow, build-script, security and install-hook changes, risky lock file entries, hidden Unicode and text aimed at AI reviewers. Dependabot's npm patch and minor updates are merged automatically once CI passes. CI regenerates `THIRD_PARTY_NOTICES.md` for them, and the update must be at least 7 days old. Pull requests from people are always merged by hand.
 
 ### Changed
 - CI runs with a read-only token and does not leave the token in the checkout.
+- The Setup panel's first step is now "Language model": a signed-in Claude Code or Codex counts.
+
+### Fixed
+- Pasting the token from `claude setup-token` (`sk-ant-oat…`) into the Claude key field gave only "The Claude API key is invalid". It is a subscription token, not an API key: AssetForge now says so, does not save it, and points to **Use** on the AI on this computer card. Quick connect no longer picks such a token up from the clipboard.
 
 ## [0.21.0] - 2026-11-23
 

@@ -2372,6 +2372,11 @@ select.input {
   background: color-mix(in srgb, var(--ok) 8%, transparent);
   color: var(--ok);
 }
+.set-note.plain {
+  border-color: var(--line);
+  background: var(--panel2);
+  color: var(--text);
+}
 .set-steps {
   margin: 0 0 14px;
   padding-left: 20px;

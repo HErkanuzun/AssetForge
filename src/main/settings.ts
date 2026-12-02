@@ -4,9 +4,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { setLogSecrets } from './log'
-import type { ComfyServer, ComfyWorkflowEntry, CustomBackend, LlmProvider, LlmRoles, McpExpose, McpServerConfig, SettingsPatch, SettingsPublic, WebConfig } from '../shared/types'
+import type { CliEngine, ComfyServer, ComfyWorkflowEntry, CustomBackend, LlmProvider, LlmRoles, McpExpose, McpServerConfig, SettingsPatch, SettingsPublic, WebConfig } from '../shared/types'
 import { migrateComfyServers } from '../shared/comfyServers'
-import { langFromSetting, setLang, type LangSetting } from '../shared/i18n'
+import { L, langFromSetting, setLang, type LangSetting } from '../shared/i18n'
 
 type SecretName = 'anthropic' | 'meshy' | 'elevenlabs' | 'huggingface' | 'comfy' | `llm:${string}` | `comfy:${string}`
 
@@ -277,6 +277,14 @@ export function publicSettings(): SettingsPublic {
 export function allProviders(): LlmProvider[] {
   const s = getSettings()
   return [{ id: 'claude', name: 'Claude (Anthropic)', kind: 'anthropic', baseUrl: '', model: s.claudeModel, vision: true, builtin: true }, ...s.llmProviders]
+}
+
+/** Bu bilgisayardaki CLI için sağlayıcı kaydı (varsa modeli korunur) */
+export function cliProvider(engine: CliEngine): LlmProvider {
+  const id = `cli_${engine}`
+  const old = getSettings().llmProviders.find((p) => p.id === id)
+  const name = engine === 'codex' ? L('Codex (bu bilgisayar)', 'Codex (this computer)') : L('Claude Code (bu bilgisayar)', 'Claude Code (this computer)')
+  return { id, name, kind: 'cli', cli: engine, baseUrl: '', model: old?.model ?? '', vision: true }
 }
 
 export function providerFor(role: keyof LlmRoles): LlmProvider {

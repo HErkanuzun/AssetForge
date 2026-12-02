@@ -79,7 +79,7 @@ Tek seferlik üretimler yerine **tutarlı, projeye özel asset** isteyen bağım
 | Windows 10/11 x64 | uygulama | |
 | Unreal Engine 5.x | içe aktarma ve kurulum | *Python Editor Script Plugin* ve *Project Settings → Python → Enable Remote Execution* açık olmalı. UE 5.8'de test edildi. |
 | Blender 4.x / 5.x | temizlik, LOD, FBX | Otomatik bulunur. Blender 5.2'de test edildi. |
-| Anthropic API anahtarı **veya** OpenAI uyumlu uç | prompt, Brief, kalite kontrol, asistan | Ollama veya LM Studio ile yerel modeller de çalışır. |
+| Bu bilgisayardaki Claude Code ya da Codex (anahtarsız) **veya** Anthropic API anahtarı **veya** OpenAI uyumlu uç | prompt, Brief, kalite kontrol, asistan | Claude Code / Codex aboneliğinizle çalışır. Ollama veya LM Studio ile yerel modeller de çalışır. |
 | Meshy API anahtarı | 3D model, doku, rig | |
 | ElevenLabs API anahtarı | ses efektleri, motor sesi | |
 | Özel arka uçlar (isteğe bağlı) | Gradio demosu ya da HTTP API'si olan her proje | Bir yapay zekâ projesini git deposundan kurulum tarifiyle kur (depodaki `assetforge.json` ya da AssetForge'un önerdiği taslak). Kendi Python ortamında durur, bir düğüm gerektirince açılır. *Gradio Uygulaması* düğümü Pinokio'nun açtığı, başka bilgisayardaki ya da Hugging Face Space uygulamalarını da çalıştırır. |

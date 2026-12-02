@@ -81,7 +81,7 @@ Está pensada para desarrolladores indie, artistas técnicos y estudiantes que q
 | Windows 10/11 x64 | la aplicación | |
 | Unreal Engine 5.x | importación y montaje | Activa *Python Editor Script Plugin* y *Project Settings → Python → Enable Remote Execution*. Probado en UE 5.8. |
 | Blender 4.x / 5.x | limpieza, LOD, FBX | Se detecta automáticamente. Probado en Blender 5.2. |
-| Clave de Anthropic **o** endpoint compatible con OpenAI | prompts, briefing, QA, agente | También funcionan modelos locales con Ollama o LM Studio. |
+| Claude Code o Codex en este equipo (sin clave) **o** clave de Anthropic **o** endpoint compatible con OpenAI | prompts, briefing, QA, agente | Claude Code / Codex usan tu suscripción. También funcionan modelos locales con Ollama o LM Studio. |
 | Clave de Meshy | modelos 3D, texturas, rigging | |
 | Clave de ElevenLabs | efectos de sonido, audio de motor | |
 | ComfyUI (opcional) | texturas e imágenes locales | Cualquier workflow en formato API con `{{PROMPT}}` |

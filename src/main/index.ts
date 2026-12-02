@@ -4,7 +4,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net,
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { AgentInput, AssetKind, Bible, Brief, BriefInput, ConnectEvent, ConnectService, Job, Project, SettingsPatch } from '../shared/types'
+import type { AgentInput, AssetKind, Bible, Brief, BriefInput, CliEngine, ConnectEvent, ConnectService, Job, Project, SettingsPatch } from '../shared/types'
 import { connectCancel, connectStart, connectTryClipboard } from './connect'
 import { buildDiagnostics, saveDiagnostics } from './diagnostics'
 import { initLog, logDir, writeLog } from './log'
@@ -64,6 +64,8 @@ import { generateGameData } from './providers/gamedata'
 import type { GameDataTable } from '../shared/types'
 import { deleteBrief, listBriefs, listJobs, loadBrief, loadProject, saveBrief } from './project'
 import { clientFor, extractBible, planAnimSystem, suggestMotion, testClaude } from './providers/claude'
+import { cliLogin, cliStatus, cliTest } from './ai/cli'
+import { cliProvider } from './settings'
 import { generateDesignSection } from './providers/design'
 import { teachUe } from './integrations/ueSkills'
 import { designMarkdown } from '../shared/design'
@@ -507,9 +509,22 @@ function registerIpc(): void {
     const p = allProviders().find((x) => x.id === providerId)
     if (!p) throw new Error(L('Sağlayıcı bulunamadı', 'Provider not found'))
     if (p.kind === 'openai') return oaTest(p)
+    if (p.kind === 'cli') return cliTest(p)
     if (p.builtin) return testClaude()
     const r = await clientFor(p).messages.create({ model: p.model, max_tokens: 20, messages: [{ role: 'user', content: 'Sadece "hazır" yaz.' }] })
     return `${r.model}: ${r.content.map((b) => (b.type === 'text' ? b.text : '')).join('')}`
+  })
+  // Bu bilgisayardaki Claude Code / Codex: durum, tek tıkla kullan, giriş penceresi
+  handle('llm:clis', () => cliStatus())
+  handle('llm:selectCli', (engine: CliEngine) => {
+    if (engine !== 'claude' && engine !== 'codex') throw new Error(L('Bilinmeyen CLI', 'Unknown CLI'))
+    const p = cliProvider(engine)
+    setSettings({ llmProviders: [...getSettings().llmProviders.filter((x) => x.id !== p.id), p], llmRoles: { assistant: p.id, prompts: p.id, vision: p.id } })
+    return publicSettings()
+  })
+  handle('llm:cliLogin', (engine: CliEngine) => {
+    if (engine !== 'claude' && engine !== 'codex') throw new Error(L('Bilinmeyen CLI', 'Unknown CLI'))
+    cliLogin(engine)
   })
   handle('mcp:status', async () => ({ servers: await mcpStatus(), expose: { running: mcpServerRunning(), url: mcpUrl() } }))
   handle('mcp:test', (id: string) => mcpTest(id))

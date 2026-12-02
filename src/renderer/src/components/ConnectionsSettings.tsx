@@ -90,7 +90,7 @@ export function ModelSettings() {
 
   const roleOpts = s.llmProviders.map((p) => (
     <option key={p.id} value={p.id}>
-      {p.name} · {p.model || '?'}
+      {p.name} · {p.model || (p.kind === 'cli' ? L('varsayılan model', 'default model') : '?')}
     </option>
   ))
 
@@ -125,49 +125,74 @@ export function ModelSettings() {
           {testing === 'claude' ? <span className="spinner" /> : 'Test'}
         </button>
       </div>
-      {custom.map((p) => (
-        <div key={p.id} className="prov" style={{ gridTemplateColumns: '1fr 1.5fr 1.1fr 0.9fr auto' }}>
-          <input className="input" value={p.name} onChange={(e) => editProvider(p.id, { name: e.target.value })} title={L('Ad', 'Name')} />
-          <input
-            className="input"
-            value={p.baseUrl}
-            placeholder={p.kind === 'anthropic' ? L('boş = api.anthropic.com', 'empty = api.anthropic.com') : 'http://127.0.0.1:11434/v1'}
-            onChange={(e) => editProvider(p.id, { baseUrl: e.target.value })}
-            title={L('Adres', 'Address')}
-          />
-          <input className="input" value={p.model} placeholder={L('model adı', 'model name')} onChange={(e) => editProvider(p.id, { model: e.target.value })} title="Model" />
-          <div className="row">
+      {custom
+        .filter((p) => p.kind === 'cli')
+        .map((p) => (
+          <div key={p.id} className="prov" style={{ gridTemplateColumns: '1fr 1.5fr 1.1fr auto' }}>
+            <b>{p.name}</b>
+            <span className="muted small">{L('bu bilgisayardaki CLI · kendi girişi, anahtar gerekmez', 'CLI on this computer · its own sign-in, no key needed')}</span>
             <input
               className="input"
-              type="password"
-              placeholder={p.hasKey ? L('•••• kayıtlı', '•••• saved') : L('anahtar (ops.)', 'key (opt.)')}
-              value={keys[p.id] ?? ''}
-              onChange={(e) => setKeys({ ...keys, [p.id]: e.target.value })}
-              onBlur={async () => {
-                if (keys[p.id] === undefined) return
-                await patch({ providerKeys: { [p.id]: keys[p.id] } })
-                setKeys(({ [p.id]: _x, ...rest }) => rest)
-                toast(L('Anahtar kaydedildi', 'Key saved'), 'ok')
-              }}
+              value={p.model}
+              placeholder={L('model (boş = CLI varsayılanı)', 'model (empty = CLI default)')}
+              onChange={(e) => editProvider(p.id, { model: e.target.value })}
+              title={L('Model adı ya da takma adı (ör. sonnet, opus, gpt-5)', 'Model name or alias (e.g. sonnet, opus, gpt-5)')}
             />
+            <div className="row">
+              <button className="btn" disabled={testing === p.id} onClick={() => test(p.id)}>
+                {testing === p.id ? <span className="spinner" /> : 'Test'}
+              </button>
+              <button className="btn ghost" title={L('Sil', 'Delete')} onClick={() => setProviders(custom.filter((x) => x.id !== p.id))}>
+                <Icon name="trash" size={14} />
+              </button>
+            </div>
           </div>
-          <div className="row">
-            <button className="btn" disabled={testing === p.id} onClick={() => test(p.id)}>
-              {testing === p.id ? <span className="spinner" /> : 'Test'}
-            </button>
-            <button className="btn ghost" title={L('Sil', 'Delete')} onClick={() => setProviders(custom.filter((x) => x.id !== p.id))}>
-              <Icon name="trash" size={14} />
-            </button>
+        ))}
+      {custom
+        .filter((p) => p.kind !== 'cli')
+        .map((p) => (
+          <div key={p.id} className="prov" style={{ gridTemplateColumns: '1fr 1.5fr 1.1fr 0.9fr auto' }}>
+            <input className="input" value={p.name} onChange={(e) => editProvider(p.id, { name: e.target.value })} title={L('Ad', 'Name')} />
+            <input
+              className="input"
+              value={p.baseUrl}
+              placeholder={p.kind === 'anthropic' ? L('boş = api.anthropic.com', 'empty = api.anthropic.com') : 'http://127.0.0.1:11434/v1'}
+              onChange={(e) => editProvider(p.id, { baseUrl: e.target.value })}
+              title={L('Adres', 'Address')}
+            />
+            <input className="input" value={p.model} placeholder={L('model adı', 'model name')} onChange={(e) => editProvider(p.id, { model: e.target.value })} title="Model" />
+            <div className="row">
+              <input
+                className="input"
+                type="password"
+                placeholder={p.hasKey ? L('•••• kayıtlı', '•••• saved') : L('anahtar (ops.)', 'key (opt.)')}
+                value={keys[p.id] ?? ''}
+                onChange={(e) => setKeys({ ...keys, [p.id]: e.target.value })}
+                onBlur={async () => {
+                  if (keys[p.id] === undefined) return
+                  await patch({ providerKeys: { [p.id]: keys[p.id] } })
+                  setKeys(({ [p.id]: _x, ...rest }) => rest)
+                  toast(L('Anahtar kaydedildi', 'Key saved'), 'ok')
+                }}
+              />
+            </div>
+            <div className="row">
+              <button className="btn" disabled={testing === p.id} onClick={() => test(p.id)}>
+                {testing === p.id ? <span className="spinner" /> : 'Test'}
+              </button>
+              <button className="btn ghost" title={L('Sil', 'Delete')} onClick={() => setProviders(custom.filter((x) => x.id !== p.id))}>
+                <Icon name="trash" size={14} />
+              </button>
+            </div>
+            <div className="row small muted" style={{ gridColumn: '1 / -1' }}>
+              <select className="input" style={{ width: 200, height: 30, padding: '0 8px' }} value={p.kind} onChange={(e) => editProvider(p.id, { kind: e.target.value as LlmProvider['kind'] })}>
+                <option value="openai">{L('OpenAI uyumlu API', 'OpenAI-compatible API')}</option>
+                <option value="anthropic">{L('Anthropic uyumlu API', 'Anthropic-compatible API')}</option>
+              </select>
+              <Toggle value={p.vision} onChange={(v) => editProvider(p.id, { vision: v })} label={L('Görsel girdi destekliyor', 'Supports image input')} />
+            </div>
           </div>
-          <div className="row small muted" style={{ gridColumn: '1 / -1' }}>
-            <select className="input" style={{ width: 200, height: 30, padding: '0 8px' }} value={p.kind} onChange={(e) => editProvider(p.id, { kind: e.target.value as LlmProvider['kind'] })}>
-              <option value="openai">{L('OpenAI uyumlu API', 'OpenAI-compatible API')}</option>
-              <option value="anthropic">{L('Anthropic uyumlu API', 'Anthropic-compatible API')}</option>
-            </select>
-            <Toggle value={p.vision} onChange={(v) => editProvider(p.id, { vision: v })} label={L('Görsel girdi destekliyor', 'Supports image input')} />
-          </div>
-        </div>
-      ))}
+        ))}
       <div className="presets">
         {PRESETS.map((x) => (
           <button key={x.label} className="btn" onClick={() => setProviders([...custom, { ...x.p, id: rid('llm') }])}>
@@ -192,7 +217,7 @@ export function ModelSettings() {
             .filter((p) => p.vision)
             .map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} · {p.model}
+                {p.name} · {p.model || (p.kind === 'cli' ? L('varsayılan model', 'default model') : '?')}
               </option>
             ))}
         </select>

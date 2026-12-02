@@ -10,7 +10,8 @@ import { z } from 'zod'
 import { designContext } from '../../shared/design'
 import type { AssetKind, AssetSpec, Brief, BriefEvent, BriefInput, BriefQuestion, BriefSpec, KitItem, Project } from '../../shared/types'
 import { briefsDir, loadBrief, saveBrief } from '../project'
-import { getSettings } from '../settings'
+import { cliTurn, type TurnMsg } from '../ai/cli'
+import { getSettings, providerFor } from '../settings'
 import { ensureDir, newId, sniffImage } from '../util'
 import { assetContext, bibleContext, callClaude, client, FALLBACK_MODELS, usageCost } from './claude'
 import { aiLang, L } from '../../shared/i18n'
@@ -312,6 +313,9 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
     emit({ type: 'brief', brief: { ...b, history: [] } })
 
     const model = getSettings().claudeModel
+    // Prompt görevi bu bilgisayardaki CLI'ya (Claude Code / Codex) verildiyse brief sohbeti de onunla yürür
+    const cli = providerFor('prompts')
+    const viaCli = cli.kind === 'cli'
     const system: Anthropic.Beta.BetaTextBlockParam[] = [
       { type: 'text', text: DIRECTOR },
       {
@@ -323,28 +327,42 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
 
     for (let round = 0; round < 8; round++) {
       let live = ''
-      const stream = await callClaude(async () =>
-        client().beta.messages.stream({
-          model,
-          max_tokens: 12000,
-          system,
-          tools: TOOLS,
-          messages: history,
-          output_config: { effort: 'medium' },
-          ...(FALLBACK_MODELS.has(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {})
+      let msg: Anthropic.Beta.BetaMessage
+      if (viaCli) {
+        emit({ type: 'thinking', briefId, on: true })
+        const t = await cliTurn(cli, {
+          system: system.map((x) => x.text).join('\n\n'),
+          messages: history as unknown as TurnMsg[],
+          tools: TOOLS.map((x) => ({ name: x.name, description: x.description, input_schema: x.input_schema }))
         })
-      )
-      stream.on('streamEvent', (ev) => {
-        if (ev.type === 'content_block_start' && ev.content_block.type === 'thinking') emit({ type: 'thinking', briefId, on: true })
-        if (ev.type === 'content_block_start' && ev.content_block.type === 'text') emit({ type: 'thinking', briefId, on: false })
-      })
-      stream.on('text', (delta) => {
-        live += delta
-        emit({ type: 'delta', briefId, text: delta })
-      })
-      const msg = await callClaude(() => stream.finalMessage())
+        msg = t as unknown as Anthropic.Beta.BetaMessage
+        live = t.content.map((x) => (x.type === 'text' ? String(x.text) : '')).join('')
+        if (live) emit({ type: 'delta', briefId, text: live })
+        b.costUsd += t.usd
+      } else {
+        const stream = await callClaude(async () =>
+          client().beta.messages.stream({
+            model,
+            max_tokens: 12000,
+            system,
+            tools: TOOLS,
+            messages: history,
+            output_config: { effort: 'medium' },
+            ...(FALLBACK_MODELS.has(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {})
+          })
+        )
+        stream.on('streamEvent', (ev) => {
+          if (ev.type === 'content_block_start' && ev.content_block.type === 'thinking') emit({ type: 'thinking', briefId, on: true })
+          if (ev.type === 'content_block_start' && ev.content_block.type === 'text') emit({ type: 'thinking', briefId, on: false })
+        })
+        stream.on('text', (delta) => {
+          live += delta
+          emit({ type: 'delta', briefId, text: delta })
+        })
+        msg = await callClaude(() => stream.finalMessage())
+        b.costUsd += usageCost(model, msg.usage)
+      }
       emit({ type: 'thinking', briefId, on: false })
-      b.costUsd += usageCost(model, msg.usage)
       history.push({ role: 'assistant', content: msg.content as Block[] })
       const said = msg.content
         .filter((c) => c.type === 'text')

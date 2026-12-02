@@ -1118,13 +1118,36 @@ export interface AgentCliInfo {
   install: string
 }
 
-export type LlmKind = 'anthropic' | 'openai'
+export type LlmKind = 'anthropic' | 'openai' | 'cli'
+
+/** Bu bilgisayarda kurulu, dil modeli olarak kullanılabilen CLI */
+export type CliEngine = 'claude' | 'codex'
+
+/** Claude Code / Codex CLI'nın durumu (Ayarlar → Bağlantılar) */
+export interface CliStatus {
+  engine: CliEngine
+  name: string
+  installed: boolean
+  version?: string
+  /** Giriş yapılmış mı (bilinmiyorsa undefined) */
+  loggedIn?: boolean
+  /** Giriş yolu: Claude hesabı, ChatGPT, API anahtarı… */
+  method?: string
+  /** Kurulu ama sorgulanamadı */
+  error?: string
+  install: string
+}
 
 export interface LlmProvider {
   id: string
   name: string
-  /** anthropic: Claude API (veya uyumlu uç) · openai: OpenAI uyumlu (Ollama, LM Studio, OpenRouter, vLLM…) */
+  /**
+   * anthropic: Claude API (veya uyumlu uç) · openai: OpenAI uyumlu (Ollama, LM Studio, OpenRouter, vLLM…) ·
+   * cli: bu bilgisayardaki Claude Code / Codex (anahtar gerekmez, CLI'nın kendi girişi kullanılır)
+   */
   kind: LlmKind
+  /** kind = cli: hangi CLI */
+  cli?: CliEngine
   baseUrl: string
   model: string
   /** Görsel girdi destekliyor mu (kalite kontrol ve önizleme incelemesi için) */

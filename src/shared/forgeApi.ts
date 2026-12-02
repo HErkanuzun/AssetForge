@@ -127,7 +127,10 @@ export function createApi(b: ForgeBridge): ForgeApi {
     },
     onProjectChanged: (cb) => b.on('project:changed', cb),
     llm: {
-      test: (providerId) => call('llm:test', providerId)
+      test: (providerId) => call('llm:test', providerId),
+      clis: () => call('llm:clis'),
+      selectCli: (engine) => call('llm:selectCli', engine),
+      cliLogin: (engine) => call('llm:cliLogin', engine)
     },
     connect: {
       start: (service) => call('connect:start', service),

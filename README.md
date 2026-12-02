@@ -87,7 +87,7 @@ It is built for indie developers, technical artists and students who want **cons
 | Windows 10/11 x64 | the app | |
 | Unreal Engine 5.x | import and build | Enable *Python Editor Script Plugin* and *Project Settings → Python → Enable Remote Execution*. Tested on UE 5.8. |
 | Blender 4.x / 5.x | cleanup, LODs, FBX | Detected automatically. Tested on Blender 5.2. |
-| Anthropic API key **or** an OpenAI-compatible endpoint | prompts, brief chat, QA, agent | Local models through Ollama or LM Studio work too. |
+| Claude Code or Codex on this computer (no key) **or** an Anthropic API key **or** an OpenAI-compatible endpoint | prompts, brief chat, QA, agent | Claude Code / Codex use your subscription. Local models through Ollama or LM Studio work too. |
 | Meshy API key | 3D models, textures, rigging | |
 | ElevenLabs API key | sound effects, engine audio | |
 | Custom backends (optional) | anything with a Gradio demo or HTTP API | Install an AI project from its git repo with an install recipe (`assetforge.json` in the repo, or a draft AssetForge suggests). It gets its own Python environment and starts when a node needs it. The *Gradio app* node also runs apps opened by Pinokio, on another PC, or Hugging Face Spaces. |

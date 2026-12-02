@@ -81,7 +81,7 @@ AssetForge 是一款 **Windows 桌面应用，可将一段简短的文字描述�
 | Windows 10/11 x64 | 应用本身 | |
 | 虚幻引擎 5.x | 导入与搭建 | 启用 *Python Editor Script Plugin* 和 *Project Settings → Python → Enable Remote Execution*。已在 UE 5.8 测试。 |
 | Blender 4.x / 5.x | 清理、LOD、FBX | 自动检测。已在 Blender 5.2 测试。 |
-| Anthropic API 密钥 **或** 兼容 OpenAI 的接口 | 提示词、需求对话、质检、助手 | 也支持通过 Ollama 或 LM Studio 运行本地模型。 |
+| 本机的 Claude Code 或 Codex（无需密钥）**或** Anthropic API 密钥 **或** 兼容 OpenAI 的接口 | 提示词、需求对话、质检、助手 | Claude Code / Codex 使用你的订阅。也支持通过 Ollama 或 LM Studio 运行本地模型。 |
 | Meshy API 密钥 | 3D 模型、贴图、绑定 | |
 | ElevenLabs API 密钥 | 音效、引擎声 | |
 | ComfyUI（可选） | 本地贴图与图像 | 任意带 `{{PROMPT}}` 占位符的 API 格式工作流 |

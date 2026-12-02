@@ -12,6 +12,15 @@ folder** shows the raw logs.
 **Windows protected your PC (SmartScreen).** Releases are not code-signed yet. Click **More info → Run
 anyway**. Each version's notes say whether it is signed.
 
+**"The Claude API key is invalid" after pasting a Claude Code token.** The token `claude setup-token` prints
+(`sk-ant-oat…`) belongs to your Claude subscription and is not an API key, so the Claude API rejects it. Open
+Settings → Accounts and API → **AI on this computer** and press **Use** next to Claude Code. AssetForge then
+works through Claude Code with your subscription. See [Install and set up](install.md#connect-services).
+
+**"Claude Code / Codex is not signed in".** Press **Sign in** on the same card and finish the sign-in in the
+browser. If the usage limit of your subscription is reached, wait for it to reset or assign the task to
+another provider under AI models.
+
 **"Could not open the project".** The project was saved by a newer AssetForge (a newer project format). The
 file is left untouched. Update AssetForge (**Check for updates** on the same screen) or choose another
 project folder. See [Project file format](../FORMAT.md).

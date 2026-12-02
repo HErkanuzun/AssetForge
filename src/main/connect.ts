@@ -16,7 +16,8 @@ export type KeyService = Exclude<ConnectService, 'openrouter'>
 const TIMEOUT_MS = 10 * 60 * 1000
 
 export const KEY_PAGES: Record<KeyService, { name: string; url: string; key: string; hint: string }> = {
-  anthropic: { name: 'Claude', url: 'https://platform.claude.com/settings/keys', key: 'sk-ant-[A-Za-z0-9_-]{20,}', hint: 'sk-ant-' },
+  // sk-ant-oat… Claude Code abonelik token'ıdır, API anahtarı değil: yakalanmaz
+  anthropic: { name: 'Claude', url: 'https://platform.claude.com/settings/keys', key: 'sk-ant-(?!oat)[A-Za-z0-9_-]{20,}', hint: 'sk-ant-' },
   meshy: { name: 'Meshy', url: 'https://www.meshy.ai/settings/api', key: 'msy_[A-Za-z0-9_-]{16,}', hint: 'msy_' },
   elevenlabs: { name: 'ElevenLabs', url: 'https://elevenlabs.io/app/settings/api-keys', key: 'sk_[A-Za-z0-9]{30,}|[a-f0-9]{32}', hint: 'sk_' },
   huggingface: { name: 'Hugging Face', url: 'https://huggingface.co/settings/tokens/new?tokenType=read&tokenName=AssetForge', key: 'hf_[A-Za-z0-9]{20,}', hint: 'hf_' }

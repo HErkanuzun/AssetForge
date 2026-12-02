@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { AgentCliInfo, LlmProvider, McpServerConfig } from '../../shared/types'
 import { oaChatStream, type OaMessage, type OaPart, type OaTool } from '../ai/openai'
+import { findCli } from '../ai/cli'
 import { run } from '../integrations/process'
 import { callClaude, clientFor, usageCost } from '../providers/claude'
 import { allProviders, getSettings } from '../settings'
@@ -194,6 +195,8 @@ async function apiAgent(o: TaskAgentOptions): Promise<string> {
   const providers = allProviders()
   const p: LlmProvider | undefined = o.providerId ? providers.find((x) => x.id === o.providerId) : (providers.find((x) => x.id === getSettings().llmRoles.assistant) ?? providers[0])
   if (!p) throw new Error(L('Seçilen LLM sağlayıcısı bulunamadı (Ayarlar → Yapay zekâ)', 'The selected LLM provider was not found (Settings → AI)'))
+  // Bu bilgisayardaki CLI seçiliyse görevi doğrudan o CLI yapar (kendi araçları ve MCP sunucularıyla)
+  if (p.kind === 'cli') return p.cli === 'codex' ? codexAgent({ ...o, cliModel: o.cliModel || p.model }) : claudeCodeAgent({ ...o, cliModel: o.cliModel || p.model })
   const errors: string[] = []
   const mcp = o.mcp === 'none' ? [] : await externalTools(o.outDir, { onlyIds: mcpSelection(o.mcp).map((s) => s.id), headless: true, errors })
   for (const e of errors) o.log(L(`⚠ MCP bağlanamadı — ${e}`, `⚠ MCP could not connect — ${e}`))
@@ -299,29 +302,6 @@ async function openaiAgent(p: LlmProvider, tools: AgentTool[], o: TaskAgentOptio
 }
 
 // --------------------------------------------------------------------------- CLI motorları
-
-/** CLI'yi PATH'te ya da bilinen kurulum yerlerinde bulur */
-export function findCli(name: 'claude' | 'codex'): string {
-  const exe = `${name}.exe`
-  for (const d of (process.env.PATH ?? '').split(path.delimiter)) {
-    if (d && fs.existsSync(path.join(d, exe))) return path.join(d, exe)
-  }
-  const home = process.env.USERPROFILE ?? ''
-  const local = process.env.LOCALAPPDATA ?? ''
-  const known = name === 'claude' ? [path.join(home, '.local', 'bin', exe)] : [path.join(local, 'Programs', 'OpenAI', 'Codex', 'bin', exe)]
-  for (const f of known) if (fs.existsSync(f)) return f
-  throw new Error(
-    name === 'claude'
-      ? L(
-          'Claude Code bulunamadı. Kurulum: https://claude.com/claude-code (sonra bir kez "claude" yazıp giriş yapın)',
-          'Claude Code not found. Install: https://claude.com/claude-code (then run "claude" once and sign in)'
-        )
-      : L(
-          'Codex CLI bulunamadı. Kurulum: https://developers.openai.com/codex (sonra bir kez "codex login")',
-          'Codex CLI not found. Install: https://developers.openai.com/codex (then run "codex login" once)'
-        )
-  )
-}
 
 const CLIS: { id: AgentCliInfo['id']; name: string; cmd: 'claude' | 'codex'; install: string }[] = [
   { id: 'claude-code', name: 'Claude Code', cmd: 'claude', install: 'https://claude.com/claude-code' },

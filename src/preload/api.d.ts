@@ -10,6 +10,8 @@ import type {
   AnimSystemKind,
   AgentConversation,
   AgentCliInfo,
+  CliEngine,
+  CliStatus,
   BackendStatus,
   ComfyFit,
   CustomBackend,
@@ -214,6 +216,12 @@ export interface ForgeApi {
   onProjectChanged(cb: (p: Project) => void): () => void
   llm: {
     test(providerId: string): Promise<string>
+    /** Bu bilgisayardaki Claude Code / Codex: kurulu mu, giriş yapılmış mı */
+    clis(): Promise<CliStatus[]>
+    /** CLI'yı sağlayıcı olarak ekler ve üç görevi ona atar */
+    selectCli(engine: CliEngine): Promise<SettingsPublic>
+    /** CLI'nın giriş penceresini açar (tarayıcıda giriş yapılır) */
+    cliLogin(engine: CliEngine): Promise<void>
   }
   /** Hızlı bağlantı: servis sayfasını tarayıcıda açar, anahtarı otomatik yakalar */
   connect: {

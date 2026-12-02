@@ -47,14 +47,14 @@ export default function SetupCard() {
   }, [dismissed])
 
   if (dismissed || !settings || !extra) return null
-  const llm = settings.hasKeys.anthropic || settings.llmProviders.some((p) => p.hasKey)
+  const llm = settings.hasKeys.anthropic || settings.llmProviders.some((p) => p.kind === 'cli' || (!p.builtin && p.hasKey))
   const steps: Step[] = [
     {
       id: 'llm',
-      title: L('Dil modeli anahtarı', 'Language model key'),
+      title: L('Dil modeli', 'Language model'),
       what: L(
-        'Prompt motoru, brief sohbeti ve görsel kalite kontrol için (Claude ya da OpenAI uyumlu bir sağlayıcı)',
-        'For the prompt engine, brief chat and visual quality check (Claude or an OpenAI-compatible provider)'
+        'Prompt motoru, brief sohbeti ve kalite kontrol için. En kolayı: bilgisayardaki Claude Code ya da Codex (anahtarsız, aboneliğinizle); ya da bir API anahtarı',
+        'For the prompt engine, brief chat and quality check. Easiest: Claude Code or Codex on this computer (no key, your subscription); or an API key'
       ),
       ok: llm,
       optional: false,

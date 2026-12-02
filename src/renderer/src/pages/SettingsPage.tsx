@@ -102,6 +102,17 @@ function KeyField({ name, label, has, link }: { name: KeyName; label: string; ha
   const { setSettings, toast } = useStore()
   const [v, setV] = useState('')
   const save = async (value: string) => {
+    // Claude Code'un abonelik token'ı API anahtarı değildir: Claude API reddeder ("geçersiz")
+    if (name === 'anthropic' && /^sk-ant-oat/i.test(value.trim())) {
+      toast(
+        L(
+          'Bu bir Claude abonelik token’ı (sk-ant-oat…), API anahtarı değil; Claude API kabul etmez. Aboneliğinizi kullanmak için yukarıdaki “Bu bilgisayardaki yapay zekâ” kartında Claude Code → Kullan. API anahtarı sk-ant-api… ile başlar (platform.claude.com → API Keys).',
+          'This is a Claude subscription token (sk-ant-oat…), not an API key; the Claude API does not accept it. To use your subscription: the “AI on this computer” card above → Claude Code → Use. API keys start with sk-ant-api… (platform.claude.com → API Keys).'
+        ),
+        'error'
+      )
+      return
+    }
     setSettings(await window.forge.settings.set({ secrets: { [name]: value } }))
     setV('')
     toast(value ? L(`${label} anahtarı kaydedildi`, `${label} key saved`) : L(`${label} anahtarı silindi`, `${label} key removed`), 'ok')
@@ -170,8 +181,10 @@ export default function SettingsPage() {
   const { settings, setSettings, setProject, toast } = useStore()
   const s = settings!
   const patch = async (p: Parameters<typeof window.forge.settings.set>[0]) => setSettings(await window.forge.settings.set(p))
-  const missingCore = !s.hasKeys.anthropic || !s.hasKeys.meshy || !s.hasKeys.elevenlabs
-  const keyCount = [s.hasKeys.anthropic, s.hasKeys.meshy, s.hasKeys.elevenlabs, s.hasKeys.huggingface].filter(Boolean).length
+  // Dil modeli: Claude anahtarı, anahtarlı bir sağlayıcı ya da bu bilgisayardaki CLI
+  const llmReady = s.hasKeys.anthropic || s.llmProviders.some((p) => p.kind === 'cli' || (!p.builtin && p.hasKey))
+  const missingCore = !llmReady || !s.hasKeys.meshy || !s.hasKeys.elevenlabs
+  const keyCount = [llmReady, s.hasKeys.meshy, s.hasKeys.elevenlabs, s.hasKeys.huggingface].filter(Boolean).length
 
   // Eksik anahtar varsa doğrudan bağlantılar açılır; yoksa son bakılan bölüm
   const [section, setSection] = useState<Section>(() => {
@@ -242,6 +255,7 @@ export default function SettingsPage() {
     case 'connect':
       body = (
         <>
+          <AgentClis />
           <QuickConnect />
           <Card
             title={L('Anahtarları elle gir', 'Enter keys manually')}

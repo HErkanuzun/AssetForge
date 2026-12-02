@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { designContext } from '../../shared/design'
 import type { AgentConversation, AgentEvent, AgentInput, AgentViewItem, LlmProvider, Project } from '../../shared/types'
+import { cliTurn, type TurnMsg } from '../ai/cli'
 import { oaChatStream, type OaMessage, type OaPart, type OaTool } from '../ai/openai'
 import type { Runner } from '../engine/runner'
 import { loadProject } from '../project'
@@ -241,7 +242,7 @@ export async function sendAgent(dir: string, convId: string, input: AgentInput, 
     const sys = `${SYSTEM}\n\nTODAY: ${new Date().toISOString().slice(0, 10)}`
     const projectCtx = [`PROJECT BIBLE\n${bibleContext(project.bible)}`, designContext(project.design), libraryContext(project)].filter(Boolean).join('\n\n')
     const userText = [ctxLine, input.text].filter(Boolean).join('\n')
-    if (provider.kind === 'anthropic') await anthropicLoop(dir, c, provider, tools, sys, projectCtx, userText, images, deps, ac.signal)
+    if (provider.kind === 'anthropic' || provider.kind === 'cli') await anthropicLoop(dir, c, provider, tools, sys, projectCtx, userText, images, deps, ac.signal)
     else await openaiLoop(dir, c, provider, tools, `${sys}\n\n${projectCtx}`, userText, images, deps, ac.signal)
   } catch (e) {
     const msg = (e as Error).name === 'AbortError' || ac.signal.aborted ? 'Durduruldu.' : (e as Error).message
@@ -287,7 +288,8 @@ async function anthropicLoop(
   history.push({ role: 'user', content })
 
   const model = p.builtin ? getSettings().claudeModel : p.model
-  const client = clientFor(p)
+  // Bu bilgisayardaki CLI (Claude Code / Codex): her tur geçmişle birlikte verilir, araçları burada çalıştırılır
+  const client = p.kind === 'cli' ? null : clientFor(p)
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
     { type: 'text', text: sys },
     { type: 'text', text: projectCtx, cache_control: { type: 'ephemeral' } }
@@ -302,31 +304,47 @@ async function anthropicLoop(
   for (let round = 0; round < MAX_ROUNDS; round++) {
     let live = ''
     let msg: Anthropic.Beta.BetaMessage
+    let cliUsd = 0
     try {
-      const stream = await callClaude(async () =>
-        client.beta.messages.stream(
-          {
-            model,
-            max_tokens: 16000,
-            system,
-            tools: toolDefs(),
-            messages: history,
-            thinking: { type: 'adaptive' },
-            output_config: { effort: 'medium' },
-            ...(p.builtin && FALLBACK_MODELS.has(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {})
-          },
-          { signal }
+      if (!client) {
+        deps.emit({ type: 'thinking', convId: c.id, on: true })
+        const t = await cliTurn(p, {
+          system: `${sys}\n\n${projectCtx}`,
+          messages: history as unknown as TurnMsg[],
+          tools: tools.map((x) => ({ name: x.name, description: x.description, input_schema: x.inputSchema })),
+          signal
+        })
+        deps.emit({ type: 'thinking', convId: c.id, on: false })
+        msg = t as unknown as Anthropic.Beta.BetaMessage
+        cliUsd = t.usd
+        live = t.content.map((x) => (x.type === 'text' ? String(x.text) : '')).join('')
+        if (live) deps.emit({ type: 'delta', convId: c.id, text: live })
+      } else {
+        const stream = await callClaude(async () =>
+          client.beta.messages.stream(
+            {
+              model,
+              max_tokens: 16000,
+              system,
+              tools: toolDefs(),
+              messages: history,
+              thinking: { type: 'adaptive' },
+              output_config: { effort: 'medium' },
+              ...(p.builtin && FALLBACK_MODELS.has(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {})
+            },
+            { signal }
+          )
         )
-      )
-      stream.on('streamEvent', (ev) => {
-        if (ev.type === 'content_block_start' && ev.content_block.type === 'thinking') deps.emit({ type: 'thinking', convId: c.id, on: true })
-        if (ev.type === 'content_block_start' && ev.content_block.type !== 'thinking') deps.emit({ type: 'thinking', convId: c.id, on: false })
-      })
-      stream.on('text', (d) => {
-        live += d
-        deps.emit({ type: 'delta', convId: c.id, text: d })
-      })
-      msg = await callClaude(() => stream.finalMessage())
+        stream.on('streamEvent', (ev) => {
+          if (ev.type === 'content_block_start' && ev.content_block.type === 'thinking') deps.emit({ type: 'thinking', convId: c.id, on: true })
+          if (ev.type === 'content_block_start' && ev.content_block.type !== 'thinking') deps.emit({ type: 'thinking', convId: c.id, on: false })
+        })
+        stream.on('text', (d) => {
+          live += d
+          deps.emit({ type: 'delta', convId: c.id, text: d })
+        })
+        msg = await callClaude(() => stream.finalMessage())
+      }
     } catch (e) {
       // Kuruluşta web araması kapalıysa onsuz tekrar dene
       if (useWeb && /web_search/i.test((e as Error).message)) {
@@ -336,7 +354,7 @@ async function anthropicLoop(
       }
       throw e
     }
-    c.costUsd += p.builtin ? usageCost(model, msg.usage) : 0
+    c.costUsd += p.builtin ? usageCost(model, msg.usage) : cliUsd
     history.push({ role: 'assistant', content: msg.content as ABlock[] })
     for (const b of msg.content) {
       if (b.type === 'server_tool_use') c.view.push({ kind: 'tool', id: b.id, name: b.name, input: b.input, status: 'done', result: 'web araması' })
