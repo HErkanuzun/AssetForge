@@ -10,12 +10,14 @@ import App from './App'
 import AccountGate from './components/AccountGate'
 import { StoreProvider } from './store'
 import { installWebBridge } from './webBridge'
+import { installCloudBridge } from './cloud/cloudBridge'
 import { getLang } from '../../shared/i18n'
 
 document.documentElement.lang = getLang()
 
-// Tarayıcıdan açıldıysa (web sunucusu) masaüstü köprüsünün yerine HTTP köprüsü
-installWebBridge()
+// Herkese açık web sürümü (build:cloud): doğrudan Supabase. Masaüstünün web sunucusundan açıldıysa HTTP köprüsü.
+if (import.meta.env.VITE_FORGE_CLOUD) installCloudBridge()
+else installWebBridge()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

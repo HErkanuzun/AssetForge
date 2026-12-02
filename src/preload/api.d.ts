@@ -63,6 +63,8 @@ import type { SliceOptions, SliceResult } from '../shared/slice'
 export interface ForgeApi {
   /** Tarayıcıdan (web sunucusu üzerinden) mı açıldı */
   isWeb: boolean
+  /** Herkese açık web sürümü: projeler bulutta, üretim ve dosyalar masaüstünde */
+  isCloud?: boolean
   settings: {
     get(): Promise<SettingsPublic>
     set(patch: SettingsPatch): Promise<SettingsPublic>
@@ -258,6 +260,8 @@ export interface ForgeApi {
     /** Boş bir klasör seçtirir, projeyi oraya indirir ve açar (vazgeçilirse null) */
     download(id: string): Promise<Project | null>
     remove(id: string): Promise<void>
+    /** Web sürümü: bulutta yeni boş proje açar ve ona geçer */
+    create(name: string): Promise<Project>
     onState(cb: (s: CloudState) => void): () => void
   }
   /** Hızlı bağlantı: servis sayfasını tarayıcıda açar, anahtarı otomatik yakalar */

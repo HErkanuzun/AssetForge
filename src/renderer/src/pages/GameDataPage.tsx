@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Oyun Verisi: eşyalar, düşmanlar, görevler ve diyalog. Asset listesinden / Evren'den başlangıç verisi, yapay zekâ ile
 // yazma ve dengeleme, tutarlılık uyarıları, CSV / JSON ve Unreal'a (Data Asset + StringTable) aktarım.
+import { DesktopNote, isCloudMode } from '../cloud/DesktopNote'
 import { CardHead, PageHead, Tip, confirmDialog } from '../components/overlay'
 import { Icon } from '../components/icons'
 import { useMemo, useState } from 'react'
@@ -187,7 +188,8 @@ export default function GameDataPage() {
         </AsyncButton>
       </PageHead>
 
-      <section className="card">
+      {isCloudMode() && <DesktopNote title={L('Yapay zekâ ile yazma ve dengeleme masaüstünde', 'Writing and balancing with AI is in the desktop app')} />}
+      <section className="card" hidden={isCloudMode()}>
         <div className="row" style={{ gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 260 }}>
             <Field label={L('Yapay zekâ ile yaz / dengele', 'Write / balance with AI')}>

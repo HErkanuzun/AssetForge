@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The project folder keeps a small `.forge-cloud.json` link file. After a reinstall, the same folder reconnects to its cloud copy. A copied folder becomes a separate cloud project.
 - If the app closes right after a save, it waits up to 4 seconds for the upload to finish.
 - Limits: 50 projects per account, 4 MB per project file.
+- **AssetForge in the browser.** `npm run build:cloud` builds a web version as a static site. You can host it anywhere, and it talks to the same Supabase project. People sign up or sign in there and edit their cloud projects:
+  - Game Design, World, Game Data, Project Bible and Pipelines are edited in the browser. They are saved as you type and merged with changes from the desktop.
+  - The project name at the top opens your project list. You can switch project, start a new one or delete one there.
+  - Settings shows only the account and the interface language.
+  - Production, AI fill-in, Library, Animation and Release stay in the desktop app. In the browser they show a short note instead.
+
+  Details are in the [accounts guide](docs/guide/accounts.md#use-assetforge-in-the-browser).
 - Server side: `server/cloud.sql` adds the `af_projects` and `af_user_settings` tables and their functions. Every call touches only the caller's own rows, and deleting the account deletes them too. `npm run account:setup` checks that it ran. The sign-up privacy note and the [accounts guide](docs/guide/accounts.md#cloud-backup) say what is stored.
 
 ### Changed
@@ -60,6 +67,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - preferences;
   - offline, a missing server schema, backup turned off, and signed out.
 - `tests/cloudData.test.ts` checks what is left out before upload.
+- `tests/cloudBridge.test.ts` runs the web version's bridge against a fake Supabase. It covers:
+  - sign-in and the first project;
+  - saving, with secrets left out;
+  - merging with a change made on the desktop at the same time;
+  - pulling remote changes;
+  - creating, listing, opening and deleting projects;
+  - preferences;
+  - desktop-only actions;
+  - signing out.
 - `server/cloud.sql` was checked in PGlite with stand-ins for Supabase's auth and roles. It is safe to run twice. Signed-out callers and direct table access are refused, and no one can read, overwrite or delete another person's project. The tests also cover revision conflicts, the size and project-count limits, and cascade deletion with the account.
 - `tests/vehicle.live.test.ts` (`AF_VEHICLE_LIVE=1`, `AF_VEHICLE_SOURCE=<Unreal project with KirilmaVehicles>`): builds a test sedan in Blender, makes the vehicle Blueprint in a temporary Unreal project and drives it in Play in Editor beside the template car. Checks bones, wheel classes and sizes, doors, seats, damage morphs, root bone scale, hidden template visuals, wheel contact and ground gap at rest, distance and roll under throttle.
 

@@ -146,7 +146,7 @@ export function Modal(props: {
   if (!shown) return null
   return createPortal(
     <div className={`ov ${props.side ? 'side' : ''} ${closing ? 'out' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`ov-panel ${props.size ?? 'md'} ${props.tone ?? ''}`} role="dialog" aria-modal="true">
+      <div className={`ov-panel size-${props.size ?? 'md'} ${props.tone ?? ''}`} role="dialog" aria-modal="true">
         <header className="ov-head">
           {props.icon && <span className="ov-icon">{props.icon}</span>}
           <div className="ov-title">

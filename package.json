@@ -37,6 +37,8 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
+    "build:cloud": "vite build -c vite.cloud.config.ts",
+    "dev:cloud": "vite -c vite.cloud.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "lint": "oxlint src tests --deny-warnings",
     "lint:py": "ruff check resources",

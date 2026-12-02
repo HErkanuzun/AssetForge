@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isCloudMode } from '../cloud/DesktopNote'
 import { useState } from 'react'
 import type { Bible, CategoryRule, CollisionMode, MaterialVariant, TextureRes, VoiceCast } from '../../../shared/types'
 import { AsyncButton, Field, NumberInput, Select, TextArea, TextInput, Toggle } from '../components/ui'
@@ -102,9 +103,11 @@ export default function BiblePage() {
           'The prompt engine and quality check use this in every generation. The clearer it is, the more consistent the output.'
         )}
       >
-        <AsyncButton className="primary" onClick={extract} title={L("Evren el kitabı / GDD PDF'lerini seç", 'Choose world handbook / GDD PDFs')}>
-          📄 {L("PDF'lerden doldur (Claude)", 'Fill from PDFs (Claude)')}
-        </AsyncButton>
+        {!isCloudMode() && (
+          <AsyncButton className="primary" onClick={extract} title={L("Evren el kitabı / GDD PDF'lerini seç", 'Choose world handbook / GDD PDFs')}>
+            📄 {L("PDF'lerden doldur (Claude)", 'Fill from PDFs (Claude)')}
+          </AsyncButton>
+        )}
       </PageHead>
 
       <div className="seg seg-tabs">

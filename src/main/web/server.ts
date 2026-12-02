@@ -43,6 +43,7 @@ const HOST_ONLY = new Set([
   'cloud:list',
   'cloud:download',
   'cloud:delete',
+  'cloud:create',
   'dialog:pickFiles',
   'project:pickDir',
   'shell:openPath',

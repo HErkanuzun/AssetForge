@@ -2,7 +2,9 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import AssistantPanel from './components/AssistantPanel'
 import { useAccount } from './components/AccountGate'
-import { ConfirmHost } from './components/overlay'
+import { ConfirmHost, Tip } from './components/overlay'
+import { CloudProjectsModal } from './components/CloudCard'
+import { CLOUD_PAGES, desktopOnlyMessage } from './cloud/desktopOnly'
 import { ForgeMark, Icon, type IconName } from './components/icons'
 import AnimPage from './pages/AnimPage'
 import BiblePage from './pages/BiblePage'
@@ -67,14 +69,19 @@ const TITLES: Record<Page, string> = {
   settings: L('Ayarlar', 'Settings')
 }
 
+// Herkese açık web sürümü: yalnız projeyi düzenleyen sayfalar (üretim, kütüphane, animasyon, yayın masaüstünde)
+const cloud = !!import.meta.env.VITE_FORGE_CLOUD
+const allowed = (p: Page) => !cloud || (CLOUD_PAGES as readonly string[]).includes(p)
+
 export default function App() {
   const { project, settings, jobs, toasts, deferredCount, me, readOnly, loadError, reload, toast } = useStore()
+  const [projectsOpen, setProjectsOpen] = useState(false)
   // Tarayıcıdan bağlanan editör/izleyici Ayarlar'ı görmez
   const canSettings = !me || me.role === 'owner'
   // #library, #anim … ya da #brief:<id> (geliştirme/test için doğrudan açılış)
   const hash = decodeURIComponent(window.location.hash.slice(1))
   const initial = (hash.startsWith('brief:') ? 'home' : hash) as Page
-  const [page, setPage] = useState<Page>(initial in TITLES ? initial : 'home')
+  const [page, setPage] = useState<Page>(initial in TITLES && allowed(initial) ? initial : cloud ? 'design' : 'home')
   const [brief, setBrief] = useState<{ id: string; first?: string } | null>(hash.startsWith('brief:') ? { id: hash.slice(6) } : null)
   const [assistant, setAssistant] = useState(() => {
     try {
@@ -119,7 +126,7 @@ export default function App() {
     if (shareUsage) window.forge.account.track(page).catch(() => undefined)
   }, [page, shareUsage])
   const running = jobs.filter((j) => j.status === 'running' || j.status === 'queued').length
-  const missingKeys = settings && (!settings.hasKeys.anthropic || !settings.hasKeys.meshy || !settings.hasKeys.elevenlabs)
+  const missingKeys = !cloud && settings && (!settings.hasKeys.anthropic || !settings.hasKeys.meshy || !settings.hasKeys.elevenlabs)
   const update = useUpdate()
   const openUpdate = () => {
     // Ayarlar açılırken (eksik anahtar olsa bile) doğrudan Hakkında; açıksa bölüm değişsin
@@ -145,6 +152,7 @@ export default function App() {
   const nav: Nav = {
     page,
     go: (p) => {
+      if (!allowed(p)) return toast(desktopOnlyMessage(), 'info')
       if (p === 'home' && page === 'home') setBrief(null)
       setPage(p)
     },
@@ -229,12 +237,12 @@ export default function App() {
     <NavCtx.Provider value={nav}>
       <div className="app">
         <aside className="rail">
-          <div className="rail-logo" onClick={() => nav.go('home')} title="AssetForge">
+          <div className="rail-logo" onClick={() => nav.go(cloud ? 'design' : 'home')} title="AssetForge">
             <ForgeMark size={38} />
           </div>
-          {NAV.map(item)}
+          {NAV.filter((n) => allowed(n.id)).map(item)}
           <div className="rail-sep" />
-          {NAV2.filter((n) => n.id !== 'settings' || canSettings).map(item)}
+          {NAV2.filter((n) => (n.id !== 'settings' || canSettings) && allowed(n.id)).map(item)}
           <div className="rail-foot dim small center" title={settings?.projectDir}>
             {project ? `${project.assets.length}` : ''}
             <br />
@@ -244,10 +252,29 @@ export default function App() {
         <div className="main">
           <header className="topbar">
             <span className="crumb">{page === 'home' && brief ? L('Atölye · Brief', 'Workshop · Brief') : TITLES[page]}</span>
-            <span className="proj" title={settings?.projectDir}>
-              <Icon name="folder" size={14} />
-              {project?.bible.projectName || project?.name || '…'}
-            </span>
+            {cloud ? (
+              <button className="proj proj-btn" onClick={() => setProjectsOpen(true)} title={L('Projelerim: aç, yeni proje, sil', 'My projects: open, new, delete')}>
+                <Icon name="cloud" size={14} />
+                {project?.bible.projectName || project?.name || '…'}
+                <Icon name="chevron" size={12} className="proj-caret" />
+              </button>
+            ) : (
+              <span className="proj" title={settings?.projectDir}>
+                <Icon name="folder" size={14} />
+                {project?.bible.projectName || project?.name || '…'}
+              </span>
+            )}
+            {cloud && (
+              <Tip
+                wide
+                text={L(
+                  'Web sürümü: Oyun Tasarımı, Evren, Oyun Verisi, Proje Kitabı ve Hatlar burada düzenlenir ve hesabınıza kaydedilir. Üretim (Blender, Unreal, ComfyUI, Meshy, ElevenLabs), yapay zekâ ile doldurma, Kütüphane, Animasyon ve Yayın masaüstü uygulamasındadır: aynı hesapla giriş yapınca proje oraya gelir.',
+                  'Web version: Game Design, World, Game Data, Project Bible and Pipelines are edited here and saved to your account. Production (Blender, Unreal, ComfyUI, Meshy, ElevenLabs), AI fill-in, Library, Animation and Release are in the desktop app: sign in with the same account and the project is there.'
+                )}
+              >
+                <span className="chip cyan web-badge">Web</span>
+              </Tip>
+            )}
             <span className="spacer" />
             <a className="btn ghost small" href={docsUrl(page)} target="_blank" rel="noreferrer" title={L('Bu sayfanın belgesi (İngilizce)', 'Documentation for this page')}>
               <Icon name="book" size={14} />
@@ -278,9 +305,11 @@ export default function App() {
                 {deferredCount ? L(` · ${deferredCount} bekliyor`, ` · ${deferredCount} waiting`) : ''}
               </span>
             )}
-            <button className={`as-toggle ${assistant ? 'on' : ''}`} onClick={() => setAssistant(!assistant)} title={L('Yapımcı asistanı (Ctrl+J)', 'Producer assistant (Ctrl+J)')}>
-              <Icon name="spark" size={15} /> {L('Yapımcı', 'Producer')}
-            </button>
+            {!cloud && (
+              <button className={`as-toggle ${assistant ? 'on' : ''}`} onClick={() => setAssistant(!assistant)} title={L('Yapımcı asistanı (Ctrl+J)', 'Producer assistant (Ctrl+J)')}>
+                <Icon name="spark" size={15} /> {L('Yapımcı', 'Producer')}
+              </button>
+            )}
             {account?.status === 'offline' && (
               <span
                 className="chip pink"
@@ -315,9 +344,10 @@ export default function App() {
             <div key={page + (page === 'home' && brief ? ':' + brief.id : '')} className="page-anim">
               {body}
             </div>
-            {assistant && <AssistantPanel onClose={() => setAssistant(false)} />}
+            {assistant && !cloud && <AssistantPanel onClose={() => setAssistant(false)} />}
           </div>
         </div>
+        {cloud && <CloudProjectsModal open={projectsOpen} onClose={() => setProjectsOpen(false)} />}
         <ConfirmHost />
         <div className="toasts">
           {toasts.map((t) => (

@@ -583,6 +583,12 @@ function registerIpc(): void {
   handle('cloud:sync', () => syncCloud())
   handle('cloud:list', () => listCloudProjects())
   handle('cloud:delete', (id: string) => deleteCloudProject(String(id)))
+  // Masaüstünde yeni proje bir klasördür (Ayarlar → Genel ve proje); boş bulut projesi yalnız web sürümünde açılır
+  handle('cloud:create', () => {
+    throw new Error(
+      L('Masaüstünde yeni proje için Ayarlar → Genel ve proje’den boş bir klasör seçin', 'On the desktop, choose an empty folder in Settings → General and project to start a new project')
+    )
+  })
   // Bulut projesini boş bir klasöre indirir ve onu açar
   handle('cloud:download', async (id: string) => {
     const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], title: L('Projenin indirileceği boş klasör', 'Empty folder for the project') })

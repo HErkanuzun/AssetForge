@@ -372,13 +372,13 @@ textarea.input {
 .ov.out .ov-panel {
   animation: af-pop-out 0.17s ease both;
 }
-.ov-panel.sm {
+.ov-panel.size-sm {
   width: min(440px, 100%);
 }
-.ov-panel.lg {
+.ov-panel.size-lg {
   width: min(780px, 100%);
 }
-.ov-panel.xl {
+.ov-panel.size-xl {
   width: min(1000px, 100%);
 }
 @keyframes af-pop {
@@ -906,7 +906,7 @@ textarea.input {
   margin-bottom: 8px;
   font-size: 13px;
 }
-.cloud-rows {
+.cloud-list ul.cloud-rows {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -963,4 +963,57 @@ textarea.input {
   .cloud-status.busy::before {
     animation: none;
   }
+}
+.cloud-new {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cloud-new input {
+  flex: 1;
+  min-width: 0;
+}
+.ov .cloud-list {
+  border-top: 0;
+  padding-top: 0;
+}
+.proj-btn {
+  cursor: pointer;
+  font: inherit;
+  transition:
+    border-color 0.18s var(--ease),
+    background 0.18s var(--ease);
+}
+.proj-btn:hover {
+  border-color: var(--line2);
+  background: rgba(255, 255, 255, 0.05);
+}
+.proj-caret {
+  transform: rotate(90deg);
+  opacity: 0.6;
+}
+.web-badge {
+  cursor: help;
+}
+.desktop-note {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  border-style: dashed;
+}
+.desktop-note .dn-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(76, 201, 255, 0.1);
+  color: var(--cyan);
+  flex-shrink: 0;
+}
+.desktop-note p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
 }

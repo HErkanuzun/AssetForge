@@ -241,7 +241,9 @@ export default function SettingsPage() {
   // Hesabım yalnızca üyelik açıkken
   const acct = useAccount()
   const hasAccount = !!acct?.state.required && !!acct.state.user
-  const sections = useMemo(() => (hasAccount ? SECTIONS : SECTIONS.filter((x) => x.id !== 'account')), [hasAccount])
+  // Web sürümünde yalnız hesap ve dil (anahtarlar, araçlar, Unreal, MCP masaüstünde)
+  const cloud = !!window.forge.isCloud
+  const sections = useMemo(() => (cloud ? SECTIONS.filter((x) => x.id === 'account' || x.id === 'project') : hasAccount ? SECTIONS : SECTIONS.filter((x) => x.id !== 'account')), [hasAccount, cloud])
   const [q, setQ] = useState('')
   const shown = useMemo(() => {
     const t = q.trim().toLocaleLowerCase('tr')
@@ -266,7 +268,7 @@ export default function SettingsPage() {
     }
   }
 
-  const active: Section = section === 'account' && !hasAccount ? 'connect' : section
+  const active: Section = cloud ? (section === 'project' ? 'project' : 'account') : section === 'account' && !hasAccount ? 'connect' : section
   const current = SECTIONS.find((x) => x.id === active)!
   let body: ReactNode
   switch (active) {
@@ -349,69 +351,71 @@ export default function SettingsPage() {
               syncLanguage(v)
             }}
           />
-          <div style={{ height: 14 }} />
-          <Card title={L('Proje', 'Project')}>
-            <Field
-              label={L('Proje klasörü', 'Project folder')}
-              help={L('forge-project.json, çıktılar (output/), export/ ve iş kayıtları burada tutulur', 'forge-project.json, outputs (output/), export/ and job records live here')}
-            >
-              <div className="row">
-                <TextInput value={s.projectDir} onChange={() => {}} />
-                <AsyncButton
-                  onClick={async () => {
-                    const p = await window.forge.project.pickDir()
-                    if (p) {
-                      setProject(p)
-                      setSettings(await window.forge.settings.get())
-                      toast(L('Proje açıldı: ', 'Project opened: ') + p.name, 'ok')
-                    }
-                  }}
-                >
-                  {L('Klasör seç…', 'Choose folder…')}
-                </AsyncButton>
-                <AsyncButton className="ghost" onClick={() => window.forge.openPath(s.projectDir)}>
-                  {L('Aç', 'Open')}
-                </AsyncButton>
-              </div>
-            </Field>
-            <div className="grid2">
+          {!cloud && <div style={{ height: 14 }} />}
+          {!cloud && (
+            <Card title={L('Proje', 'Project')}>
               <Field
-                label={L('Aynı anda çalışacak iş sayısı', 'Concurrent jobs')}
-                help={L('Meshy ve Claude istek sınırlarına göre 1-4 önerilir', '1-4 is recommended for Meshy and Claude rate limits')}
+                label={L('Proje klasörü', 'Project folder')}
+                help={L('forge-project.json, çıktılar (output/), export/ ve iş kayıtları burada tutulur', 'forge-project.json, outputs (output/), export/ and job records live here')}
               >
-                <NumberInput value={s.concurrency} onChange={(v) => patch({ concurrency: Math.min(8, Math.max(1, v)) })} />
-              </Field>
-              <Field
-                label={L('Bir işte aynı anda çalışan adım', 'Parallel steps per job')}
-                help={L('Birbirini beklemeyen adımlar (ör. 3D ve ses) aynı anda yürür; 1 = sırayla', 'Steps that do not wait on each other (e.g. 3D and audio) run at the same time; 1 = one by one')}
-              >
-                <NumberInput value={s.parallelSteps} onChange={(v) => patch({ parallelSteps: Math.min(8, Math.max(1, v)) })} />
-              </Field>
-              <Field
-                label={L('Düğüm önbelleği', 'Node cache')}
-                help={L(
-                  'Aynı girdiyle tekrar çalışan adım önceki sonucu kullanır: yarıda kalan üretim yeniden başlatılınca kredi ve süre tekrar harcanmaz',
-                  'A step that runs again with the same input reuses the previous result, so restarting an interrupted run does not spend credits and time twice'
-                )}
-              >
-                <div className="row" style={{ gap: 10 }}>
-                  <Toggle value={s.nodeCache} onChange={(v) => patch({ nodeCache: v })} label={s.nodeCache ? L('Açık', 'On') : L('Kapalı', 'Off')} />
+                <div className="row">
+                  <TextInput value={s.projectDir} onChange={() => {}} />
                   <AsyncButton
-                    className="ghost small"
                     onClick={async () => {
-                      const n = await window.forge.clearCache()
-                      toast(L(`${n} önbellek kaydı silindi`, `${n} cache entries removed`), 'ok')
+                      const p = await window.forge.project.pickDir()
+                      if (p) {
+                        setProject(p)
+                        setSettings(await window.forge.settings.get())
+                        toast(L('Proje açıldı: ', 'Project opened: ') + p.name, 'ok')
+                      }
                     }}
                   >
-                    {L('Önbelleği temizle', 'Clear cache')}
+                    {L('Klasör seç…', 'Choose folder…')}
+                  </AsyncButton>
+                  <AsyncButton className="ghost" onClick={() => window.forge.openPath(s.projectDir)}>
+                    {L('Aç', 'Open')}
                   </AsyncButton>
                 </div>
               </Field>
-              <Field label={L('Ses çıktı formatı', 'Audio output format')} help={L('ElevenLabs çıktıları bu formatta kaydedilir', 'ElevenLabs outputs are saved in this format')}>
-                <Select value={s.audioFormat} onChange={(v) => patch({ audioFormat: v })} options={AUDIO} />
-              </Field>
-            </div>
-          </Card>
+              <div className="grid2">
+                <Field
+                  label={L('Aynı anda çalışacak iş sayısı', 'Concurrent jobs')}
+                  help={L('Meshy ve Claude istek sınırlarına göre 1-4 önerilir', '1-4 is recommended for Meshy and Claude rate limits')}
+                >
+                  <NumberInput value={s.concurrency} onChange={(v) => patch({ concurrency: Math.min(8, Math.max(1, v)) })} />
+                </Field>
+                <Field
+                  label={L('Bir işte aynı anda çalışan adım', 'Parallel steps per job')}
+                  help={L('Birbirini beklemeyen adımlar (ör. 3D ve ses) aynı anda yürür; 1 = sırayla', 'Steps that do not wait on each other (e.g. 3D and audio) run at the same time; 1 = one by one')}
+                >
+                  <NumberInput value={s.parallelSteps} onChange={(v) => patch({ parallelSteps: Math.min(8, Math.max(1, v)) })} />
+                </Field>
+                <Field
+                  label={L('Düğüm önbelleği', 'Node cache')}
+                  help={L(
+                    'Aynı girdiyle tekrar çalışan adım önceki sonucu kullanır: yarıda kalan üretim yeniden başlatılınca kredi ve süre tekrar harcanmaz',
+                    'A step that runs again with the same input reuses the previous result, so restarting an interrupted run does not spend credits and time twice'
+                  )}
+                >
+                  <div className="row" style={{ gap: 10 }}>
+                    <Toggle value={s.nodeCache} onChange={(v) => patch({ nodeCache: v })} label={s.nodeCache ? L('Açık', 'On') : L('Kapalı', 'Off')} />
+                    <AsyncButton
+                      className="ghost small"
+                      onClick={async () => {
+                        const n = await window.forge.clearCache()
+                        toast(L(`${n} önbellek kaydı silindi`, `${n} cache entries removed`), 'ok')
+                      }}
+                    >
+                      {L('Önbelleği temizle', 'Clear cache')}
+                    </AsyncButton>
+                  </div>
+                </Field>
+                <Field label={L('Ses çıktı formatı', 'Audio output format')} help={L('ElevenLabs çıktıları bu formatta kaydedilir', 'ElevenLabs outputs are saved in this format')}>
+                  <Select value={s.audioFormat} onChange={(v) => patch({ audioFormat: v })} options={AUDIO} />
+                </Field>
+              </div>
+            </Card>
+          )}
         </>
       )
       break
@@ -753,7 +757,10 @@ export default function SettingsPage() {
           </div>
         )}
         <div className="set-foot dim small">
-          v{__APP_VERSION__} · {L('Anahtarlar bu bilgisayarda şifreli saklanır.', 'Keys are stored encrypted on this computer.')}
+          v{__APP_VERSION__} ·{' '}
+          {cloud
+            ? L('Web sürümü: projeler hesabınızda saklanır.', 'Web version: projects are stored in your account.')
+            : L('Anahtarlar bu bilgisayarda şifreli saklanır.', 'Keys are stored encrypted on this computer.')}
         </div>
       </nav>
       <div className="split-main set-main">

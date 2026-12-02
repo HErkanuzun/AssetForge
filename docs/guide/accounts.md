@@ -55,6 +55,19 @@ you switch projects and every few minutes.
 - **Turn it off** and nothing more is uploaded; what is already in the cloud stays until you delete it or your
   account.
 
+## Use AssetForge in the browser
+
+The web version opens in any browser with the same account. It edits your cloud projects: **Game Design,
+World, Game Data, Project Bible** and **Pipelines**. Changes are saved to your account as you type, and a
+desktop with the same account picks them up within a few minutes (changes made in both places are merged).
+
+- Click the project name at the top to open another cloud project, start a new one or delete one.
+- **Settings** has your account, password, usage sharing and interface language.
+- Production (Blender, Unreal, ComfyUI, Meshy, ElevenLabs), filling sections with AI, the Library,
+  Animation and Release need files and tools on a computer, so they stay in the desktop app. Their buttons
+  say so.
+- Your session is kept in that browser. **Sign out** on shared computers.
+
 ## Privacy
 
 | Stored with your account | When |
@@ -133,3 +146,17 @@ AssetForge it stays awake. If it is paused, signed-in people keep working offlin
 project from the Supabase dashboard.
 
 **Turn accounts off**: `npm run account:setup -- --off`, then build.
+
+## Host the web version (maintainers)
+
+The web version is a static site that talks to the same Supabase project directly; there is no server to run.
+
+1. Run `server/cloud.sql` (see above) so projects can be stored.
+2. Build it: `npm run build:cloud`. The site is written to `out/cloud` (an `index.html` and an `assets`
+   folder; links are relative, so it works from any path). It uses the address and publishable key in
+   `account.config.json`, and its content security policy only allows connections to that address.
+3. Put `out/cloud` on any static host (Cloudflare Pages, Netlify, Vercel, GitHub Pages, your own web server).
+4. In Supabase → **Authentication → URL Configuration**, set **Site URL** to the site's address so the links in
+   emails point there.
+
+`npm run dev:cloud` serves it locally at `http://localhost:5190` while you work on it.

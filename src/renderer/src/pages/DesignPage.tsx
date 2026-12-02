@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Oyun Tasarımı: çekirdek fikir, oyun / hikâye döngüleri (akış şeması), hikâye, arayüz ekranları ve Unreal bağlantısı.
+import { DesktopNote, isCloudMode } from '../cloud/DesktopNote'
 import { CardHead, Empty, PageHead, Tip, confirmDialog } from '../components/overlay'
 import { Icon } from '../components/icons'
 import {
@@ -298,7 +299,12 @@ export default function DesignPage() {
         </div>
       </PageHead>
 
-      {tab !== 'unreal' && <AiBar section={tab} design={d} onResult={(data) => set(data)} />}
+      {tab !== 'unreal' &&
+        (isCloudMode() ? (
+          <DesktopNote title={L('Yapay zekâ ile oluşturma masaüstünde', 'Creating with AI is in the desktop app')} />
+        ) : (
+          <AiBar section={tab} design={d} onResult={(data) => set(data)} />
+        ))}
       {tab === 'core' && <GenreCard />}
       {tab === 'core' && <CoreTab d={d} set={set} />}
       {tab === 'loops' && <LoopsTab d={d} set={set} />}

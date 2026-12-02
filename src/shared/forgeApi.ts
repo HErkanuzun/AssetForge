@@ -154,6 +154,7 @@ export function createApi(b: ForgeBridge): ForgeApi {
       list: () => call('cloud:list'),
       download: (id) => call('cloud:download', id),
       remove: (id) => call('cloud:delete', id),
+      create: (name) => call('cloud:create', name),
       onState: (cb) => b.on('cloud:state', cb)
     },
     connect: {
