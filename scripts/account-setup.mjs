@@ -86,8 +86,8 @@ async function main() {
 
   write({ url: base, key })
   console.log(`✓ account.config.json yazıldı. Bundan sonraki derlemeler (npm run dev / release) hesap ister.`)
-  console.log('  Kendinizi yönetici yapmak için uygulamada kayıt olduktan sonra Supabase → SQL Editor:')
-  console.log("    update public.af_profiles set role = 'admin' where email = '<e-postanız>';")
+  console.log('  Uygulamada ilk kayıt olan hesap kendiliğinden yönetici olur: önce siz kayıt olun.')
+  console.log("  Başka birini yönetici yapmak için Supabase → SQL Editor: update public.af_profiles set role = 'admin' where email = '<adres>';")
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) await main()

@@ -224,6 +224,12 @@ function SignIn({ state, onState }: { state: AccountState; onState: (s: AccountS
             }[mode]
           }
         </button>
+        {/* E-postada kod yerine bağlantı geldiyse: tıklayınca adres doğrulanır, girilen şifreyle giriş yapılır */}
+        {mode === 'verify' && verifyKind === 'signup' && password && (
+          <button type="button" className="btn ghost gate-submit" disabled={busy} onClick={() => void run(() => window.forge.account.signIn(email, password))}>
+            {L('E-postadaki bağlantıya tıkladım, giriş yap', 'I clicked the link in the email, sign me in')}
+          </button>
+        )}
 
         <div className="gate-links small">
           {mode === 'signIn' && (

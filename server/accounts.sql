@@ -4,8 +4,8 @@
 --
 -- Tablolara istemciden doğrudan erişim yoktur (RLS açık, politika yok). Uygulama yalnızca aşağıdaki işlevleri çağırır;
 -- her işlev giriş yapmış kullanıcının kendi kaydına dokunur, af_admin_users yalnızca yöneticiye açıktır.
--- Kendinizi yönetici yapmak için (uygulamada kayıt olduktan sonra):
---   update public.af_profiles set role = 'admin' where email = 'sizin@adresiniz';
+-- İlk kayıt olan hesap kendiliğinden yönetici olur (henüz hiç profil yokken). Başka birini yönetici yapmak için:
+--   update public.af_profiles set role = 'admin' where email = 'kisi@adresi';
 
 create table if not exists public.af_profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -35,16 +35,17 @@ create table if not exists public.af_usage (
 create index if not exists af_usage_user_time on public.af_usage (user_id, created_at desc);
 alter table public.af_usage enable row level security;
 
--- Yeni kayıtta profil (ad ve paylaşım tercihi kayıt formundan gelir)
+-- Yeni kayıtta profil (ad ve paylaşım tercihi kayıt formundan gelir); ilk profil yönetici
 create or replace function public.af_on_signup() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.af_profiles (id, email, name, usage_stats)
+  insert into public.af_profiles (id, email, name, usage_stats, role)
   values (
     new.id,
     coalesce(new.email, ''),
     left(coalesce(new.raw_user_meta_data ->> 'name', ''), 80),
-    coalesce((new.raw_user_meta_data ->> 'usage_stats') = 'true', false)
+    coalesce((new.raw_user_meta_data ->> 'usage_stats') = 'true', false),
+    case when exists (select 1 from public.af_profiles) then 'user' else 'admin' end
   )
   on conflict (id) do nothing;
   return new;

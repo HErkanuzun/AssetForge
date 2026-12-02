@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- Accounts are on: this build connects to the AssetForge account server, so it opens with the sign-up / sign-in screen. The first account that signs up becomes the admin by itself; others become admins with one SQL line.
+
+### Fixed
+- If the sign-up email holds a link instead of a 6-digit code, click it and press **I clicked the link in the email, sign me in** on the code screen.
+
 ## [0.23.0] - 2026-12-02
 
 ### Added

@@ -11,8 +11,9 @@ account.
 
 1. Open AssetForge and choose **Sign up**. Enter your name, email address and a password of at least 8
    characters.
-2. We email you a **6-digit code**. Type it in and you are in. If the email has a link instead, click it and
-   then sign in. No email? Check the spam folder or choose **Send the code again**.
+2. We email you a **6-digit code**. Type it in and you are in. If the email has a link instead, click it, come
+   back and press **I clicked the link in the email, sign me in**. No email? Check the spam folder or choose
+   **Send the code again**.
 3. Next time AssetForge opens straight away: the session is stored on this computer, encrypted with Windows.
 
 **Forgot password**: choose **Forgot password** on the sign-in screen, enter the code from the email and pick
@@ -73,13 +74,14 @@ app talks to it directly, so there is no server of your own to run.
 
    It checks the address, the key, the sign-up settings and that the SQL ran, then writes
    `account.config.json`. Commit it; every build from then on asks for an account (`npm run dev` too).
-8. Sign up in the app, then make yourself an admin in **SQL Editor**:
+8. Sign up in the app first: **the first account becomes the admin** by itself. To make someone else an admin
+   later, in **SQL Editor**:
 
    ```sql
-   update public.af_profiles set role = 'admin' where email = 'you@example.com';
+   update public.af_profiles set role = 'admin' where email = 'them@example.com';
    ```
 
-   Restart AssetForge. **Settings → My account → Users** lists everyone: when they joined, when they were last
+   They see it after the next start. **Settings → My account → Users** lists everyone: when they joined, when they were last
    seen, version, opens, active days in the last 30 days and the most viewed pages, with search and CSV copy.
    The same data is in Supabase → **Table Editor** (`af_profiles`, `af_usage`).
 
