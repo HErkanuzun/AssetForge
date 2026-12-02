@@ -11,13 +11,14 @@ account.
 
 1. Open AssetForge and choose **Sign up**. Enter your name, email address and a password of at least 8
    characters.
-2. We email you a **6-digit code**. Type it in and you are in. If the email has a link instead, click it, come
-   back and press **I clicked the link in the email, sign me in**. No email? Check the spam folder or choose
+2. We email you a **6-digit code**. Type it in and you are in. If the email has a link instead of a code,
+   right-click the link, copy its address and paste it into the code box. (Already clicked it? Come back and
+   press **I clicked the link in the email, sign me in**.) No email? Check the spam folder or choose
    **Send the code again**.
 3. Next time AssetForge opens straight away: the session is stored on this computer, encrypted with Windows.
 
-**Forgot password**: choose **Forgot password** on the sign-in screen, enter the code from the email and pick
-a new password.
+**Forgot password**: choose **Forgot password** on the sign-in screen, enter the code from the email (or paste
+the email's link the same way) and pick a new password.
 
 **No internet**: once signed in, AssetForge keeps opening for **14 days** without reaching the account server.
 After that it asks you to connect and sign in again.
@@ -56,13 +57,14 @@ app talks to it directly, so there is no server of your own to run.
    record, and only admins can list users.
 3. **Authentication → Sign In / Providers → Email**: on. Leave **Confirm email** on so people verify their
    address with a code.
-4. **Authentication → Emails → Templates**: in **Confirm signup** and **Reset password**, add the code, for
-   example `Your AssetForge code: {{ .Token }}`. The desktop app cannot open the email's link, so it needs the
-   code.
-5. **Authentication → Emails → SMTP Settings**: set up your own email sender (for example Resend, Brevo or a
+4. **Authentication → Emails → SMTP Settings**: set up your own email sender (for example Resend, Brevo or a
    Gmail app password). Supabase's built-in sender only delivers to your project's team members and a few
-   emails per hour, so without this strangers cannot get their code. Until then you can turn **Confirm email**
-   off: people are in right after signing up (password reset still needs email).
+   emails per hour: anyone else gets "The account server cannot send email to this address yet" at sign-up.
+   Until then you can turn **Confirm email** off: people are in right after signing up, but nobody checks
+   that the address is theirs, and password reset still needs email.
+5. **Authentication → Emails → Templates** (editable once your own sender is set up): in **Confirm signup**
+   and **Reset password**, add the code, for example `Your AssetForge code: {{ .Token }}`. With the default
+   link-only emails people paste the link into the code box instead, which works but is clumsier.
 6. **Project Settings → API Keys**: copy the **Project URL** and the **Publishable key** (`sb_publishable_…`,
    or the legacy `anon` key). Never use the **secret** / `service_role` key: anything built into the app can be
    read by anyone, and that key opens the whole database. The setup command and the app refuse it.

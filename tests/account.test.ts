@@ -86,8 +86,19 @@ function handle(method: string, url: string, body: Record<string, unknown>, auth
       return [200, authUser(u)]
     }
     case 'POST /auth/v1/verify': {
-      const email = String(body.email)
       const type = String(body.type)
+      if (body.token_hash !== undefined) {
+        // E-postadaki bağlantı: th-<tür>-<e-posta>; yeni sunucu gibi kayıt için 'email' de kabul edilir
+        const [, kind, ...rest] = String(body.token_hash).split('-')
+        const email = rest.join('-')
+        const want = type === 'recovery' ? 'recovery' : 'signup'
+        if (kind !== want || !S.codes.has(`${want}:${email}`)) return err(403, 'otp_expired', 'Email link is invalid or has expired')
+        S.codes.delete(`${want}:${email}`)
+        const u = byEmail(email)!
+        u.confirmed = true
+        return [200, issue(u)]
+      }
+      const email = String(body.email)
       const key = `${type === 'recovery' ? 'recovery' : 'signup'}:${email}`
       // Eski sunucu gibi: kayıt için yalnızca 'signup' türünü tanır
       if (type === 'email') return err(400, 'validation_failed', 'unsupported type')
@@ -359,6 +370,46 @@ describe('üyelik', () => {
     await account.signOutAccount()
     await expect(account.signInAccount('ayse@ornek.com', 'gizli-sifre')).rejects.toThrow(/yanlış|Wrong/)
     expect((await account.signInAccount('ayse@ornek.com', 'yeni-sifre-9')).state.status).toBe('signedIn')
+  })
+
+  it('kod yerine e-postadaki bağlantı yapıştırılabilir (kayıt ve şifre sıfırlama)', async () => {
+    const base = process.env.FORGE_ACCOUNT_URL!
+    await account.signUpAccount({ name: 'Ayşe', email: 'ayse@ornek.com', password: 'gizli-sifre', usageStats: false })
+    const link = (kind: string, type: string) => `${base}/auth/v1/verify?token=th-${kind}-ayse@ornek.com&type=${type}&redirect_to=http://localhost:3000`
+    await expect(account.verifyAccount('ayse@ornek.com', link('signup', 'recovery'), 'signup')).rejects.toThrow(/şifre sıfırlama|password reset/)
+    await expect(account.verifyAccount('ayse@ornek.com', 'https://baska.supabase.co/auth/v1/verify?token=th-signup-ayse@ornek.com&type=signup', 'signup')).rejects.toThrow(
+      /başka bir hesap sunucusuna|another account server/
+    )
+    await expect(account.verifyAccount('ayse@ornek.com', 'http://localhost:3000/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid', 'signup')).rejects.toThrow(
+      /süresi dolmuş|expired/
+    )
+    await expect(account.verifyAccount('ayse@ornek.com', 'https://ornek.com/hosgeldin', 'signup')).rejects.toThrow(/doğrulama bilgisi yok|no verification data/)
+    expect((await account.verifyAccount('ayse@ornek.com', `  ${link('signup', 'signup')}  `, 'signup')).state.status).toBe('signedIn')
+    // Aynı bağlantı ikinci kez çalışmaz
+    await account.signOutAccount()
+    await expect(account.verifyAccount('ayse@ornek.com', link('signup', 'signup'), 'signup')).rejects.toThrow(/süresi dolmuş|expired/)
+
+    await account.recoverAccount('ayse@ornek.com')
+    await expect(account.verifyAccount('ayse@ornek.com', link('recovery', 'signup'), 'recovery')).rejects.toThrow(/şifre sıfırlama bağlantısı değil|not a password reset link/)
+    const r = await account.verifyAccount('ayse@ornek.com', link('recovery', 'recovery'), 'recovery')
+    expect(r.next).toBe('reset')
+    expect((await account.setNewPassword('yeni-sifre-9')).state.status).toBe('signedIn')
+  })
+
+  it('tıklandıktan sonra tarayıcının açtığı adres de olur (#refresh_token)', async () => {
+    await signedUp()
+    const st = JSON.parse(fs.readFileSync(sessionFile, 'utf8'))
+    expect(st.url).toBe(process.env.FORGE_ACCOUNT_URL)
+    await account.recoverAccount('ayse@ornek.com')
+    const u = byEmail('ayse@ornek.com')!
+    const { refresh_token } = issue(u)
+    await account.signOutAccount()
+    const r = await account.verifyAccount('ayse@ornek.com', `http://localhost:3000/#access_token=x&expires_in=3600&refresh_token=${refresh_token}&token_type=bearer&type=recovery`, 'recovery')
+    expect(r.next).toBe('reset')
+  })
+
+  it('yerleşik e-postanın ulaşamadığı adres anlaşılır', () => {
+    expect(friendlyError('email_address_not_authorized', 'Email address "x@y.com" cannot be used as it is not authorized', 400)).toMatch(/yöneticisine|admin/)
   })
 
   it('sayfa kayıtları yalnızca paylaşım açıkken; geçersiz ve art arda aynı sayfa atılır; kapanışta saklanıp sonra gider', async () => {

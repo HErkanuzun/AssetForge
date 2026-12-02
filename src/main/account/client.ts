@@ -57,6 +57,12 @@ export function friendlyError(code: string, raw: string, status: number): string
     return L('Kısa sürede çok fazla e-posta istendi: birkaç dakika sonra yeniden deneyin', 'Too many emails were requested: try again in a few minutes')
   if (status === 429 || c.startsWith('over_')) return L('Çok fazla deneme: birkaç dakika bekleyin', 'Too many attempts: wait a few minutes')
   if (c === 'signup_disabled' || r.includes('signups not allowed')) return L('Yeni kayıtlar şu an kapalı', 'New sign-ups are closed at the moment')
+  // Supabase'in yerleşik e-postası yalnızca proje ekibine gönderir (özel SMTP kurulmamış)
+  if (c === 'email_address_not_authorized' || r.includes('not authorized'))
+    return L(
+      'Hesap sunucusu bu adrese henüz e-posta gönderemiyor. Lütfen AssetForge yöneticisine bildirin.',
+      'The account server cannot send email to this address yet. Please tell the AssetForge admin.'
+    )
   if (c === 'email_address_invalid' || r.includes('invalid format') || (r.includes('email address') && r.includes('invalid'))) return L('E-posta adresi geçersiz', 'The email address is not valid')
   if (c === 'user_banned') return L('Bu hesap askıya alınmış', 'This account is suspended')
   if (c === 'refresh_token_not_found' || c === 'refresh_token_already_used' || c === 'session_not_found' || r.includes('refresh token'))
@@ -143,6 +149,48 @@ export async function verifyCode(cfg: AccountConfig, kind: 'signup' | 'recovery'
     }
   }
   // Kod hatası, sunucunun tanımadığı tür hatasından daha anlamlı
+  throw errors.find((e) => e.code === 'otp_expired') ?? errors[errors.length - 1]
+}
+
+/** Yapıştırılan bağlantı kod yerine kullanılabilir mi */
+export const looksLikeLink = (s: string) => /^https?:\/\/\S+$/i.test(s.trim())
+
+/**
+ * E-postadaki bağlantıyla doğrulama (şablonda kod yoksa). İki biçim kabul edilir:
+ * e-postadaki bağlantının kendisi (…/auth/v1/verify?token=…&type=…) ya da tıklandıktan sonra tarayıcının
+ * açtığı adres (…#access_token=…&refresh_token=…). Belirteçler yalnızca bu yapının sunucusuna gönderilir.
+ */
+export async function verifyLink(cfg: AccountConfig, kind: 'signup' | 'recovery', link: string): Promise<Session> {
+  let u: URL
+  try {
+    u = new URL(link.trim())
+  } catch {
+    throw new AccountError(L('Bağlantı okunamadı: e-postadaki bağlantıyı tam olarak kopyalayın', 'Could not read the link: copy the whole link from the email'), 'bad_link', 400)
+  }
+  const p = new URLSearchParams(u.search)
+  for (const [k, v] of new URLSearchParams(u.hash.replace(/^#/, ''))) p.set(k, v)
+  const errCode = p.get('error_code') ?? p.get('error')
+  if (errCode) throw new AccountError(friendlyError(errCode, p.get('error_description') ?? '', 403), errCode, 403)
+  const type = p.get('type') ?? ''
+  if (kind === 'recovery' && type && type !== 'recovery') throw new AccountError(L('Bu bağlantı şifre sıfırlama bağlantısı değil', 'This is not a password reset link'), 'bad_link', 400)
+  if (kind === 'signup' && type === 'recovery')
+    throw new AccountError(L('Bu bir şifre sıfırlama bağlantısı: "Şifremi unuttum" adımında kullanın', 'This is a password reset link: use it under "Forgot password"'), 'bad_link', 400)
+  const refreshToken = p.get('refresh_token')
+  if (refreshToken) return refresh(cfg, refreshToken)
+  const hash = p.get('token_hash') ?? p.get('token')
+  if (!hash) throw new AccountError(L('Bu bağlantıda doğrulama bilgisi yok', 'This link holds no verification data'), 'bad_link', 400)
+  if (u.pathname.includes('/auth/v1/') && u.host !== new URL(cfg.url).host)
+    throw new AccountError(L('Bu bağlantı başka bir hesap sunucusuna ait', 'This link belongs to another account server'), 'bad_link', 400)
+  const types = kind === 'recovery' ? ['recovery'] : [...new Set([type === 'email' || type === 'signup' ? type : 'signup', 'email'])]
+  const errors: AccountError[] = []
+  for (const t of types) {
+    try {
+      return needSession(await request<TokenReply>(cfg, 'POST', '/auth/v1/verify', { type: t, token_hash: hash }))
+    } catch (e) {
+      if (!(e instanceof AccountError) || e.network) throw e
+      errors.push(e)
+    }
+  }
   throw errors.find((e) => e.code === 'otp_expired') ?? errors[errors.length - 1]
 }
 

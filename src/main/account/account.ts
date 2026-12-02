@@ -345,9 +345,15 @@ export async function signInAccount(email: string, password: string): Promise<Ac
 
 export async function verifyAccount(email: string, code: string, kind: 'signup' | 'recovery'): Promise<AccountResult> {
   const c = need()
-  const token = String(code ?? '').replace(/\s+/g, '')
-  if (!/^\d{6,10}$/.test(token)) throw new Error(L('Kod, e-postadaki 6 haneli sayıdır', 'The code is the 6-digit number in the email'))
-  const s = await api.verifyCode(c, kind === 'recovery' ? 'recovery' : 'signup', cleanEmail(email), token)
+  const which = kind === 'recovery' ? 'recovery' : 'signup'
+  const raw = String(code ?? '').trim()
+  let s: Session
+  if (api.looksLikeLink(raw)) s = await api.verifyLink(c, which, raw)
+  else {
+    const token = raw.replace(/\s+/g, '')
+    if (!/^\d{6,10}$/.test(token)) throw new Error(L('E-postadaki 6 haneli kodu ya da e-postadaki bağlantıyı yapıştırın', 'Paste the 6-digit code or the link from the email'))
+    s = await api.verifyCode(c, which, cleanEmail(email), token)
+  }
   if (kind === 'recovery') {
     recoverySession = s
     return { state, next: 'reset' }

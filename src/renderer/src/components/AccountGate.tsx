@@ -172,18 +172,24 @@ function SignIn({ state, onState }: { state: AccountState; onState: (s: AccountS
         {mode === 'verify' && (
           <>
             <p className="muted small">
-              {L(`${email} adresine gelen e-postadaki 6 haneli kodu girin.`, `Enter the 6-digit code from the email sent to ${email}.`)}
-              {verifyKind === 'signup' && L(' E-postadaki bağlantıya tıkladıysanız doğrudan giriş yapabilirsiniz.', ' If you clicked the link in the email instead, you can sign in right away.')}
+              {L(`${email} adresine gelen e-postadaki 6 haneli kodu girin.`, `Enter the 6-digit code from the email sent to ${email}.`)}{' '}
+              {L(
+                'E-postada kod yerine bağlantı varsa: bağlantıya sağ tıklayıp adresini kopyalayın ve buraya yapıştırın.',
+                'If the email holds a link instead of a code: right-click the link, copy its address and paste it here.'
+              )}
             </p>
             <label className="field">
-              <span className="field-label">{L('Kod', 'Code')}</span>
+              <span className="field-label">{L('Kod ya da bağlantı', 'Code or link')}</span>
               <input
-                className="input gate-code"
-                inputMode="numeric"
+                className={`input${/^https?:/i.test(code) ? '' : ' gate-code'}`}
                 autoComplete="one-time-code"
-                maxLength={12}
+                maxLength={2048}
+                spellCheck={false}
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/[^\d\s]/g, ''))}
+                onChange={(e) => {
+                  const v = e.target.value.trim()
+                  setCode(/^https?:/i.test(v) ? v : e.target.value.replace(/[^\d\s]/g, ''))
+                }}
                 autoFocus
               />
             </label>
