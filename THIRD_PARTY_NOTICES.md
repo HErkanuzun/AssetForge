@@ -79,7 +79,7 @@ Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. Ea
 | [cookie](https://github.com/jshttp/cookie) | 0.7.2 | MIT |
 | [cookie-signature](https://github.com/visionmedia/node-cookie-signature) | 1.2.2 | MIT |
 | [cors](https://github.com/expressjs/cors) | 2.8.6 | MIT |
-| [cross-spawn](git@github.com:moxystudio/node-cross-spawn) | 7.0.6 | MIT |
+| [cross-spawn](git@github.com:moxystudio/node-cross-spawn) | 7.1.2 | MIT |
 | [d3-color](https://github.com/d3/d3-color) | 3.1.1 | ISC |
 | [d3-dispatch](https://github.com/d3/d3-dispatch) | 3.0.2 | ISC |
 | [d3-drag](https://github.com/d3/d3-drag) | 3.0.1 | ISC |
