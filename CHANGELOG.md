@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-02
+
 ### Added
 - **AI on this computer, no API key.** If Claude Code or Codex is installed and signed in, press **Use** under Settings → Accounts and API → **AI on this computer**. AssetForge then uses it with your Claude or ChatGPT subscription for the prompt engine, brief chat, quality checks, the Project Bible, the Producer assistant and agent tasks. The card shows whether each CLI is installed and signed in, and **Sign in** opens the CLI's sign-in in the browser. Each call is a fresh, unsaved CLI session with your own CLAUDE.md, hooks, plugins and MCP servers off; replies are checked against a JSON schema, and tool steps of the brief chat and the Producer run in AssetForge.
 - **Pull request automation.** Every pull request, forks included, gets an automatic risk report and labels (`scripts/pr-triage.mjs`, `.github/workflows/pr-triage.yml`). The report only reads the diff and never runs it. It flags workflow, build-script, security and install-hook changes, risky lock file entries, hidden Unicode and text aimed at AI reviewers. Dependabot's npm patch and minor updates are merged automatically once CI passes. CI regenerates `THIRD_PARTY_NOTICES.md` for them, and the update must be at least 7 days old. Pull requests from people are always merged by hand.
