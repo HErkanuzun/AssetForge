@@ -128,6 +128,19 @@ export default function App() {
   const running = jobs.filter((j) => j.status === 'running' || j.status === 'queued').length
   const missingKeys = !cloud && settings && (!settings.hasKeys.anthropic || !settings.hasKeys.meshy || !settings.hasKeys.elevenlabs)
   const update = useUpdate()
+  // Arka planda inen güncelleme hazır olunca bir kez haber ver
+  const readyVersion = update?.status === 'ready' ? update.version : undefined
+  useEffect(() => {
+    if (readyVersion)
+      toast(
+        L(
+          `AssetForge v${readyVersion} indirildi: uygulamayı kapattığında kurulur. Hemen kurmak için üstteki düğmeye tıkla.`,
+          `AssetForge v${readyVersion} is downloaded: it installs when you close the app. Click the button at the top to install now.`
+        ),
+        'info'
+      )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readyVersion])
   const openUpdate = () => {
     // Ayarlar açılırken (eksik anahtar olsa bile) doğrudan Hakkında; açıksa bölüm değişsin
     try {
@@ -284,7 +297,9 @@ export default function App() {
               <button className="btn ghost small" onClick={openUpdate} title={L('Ayarlar → Hakkında → Güncellemeler', 'Settings → About → Updates')}>
                 {update!.status === 'ready'
                   ? L(`v${update!.version} kurulmaya hazır`, `v${update!.version} ready to install`)
-                  : L(`Yeni sürüm: v${update!.version}`, `New version: v${update!.version}`)}
+                  : update!.status === 'downloading'
+                    ? L(`v${update!.version} iniyor %${update!.percent ?? 0}`, `Downloading v${update!.version} ${update!.percent ?? 0}%`)
+                    : L(`Yeni sürüm: v${update!.version}`, `New version: v${update!.version}`)}
               </button>
             )}
             {readOnly && (

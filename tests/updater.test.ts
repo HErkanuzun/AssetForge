@@ -2,7 +2,7 @@
 // Uygulama güncellemesi: kurulum türünün algılanması, sürüm karşılaştırma, sürüm notları ve hata mesajları.
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { friendlyError, newer, notesText, RELEASES_URL, updateMode } from '../src/main/updater'
+import { CHECK_EVERY_MS, friendlyError, newer, notesText, RELEASES_URL, shouldAutoDownload, updateMode } from '../src/main/updater'
 import pkg from '../package.json'
 
 describe('güncelleme', () => {
@@ -11,6 +11,15 @@ describe('güncelleme', () => {
     expect(updateMode({ PORTABLE_EXECUTABLE_DIR: 'D:\\Araçlar' }, true)).toBe('portable')
     expect(updateMode({ PORTABLE_EXECUTABLE_FILE: 'D:\\AssetForge.exe' }, true)).toBe('portable')
     expect(updateMode({}, true)).toBe('installed')
+  })
+
+  it('otomatik güncelleme: kurulu sürüm bulduğunu kendiliğinden indirir, taşınabilir ve geliştirme indirmez', () => {
+    expect(shouldAutoDownload('installed', true)).toBe(true)
+    expect(shouldAutoDownload('installed', false)).toBe(false)
+    expect(shouldAutoDownload('portable', true)).toBe(false)
+    expect(shouldAutoDownload('dev', true)).toBe(false)
+    // Günde bir değil, birkaç saatte bir
+    expect(CHECK_EVERY_MS).toBeLessThanOrEqual(6 * 3600_000)
   })
 
   it('sürüm karşılaştırma', () => {

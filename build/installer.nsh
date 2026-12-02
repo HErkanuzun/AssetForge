@@ -4,9 +4,15 @@
 ; ve onları üreten scripts/installer-art.
 ;
 ; Sayfalar: Karşılama → Lisans → Kurulum türü → Klasör → Seçenekler (kısayollar) → Kurulum → Bitiş
+;
+; Bu bilgisayarda AssetForge zaten kuruluysa (kurulum elle açıldığında): karşılama sayfası "güncelleme" sayfasına
+; döner (kurulu ve yeni sürüm, Güncelle düğmesi) ve doğrudan kuruluma geçer; lisans, kurulum türü, klasör ve
+; seçenekler atlanır, mevcut klasör ve kısayollar korunur. Aynı sürüm kuruluysa "Yeniden kur", daha yenisi
+; kuruluysa önce uyarı. electron-updater'ın sessiz güncellemesi (--updated) bu akışa hiç girmez.
 
 !include nsDialogs.nsh
 !include LogicLib.nsh
+!include WordFunc.nsh
 
 ; Uygulamanın renkleri: başlık şeridi, karşılama ve bitiş sayfaları koyu temada
 !define MUI_BGCOLOR "0B0D13"
@@ -18,6 +24,15 @@
 !ifndef BUILD_UNINSTALLER
   Var afDesktop
   Var afDesktopBox
+  ; Kurulu sürüm, kısa yol (update | repair | downgrade, boşsa ilk kurulum) ve sayfa metinleri
+  Var afOldVer
+  Var afMode
+  Var afWelTitle
+  Var afWelText
+  Var afFinTitle
+  Var afFinText
+  ; Güncellemeden önce masaüstü kısayolu var mıydı (yoksa güncelleme onu yeniden oluşturmasın)
+  Var afHadDesktop
 !endif
 
 ; Metinler: Türkçe (1055) ve İngilizce (1033); Windows diline göre seçilir
@@ -41,6 +56,30 @@
     LangString afFinishTitle 1033 "AssetForge is ready"
     LangString afFinishText 1055 "Kurulum tamamlandı.$\r$\n$\r$\nİlk açılışta Ayarlar → Hesaplar ve API'den Claude, Meshy ve ElevenLabs hesaplarını bağla. Animasyon için Ayarlar → Animasyon'dan Kimodo kurulumunu başlatabilirsin.$\r$\n$\r$\nİpucu: Uygulama açıkken görev çubuğundaki simgeye sağ tıklayıp “Görev çubuğuna sabitle”yi seç."
     LangString afFinishText 1033 "Setup is complete.$\r$\n$\r$\nOn first launch, connect your Claude, Meshy and ElevenLabs accounts in Settings → Accounts and API. For animation, start the Kimodo setup in Settings → Animation.$\r$\n$\r$\nTip: while the app is open, right-click its taskbar icon and choose “Pin to taskbar”."
+    LangString afUpTitle 1055 "AssetForge güncellemesi"
+    LangString afUpTitle 1033 "AssetForge update"
+    LangString afUpText 1055 "Bu bilgisayarda AssetForge $afOldVer kurulu. Bu kurulum onu ${VERSION} sürümüne günceller.$\r$\n$\r$\nProjelerin, ayarların, API anahtarların ve kısayolların olduğu gibi kalır; kurulum klasörü değişmez. AssetForge açıksa kurulum kapatmanı ister.$\r$\n$\r$\nGüncellemek için Güncelle'ye tıkla."
+    LangString afUpText 1033 "AssetForge $afOldVer is installed on this computer. This setup updates it to version ${VERSION}.$\r$\n$\r$\nYour projects, settings, API keys and shortcuts stay as they are, and the install folder does not change. If AssetForge is open, setup asks you to close it.$\r$\n$\r$\nClick Update to continue."
+    LangString afUpBtn 1055 "Güncelle"
+    LangString afUpBtn 1033 "Update"
+    LangString afRepTitle 1055 "AssetForge zaten kurulu"
+    LangString afRepTitle 1033 "AssetForge is already installed"
+    LangString afRepText 1055 "AssetForge ${VERSION} bu bilgisayarda zaten kurulu.$\r$\n$\r$\nYeniden kurarsan uygulama dosyaları baştan yazılır (bozulmuş bir kurulumu onarmak için). Projelerin, ayarların ve anahtarların kalır.$\r$\n$\r$\nGerek yoksa Vazgeç'e tıkla."
+    LangString afRepText 1033 "AssetForge ${VERSION} is already installed on this computer.$\r$\n$\r$\nReinstalling writes the app files again (to repair a broken install). Your projects, settings and keys stay.$\r$\n$\r$\nIf you do not need that, click Cancel."
+    LangString afRepBtn 1055 "Yeniden kur"
+    LangString afRepBtn 1033 "Reinstall"
+    LangString afDownAsk 1055 "Bu bilgisayarda daha yeni bir AssetForge ($afOldVer) kurulu. Bu kurulum onun yerine eski ${VERSION} sürümünü kurar.$\r$\n$\r$\nProjelerin ve ayarların kalır, ama yeni sürümde kaydedilen bazı ayarlar eski sürümde görünmeyebilir. Devam edilsin mi?"
+    LangString afDownAsk 1033 "A newer AssetForge ($afOldVer) is installed on this computer. This setup installs the older version ${VERSION} in its place.$\r$\n$\r$\nYour projects and settings stay, but some settings saved by the newer version may not show in the older one. Continue?"
+    LangString afDownTitle 1055 "Eski sürüme dönüş"
+    LangString afDownTitle 1033 "Going back to an older version"
+    LangString afDownText 1055 "AssetForge $afOldVer yerine ${VERSION} sürümü kurulacak. Projelerin, ayarların ve kısayolların kalır.$\r$\n$\r$\nDevam etmek için Kur'a tıkla."
+    LangString afDownText 1033 "AssetForge ${VERSION} will be installed in place of $afOldVer. Your projects, settings and shortcuts stay.$\r$\n$\r$\nClick Install to continue."
+    LangString afDownBtn 1055 "Kur"
+    LangString afDownBtn 1033 "Install"
+    LangString afUpDoneTitle 1055 "AssetForge güncellendi"
+    LangString afUpDoneTitle 1033 "AssetForge is updated"
+    LangString afUpDoneText 1055 "AssetForge ${VERSION} kuruldu. Projelerin, ayarların ve anahtarların yerinde.$\r$\n$\r$\nBundan sonraki sürümler uygulamanın içinden kendiliğinden iner ve kapanışta kurulur (Ayarlar → Hakkında → Güncellemeler)."
+    LangString afUpDoneText 1033 "AssetForge ${VERSION} is installed. Your projects, settings and keys are where you left them.$\r$\n$\r$\nFuture versions download inside the app by themselves and install when you close it (Settings → About → Updates)."
   !else
     LangString afUnData 1055 "AssetForge'un ayarlarını, şifreli API anahtarlarını ve günlüklerini de silmek ister misin?$\r$\n$\r$\nVarsayılan klasördeyse Kimodo modelleri (~25 GB) de silinir. Proje klasörlerin ve ürettiğin asset'ler silinmez.$\r$\n$\r$\nUygulamayı daha sonra yeniden kuracaksan Hayır'ı seç."
     LangString afUnData 1033 "Also delete AssetForge's settings, encrypted API keys and logs?$\r$\n$\r$\nIf they are in the default folder, Kimodo models (~25 GB) are deleted too. Your project folders and generated assets are not deleted.$\r$\n$\r$\nChoose No if you plan to install the app again."
@@ -49,12 +88,82 @@
 
 !ifndef BUILD_UNINSTALLER
 
+  ; .onInit'te, initMultiUser'dan sonra: önceki kurulumu ($INSTDIR ve kurulum türü oradan gelir) ve sürümünü bul
+  !macro customInit
+    StrCpy $afMode ""
+    StrCpy $afOldVer ""
+    StrCpy $afWelTitle "$(afWelcomeTitle)"
+    StrCpy $afWelText "$(afWelcomeText)"
+    StrCpy $afFinTitle "$(afFinishTitle)"
+    StrCpy $afFinText "$(afFinishText)"
+    ${ifNot} ${isUpdated}
+    ${andIfNot} ${Silent}
+      ${if} $hasPerUserInstallation == "1"
+        ReadRegStr $afOldVer HKCU "${UNINSTALL_REGISTRY_KEY}" DisplayVersion
+      ${elseIf} $hasPerMachineInstallation == "1"
+      ${andIf} ${UAC_IsAdmin}
+        ; Tüm kullanıcılar için kurulu: kısa yol yalnızca yönetici olarak açıldıysa (yoksa kurulum türü sayfası yükseltir)
+        ReadRegStr $afOldVer HKLM "${UNINSTALL_REGISTRY_KEY}" DisplayVersion
+      ${endIf}
+    ${endIf}
+    ${if} $afOldVer != ""
+      ${VersionCompare} "${VERSION}" "$afOldVer" $R0
+      ${if} $R0 == "1"
+        StrCpy $afMode "update"
+        StrCpy $afWelTitle "$(afUpTitle)"
+        StrCpy $afWelText "$(afUpText)"
+      ${elseIf} $R0 == "0"
+        StrCpy $afMode "repair"
+        StrCpy $afWelTitle "$(afRepTitle)"
+        StrCpy $afWelText "$(afRepText)"
+      ${else}
+        MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$(afDownAsk)" IDYES afDownOk
+        Quit
+        afDownOk:
+        StrCpy $afMode "downgrade"
+        StrCpy $afWelTitle "$(afDownTitle)"
+        StrCpy $afWelText "$(afDownText)"
+      ${endIf}
+      StrCpy $afFinTitle "$(afUpDoneTitle)"
+      StrCpy $afFinText "$(afUpDoneText)"
+      StrCpy $afHadDesktop "0"
+      ${if} ${FileExists} "$DESKTOP\${SHORTCUT_NAME}.lnk"
+        StrCpy $afHadDesktop "1"
+      ${endIf}
+    ${endIf}
+  !macroend
+
   !macro customWelcomePage
-    !define MUI_WELCOMEPAGE_TITLE "$(afWelcomeTitle)"
+    !define MUI_WELCOMEPAGE_TITLE "$afWelTitle"
     !define MUI_WELCOMEPAGE_TITLE_3LINES
-    !define MUI_WELCOMEPAGE_TEXT "$(afWelcomeText)"
+    !define MUI_WELCOMEPAGE_TEXT "$afWelText"
+    !define MUI_PAGE_CUSTOMFUNCTION_SHOW afWelcomeShow
+    !define MUI_PAGE_CUSTOMFUNCTION_LEAVE afWelcomeLeave
     !insertmacro skipPageIfUpdated
     !insertmacro MUI_PAGE_WELCOME
+
+    ; Güncellemede İleri düğmesi "Güncelle" / "Yeniden kur" / "Kur" olur
+    Function afWelcomeShow
+      GetDlgItem $0 $HWNDPARENT 1
+      ${if} $afMode == "update"
+        SendMessage $0 ${WM_SETTEXT} 0 "STR:$(afUpBtn)"
+      ${elseIf} $afMode == "repair"
+        SendMessage $0 ${WM_SETTEXT} 0 "STR:$(afRepBtn)"
+      ${elseIf} $afMode == "downgrade"
+        SendMessage $0 ${WM_SETTEXT} 0 "STR:$(afDownBtn)"
+      ${endIf}
+    FunctionEnd
+
+    ; Güncellemede lisans, kurulum türü, klasör ve seçenek sayfalarını atlayıp doğrudan kuruluma geç.
+    ; 0x408 (WM_NOTIFY_OUTER_NEXT) sayfa sayısı kadar ileri götürür; atlanan sayfaların işlevleri çalışmaz, hedef
+    ; sayfanın (kurulum) ön işlevi çalışır. Ardından Abort: normal "İleri" adımı ayrıca yürümesin.
+    ; Karşılama → [Lisans, Kurulum türü, Klasör, Seçenekler] → Kurulum: 5 sayfa ileri.
+    Function afWelcomeLeave
+      ${if} $afMode != ""
+        SendMessage $HWNDPARENT 0x408 5 ""
+        Abort
+      ${endIf}
+    FunctionEnd
   !macroend
 
   ; Klasör seçiminden sonra: kısayol seçenekleri
@@ -107,20 +216,27 @@
       ${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" "$1"
     FunctionEnd
 
-    !define MUI_FINISHPAGE_TITLE "$(afFinishTitle)"
+    !define MUI_FINISHPAGE_TITLE "$afFinTitle"
     !define MUI_FINISHPAGE_TITLE_3LINES
-    !define MUI_FINISHPAGE_TEXT "$(afFinishText)"
+    !define MUI_FINISHPAGE_TEXT "$afFinText"
     !define MUI_FINISHPAGE_RUN
     !define MUI_FINISHPAGE_RUN_FUNCTION "StartApp"
     !insertmacro MUI_PAGE_FINISH
   !macroend
 
-  ; Masaüstü kısayolunu electron-builder oluşturur (doğru AppUserModelID ile); istenmediyse kaldır
+  ; Masaüstü kısayolunu electron-builder oluşturur (doğru AppUserModelID ile); istenmediyse kaldır.
+  ; Elle açılan güncellemede seçenek sayfası yok: güncellemeden önce kısayol yoksa yine olmasın.
   !macro customInstall
     ${ifNot} ${isUpdated}
-    ${andIf} $afDesktop == ${BST_UNCHECKED}
-      WinShell::UninstShortcut "$newDesktopLink"
-      Delete "$newDesktopLink"
+      ${if} $afMode == ""
+      ${andIf} $afDesktop == ${BST_UNCHECKED}
+        WinShell::UninstShortcut "$newDesktopLink"
+        Delete "$newDesktopLink"
+      ${elseIf} $afMode != ""
+      ${andIf} $afHadDesktop == "0"
+        WinShell::UninstShortcut "$newDesktopLink"
+        Delete "$newDesktopLink"
+      ${endIf}
     ${endif}
   !macroend
 

@@ -72,11 +72,20 @@ Projects from older versions are upgraded automatically after a backup; see
 
 ## Updates
 
-The installed app checks for a new version shortly after start and once a day. When one is out, a button
-appears in the top bar. **Settings → About → Updates** shows the release notes, **Download** fetches the
-installer and verifies it, and **Restart and install** installs it silently and reopens the app. Settings,
-keys and projects are kept. If a job is running, the update waits, or installs when you close the app. You
-can turn the check off on the same card. The portable version only tells you about new versions.
+The installed app updates itself. Shortly after start and then every few hours it asks GitHub for a new
+version. When there is one, it downloads it in the background and verifies it, and the top bar shows the
+download and then **ready to install**. The update installs quietly the next time you close the app. To
+install right away, click the top-bar button or **Settings → About → Updates → Restart and install**: the app
+closes, updates and opens again. If a job is running, it waits until you close the app. Settings, keys and
+projects are kept. To turn this off, use the switch on the same card; you can then check and download
+yourself. The portable version only tells you about new versions.
+
+**Running a newer setup over an installed copy.** When AssetForge is already installed and you open a newer
+`AssetForge-Setup-x.y.z.exe`, setup shows one page with the installed and the new version and an **Update**
+button. It skips the licence, folder and shortcut pages, keeps the install folder and shortcuts, and updates
+in place. Opening the same version offers **Reinstall** (to repair the app files). Opening an older version
+asks first, because it would replace a newer one. Versions before 0.18 cannot update themselves, so this is
+also the way to bring an old copy up to date once.
 
 ## Uninstall
 

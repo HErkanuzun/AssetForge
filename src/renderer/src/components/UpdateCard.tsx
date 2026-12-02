@@ -77,8 +77,8 @@ export default function UpdateCard() {
                   'The portable version cannot update itself: it tells you when a new version is out and you download it from the release page. Your settings and projects carry over.'
                 )
               : L(
-                  'Yeni sürüm GitHub Releases’ten indirilir ve kurulmadan önce SHA-512 ile doğrulanır (imzalı sürümlerde yayıncı imzası da). Kurulum iş yokken yapılır; ayarlar, anahtarlar ve projeler korunur.',
-                  'New versions are downloaded from GitHub Releases and verified with SHA-512 before installing (signed releases also check the publisher signature). Installing waits until no job is running; settings, keys and projects are kept.'
+                  'Otomatik güncelleme açıkken yeni sürüm arka planda GitHub Releases’ten indirilir, SHA-512 ile doğrulanır (imzalı sürümlerde yayıncı imzası da) ve uygulamayı kapattığında sessizce kurulur. İstersen hemen yeniden başlatıp kurabilirsin. Ayarlar, anahtarlar ve projeler korunur.',
+                  'With automatic updates on, a new version is downloaded from GitHub Releases in the background, verified with SHA-512 (signed releases also check the publisher signature) and installed quietly when you close the app. You can also restart and install right away. Settings, keys and projects are kept.'
                 )}
           </>
         }
@@ -122,10 +122,17 @@ export default function UpdateCard() {
         <Toggle
           value={settings.updateCheck}
           onChange={async (v) => setSettings(await window.forge.settings.set({ updateCheck: v }))}
-          label={L(
-            'Açılışta ve günde bir yeni sürümü denetle (yalnızca github.com’a sürüm bilgisi sorulur)',
-            'Check for a new version at startup and once a day (only asks github.com for release info)'
-          )}
+          label={
+            st.mode === 'portable'
+              ? L(
+                  'Açılışta ve birkaç saatte bir yeni sürümü denetle (yalnızca github.com’a sürüm bilgisi sorulur)',
+                  'Check for a new version at startup and every few hours (only asks github.com for release info)'
+                )
+              : L(
+                  'Otomatik güncelle: açılışta ve birkaç saatte bir denetle, yeni sürümü indir ve kapanışta kur (yalnızca github.com’a sorulur)',
+                  'Update automatically: check at startup and every few hours, download new versions and install on exit (only asks github.com)'
+                )
+          }
         />
       </div>
     </section>

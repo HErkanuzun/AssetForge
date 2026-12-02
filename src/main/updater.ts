@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Uygulama güncellemesi (electron-updater, GitHub Releases: latest.yml + kurulum + blockmap).
-// Kurulu sürüm yeni sürümü indirir, SHA-512 ile doğrular (imzalı derlemede yayıncı imzasını da) ve
-// iş yokken sessizce kurup yeniden açılır. Taşınabilir sürüm yalnızca haber verir; geliştirmede kapalı.
+// Otomatik güncelleme açıksa (varsayılan) kurulu sürüm açılışta ve birkaç saatte bir yeni sürüme bakar, bulursa
+// arka planda indirir ve SHA-512 ile doğrular (imzalı derlemede yayıncı imzasını da). İndirilen sürüm uygulama
+// kapanırken sessizce kurulur; "Yeniden başlat ve kur" hemen kurar. Taşınabilir sürüm yalnızca haber verir;
+// geliştirmede kapalı.
 // Deneme: FORGE_UPDATE_URL=<klasör adresi> → latest.yml'i oradan okur (generic sağlayıcı). Bu modda indirilen
 // kurulum çalıştırılmaz (ne kapanışta ne de düğmeyle); yalnızca FORGE_UPDATE_INSTALL=1 ile kurulur.
 import { app } from 'electron'
@@ -69,8 +71,13 @@ interface Deps {
   busy: () => boolean
 }
 
+/** Otomatik denetim aralığı (açılıştan sonra) */
+export const CHECK_EVERY_MS = 4 * 3600_000
+
 let deps: Deps | null = null
 let updater: AppUpdater | null = null
+/** Otomatik güncelleme açık mı (ayar); açıksa bulunan sürüm kendiliğinden indirilir */
+let autoOn: () => boolean = () => false
 let state: UpdateState = { mode: 'dev', current: '0.0.0', status: 'idle' }
 
 /** Deneme beslemesi: indirir ve doğrular ama kurmaz (bu bilgisayardaki kurulu AssetForge değişmesin) */
@@ -106,9 +113,13 @@ async function load(): Promise<AppUpdater | null> {
   }
   autoUpdater.on('checking-for-update', () => set({ status: 'checking', error: undefined }))
   autoUpdater.on('update-not-available', () => set({ status: 'none', checkedAt: Date.now() }))
-  autoUpdater.on('update-available', (i: UpdateInfo) =>
+  autoUpdater.on('update-available', (i: UpdateInfo) => {
     set({ status: 'available', version: i.version, releaseDate: i.releaseDate, notes: notesText(i.releaseNotes), checkedAt: Date.now(), pageUrl: `${RELEASES_URL}/tag/v${i.version}` })
-  )
+    if (shouldAutoDownload(state.mode, autoOn())) {
+      deps?.log('info', `[update] v${i.version} bulundu, arka planda indiriliyor`)
+      downloadUpdate().catch((e: Error) => deps?.log('warn', `[update] otomatik indirme başarısız: ${e.message}`))
+    }
+  })
   autoUpdater.on('download-progress', (p: ProgressInfo) => set({ status: 'downloading', percent: Math.round(p.percent) }))
   autoUpdater.on('update-downloaded', (i: UpdateInfo) => {
     deps?.log('info', `[update] v${i.version} indirildi ve doğrulandı`)
@@ -119,16 +130,22 @@ async function load(): Promise<AppUpdater | null> {
   return updater
 }
 
+/** Bulunan sürüm kendiliğinden indirilsin mi: yalnızca kurulu sürümde ve otomatik güncelleme açıkken */
+export function shouldAutoDownload(mode: UpdateState['mode'], auto: boolean): boolean {
+  return mode === 'installed' && auto
+}
+
 export function initUpdater(d: Deps, o: { auto: () => boolean }): void {
   deps = d
+  autoOn = o.auto
   state = { mode: updateMode(process.env, app.isPackaged), current: app.getVersion(), status: 'idle' }
   if (state.mode === 'dev' && !process.env.FORGE_UPDATE_URL) return
   const tick = () => {
     if (o.auto()) checkUpdates(true).catch((e: Error) => deps?.log('warn', `[update] denetlenemedi: ${e.message}`))
   }
-  // Açılış ağır işleri bitsin; sonra günde bir
+  // Açılış ağır işleri bitsin; sonra birkaç saatte bir
   setTimeout(tick, process.env.FORGE_UPDATE_URL ? 1500 : 15_000)
-  setInterval(tick, 24 * 3600_000).unref()
+  setInterval(tick, CHECK_EVERY_MS).unref()
 }
 
 /** Yeni sürümü denetler. quiet: otomatik denetim (hata yalnızca günlüğe) */

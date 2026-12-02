@@ -7,9 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - Sign-up and password reset emails (`server/email/`): the 6-digit code in Turkish and English, with the link as a fallback. The [accounts guide](docs/guide/accounts.md#set-up-the-account-server-maintainers) now walks through sending them with Brevo.
+- **Setup updates an installed copy in one step.** If AssetForge is already installed when you open a newer setup, it shows the installed and the new version and an **Update** button. It skips the licence, folder and shortcut pages and updates in place, keeping the folder and your desktop shortcut choice. The same version offers **Reinstall**; an older version asks before replacing a newer one. Updates started by the app itself stay silent as before.
 
 ### Changed
+- **Automatic updates.** The installed app checks GitHub at start and every few hours (was once a day). It downloads a new version in the background and installs it when you close the app; you no longer have to press **Download**. The top bar shows the download progress, and a notice says when the update is ready. **Restart and install** still installs right away. The switch in Settings → About → Updates turns all of this off.
 - GitHub release notes cover every version since the last one published on GitHub: the new version's full notes, then one line of highlights per version in between. Links to the guides point at the tagged version.
+
+### Tests
+- `tests/installer.test.ts`: every setup text exists in Turkish and English, the variables they use are declared, and the update shortcut matches the wizard's page order. The setup itself was built under a separate app id and run on Windows: update from an installed version, reinstall of the same version, the warning for an older version, and a fresh install.
+- `tests/updater.test.ts`: only the installed app downloads automatically, and the check runs every few hours.
 
 ## [0.24.0] - 2026-12-02
 
