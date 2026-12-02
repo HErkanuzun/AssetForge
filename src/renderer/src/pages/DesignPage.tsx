@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Oyun Tasarımı: çekirdek fikir, oyun / hikâye döngüleri (akış şeması), hikâye, arayüz ekranları ve Unreal bağlantısı.
+import { CardHead, Empty, PageHead, Tip, confirmDialog } from '../components/overlay'
+import { Icon } from '../components/icons'
 import {
   addEdge,
   applyEdgeChanges,
@@ -50,30 +52,43 @@ function GenreCard() {
   }
   return (
     <section className="card">
-      <div className="row between" style={{ alignItems: 'flex-start', gap: 16 }}>
-        <div style={{ flex: 1 }}>
-          <h2>{L('Tür başlangıç şablonu', 'Genre starter template')}</h2>
-          <p className="muted">
-            {L(
-              'Seçilen türün tasarım sütunlarını, mekaniklerini, çekirdek döngüsünü, arayüz ekranlarını (ana menü, HUD, duraklatma, oyun sonu), başlangıç asset listesini ve örnek eşya / düşmanlarını ekler. Yalnız boş olan doldurulur; yazdıklarınız ve aynı adlı asset’ler korunur.',
-              'Adds the chosen genre’s design pillars, mechanics, core loop, UI screens (main menu, HUD, pause, game over), a starter asset list and sample items / enemies. Only empty parts are filled; what you wrote and assets with the same name are kept.'
-            )}
-          </p>
-          <p className="small">
-            <b>{g.hint}.</b> {g.ueNote} {L('Önerilen oynanış Blueprint’leri:', 'Suggested gameplay Blueprints:')} {g.gameplay.join(', ')}.
-          </p>
-          <p className="small muted">
-            {parts.length ? L(`Eklenecek: ${parts.join(' · ')}`, `Will add: ${parts.join(' · ')}`) : L('Bu şablondan eklenecek bir şey kalmadı.', 'Nothing left to add from this template.')}
-          </p>
+      <CardHead
+        title={L('Tür başlangıç şablonu', 'Genre starter template')}
+        info={L(
+          'Seçilen türün tasarım sütunlarını, mekaniklerini, çekirdek döngüsünü, arayüz ekranlarını (ana menü, HUD, duraklatma, oyun sonu), başlangıç asset listesini ve örnek eşya / düşmanlarını ekler. Yalnız boş olan doldurulur; yazdıklarınız ve aynı adlı asset’ler korunur.',
+          'Adds the chosen genre’s design pillars, mechanics, core loop, UI screens (main menu, HUD, pause, game over), a starter asset list and sample items / enemies. Only empty parts are filled; what you wrote and assets with the same name are kept.'
+        )}
+        sub={g.hint}
+      >
+        <div style={{ width: 220 }}>
+          <Select value={id} onChange={(v) => setId(v as GenreId)} options={GENRES.map((x) => ({ value: x.id, label: x.label }))} />
         </div>
-        <div className="row" style={{ gap: 8 }}>
-          <div style={{ width: 220 }}>
-            <Select value={id} onChange={(v) => setId(v as GenreId)} options={GENRES.map((x) => ({ value: x.id, label: x.label }))} />
-          </div>
-          <button className="btn primary" disabled={!parts.length} onClick={apply}>
-            {L('Uygula', 'Apply')}
-          </button>
-        </div>
+        <button className="btn primary" disabled={!parts.length} onClick={apply}>
+          {L('Uygula', 'Apply')}
+        </button>
+      </CardHead>
+      <div className="chip-row">
+        {parts.length ? (
+          parts.map((x) => (
+            <span key={String(x)} className="chip soft">
+              + {x}
+            </span>
+          ))
+        ) : (
+          <span className="muted small">{L('Bu şablondan eklenecek bir şey kalmadı.', 'Nothing left to add from this template.')}</span>
+        )}
+        <Tip
+          wide
+          text={
+            <>
+              {g.ueNote} {L('Önerilen oynanış Blueprint’leri:', 'Suggested gameplay Blueprints:')} {g.gameplay.join(', ')}.
+            </>
+          }
+        >
+          <span className="chip soft hint">
+            <Icon name="cube" size={13} /> {L('Unreal notu', 'Unreal note')}
+          </span>
+        </Tip>
       </div>
     </section>
   )
@@ -99,12 +114,15 @@ function UmgCard({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok' |
   const run = async (rebuild: boolean) => {
     if (
       rebuild &&
-      !window.confirm(
-        L(
-          'Arayüz widget’ları ve BP_AF_HUD silinip yeniden kurulacak; içlerinde yaptığınız değişiklikler kaybolur. Devam edilsin mi?',
-          'The UI widgets and BP_AF_HUD will be deleted and rebuilt; any changes you made inside them will be lost. Continue?'
-        )
-      )
+      !(await confirmDialog({
+        title: L('Arayüz yeniden kurulsun mu?', 'Rebuild the UI?'),
+        message: L(
+          'Arayüz widget’ları ve BP_AF_HUD silinip yeniden kurulacak; içlerinde yaptığınız değişiklikler kaybolur.',
+          'The UI widgets and BP_AF_HUD will be deleted and rebuilt; any changes you made inside them will be lost.'
+        ),
+        ok: L('Yeniden kur', 'Rebuild'),
+        danger: true
+      }))
     )
       return
     try {
@@ -127,25 +145,21 @@ function UmgCard({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok' |
   const pauseName = plan.screens.find((x) => x.asset === plan.hud.pause)?.name ?? L('duraklatma', 'pause')
   return (
     <section className="card">
-      <div className="row between">
-        <div>
-          <h2>{L('Arayüzü Unreal’da kur (UMG)', 'Build the UI in Unreal (UMG)')}</h2>
-          <p className="muted">
-            {L(
-              `Arayüz sekmesindeki her ekran ${plan.root} altına bir Widget Blueprint olarak kurulur: HUD köşelere, menüler ortaya, düğmeler eylemlerine bağlı. Menüler açılınca oyun duraklar. ${plan.hud.name} oyun başlarken HUD’ları ve ana menüyü açar${plan.hud.pause ? `, oyunda Esc / P ile ${pauseName} ekranını açar` : ''}. BP_AF_GameMode projenizin varsayılan GameMode’undan türer ve bu HUD’u kullanır: seviyenin World Settings → GameMode Override’ında seçin. Var olan widget’lara dokunulmaz.`,
-              `Each screen on the UI tab is built as a Widget Blueprint under ${plan.root}: HUDs in the corners, menus in the center, buttons wired to their actions. The game pauses while a menu is open. ${plan.hud.name} opens the HUDs and the main menu when the game starts${plan.hud.pause ? ` and opens the ${pauseName} screen with Esc / P during play` : ''}. BP_AF_GameMode derives from your project’s default GameMode and uses this HUD: pick it in the level’s World Settings → GameMode Override. Existing widgets are left alone.`
-            )}
-          </p>
-        </div>
-        <div className="row" style={{ gap: 8 }}>
-          <AsyncButton className="ghost" title={L('Widget’ları silip baştan kurar', 'Deletes the widgets and builds them again')} onClick={() => run(true)} disabled={!plan.screens.length}>
-            {L('Yeniden kur', 'Rebuild')}
-          </AsyncButton>
-          <AsyncButton className="primary" onClick={() => run(false)} disabled={!plan.screens.length}>
-            {L('Unreal’da kur', 'Build in Unreal')}
-          </AsyncButton>
-        </div>
-      </div>
+      <CardHead
+        title={L('Arayüzü Unreal’da kur (UMG)', 'Build the UI in Unreal (UMG)')}
+        sub={L('Her ekran bir Widget Blueprint olur; düğmeler eylemlerine bağlanır.', 'Each screen becomes a Widget Blueprint; buttons are wired to their actions.')}
+        info={L(
+          `Arayüz sekmesindeki her ekran ${plan.root} altına bir Widget Blueprint olarak kurulur: HUD köşelere, menüler ortaya, düğmeler eylemlerine bağlı. Menüler açılınca oyun duraklar. ${plan.hud.name} oyun başlarken HUD’ları ve ana menüyü açar${plan.hud.pause ? `, oyunda Esc / P ile ${pauseName} ekranını açar` : ''}. BP_AF_GameMode projenizin varsayılan GameMode’undan türer ve bu HUD’u kullanır: seviyenin World Settings → GameMode Override’ında seçin. Var olan widget’lara dokunulmaz.`,
+          `Each screen on the UI tab is built as a Widget Blueprint under ${plan.root}: HUDs in the corners, menus in the center, buttons wired to their actions. The game pauses while a menu is open. ${plan.hud.name} opens the HUDs and the main menu when the game starts${plan.hud.pause ? ` and opens the ${pauseName} screen with Esc / P during play` : ''}. BP_AF_GameMode derives from your project’s default GameMode and uses this HUD: pick it in the level’s World Settings → GameMode Override. Existing widgets are left alone.`
+        )}
+      >
+        <AsyncButton className="ghost" title={L('Widget’ları silip baştan kurar', 'Deletes the widgets and builds them again')} onClick={() => run(true)} disabled={!plan.screens.length}>
+          {L('Yeniden kur', 'Rebuild')}
+        </AsyncButton>
+        <AsyncButton className="primary" onClick={() => run(false)} disabled={!plan.screens.length}>
+          {L('Unreal’da kur', 'Build in Unreal')}
+        </AsyncButton>
+      </CardHead>
       {plan.screens.length ? (
         <table className="table">
           <tbody>
@@ -264,17 +278,15 @@ export default function DesignPage() {
 
   return (
     <div className="page design">
-      <header className="page-head">
-        <div>
-          <h1>{L('Oyun Tasarımı', 'Game Design')}</h1>
-          <p className="muted">
-            {p.bible.projectName || p.name}
-            {L(
-              ': döngüler, hikâye ve arayüz. Brief yönetmeni ve Unreal’daki yapay zekâ bu tasarımı bilir; asset’ler oyunun ihtiyacına göre önerilir.',
-              ': loops, story and UI. The brief director and the AI in Unreal know this design; assets are suggested by what the game needs.'
-            )}
-          </p>
-        </div>
+      <PageHead
+        icon={<Icon name="spark" size={22} />}
+        title={L('Oyun Tasarımı', 'Game Design')}
+        lead={`${p.bible.projectName || p.name} · ${L('döngüler, hikâye ve arayüz', 'loops, story and UI')}`}
+        info={L(
+          'Brief yönetmeni ve Unreal’daki yapay zekâ bu tasarımı bilir; asset’ler oyunun ihtiyacına göre önerilir.',
+          'The brief director and the AI in Unreal know this design; assets are suggested by what the game needs.'
+        )}
+      >
         <div className="seg">
           {TABS.map((t) => (
             <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)}>
@@ -284,7 +296,7 @@ export default function DesignPage() {
             </button>
           ))}
         </div>
-      </header>
+      </PageHead>
 
       {tab !== 'unreal' && <AiBar section={tab} design={d} onResult={(data) => set(data)} />}
       {tab === 'core' && <GenreCard />}
@@ -322,12 +334,14 @@ function AiBar({ section, design, onResult }: { section: DesignSection; design: 
   const run = async () => {
     if (
       filled &&
-      !window.confirm(
-        L(
-          'Bu bölüm yapay zekânın yeni sürümüyle değiştirilecek (mevcut içerik ona bağlam olarak verilir). Devam edilsin mi?',
-          'This section will be replaced by the AI’s new version (the current content is given to it as context). Continue?'
-        )
-      )
+      !(await confirmDialog({
+        title: L('Bu bölüm yeniden yazılsın mı?', 'Rewrite this section?'),
+        message: L(
+          'Bölüm yapay zekânın yeni sürümüyle değiştirilecek; mevcut içerik ona bağlam olarak verilir.',
+          'The section will be replaced by the AI’s new version; the current content is given to it as context.'
+        ),
+        ok: L('Yeniden yaz', 'Rewrite')
+      }))
     )
       return
     toast(L('Tasarım yazılıyor… (1-3 dk)', 'Writing the design… (1-3 min)'))
@@ -343,10 +357,7 @@ function AiBar({ section, design, onResult }: { section: DesignSection; design: 
     <section className="card ai-bar">
       <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
         <div style={{ flex: 1 }}>
-          <Field
-            label={filled ? L('Yapay zekâ ile geliştir', 'Improve with AI') : L('Yapay zekâ ile oluştur', 'Create with AI')}
-            help={L('Proje Kitabı, kütüphane ve tasarımın diğer bölümleri bağlam olarak verilir', 'The Project Bible, the library and the other design sections are given as context')}
-          >
+          <Field label={filled ? L('Yapay zekâ ile geliştir', 'Improve with AI') : L('Yapay zekâ ile oluştur', 'Create with AI')}>
             <TextInput value={text} onChange={setText} placeholder={SECTION_HINT[section]} />
           </Field>
         </div>
@@ -366,6 +377,10 @@ function AiBar({ section, design, onResult }: { section: DesignSection; design: 
           ✨ {filled ? L('Geliştir', 'Improve') : L('Oluştur', 'Create')}
         </AsyncButton>
       </div>
+      {/* Açıklama satırın altında: alanın içinde olsaydı düğme onun hizasına inerdi */}
+      <p className="field-help ai-help">
+        {L('Proje Kitabı, kütüphane ve tasarımın diğer bölümleri bağlam olarak verilir', 'The Project Bible, the library and the other design sections are given as context')}
+      </p>
     </section>
   )
 }
@@ -490,10 +505,12 @@ function LoopsTab({ d, set }: { d: GameDesign; set: SetFn }) {
           <LoopEditor loop={loop} setLoop={setLoop} onDelete={() => set({ loops: d.loops.filter((l) => l.id !== loop.id) })} />
         </ReactFlowProvider>
       ) : (
-        <section className="card" style={{ flex: 1 }}>
-          <p className="muted">
-            {L('Henüz döngü yok. Yukarıdan yapay zekâya oluşturtun ya da soldan yeni bir döngü ekleyin.', 'No loops yet. Have the AI create them above, or add a new loop on the left.')}
-          </p>
+        <section className="card" style={{ flex: 1, display: 'flex' }}>
+          <Empty
+            icon={<Icon name="refresh" size={24} />}
+            title={L('Henüz döngü yok', 'No loops yet')}
+            text={L('Yukarıdan yapay zekâya oluşturtun ya da soldan yeni bir döngü ekleyin.', 'Have the AI create them above, or add a new loop on the left.')}
+          />
         </section>
       )}
     </div>
@@ -592,7 +609,7 @@ function LoopEditor({ loop, setLoop, onDelete }: { loop: DesignGraph; setLoop: (
           <button className="btn ghost" onClick={() => setLoop({ nodes: circleLayout(loop.nodes) })} title={L('Düğümleri çembere diz', 'Arrange nodes in a circle')}>
             ◯ Diz
           </button>
-          <button className="btn ghost danger" onClick={() => window.confirm(L(`“${loop.name}” silinsin mi?`, `Delete “${loop.name}”?`)) && onDelete()}>
+          <button className="btn ghost danger" onClick={async () => (await confirmDialog({ title: L(`“${loop.name}” silinsin mi?`, `Delete “${loop.name}”?`), danger: true })) && onDelete()}>
             {L('Döngüyü sil', 'Delete loop')}
           </button>
         </div>
@@ -760,9 +777,12 @@ function ScreensTab({ d, set }: { d: GameDesign; set: SetFn }) {
             <h2>{s.name}</h2>
             <button
               className="btn ghost danger"
-              onClick={() =>
-                window.confirm(L(`“${s.name}” silinsin mi?`, `Delete “${s.name}”?`)) &&
-                set({ screens: d.screens.filter((x) => x.id !== s.id).map((x) => ({ ...x, next: x.next.filter((n) => n !== s.id) })) })
+              onClick={async () =>
+                (await confirmDialog({
+                  title: L(`“${s.name}” silinsin mi?`, `Delete “${s.name}”?`),
+                  message: L('Bu ekrana giden bağlantılar da kaldırılır.', 'Links leading to this screen are removed too.'),
+                  danger: true
+                })) && set({ screens: d.screens.filter((x) => x.id !== s.id).map((x) => ({ ...x, next: x.next.filter((n) => n !== s.id) })) })
               }
             >
               {L('Sil', 'Delete')}
@@ -879,43 +899,46 @@ function UnrealTab({ d, toast }: { d: GameDesign; toast: (m: string, kind?: 'ok'
         </div>
       </section>
       <section className="card">
-        <h2>{L('Unreal’daki yapay zekâya öğret', 'Teach the AI in Unreal')}</h2>
-        <p className="muted">
-          {L(
+        <CardHead
+          title={L('Unreal’daki yapay zekâya öğret', 'Teach the AI in Unreal')}
+          sub={L('Tasarım ve asset kuralları Unreal’a Agent Skill olarak yazılır.', 'The design and asset rules are written into Unreal as an Agent Skill.')}
+          info={L(
             'Oyunun tasarımı ve AssetForge’un asset kuralları (klasörler, adlandırma, araç kurulumu, ezilme hedefleri, optimizasyon) Unreal’a Agent Skill olarak yazılır. Unreal MCP’ye bağlanan her yapay zekâ oyuna bir şey eklerken, UI kurarken ya da içe aktarılan asset’leri optimize ederken bunları kullanır. Tasarım değişince yeniden gönderin.',
             'The game design and AssetForge’s asset rules (folders, naming, vehicle setup, crush targets, optimization) are written into Unreal as an Agent Skill. Any AI connected to Unreal MCP uses them when it adds something to the game, builds UI or optimizes imported assets. Send again when the design changes.'
           )}
-        </p>
-        <AsyncButton
-          className="primary"
-          onClick={async () => {
-            try {
-              const done = await window.forge.design.teachUe(project!)
-              toast(L(`Unreal’a öğretildi: ${done.join(' · ')}`, `Taught to Unreal: ${done.join(' · ')}`), 'ok')
-            } catch (e) {
-              toast((e as Error).message, 'error')
-            }
-          }}
         >
-          {L('Tasarımı ve kuralları Unreal’a gönder', 'Send the design and rules to Unreal')}
-        </AsyncButton>
+          <AsyncButton
+            className="primary"
+            onClick={async () => {
+              try {
+                const done = await window.forge.design.teachUe(project!)
+                toast(L(`Unreal’a öğretildi: ${done.join(' · ')}`, `Taught to Unreal: ${done.join(' · ')}`), 'ok')
+              } catch (e) {
+                toast((e as Error).message, 'error')
+              }
+            }}
+          >
+            {L('Unreal’a gönder', 'Send to Unreal')}
+          </AsyncButton>
+        </CardHead>
       </section>
       <UmgCard d={d} toast={toast} />
       <section className="card">
-        <h2>{L('Tasarım dokümanı', 'Design document')}</h2>
-        <p className="muted">
-          {counts}
-          {L('. Tüm tasarım tek bir Markdown GDD’ye yazılır (döngüler mermaid akış şeması olarak).', '. The whole design is written to one Markdown GDD (loops as mermaid flowcharts).')}
-        </p>
-        <AsyncButton
-          onClick={async () => {
-            const f = await window.forge.design.exportMd(project!)
-            toast(L(`GDD yazıldı: ${f}`, `GDD written: ${f}`), 'ok')
-            await window.forge.openPath(f)
-          }}
+        <CardHead
+          title={L('Tasarım dokümanı', 'Design document')}
+          sub={counts}
+          info={L('Tüm tasarım tek bir Markdown GDD’ye yazılır (döngüler mermaid akış şeması olarak).', 'The whole design is written to one Markdown GDD (loops as mermaid flowcharts).')}
         >
-          {L('GDD’yi dışa aktar ve aç', 'Export and open the GDD')}
-        </AsyncButton>
+          <AsyncButton
+            onClick={async () => {
+              const f = await window.forge.design.exportMd(project!)
+              toast(L(`GDD yazıldı: ${f}`, `GDD written: ${f}`), 'ok')
+              await window.forge.openPath(f)
+            }}
+          >
+            {L('GDD’yi dışa aktar ve aç', 'Export and open the GDD')}
+          </AsyncButton>
+        </CardHead>
       </section>
     </>
   )

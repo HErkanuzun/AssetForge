@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Ayarlar → Hızlı bağlantı: tek tıkla servisin giriş/anahtar sayfasını açar, anahtar kendiliğinden kaydedilir
+import { CardHead } from './overlay'
 import { useEffect, useState } from 'react'
 import type { ConnectEvent, ConnectService } from '../../../shared/types'
 import { useStore } from '../store'
@@ -74,13 +75,13 @@ export default function QuickConnect() {
 
   return (
     <section className="card">
-      <h2>{L('Hızlı bağlantı', 'Quick connect')}</h2>
-      <p className="muted small">
-        {L(
+      <CardHead
+        title={L('Hızlı bağlantı', 'Quick connect')}
+        desc={L(
           '“Bağlan”a basın: servisin sayfası tarayıcıda açılır. Giriş yapıp anahtarı kopyalamanız yeterli (sayfadaki Kopyala düğmesi de Ctrl+C de olur) — AssetForge panodan yakalar, doğrular ve şifreli kaydeder. Yakalanmazsa “Panodakini dene”ye basın ya da aşağıdaki alanlara elle yapıştırın.',
           'Press “Connect”: the service’s page opens in the browser. Sign in and copy the key (the page’s Copy button or Ctrl+C both work) — AssetForge picks it up from the clipboard, checks it and saves it encrypted. If it is not picked up, press “Try clipboard” or paste it into the fields below.'
         )}
-      </p>
+      />
       <div className="qc-grid">
         {TILES.map((t) => {
           const on = connected(t.id)

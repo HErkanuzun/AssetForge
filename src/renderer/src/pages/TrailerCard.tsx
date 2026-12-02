@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Fragman kartı: açık Unreal seviyesinin kameralarından (yoksa otomatik çekimlerden) Level Sequence kurar,
 // istenirse Movie Render Queue ile MP4 render eder (release/store/trailer).
+import { CardHead } from '../components/overlay'
 import { useEffect, useState } from 'react'
 import type { ReleaseSettings } from '../../../shared/build'
 import type { TrailerResult, TrailerSound } from '../../../shared/trailer'
@@ -64,8 +65,18 @@ export default function TrailerCard() {
 
   return (
     <section className="card">
-      <div className="row between">
-        <h3>{L('Fragman (Unreal Sequencer)', 'Trailer (Unreal Sequencer)')}</h3>
+      <CardHead
+        title={L('Fragman (Unreal Sequencer)', 'Trailer (Unreal Sequencer)')}
+        sub={L('Açık seviyedeki kameralardan otomatik fragman.', 'An automatic trailer from the cameras in the open level.')}
+        info={
+          <>
+            {L(
+              'Açık seviyedeki her kameradan bir çekim (yavaş ileri itme), kamera kesmeleri, siyahtan açılış / kapanış ve müzik. Seviyede kamera yoksa seviyenin sınırlarına göre otomatik çekimler kurulur. Kameralar sekansın içindedir; seviyeye aktör eklenmez. Render sırasında Unreal seviyeyi oyun görünümünde oynatır.',
+              'One shot from every camera in the open level (slow push-in), camera cuts, fade from / to black and music. If the level has no cameras, shots are built automatically from the level bounds. The cameras live inside the sequence; no actors are added to the level. While rendering, Unreal plays the level in game view.'
+            )}
+          </>
+        }
+      >
         <div className="row" style={{ gap: 8 }}>
           {busy && (
             <button className="btn ghost" onClick={() => window.forge.release.cancelTrailer()}>
@@ -89,13 +100,7 @@ export default function TrailerCard() {
             {busy ? L('Çalışıyor…', 'Working…') : L('Kur ve MP4 render et', 'Build and render MP4')}
           </AsyncButton>
         </div>
-      </div>
-      <p className="muted small">
-        {L(
-          'Açık seviyedeki her kameradan bir çekim (yavaş ileri itme), kamera kesmeleri, siyahtan açılış / kapanış ve müzik. Seviyede kamera yoksa seviyenin sınırlarına göre otomatik çekimler kurulur. Kameralar sekansın içindedir; seviyeye aktör eklenmez. Render sırasında Unreal seviyeyi oyun görünümünde oynatır.',
-          'One shot from every camera in the open level (slow push-in), camera cuts, fade from / to black and music. If the level has no cameras, shots are built automatically from the level bounds. The cameras live inside the sequence; no actors are added to the level. While rendering, Unreal plays the level in game view.'
-        )}
-      </p>
+      </CardHead>
       <div className="grid2">
         <Field label={L('Çekim süresi (sn)', 'Shot length (s)')} help={L('Kamera başına; Steam fragmanı 2 dakikadan kısa olmalı', 'Per camera; a Steam trailer should be shorter than 2 minutes')}>
           <NumberInput value={shot} step={0.5} onChange={(v) => set({ trailerShot: Math.max(1.5, Math.min(15, v || 4)) })} />

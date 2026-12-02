@@ -6,6 +6,9 @@ import { forgeUrl, useStore } from '../store'
 import ModelViewer from '../components/ModelViewer'
 import BatchPanel from '../components/BatchPanel'
 import FlipbookPreview from '../components/FlipbookPreview'
+import { Empty } from '../components/overlay'
+import { Icon } from '../components/icons'
+import { useNav } from '../App'
 
 import { L, locale } from '../../../shared/i18n'
 const VIEWABLE = /\.(glb|gltf|fbx|obj)$/i
@@ -231,6 +234,7 @@ function JobDetail({ job }: { job: Job }) {
 
 export default function JobsPage() {
   const { jobs, refreshJobs } = useStore()
+  const nav = useNav()
   const [sel, setSel] = useState<string>('')
   const job = jobs.find((j) => j.id === sel) ?? jobs[0]
   const totals = jobs.reduce((t, j) => ({ usd: t.usd + j.cost.claudeUsd, credits: t.credits + j.cost.meshyCredits }), { usd: 0, credits: 0 })
@@ -244,11 +248,9 @@ export default function JobsPage() {
             ⟳
           </button>
         </div>
-        <div className="muted small">
-          Toplam: Claude ${totals.usd.toFixed(2)} · Meshy {totals.credits} kredi
-        </div>
+        <div className="muted small">{L(`Toplam: Claude $${totals.usd.toFixed(2)} · Meshy ${totals.credits} kredi`, `Total: Claude $${totals.usd.toFixed(2)} · Meshy ${totals.credits} credits`)}</div>
         <BatchPanel />
-        {jobs.length === 0 && <p className="muted">{L('Henüz iş yok. Asset Listesi\'nden seçip "Üret"e basın.', 'No jobs yet. Pick assets in the Asset List and press "Generate".')}</p>}
+        {jobs.length === 0 && <p className="muted small">{L('Henüz iş yok.', 'No jobs yet.')}</p>}
         {jobs.map((j) => {
           const nodes = Object.values(j.nodes)
           const done = nodes.filter((n) => n.status === 'done').length
@@ -265,7 +267,27 @@ export default function JobsPage() {
           )
         })}
       </div>
-      <div className="split-main">{job ? <JobDetail job={job} /> : <div className="empty">{L('İş seçin', 'Select a job')}</div>}</div>
+      <div className="split-main">
+        {job ? (
+          <JobDetail job={job} />
+        ) : (
+          <Empty
+            icon={<Icon name="jobs" size={26} />}
+            title={L('Henüz üretim yok', 'Nothing in production yet')}
+            text={L(
+              'Kütüphane’de asset seçip “Üret”e basın ya da Atölye’de ne istediğinizi anlatın; işler burada adım adım görünür.',
+              'Pick assets in the Library and press “Generate”, or describe what you want in the Workshop; jobs show up here step by step.'
+            )}
+          >
+            <button className="btn primary" onClick={() => nav.go('home')}>
+              {L('Atölye’ye git', 'Go to the Workshop')}
+            </button>
+            <button className="btn ghost" onClick={() => nav.go('library')}>
+              {L('Kütüphane', 'Library')}
+            </button>
+          </Empty>
+        )}
+      </div>
     </div>
   )
 }

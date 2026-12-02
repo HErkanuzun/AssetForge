@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { useNav } from '../App'
 import { useStore } from '../store'
+import { Tip } from './overlay'
 
 import { L } from '../../../shared/i18n'
 interface Step {
@@ -119,12 +120,16 @@ export default function SetupCard() {
   }
   return (
     <section className="setup-card">
-      <div className="row between">
-        <div>
-          <b>{L('Kurulum', 'Setup')}</b>{' '}
-          <span className="muted small">
-            {L(`${done}/${steps.length} hazır · zorunlu olan yalnız dil modeli ve Blender`, `${done}/${steps.length} ready · only the language model and Blender are required`)}
+      <div className="row between setup-top">
+        <div className="setup-title">
+          <b>{L('Kurulum', 'Setup')}</b>
+          <span className="setup-count">
+            {done}/{steps.length}
           </span>
+          <Tip text={L('Zorunlu olan yalnız dil modeli ve Blender; diğerleri isteğe bağlı.', 'Only the language model and Blender are required; the rest are optional.')} />
+        </div>
+        <div className="setup-bar" aria-hidden>
+          <span style={{ width: `${(done / steps.length) * 100}%` }} />
         </div>
         <button className="btn ghost small" onClick={dismiss}>
           {L('Gizle', 'Hide')}
@@ -132,13 +137,13 @@ export default function SetupCard() {
       </div>
       <div className="setup-steps">
         {steps.map((s) => (
-          <button key={s.id} className={`setup-step ${s.ok ? 'ok' : ''}`} onClick={() => nav.go(s.page)} title={s.what}>
-            <span className="setup-mark">{s.ok ? '✓' : s.optional ? '○' : '!'}</span>
-            <span>
+          <Tip key={s.id} text={s.what} className="setup-tip">
+            <button className={`setup-step ${s.ok ? 'ok' : s.optional ? 'opt' : 'need'}`} onClick={() => nav.go(s.page)}>
+              <span className="setup-mark">{s.ok ? '✓' : s.optional ? '○' : '!'}</span>
               <b>{s.title}</b>
-              <span className="muted small">{s.what}</span>
-            </span>
-          </button>
+              {!s.ok && <span className="setup-tag">{s.optional ? L('isteğe bağlı', 'optional') : L('gerekli', 'required')}</span>}
+            </button>
+          </Tip>
         ))}
       </div>
     </section>

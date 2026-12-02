@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Ayarlar → Web ve paylaşım: tarayıcıdan aynı arayüz, sahip hesabı, davet bağlantıları, kişiler ve roller
+import { CardHead, confirmDialog } from './overlay'
 import { useCallback, useEffect, useState } from 'react'
 import type { WebRole, WebStatus } from '../../../shared/types'
 import { useStore } from '../store'
@@ -33,8 +34,7 @@ const left = (t: number) => {
 function Card({ title, desc, children }: { title: string; desc?: string; children: React.ReactNode }) {
   return (
     <section className="card">
-      <h2>{title}</h2>
-      {desc && <p className="muted small">{desc}</p>}
+      <CardHead title={title} desc={desc} />
       {children}
     </section>
   )
@@ -309,7 +309,14 @@ export default function WebSettings() {
                 <button
                   className="btn ghost"
                   title={L('Hesabı kaldır', 'Remove account')}
-                  onClick={() => confirm(L(`${u.name} kaldırılsın mı?`, `Remove ${u.name}?`)) && run(() => window.forge.web.removeUser(u.id), L(`${u.name} kaldırıldı`, `${u.name} removed`))}
+                  onClick={async () =>
+                    (await confirmDialog({
+                      title: L(`${u.name} kaldırılsın mı?`, `Remove ${u.name}?`),
+                      message: L('Bu kişi artık projeye web’den erişemez.', 'This person can no longer reach the project from the web.'),
+                      ok: L('Kaldır', 'Remove'),
+                      danger: true
+                    })) && run(() => window.forge.web.removeUser(u.id), L(`${u.name} kaldırıldı`, `${u.name} removed`))
+                  }
                 >
                   <Icon name="trash" size={13} />
                 </button>

@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import AssistantPanel from './components/AssistantPanel'
 import { useAccount } from './components/AccountGate'
+import { ConfirmHost } from './components/overlay'
 import { ForgeMark, Icon, type IconName } from './components/icons'
 import AnimPage from './pages/AnimPage'
 import BiblePage from './pages/BiblePage'
@@ -310,10 +311,14 @@ export default function App() {
             )}
           </header>
           <div className="content">
-            {body}
+            {/* Sayfa değişince yumuşak geçiş (anahtar değişir → giriş animasyonu yeniden oynar) */}
+            <div key={page + (page === 'home' && brief ? ':' + brief.id : '')} className="page-anim">
+              {body}
+            </div>
             {assistant && <AssistantPanel onClose={() => setAssistant(false)} />}
           </div>
         </div>
+        <ConfirmHost />
         <div className="toasts">
           {toasts.map((t) => (
             <div key={t.id} className={`toast ${t.kind}`}>

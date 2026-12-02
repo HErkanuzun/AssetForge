@@ -9,6 +9,8 @@ import { useNav } from '../App'
 import { useStore } from '../store'
 import { AsyncButton, Field, Select, TextArea, TextInput } from '../components/ui'
 import { KIND_LABEL } from './AssetsPage'
+import { CardHead, Empty, PageHead, confirmDialog } from '../components/overlay'
+import { Icon } from '../components/icons'
 
 import { L } from '../../../shared/i18n'
 const rid = (p: string) => `${p}_${Math.random().toString(36).slice(2, 8)}`
@@ -60,30 +62,30 @@ export default function WorldPage() {
   return (
     <div className="page split">
       <div className="split-main">
-        <header className="page-head">
-          <div>
-            <h1>{L('Evren', 'World')}</h1>
-            <p className="muted">
-              {L(
-                'Oyun dünyanızın bölgeleri ve fraksiyonları. Bölgenin biyomu, saati ve mimarisi, o bölgeye gereken asset’leri (zemin, kaya, bitki, dekor, modüler yapı kiti, ses, müzik, VFX, yaratık) önerir; Unreal’da ortamını (güneş, gökyüzü, sis) tek tıkla kurar.',
-                'The regions and factions of your game world. A region’s biome, time of day and architecture suggest the assets it needs (ground, rocks, plants, props, a modular building kit, sound, music, VFX, creatures) and set up its environment in Unreal (sun, sky, fog) in one click.'
-              )}
-            </p>
-          </div>
-        </header>
+        <PageHead
+          icon={<Icon name="globe" size={22} />}
+          title={L('Evren', 'World')}
+          lead={L('Oyun dünyanızın bölgeleri ve fraksiyonları', 'The regions and factions of your game world')}
+          info={L(
+            'Bölgenin biyomu, saati ve mimarisi, o bölgeye gereken asset’leri (zemin, kaya, bitki, dekor, modüler yapı kiti, ses, müzik, VFX, yaratık) önerir; Unreal’da ortamını (güneş, gökyüzü, sis) tek tıkla kurar.',
+            'A region’s biome, time of day and architecture suggest the assets it needs (ground, rocks, plants, props, a modular building kit, sound, music, VFX, creatures) and set up its environment in Unreal (sun, sky, fog) in one click.'
+          )}
+        />
 
         <section className="card">
-          <div className="row between">
-            <h3>{L('Fraksiyonlar', 'Factions')}</h3>
+          <CardHead
+            title={
+              <>
+                {L('Fraksiyonlar', 'Factions')} {world.factions.length > 0 && <span className="count">{world.factions.length}</span>}
+              </>
+            }
+            info={L('Fraksiyonlu bölgeler sancak ikonu ve muhafız karakteri de önerir.', 'Regions with a faction also suggest a banner icon and a guard character.')}
+          >
             <button className="btn ghost small" onClick={addFaction}>
-              + Fraksiyon
+              <Icon name="plus" size={14} /> {L('Fraksiyon', 'Faction')}
             </button>
-          </div>
-          {world.factions.length === 0 && (
-            <p className="muted small">
-              {L('Henüz yok. Fraksiyonlu bölgeler sancak ikonu ve muhafız karakteri de önerir.', 'None yet. Regions with a faction also suggest a banner icon and a guard character.')}
-            </p>
-          )}
+          </CardHead>
+          {world.factions.length === 0 && <p className="muted small">{L('Henüz fraksiyon yok.', 'No factions yet.')}</p>}
           {world.factions.map((f) => (
             <div key={f.id} className="world-row">
               <div className="grid2">
@@ -103,24 +105,34 @@ export default function WorldPage() {
               <button
                 className="icon-btn"
                 title={L('Sil', 'Delete')}
-                onClick={() => setWorld((w) => ({ factions: w.factions.filter((x) => x.id !== f.id), regions: w.regions.map((r) => (r.faction === f.id ? { ...r, faction: undefined } : r)) }))}
+                onClick={async () =>
+                  (await confirmDialog({
+                    title: L(`“${f.name || 'Fraksiyon'}” silinsin mi?`, `Delete “${f.name || 'Faction'}”?`),
+                    message: L('Bu fraksiyona bağlı bölgeler fraksiyonsuz kalır.', 'Regions tied to this faction are left without one.'),
+                    danger: true
+                  })) && setWorld((w) => ({ factions: w.factions.filter((x) => x.id !== f.id), regions: w.regions.map((r) => (r.faction === f.id ? { ...r, faction: undefined } : r)) }))
+                }
               >
-                ✕
+                <Icon name="trash" size={14} />
               </button>
             </div>
           ))}
         </section>
 
         <section className="card">
-          <div className="row between">
-            <h3>{L('Bölgeler', 'Regions')}</h3>
+          <CardHead
+            title={
+              <>
+                {L('Bölgeler', 'Regions')} {world.regions.length > 0 && <span className="count">{world.regions.length}</span>}
+              </>
+            }
+            info={L('Bir bölge ekleyin: ör. “Çöl kasabası”, “Lanetli bataklık”, “Kuzey kalesi”.', 'Add a region: e.g. “Desert town”, “Cursed swamp”, “Northern fortress”.')}
+          >
             <button className="btn ghost small" onClick={addRegion}>
-              {L('+ Bölge', '+ Region')}
+              <Icon name="plus" size={14} /> {L('Bölge', 'Region')}
             </button>
-          </div>
-          {world.regions.length === 0 && (
-            <p className="muted small">{L('Bir bölge ekleyin: ör. “Çöl kasabası”, “Lanetli bataklık”, “Kuzey kalesi”.', 'Add a region: e.g. “Desert town”, “Cursed swamp”, “Northern fortress”.')}</p>
-          )}
+          </CardHead>
+          {world.regions.length === 0 && <p className="muted small">{L('Henüz bölge yok.', 'No regions yet.')}</p>}
           <div className="world-chips">
             {world.regions.map((r) => (
               <button key={r.id} className={`chip ${region?.id === r.id ? 'accent' : ''}`} onClick={() => setSel(r.id)}>
@@ -201,8 +213,15 @@ export default function WorldPage() {
                 >
                   🌲 {L('Unreal’da yerleştir', 'Place in Unreal')}
                 </AsyncButton>
-                <button className="btn ghost" onClick={() => setWorld((w) => ({ ...w, regions: w.regions.filter((x) => x.id !== region.id) }))}>
-                  {L('Bölgeyi sil', 'Delete region')}
+                <span style={{ flex: 1 }} />
+                <button
+                  className="btn ghost danger"
+                  onClick={async () =>
+                    (await confirmDialog({ title: L(`“${region.name}” silinsin mi?`, `Delete “${region.name}”?`), danger: true })) &&
+                    setWorld((w) => ({ ...w, regions: w.regions.filter((x) => x.id !== region.id) }))
+                  }
+                >
+                  <Icon name="trash" size={14} /> {L('Bölgeyi sil', 'Delete region')}
                 </button>
               </div>
             </div>
@@ -214,8 +233,20 @@ export default function WorldPage() {
         <h3>
           {L('Önerilen asset’ler', 'Suggested assets')} {region ? `— ${region.name}` : ''}
         </h3>
-        {!region && <p className="muted">{L('Bir bölge seçin.', 'Select a region.')}</p>}
-        {region && plan.length === 0 && <p className="muted">{L('Bu bölgenin önerilen asset’lerinin hepsi listede.', 'All suggested assets for this region are already in the list.')}</p>}
+        {!region && (
+          <Empty
+            icon={<Icon name="globe" size={24} />}
+            title={L('Bölge seçilmedi', 'No region selected')}
+            text={L('Bir bölge seçtiğinizde ona gereken asset’ler burada önerilir.', 'Pick a region and the assets it needs are suggested here.')}
+          />
+        )}
+        {region && plan.length === 0 && (
+          <Empty
+            icon={<Icon name="check" size={24} />}
+            title={L('Hepsi listede', 'All in the list')}
+            text={L('Bu bölgenin önerilen asset’lerinin hepsi listede.', 'All suggested assets for this region are already in the list.')}
+          />
+        )}
         {plan.length > 0 && (
           <>
             <table className="table">

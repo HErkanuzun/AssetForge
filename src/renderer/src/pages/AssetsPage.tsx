@@ -5,6 +5,8 @@ import { AsyncButton, Field, NumberInput, Select, TextArea, TextInput } from '..
 import { useStore } from '../store'
 import { suggestPipeline } from '../../../shared/templates'
 import BatchDialog from '../components/BatchDialog'
+import { Empty } from '../components/overlay'
+import { Icon } from '../components/icons'
 
 import { L, statusLabel } from '../../../shared/i18n'
 export const KIND_LABEL: Record<AssetKind, string> = {
@@ -179,20 +181,24 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
         )}
 
         {p.assets.length === 0 ? (
-          <div className="empty-card">
-            <h3>{L('Henüz asset yok', 'No assets yet')}</h3>
-            <p className="muted">
-              {L('Asset listenizi (ör. ', 'Import your asset list (e.g. ')}
-              <span className="mono">Oyun_Asset_Listesi.xlsx</span>
-              {L(
-                ') içe aktarın. Modeller, Sesler, Karakterler, Yaratıklar sayfaları asset olarak; Palet ve Malzemeler sayfaları Proje Kitabına aktarılır.',
-                '). Models, Sounds, Characters and Creatures sheets become assets; Palette and Materials sheets go into the Project Bible.'
-              )}
-            </p>
+          <Empty
+            icon={<Icon name="list" size={26} />}
+            title={L('Henüz asset yok', 'No assets yet')}
+            text={
+              <>
+                {L('Asset listenizi (ör. ', 'Import your asset list (e.g. ')}
+                <span className="mono">Oyun_Asset_Listesi.xlsx</span>
+                {L(
+                  ') içe aktarın. Modeller, Sesler, Karakterler, Yaratıklar sayfaları asset olarak; Palet ve Malzemeler sayfaları Proje Kitabına aktarılır.',
+                  '). Models, Sounds, Characters and Creatures sheets become assets; Palette and Materials sheets go into the Project Bible.'
+                )}
+              </>
+            }
+          >
             <AsyncButton className="primary" onClick={importFile}>
               📥 {L('İçe aktar', 'Import')}
             </AsyncButton>
-          </div>
+          </Empty>
         ) : (
           <div className="table-wrap">
             <table className="table hover">

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Empty } from '../components/overlay'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { AnimSegment, AssetSpec, KimodoStatus } from '../../../shared/types'
 import { useNav } from '../App'
@@ -278,15 +279,15 @@ export default function AnimPage() {
   if (!characters.length)
     return (
       <div className="stage-empty" style={{ position: 'relative', flex: 1 }}>
-        <div>
-          <h2>{L('Henüz karakter yok', 'No characters yet')}</h2>
-          <p className="muted">
-            {L('Kimodo insan iskeletiyle (SOMA → Manny) çalışır. Önce Atölye’de bir karakter üret.', 'Kimodo works with a human skeleton (SOMA → Manny). Make a character in the Workshop first.')}
-          </p>
+        <Empty
+          icon={<Icon name="anim" size={26} />}
+          title={L('Henüz karakter yok', 'No characters yet')}
+          text={L('Kimodo insan iskeletiyle (SOMA → Manny) çalışır. Önce Atölye’de bir karakter üret.', 'Kimodo works with a human skeleton (SOMA → Manny). Make a character in the Workshop first.')}
+        >
           <button className="btn primary" onClick={() => nav.go('home')}>
             <Icon name="spark" size={15} /> {L('Karakter üret', 'Make a character')}
           </button>
-        </div>
+        </Empty>
       </div>
     )
 

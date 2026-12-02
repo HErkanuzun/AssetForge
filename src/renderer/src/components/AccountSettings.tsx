@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Ayarlar → Hesabım: ad, sayfa paylaşımı, şifre, çıkış ve hesabı silme. Yöneticiye kullanıcı listesi de görünür.
+import { CardHead } from './overlay'
 import { useEffect, useState } from 'react'
 import { L } from '../../../shared/i18n'
 import { useStore } from '../store'
@@ -33,12 +34,16 @@ export default function AccountSettings() {
   return (
     <>
       <section className="card">
-        <h2>{L('Hesabım', 'My account')}</h2>
-        <p className="muted small">
-          {user.email}
-          {user.createdAt ? L(` · ${day(user.createdAt)} tarihinden beri üye`, ` · member since ${day(user.createdAt)}`) : ''}
-          {user.admin ? L(' · yönetici', ' · admin') : ''}
-        </p>
+        <CardHead
+          title={L('Hesabım', 'My account')}
+          desc={
+            <>
+              {user.email}
+              {user.createdAt ? L(` · ${day(user.createdAt)} tarihinden beri üye`, ` · member since ${day(user.createdAt)}`) : ''}
+              {user.admin ? L(' · yönetici', ' · admin') : ''}
+            </>
+          }
+        />
         {offline && (
           <div className="set-note small">
             {L(

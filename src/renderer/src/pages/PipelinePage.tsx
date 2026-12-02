@@ -24,6 +24,8 @@ import type { Pipeline, PipelineEdge, PipelineNode, SettingsPublic } from '../..
 import { ForgeNode, RunStateCtx, type ForgeRFNode } from '../components/ForgeNode'
 import { Field, NumberInput, Select, TextArea, TextInput, Toggle, AsyncButton } from '../components/ui'
 import { useStore } from '../store'
+import { Modal, confirmDialog } from '../components/overlay'
+import { Icon } from '../components/icons'
 
 import { L } from '../../../shared/i18n'
 const nodeTypes = { forge: ForgeNode }
@@ -215,6 +217,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
     dirty.current = true
   }
 
+  const [newOpen, setNewOpen] = useState(false)
   const createFrom = (tplId: string) => {
     const tpl = tplId === 'empty' ? null : (PIPELINE_TEMPLATES.find((t) => t.id === tplId) ?? p.pipelines.find((t) => t.id === tplId))
     const pl: Pipeline = tpl
@@ -254,19 +257,51 @@ function Editor({ goJobs }: { goJobs: () => void }) {
           value={pipeline.name}
           onChange={(e) => update((pr) => ({ ...pr, pipelines: pr.pipelines.map((pl) => (pl.id === pipelineId ? { ...pl, name: e.target.value } : pl)) }))}
         />
-        <Select
-          value=""
-          onChange={(v) => v && createFrom(v)}
-          options={[
-            { value: '', label: L('+ Yeni hat…', '+ New pipeline…') },
-            { value: 'empty', label: L('Boş hat', 'Empty pipeline') },
-            ...PIPELINE_TEMPLATES.map((t) => ({ value: t.id, label: L('Şablon: ', 'Template: ') + t.name })),
-            { value: pipelineId, label: L('Bu hattı kopyala', 'Copy this pipeline') }
-          ]}
-        />
-        <button className="btn ghost" onClick={removePipeline} disabled={p.pipelines.length <= 1}>
-          {L('Sil', 'Delete')}
+        <button className="btn" onClick={() => setNewOpen(true)}>
+          <Icon name="plus" size={14} /> {L('Yeni hat', 'New pipeline')}
         </button>
+        <button
+          className="btn ghost danger"
+          disabled={p.pipelines.length <= 1}
+          title={p.pipelines.length <= 1 ? L('Son hat silinemez', 'The last pipeline cannot be deleted') : undefined}
+          onClick={async () =>
+            (await confirmDialog({
+              title: L(`“${pipeline.name}” silinsin mi?`, `Delete “${pipeline.name}”?`),
+              message: L('Bu hatla yapılmış işler Üretim’de kalır.', 'Jobs made with this pipeline stay in Production.'),
+              danger: true
+            })) && removePipeline()
+          }
+        >
+          <Icon name="trash" size={14} />
+        </button>
+        <Modal
+          open={newOpen}
+          onClose={() => setNewOpen(false)}
+          size="lg"
+          icon={<Icon name="flow" size={18} />}
+          title={L('Yeni hat', 'New pipeline')}
+          sub={L('Bir şablondan başlayın; sonra düğümleri istediğiniz gibi değiştirin.', 'Start from a template, then change the nodes as you like.')}
+        >
+          <div className="pick-grid">
+            {[
+              { id: 'empty', name: L('Boş hat', 'Empty pipeline'), description: L('Yalnız asset girdisiyle başlar.', 'Starts with just the asset input.') },
+              ...PIPELINE_TEMPLATES,
+              { id: pipelineId, name: L('Bu hattı kopyala', 'Copy this pipeline'), description: pipeline.name }
+            ].map((t) => (
+              <button
+                key={t.id}
+                className="pick"
+                onClick={() => {
+                  createFrom(t.id)
+                  setNewOpen(false)
+                }}
+              >
+                <b>{t.name}</b>
+                <span>{t.description}</span>
+              </button>
+            ))}
+          </div>
+        </Modal>
         <div className="spacer" />
         {pipelineJobs.length > 0 && <Select value={shownJob?.id ?? ''} onChange={setJobId} options={pipelineJobs.slice(0, 30).map((j) => ({ value: j.id, label: `${j.assetName} — ${j.status}` }))} />}
         <button className="btn primary" onClick={() => setShowRun(true)}>

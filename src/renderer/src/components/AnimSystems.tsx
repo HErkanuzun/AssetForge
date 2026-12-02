@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { confirmDialog, CardHead } from './overlay'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AnimSystem, AnimSystemClip, AnimSystemClipState, AnimSystemKind, AssetSpec } from '../../../shared/types'
 import { ANIM_SYSTEMS, animSystemInfo, productionPhases, sampleFor, stylePrompt } from '../../../shared/animSystems'
@@ -35,15 +36,19 @@ function Gallery({ onPick, busy }: { onPick: (k: AnimSystemKind) => void; busy: 
   return (
     <div className="sys-gallery">
       <div className="sys-intro">
-        <h2>{L('Animasyon sistemleri', 'Animation systems')}</h2>
-        <p className="muted">
-          {L('Oyunlarda klipler tek başına değil, birbirini tamamlayan ', 'In games, clips do not work alone but as ')}
-          <b>{L('sistemler', 'systems')}</b>
-          {L(
-            ' halinde çalışır. Bir sistem seç; AssetForge kliplerini aynı stilde, senkron (aynı ayakla başlayan, uçları birbirine kilitli) üretir ve Unreal’da kurar.',
-            ' that complete each other. Pick a system; AssetForge generates its clips in one style, in sync (starting on the same foot, ends locked to each other) and sets them up in Unreal.'
-          )}
-        </p>
+        <CardHead
+          title={L('Animasyon sistemleri', 'Animation systems')}
+          desc={
+            <>
+              {L('Oyunlarda klipler tek başına değil, birbirini tamamlayan ', 'In games, clips do not work alone but as ')}
+              <b>{L('sistemler', 'systems')}</b>
+              {L(
+                ' halinde çalışır. Bir sistem seç; AssetForge kliplerini aynı stilde, senkron (aynı ayakla başlayan, uçları birbirine kilitli) üretir ve Unreal’da kurar.',
+                ' that complete each other. Pick a system; AssetForge generates its clips in one style, in sync (starting on the same foot, ends locked to each other) and sets them up in Unreal.'
+              )}
+            </>
+          }
+        />
       </div>
       <div className="sys-cards">
         {ANIM_SYSTEMS.map((s) => (
@@ -653,8 +658,15 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
                 <span className="spacer" />
                 <button
                   className="btn ghost"
-                  onClick={() => {
-                    if (window.confirm(L(`“${sys.name}” silinsin mi? (Üretilen klip asset’leri Kütüphane’de kalır)`, `Delete “${sys.name}”? (Generated clip assets stay in the Library)`)))
+                  title={L('Sistemi sil', 'Delete system')}
+                  onClick={async () => {
+                    if (
+                      await confirmDialog({
+                        title: L(`“${sys.name}” silinsin mi?`, `Delete “${sys.name}”?`),
+                        message: L('Üretilen klip asset’leri Kütüphane’de kalır.', 'Generated clip assets stay in the Library.'),
+                        danger: true
+                      })
+                    )
                       run('del', async () => (await window.forge.animsys.remove(sys.id, false), setSysId(null)))
                   }}
                 >

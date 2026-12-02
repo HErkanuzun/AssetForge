@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Oyun Verisi: eşyalar, düşmanlar, görevler ve diyalog. Asset listesinden / Evren'den başlangıç verisi, yapay zekâ ile
 // yazma ve dengeleme, tutarlılık uyarıları, CSV / JSON ve Unreal'a (Data Asset + StringTable) aktarım.
+import { CardHead, PageHead, Tip, confirmDialog } from '../components/overlay'
+import { Icon } from '../components/icons'
 import { useMemo, useState } from 'react'
 import {
   BEHAVIOR_LABEL,
@@ -135,70 +137,60 @@ export default function GameDataPage() {
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <h1>{L('Oyun Verisi', 'Game Data')}</h1>
-          <p className="muted">
-            {L(
-              'Eşyalar, düşmanlar, görevler ve diyalog. Unreal’a her tablo için bir veri sınıfı (PrimaryDataAsset) ve satır başına bir Data Asset olarak kurulur; diyalog metinleri yerelleştirilebilir bir StringTable’a yazılır. Mesh, ikon ve ses alanları içe aktarılmış asset’lere bağlanır.',
-              'Items, enemies, quests and dialogue. In Unreal, each table becomes a data class (PrimaryDataAsset) with one Data Asset per row; dialogue text goes into a localizable StringTable. Mesh, icon and sound fields link to imported assets.'
-            )}
-          </p>
-          <p className="small">{gameDataSummary(data)}</p>
-        </div>
-        <div className="row" style={{ gap: 8 }}>
-          <button
-            className="btn ghost"
-            onClick={seed}
-            title={L(
-              'Silahlar ve eşya modelleri → eşyalar, yaratıklar → düşmanlar, her bölgeye bir görev ve konuşması',
-              'Weapons and item models → items, creatures → enemies, one quest with dialogue per region'
-            )}
-          >
-            {L('Asset’lerden doldur', 'Fill from assets')}
-          </button>
-          <AsyncButton
-            className="ghost"
-            onClick={async () => {
-              const dir = await window.forge.gameData.exportFiles(project)
-              toast(L(`CSV ve JSON yazıldı: ${dir}`, `CSV and JSON written: ${dir}`), 'ok')
-            }}
-          >
-            CSV / JSON
-          </AsyncButton>
-          <AsyncButton
-            className="primary"
-            disabled={!TABLES.some((t) => data[t].length)}
-            title={L('Açık Unreal projesine veri sınıfları, Data Asset’ler ve StringTable kurar', 'Builds data classes, Data Assets and a StringTable in the open Unreal project')}
-            onClick={async () => {
-              await saveNow()
-              const r = await window.forge.gameData.exportUe(project)
-              const made = r.tables.map((t) => `${TABLE_LABEL[t.key as GameDataTable]} ${t.created + t.updated}`).join(', ')
-              const missing = r.tables.flatMap((t) => t.missing_refs)
-              toast(
-                L(
-                  `Unreal’a aktarıldı (${r.root}): ${made}${missing.length ? ` · bulunamayan asset: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''} (önce asset’i Unreal’a aktarın)` : ''}${r.errors.length ? ` · hata: ${r.errors[0]}` : ''}`,
-                  `Exported to Unreal (${r.root}): ${made}${missing.length ? ` · assets not found: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''} (import the asset into Unreal first)` : ''}${r.errors.length ? ` · error: ${r.errors[0]}` : ''}`
-                ),
-                r.errors.length ? 'error' : 'ok'
-              )
-            }}
-          >
-            {L('Unreal’a aktar', 'Export to Unreal')}
-          </AsyncButton>
-        </div>
-      </header>
+      <PageHead
+        icon={<Icon name="list" size={22} />}
+        title={L('Oyun Verisi', 'Game Data')}
+        lead={L('Eşyalar, düşmanlar, görevler ve diyalog', 'Items, enemies, quests and dialogue')}
+        info={L(
+          'Unreal’a her tablo için bir veri sınıfı (PrimaryDataAsset) ve satır başına bir Data Asset olarak kurulur; diyalog metinleri yerelleştirilebilir bir StringTable’a yazılır. Mesh, ikon ve ses alanları içe aktarılmış asset’lere bağlanır.',
+          'In Unreal, each table becomes a data class (PrimaryDataAsset) with one Data Asset per row; dialogue text goes into a localizable StringTable. Mesh, icon and sound fields link to imported assets.'
+        )}
+      >
+        <button
+          className="btn ghost"
+          onClick={seed}
+          title={L(
+            'Silahlar ve eşya modelleri → eşyalar, yaratıklar → düşmanlar, her bölgeye bir görev ve konuşması',
+            'Weapons and item models → items, creatures → enemies, one quest with dialogue per region'
+          )}
+        >
+          {L('Asset’lerden doldur', 'Fill from assets')}
+        </button>
+        <AsyncButton
+          className="ghost"
+          onClick={async () => {
+            const dir = await window.forge.gameData.exportFiles(project)
+            toast(L(`CSV ve JSON yazıldı: ${dir}`, `CSV and JSON written: ${dir}`), 'ok')
+          }}
+        >
+          CSV / JSON
+        </AsyncButton>
+        <AsyncButton
+          className="primary"
+          disabled={!TABLES.some((t) => data[t].length)}
+          title={L('Açık Unreal projesine veri sınıfları, Data Asset’ler ve StringTable kurar', 'Builds data classes, Data Assets and a StringTable in the open Unreal project')}
+          onClick={async () => {
+            await saveNow()
+            const r = await window.forge.gameData.exportUe(project)
+            const made = r.tables.map((t) => `${TABLE_LABEL[t.key as GameDataTable]} ${t.created + t.updated}`).join(', ')
+            const missing = r.tables.flatMap((t) => t.missing_refs)
+            toast(
+              L(
+                `Unreal’a aktarıldı (${r.root}): ${made}${missing.length ? ` · bulunamayan asset: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''} (önce asset’i Unreal’a aktarın)` : ''}${r.errors.length ? ` · hata: ${r.errors[0]}` : ''}`,
+                `Exported to Unreal (${r.root}): ${made}${missing.length ? ` · assets not found: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''} (import the asset into Unreal first)` : ''}${r.errors.length ? ` · error: ${r.errors[0]}` : ''}`
+              ),
+              r.errors.length ? 'error' : 'ok'
+            )
+          }}
+        >
+          {L('Unreal’a aktar', 'Export to Unreal')}
+        </AsyncButton>
+      </PageHead>
 
       <section className="card">
         <div className="row" style={{ gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 260 }}>
-            <Field
-              label={L('Yapay zekâ ile yaz / dengele', 'Write / balance with AI')}
-              help={L(
-                'Proje Kitabı, tasarım, hikâye, Evren ve asset listesi bağlam olarak verilir; mevcut satırlar korunur, aynı kimlik güncellenir',
-                'The Project Bible, design, story, World and asset list are given as context; existing rows are kept and the same ID is updated'
-              )}
-            >
+            <Field label={L('Yapay zekâ ile yaz / dengele', 'Write / balance with AI')}>
               <TextInput
                 value={text}
                 onChange={setText}
@@ -248,6 +240,12 @@ export default function GameDataPage() {
             ✨ {L('Yaz', 'Write')}
           </AsyncButton>
         </div>
+        <p className="field-help ai-help">
+          {L(
+            'Proje Kitabı, tasarım, hikâye, Evren ve asset listesi bağlam olarak verilir; mevcut satırlar korunur, aynı kimlik güncellenir',
+            'The Project Bible, design, story, World and asset list are given as context; existing rows are kept and the same ID is updated'
+          )}
+        </p>
       </section>
 
       <div className="seg" style={{ marginTop: 12 }}>
@@ -501,93 +499,95 @@ export default function GameDataPage() {
       </section>
 
       <section className="card">
-        <div className="row between">
-          <div>
-            <h3>{L('Oynanış şablonları (Unreal)', 'Gameplay templates (Unreal)')}</h3>
-            <p className="muted small">
-              {L(
-                `Hazır Blueprint’ler ${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay altına kurulur ve derlenir. Var olanlara dokunulmaz; sizin değişiklikleriniz korunur. Veri sınıfları önce kurulduysa (Unreal’a aktar) ItemData / EnemyData alanları onlara bağlanır.`,
-                `Ready-made Blueprints are built and compiled under ${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay. Existing ones are left alone, so your changes are kept. If the data classes were built first (Export to Unreal), the ItemData / EnemyData fields link to them.`
-              )}
-            </p>
-          </div>
-          <div className="row" style={{ gap: 8 }}>
-            <AsyncButton
-              className="ghost"
-              title={L(
-                'Şablonları silip baştan kurar (Blueprint’lerde yaptığınız değişiklikler kaybolur)',
-                'Deletes the templates and builds them again (changes you made in the Blueprints are lost)'
-              )}
-              onClick={async () => {
-                if (
-                  !window.confirm(
-                    L(
-                      'Oynanış Blueprint’leri silinip yeniden kurulacak; içlerinde yaptığınız değişiklikler kaybolur. Devam edilsin mi?',
-                      'The gameplay Blueprints will be deleted and rebuilt; changes you made inside them will be lost. Continue?'
-                    )
-                  )
-                )
-                  return
-                const r = await window.forge.gameplay.build(project, { rebuild: true })
-                toast(
-                  r.errors.length
-                    ? L(`Kısmen kuruldu: ${r.errors[0]}`, `Partly built: ${r.errors[0]}`)
-                    : L(`${r.blueprints.length} Blueprint yeniden kuruldu`, `${r.blueprints.length} Blueprints rebuilt`),
-                  r.errors.length ? 'error' : 'ok'
-                )
-              }}
-            >
-              {L('Yeniden kur', 'Rebuild')}
-            </AsyncButton>
-            <AsyncButton
-              className="primary"
-              onClick={async () => {
-                const r = await window.forge.gameplay.build(project)
-                const made = r.blueprints.filter((b) => b.status === 'created').length
-                toast(
-                  r.errors.length
-                    ? L(`Kısmen kuruldu: ${r.errors[0]}`, `Partly built: ${r.errors[0]}`)
-                    : made
-                      ? L(`${made} Blueprint kuruldu ve derlendi`, `${made} Blueprints built and compiled`)
-                      : L('Şablonların hepsi zaten projede', 'All templates are already in the project'),
-                  r.errors.length ? 'error' : 'ok'
-                )
-              }}
-            >
-              {L('Unreal’da kur', 'Build in Unreal')}
-            </AsyncButton>
-          </div>
-        </div>
-        <table className="table">
-          <tbody>
-            {GAMEPLAY_BLUEPRINTS.map((b) => (
-              <tr key={b.name}>
-                <td style={{ width: 170 }}>
-                  <b>{b.label}</b>
-                  <div className="muted small">{b.name}</div>
-                </td>
-                <td className="small">
+        <CardHead
+          title={L('Oynanış şablonları (Unreal)', 'Gameplay templates (Unreal)')}
+          sub={L('Hazır Blueprint’ler: toplanabilir eşya, kapı, kırılabilir obje, hasar alanı, düşman.', 'Ready-made Blueprints: pickup, door, breakable, damage zone, enemy.')}
+          info={L(
+            `Hazır Blueprint’ler ${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay altına kurulur ve derlenir. Var olanlara dokunulmaz; sizin değişiklikleriniz korunur. Veri sınıfları önce kurulduysa (Unreal’a aktar) ItemData / EnemyData alanları onlara bağlanır.`,
+            `Ready-made Blueprints are built and compiled under ${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay. Existing ones are left alone, so your changes are kept. If the data classes were built first (Export to Unreal), the ItemData / EnemyData fields link to them.`
+          )}
+        >
+          <AsyncButton
+            className="ghost"
+            title={L('Şablonları silip baştan kurar (Blueprint’lerde yaptığınız değişiklikler kaybolur)', 'Deletes the templates and builds them again (changes you made in the Blueprints are lost)')}
+            onClick={async () => {
+              if (
+                !(await confirmDialog({
+                  title: L('Oynanış şablonları yeniden kurulsun mu?', 'Rebuild the gameplay templates?'),
+                  message: L(
+                    'Oynanış Blueprint’leri silinip yeniden kurulacak; içlerinde yaptığınız değişiklikler kaybolur.',
+                    'The gameplay Blueprints will be deleted and rebuilt; changes you made inside them will be lost.'
+                  ),
+                  ok: L('Yeniden kur', 'Rebuild'),
+                  danger: true
+                }))
+              )
+                return
+              const r = await window.forge.gameplay.build(project, { rebuild: true })
+              toast(
+                r.errors.length
+                  ? L(`Kısmen kuruldu: ${r.errors[0]}`, `Partly built: ${r.errors[0]}`)
+                  : L(`${r.blueprints.length} Blueprint yeniden kuruldu`, `${r.blueprints.length} Blueprints rebuilt`),
+                r.errors.length ? 'error' : 'ok'
+              )
+            }}
+          >
+            {L('Yeniden kur', 'Rebuild')}
+          </AsyncButton>
+          <AsyncButton
+            className="primary"
+            onClick={async () => {
+              const r = await window.forge.gameplay.build(project)
+              const made = r.blueprints.filter((b) => b.status === 'created').length
+              toast(
+                r.errors.length
+                  ? L(`Kısmen kuruldu: ${r.errors[0]}`, `Partly built: ${r.errors[0]}`)
+                  : made
+                    ? L(`${made} Blueprint kuruldu ve derlendi`, `${made} Blueprints built and compiled`)
+                    : L('Şablonların hepsi zaten projede', 'All templates are already in the project'),
+                r.errors.length ? 'error' : 'ok'
+              )
+            }}
+          >
+            {L('Unreal’da kur', 'Build in Unreal')}
+          </AsyncButton>
+        </CardHead>
+        <div className="bp-grid">
+          {GAMEPLAY_BLUEPRINTS.map((b) => (
+            <Tip
+              key={b.name}
+              wide
+              text={
+                <>
                   {b.description}
-                  <div className="muted">
+                  <br />
+                  <span className="muted">
                     {L('Ayarlar', 'Settings')}: {b.vars.join(', ')}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  </span>
+                </>
+              }
+            >
+              <div className="bp-tile">
+                <b>{b.label}</b>
+                <span className="mono dim">{b.name}</span>
+                <p>{b.description}</p>
+              </div>
+            </Tip>
+          ))}
+        </div>
       </section>
 
       <section className="card">
-        <div className="row between">
+        <CardHead
+          title={L('Deneme haritası (Unreal)', 'Test level (Unreal)')}
+          sub={L('Oynanabilir bir dikey dilim kurar; sonra Unreal’da Play’e basın.', 'Builds a playable vertical slice; then press Play in Unreal.')}
+          info={L(
+            `Oynanabilir bir dikey dilim: ${sliceMapPath(project)} haritasına zemin, duvarlar, kapılı geçit, ışık ve gökyüzü, oyuncu başlangıcı, gezinme ağı ve yukarıdaki şablonlar yerleşir; GameMode olarak BP_AF_GameMode (HUD ve menüler) seçilir. Projeye import edilmiş mesh’ler sergilenir, sandık / fıçı adlısı kırılabilir obje olur. Yeniden kurunca yalnız AF_Slice etiketli aktörler yenilenir. Açık seviyede kaydedilmemiş değişiklik varsa hiçbir şey yapılmaz. Kurduktan sonra Unreal’da Play’e basın.`,
+            `A playable vertical slice: ${sliceMapPath(project)} gets a floor, walls, a gate with a door, light and sky, a player start, a navigation mesh and the templates above; BP_AF_GameMode (HUD and menus) becomes its GameMode. Meshes imported into the project are put on show, and one named crate / barrel becomes the breakable object. Building again only renews the actors tagged AF_Slice. Nothing happens if the open level has unsaved changes. After building, press Play in Unreal.`
+          )}
+        />
+        <div className="row between" style={{ gap: 12 }}>
           <div>
-            <h3>{L('Deneme haritası (Unreal)', 'Test level (Unreal)')}</h3>
-            <p className="muted small">
-              {L(
-                `Oynanabilir bir dikey dilim: ${sliceMapPath(project)} haritasına zemin, duvarlar, kapılı geçit, ışık ve gökyüzü, oyuncu başlangıcı, gezinme ağı ve yukarıdaki şablonlar yerleşir; GameMode olarak BP_AF_GameMode (HUD ve menüler) seçilir. Projeye import edilmiş mesh’ler sergilenir, sandık / fıçı adlısı kırılabilir obje olur. Yeniden kurunca yalnız AF_Slice etiketli aktörler yenilenir. Açık seviyede kaydedilmemiş değişiklik varsa hiçbir şey yapılmaz. Kurduktan sonra Unreal’da Play’e basın.`,
-                `A playable vertical slice: ${sliceMapPath(project)} gets a floor, walls, a gate with a door, light and sky, a player start, a navigation mesh and the templates above; BP_AF_GameMode (HUD and menus) becomes its GameMode. Meshes imported into the project are put on show, and one named crate / barrel becomes the breakable object. Building again only renews the actors tagged AF_Slice. Nothing happens if the open level has unsaved changes. After building, press Play in Unreal.`
-              )}
-            </p>
             <label
               className="small"
               title={L(

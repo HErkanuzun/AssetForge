@@ -2,6 +2,7 @@
 // Bu bilgisayardaki yapay zekâ: kurulu Claude Code / Codex CLI'sını API anahtarı olmadan dil modeli olarak kullanır.
 // Kart CLI'nın kurulu ve giriş yapılmış olup olmadığını gösterir; "Giriş yap" CLI'nın giriş penceresini açar (tarayıcıda
 // giriş yapılır), "Kullan" onu sağlayıcı olarak ekleyip prompt, brief, kalite kontrol ve asistan görevlerini ona atar.
+import { CardHead } from './overlay'
 import { useCallback, useEffect, useState } from 'react'
 import type { CliEngine, CliStatus } from '../../../shared/types'
 import { useStore } from '../store'
@@ -86,13 +87,13 @@ export default function AgentClis() {
 
   return (
     <section className="card">
-      <h2>{L('Bu bilgisayardaki yapay zekâ', 'AI on this computer')}</h2>
-      <p className="muted small">
-        {L(
+      <CardHead
+        title={L('Bu bilgisayardaki yapay zekâ', 'AI on this computer')}
+        desc={L(
           'API anahtarı gerekmez. Bilgisayarınızda Claude Code ya da Codex kuruluysa ve Claude / ChatGPT hesabınızla giriş yaptıysanız AssetForge onu kullanır: prompt motoru, brief sohbeti, kalite kontrol, Proje Kitabı, Yapımcı asistanı ve ajan görevleri. “Kullan”a basmanız yeterli.',
           'No API key needed. If Claude Code or Codex is installed on your computer and signed in with your Claude / ChatGPT account, AssetForge uses it for the prompt engine, brief chat, quality check, Project Bible, Producer assistant and agent tasks. Just press “Use”.'
         )}
-      </p>
+      />
       {error && <div className="set-note warn">{error}</div>}
       {list === null && !error && <span className="spinner" />}
       {list?.map((c) => {

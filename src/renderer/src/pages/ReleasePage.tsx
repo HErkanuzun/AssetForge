@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Yayın: köken ve lisans defteri (her asset hangi servis / modelle, hangi lisansla üretildi), ticari mod,
 // Steam AI içerik beyanı taslağı ve dışa aktarım.
+import { CardHead, PageHead } from '../components/overlay'
+import { Icon, type IconName } from '../components/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { COMMERCIAL_LABEL, type Commercial, type LedgerEntry } from '../../../shared/licenses'
 import type { PackResult } from '../../../shared/pack'
@@ -17,10 +19,35 @@ const PLANS = [
   { id: 'elevenlabs', label: L('ElevenLabs ücretli plan', 'ElevenLabs paid plan') }
 ]
 
+type ReleaseTab = 'license' | 'pack' | 'store' | 'trailer' | 'build'
+const RELEASE_TABS: { id: ReleaseTab; label: string; icon: IconName }[] = [
+  { id: 'license', label: L('Lisans ve beyan', 'License and disclosure'), icon: 'book' },
+  { id: 'pack', label: L('Satış paketi', 'Sales pack'), icon: 'cube' },
+  { id: 'store', label: L('Mağaza görselleri', 'Store art'), icon: 'image' },
+  { id: 'trailer', label: L('Fragman', 'Trailer'), icon: 'play' },
+  { id: 'build', label: L('Oyun derlemesi', 'Game build'), icon: 'bolt' }
+]
+
 export default function ReleasePage() {
   const { project, settings, setSettings, jobs, toast, saveNow } = useStore()
   const [data, setData] = useState<{ entries: LedgerEntry[]; steam: string } | null>(null)
   const [filter, setFilter] = useState<'all' | 'issues' | 'ai'>('issues')
+  const [tab, setTab] = useState<ReleaseTab>(() => {
+    try {
+      const v = localStorage.getItem('forge.release.tab') as ReleaseTab | null
+      return v && RELEASE_TABS.some((t) => t.id === v) ? v : 'license'
+    } catch {
+      return 'license'
+    }
+  })
+  const go = (t: ReleaseTab) => {
+    setTab(t)
+    try {
+      localStorage.setItem('forge.release.tab', t)
+    } catch {
+      /* tercih saklanamadı */
+    }
+  }
   const plansKey = (settings?.paidPlans ?? []).join(',')
 
   useEffect(() => {
@@ -45,21 +72,21 @@ export default function ReleasePage() {
 
   if (!project || !settings) return null
   const produced = data?.entries.filter((e) => e.produced) ?? []
+  const issues = produced.filter((e) => e.commercial !== 'yes').length
   const count = (c: Commercial) => produced.filter((e) => e.commercial === c).length
   const patch = async (p: Parameters<typeof window.forge.settings.set>[0]) => setSettings(await window.forge.settings.set(p))
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <h1>{L('Yayın', 'Release')}</h1>
-          <p className="muted">
-            {L(
-              'Köken ve lisans defteri: her asset’in hangi servis ve modelle, hangi lisansla üretildiği, prompt’u ve seed’i. Steam ve Fab’ın istediği yapay zekâ beyanı bu defterden hazırlanır. Lisans notları yol göstericidir; yayından önce güncel lisans metinlerini okuyun.',
-              'Provenance and license ledger: which service and model made each asset, under which license, with its prompt and seed. The AI disclosure Steam and Fab ask for is prepared from this ledger. License notes are guidance; read the current license texts before you release.'
-            )}
-          </p>
-        </div>
+      <PageHead
+        icon={<Icon name="check" size={22} />}
+        title={L('Yayın', 'Release')}
+        lead={L('Lisans defteri, satış paketi, mağaza görselleri, fragman ve oyun derlemesi', 'License ledger, sales pack, store art, trailer and game build')}
+        info={L(
+          'Köken ve lisans defteri: her asset’in hangi servis ve modelle, hangi lisansla üretildiği, prompt’u ve seed’i. Steam ve Fab’ın istediği yapay zekâ beyanı bu defterden hazırlanır. Lisans notları yol göstericidir; yayından önce güncel lisans metinlerini okuyun.',
+          'Provenance and license ledger: which service and model made each asset, under which license, with its prompt and seed. The AI disclosure Steam and Fab ask for is prepared from this ledger. License notes are guidance; read the current license texts before you release.'
+        )}
+      >
         <AsyncButton
           className="primary"
           onClick={async () => {
@@ -70,140 +97,148 @@ export default function ReleasePage() {
         >
           {L('Defteri dışa aktar', 'Export ledger')}
         </AsyncButton>
-      </header>
+      </PageHead>
 
-      <div className="grid2">
-        <section className="card">
-          <h3>{L('Ticari kullanım', 'Commercial use')}</h3>
-          <div className="row" style={{ gap: 10, alignItems: 'center' }}>
-            <Toggle
-              value={settings.commercialMode}
-              onChange={(v) => patch({ commercialMode: v })}
-              label={settings.commercialMode ? L('Ticari mod açık', 'Commercial mode on') : L('Ticari mod kapalı', 'Commercial mode off')}
-            />
-          </div>
-          <p className="muted small">
-            {L(
-              'Açıkken ticari kullanılamayan servis ya da modelle hat başlatılmaz; koşullu lisanslar işe uyarı olarak yazılır.',
-              'While on, pipelines with a service or model that cannot be used commercially do not start; conditional licenses are added to the job as warnings.'
-            )}
-          </p>
-          <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
-            {PLANS.map((pl) => (
-              <label key={pl.id} className="small">
-                <input
-                  type="checkbox"
-                  checked={settings.paidPlans.includes(pl.id)}
-                  onChange={(e) => patch({ paidPlans: e.target.checked ? [...settings.paidPlans, pl.id] : settings.paidPlans.filter((x) => x !== pl.id) })}
-                />{' '}
-                {pl.label}
-              </label>
-            ))}
-          </div>
-          <p className="muted small">
-            {L(
-              'Ücretsiz planlarda Meshy varlıkları atıf ister (CC BY 4.0), ElevenLabs çıktıları ticari kullanılamaz.',
-              'On free plans, Meshy assets require attribution (CC BY 4.0) and ElevenLabs outputs cannot be used commercially.'
-            )}
-          </p>
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-            {(['yes', 'conditional', 'unknown', 'no'] as Commercial[]).map((c) => (
-              <span key={c} className={`pill ${PILL[c]}`}>
-                {COMMERCIAL_LABEL[c]}: {count(c)}
-              </span>
-            ))}
-            <span className="muted small">
-              {L(`${produced.length} üretilen asset · ${produced.filter((e) => e.ai).length} yapay zekâ ile`, `${produced.length} generated assets · ${produced.filter((e) => e.ai).length} with AI`)}
-            </span>
-          </div>
-        </section>
-
-        <section className="card">
-          <div className="row between">
-            <h3>{L('Steam AI içerik beyanı (taslak)', 'Steam AI content disclosure (draft)')}</h3>
-            <button
-              className="btn ghost small"
-              onClick={async () => {
-                await navigator.clipboard.writeText(data?.steam ?? '')
-                toast(L('Kopyalandı', 'Copied'), 'ok')
-              }}
-            >
-              {L('Kopyala', 'Copy')}
-            </button>
-          </div>
-          <textarea className="gd-in gd-text" rows={10} readOnly value={data?.steam ?? ''} />
-          <p className="muted small">
-            {L(
-              'Steamworks → Yayın formu → “AI Generated Content Disclosure” bölümüne yapıştırıp kendi sürecinize göre düzenleyin.',
-              'Paste it into Steamworks → release form → “AI Generated Content Disclosure” and edit it to match your process.'
-            )}
-          </p>
-        </section>
+      <div className="seg seg-tabs">
+        {RELEASE_TABS.map((t) => (
+          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)}>
+            <Icon name={t.icon} size={14} />
+            {t.label}
+            {t.id === 'license' && issues > 0 && <span className="n">{issues}</span>}
+          </button>
+        ))}
       </div>
 
-      <PackCard entries={data?.entries ?? []} />
+      <div key={tab} className="tab-pane">
+        {tab === 'license' && (
+          <>
+            <div className="grid2">
+              <section className="card">
+                <CardHead
+                  title={L('Ticari kullanım', 'Commercial use')}
+                  info={L(
+                    'Açıkken ticari kullanılamayan servis ya da modelle hat başlatılmaz; koşullu lisanslar işe uyarı olarak yazılır. Ücretsiz planlarda Meshy varlıkları atıf ister (CC BY 4.0), ElevenLabs çıktıları ticari kullanılamaz.',
+                    'While on, pipelines with a service or model that cannot be used commercially do not start; conditional licenses are added to the job as warnings. On free plans, Meshy assets require attribution (CC BY 4.0) and ElevenLabs outputs cannot be used commercially.'
+                  )}
+                />
+                <div className="row" style={{ gap: 10, alignItems: 'center', marginBottom: 12 }}>
+                  <Toggle
+                    value={settings.commercialMode}
+                    onChange={(v) => patch({ commercialMode: v })}
+                    label={settings.commercialMode ? L('Ticari mod açık', 'Commercial mode on') : L('Ticari mod kapalı', 'Commercial mode off')}
+                  />
+                </div>
+                <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
+                  {PLANS.map((pl) => (
+                    <label key={pl.id} className="small">
+                      <input
+                        type="checkbox"
+                        checked={settings.paidPlans.includes(pl.id)}
+                        onChange={(e) => patch({ paidPlans: e.target.checked ? [...settings.paidPlans, pl.id] : settings.paidPlans.filter((x) => x !== pl.id) })}
+                      />{' '}
+                      {pl.label}
+                    </label>
+                  ))}
+                </div>
+                <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
+                  {(['yes', 'conditional', 'unknown', 'no'] as Commercial[]).map((c) => (
+                    <span key={c} className={`pill ${PILL[c]}`}>
+                      {COMMERCIAL_LABEL[c]}: {count(c)}
+                    </span>
+                  ))}
+                  <span className="muted small">
+                    {L(
+                      `${produced.length} üretilen asset · ${produced.filter((e) => e.ai).length} yapay zekâ ile`,
+                      `${produced.length} generated assets · ${produced.filter((e) => e.ai).length} with AI`
+                    )}
+                  </span>
+                </div>
+              </section>
 
-      <StoreArtCard />
-      <TrailerCard />
+              <section className="card">
+                <CardHead
+                  title={L('Steam AI içerik beyanı (taslak)', 'Steam AI content disclosure (draft)')}
+                  info={L(
+                    'Steamworks → Yayın formu → “AI Generated Content Disclosure” bölümüne yapıştırıp kendi sürecinize göre düzenleyin.',
+                    'Paste it into Steamworks → release form → “AI Generated Content Disclosure” and edit it to match your process.'
+                  )}
+                >
+                  <button
+                    className="btn ghost small"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(data?.steam ?? '')
+                      toast(L('Kopyalandı', 'Copied'), 'ok')
+                    }}
+                  >
+                    {L('Kopyala', 'Copy')}
+                  </button>
+                </CardHead>
+                <textarea className="gd-in gd-text" rows={10} readOnly value={data?.steam ?? ''} />
+              </section>
+            </div>
 
-      <BuildCard />
-
-      <section className="card">
-        <div className="row between">
-          <h3>{L('Defter', 'Ledger')}</h3>
-          <div className="seg">
-            {(
-              [
-                ['issues', L('Dikkat gerekenler', 'Needs attention')],
-                ['ai', L('Yapay zekâ ile', 'Made with AI')],
-                ['all', L('Tümü', 'All')]
-              ] as const
-            ).map(([k, l]) => (
-              <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>
-                {l}
-              </button>
-            ))}
-          </div>
-        </div>
-        {!rows.length && (
-          <p className="muted">{filter === 'issues' ? L('Dikkat gerektiren üretilmiş asset yok.', 'No generated assets need attention.') : L('Gösterilecek asset yok.', 'No assets to show.')}</p>
+            <section className="card">
+              <CardHead title={L('Defter', 'Ledger')} sub={L(`${produced.length} üretilen asset`, `${produced.length} generated assets`)}>
+                <div className="seg">
+                  {(
+                    [
+                      ['issues', L('Dikkat gerekenler', 'Needs attention')],
+                      ['ai', L('Yapay zekâ ile', 'Made with AI')],
+                      ['all', L('Tümü', 'All')]
+                    ] as const
+                  ).map(([k, l]) => (
+                    <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              </CardHead>
+              {!rows.length && (
+                <p className="muted">{filter === 'issues' ? L('Dikkat gerektiren üretilmiş asset yok.', 'No generated assets need attention.') : L('Gösterilecek asset yok.', 'No assets to show.')}</p>
+              )}
+              {rows.length > 0 && (
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Asset</th>
+                      <th>{L('Servis / model', 'Service / model')}</th>
+                      <th>{L('Lisans', 'License')}</th>
+                      <th>{L('Ticari', 'Commercial')}</th>
+                      <th>{L('Not', 'Note')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((e) => {
+                      const content = e.steps.filter((s) => s.ai)
+                      return (
+                        <tr key={e.assetId}>
+                          <td>
+                            <div>{e.assetName}</div>
+                            <div className="muted small">
+                              {e.kind}
+                              {e.date ? ` · ${new Date(e.date).toLocaleDateString(locale())}` : ''}
+                            </div>
+                          </td>
+                          <td className="small">{[...new Set(content.map((s) => (s.model ? `${s.service} / ${s.model}` : s.service)))].join(', ') || '—'}</td>
+                          <td className="small">{[...new Set(content.map((s) => s.license.name))].join(', ') || '—'}</td>
+                          <td>
+                            <span className={`pill ${PILL[e.commercial]}`}>{e.produced ? COMMERCIAL_LABEL[e.commercial] : L('Üretilmedi', 'Not generated')}</span>
+                          </td>
+                          <td className="small muted">{e.notes.join(' · ')}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          </>
         )}
-        {rows.length > 0 && (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Asset</th>
-                <th>{L('Servis / model', 'Service / model')}</th>
-                <th>{L('Lisans', 'License')}</th>
-                <th>{L('Ticari', 'Commercial')}</th>
-                <th>{L('Not', 'Note')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((e) => {
-                const content = e.steps.filter((s) => s.ai)
-                return (
-                  <tr key={e.assetId}>
-                    <td>
-                      <div>{e.assetName}</div>
-                      <div className="muted small">
-                        {e.kind}
-                        {e.date ? ` · ${new Date(e.date).toLocaleDateString(locale())}` : ''}
-                      </div>
-                    </td>
-                    <td className="small">{[...new Set(content.map((s) => (s.model ? `${s.service} / ${s.model}` : s.service)))].join(', ') || '—'}</td>
-                    <td className="small">{[...new Set(content.map((s) => s.license.name))].join(', ') || '—'}</td>
-                    <td>
-                      <span className={`pill ${PILL[e.commercial]}`}>{e.produced ? COMMERCIAL_LABEL[e.commercial] : L('Üretilmedi', 'Not generated')}</span>
-                    </td>
-                    <td className="small muted">{e.notes.join(' · ')}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        )}
-      </section>
+        {tab === 'pack' && <PackCard entries={data?.entries ?? []} />}
+        {tab === 'store' && <StoreArtCard />}
+        {tab === 'trailer' && <TrailerCard />}
+        {tab === 'build' && <BuildCard />}
+      </div>
     </div>
   )
 }
@@ -231,8 +266,18 @@ function PackCard({ entries }: { entries: LedgerEntry[] }) {
   const pickWhere = (f: (e: LedgerEntry) => boolean) => setPicked(new Set(produced.filter(f).map((e) => e.assetId)))
   return (
     <section className="card">
-      <div className="row between">
-        <h3>{L('Satış paketi (Fab / mağaza)', 'Sales pack (Fab / store)')}</h3>
+      <CardHead
+        title={L('Satış paketi (Fab / mağaza)', 'Sales pack (Fab / store)')}
+        sub={L('Seçili asset’ler tek klasörde, satışa hazır.', 'The selected assets in one folder, ready to sell.')}
+        info={
+          <>
+            {L(
+              'Seçili asset’lerin dosyaları, önizlemeleri, README ve yapay zekâ beyanı tek klasörde toplanır. Ticari kullanılamayanlar pakete girmez; koşullu lisanslar satıcı notuna yazılır.',
+              'The selected assets’ files, previews, README and AI disclosure are gathered in one folder. Assets that cannot be used commercially are left out; conditional licenses go into the seller notes.'
+            )}
+          </>
+        }
+      >
         <AsyncButton
           className="primary"
           disabled={!picked.size || !name.trim()}
@@ -245,13 +290,7 @@ function PackCard({ entries }: { entries: LedgerEntry[] }) {
         >
           {L('Paketi oluştur', 'Build pack')}
         </AsyncButton>
-      </div>
-      <p className="muted small">
-        {L(
-          'Seçili asset’lerin dosyaları, önizlemeleri, README ve yapay zekâ beyanı tek klasörde toplanır. Ticari kullanılamayanlar pakete girmez; koşullu lisanslar satıcı notuna yazılır.',
-          'The selected assets’ files, previews, README and AI disclosure are gathered in one folder. Assets that cannot be used commercially are left out; conditional licenses go into the seller notes.'
-        )}
-      </p>
+      </CardHead>
       <div className="row" style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
         <input className="gd-in" style={{ minWidth: 260 }} value={name} onChange={(e) => setName(e.target.value)} placeholder={L('Paket adı', 'Pack name')} />
         <button className="btn ghost small" onClick={() => pickWhere((e) => e.commercial === 'yes')}>

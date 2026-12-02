@@ -38,7 +38,10 @@ const P: Record<string, string> = {
   back: 'M15 6l-6 6 6 6',
   gauge: 'M12 14l4-4M3.5 18a9 9 0 1 1 17 0',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
-  user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'
+  user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
+  alert: 'M12 3 2 20h20zM12 10v4M12 17h.01',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4'
 }
 
 export type IconName = keyof typeof P

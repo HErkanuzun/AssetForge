@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Ayarlar: yapay zeka sağlayıcıları ve görev atamaları (ModelSettings), MCP sunucusu ve dış araçlar (McpSettings)
+import { CardHead } from './overlay'
 import { useEffect, useState } from 'react'
 import type { LlmProvider, LlmRoles, McpServerConfig, McpServerStatus } from '../../../shared/types'
 import { useStore } from '../store'
@@ -96,18 +97,22 @@ export function ModelSettings() {
 
   return (
     <section className="card">
-      <h2>{L('Sağlayıcılar', 'Providers')}</h2>
-      <p className="muted small">
-        {L(
-          'Claude varsayılandır. Yerel modeller (Ollama, LM Studio, vLLM) ya da başka API’ler (OpenRouter, OpenAI uyumlu her uç) eklenebilir ve görevlere ayrı ayrı atanabilir. Yerel modellerde araç kullanımı (tool calling) destekleyen bir model seçin — ör. Qwen3, Llama 3.3/4, Mistral Small 3. OpenAI uyumlu kayıtlar ayrıca hatlardaki ',
-          'Claude is the default. Local models (Ollama, LM Studio, vLLM) or other APIs (OpenRouter, any OpenAI-compatible endpoint) can be added and assigned to tasks one by one. For local models, pick one that supports tool calling — e.g. Qwen3, Llama 3.3/4, Mistral Small 3. OpenAI-compatible entries are also used by the pipeline nodes '
-        )}
-        <b>{L('OpenAI Uyumlu Görsel', 'OpenAI-Compatible Image')}</b>
-        {L(' ve ', ' and ')}
-        <b>{L('Ses Satırı (TTS)', 'Voice Line (TTS)')}</b> {L('düğümlerinde kullanılır (görsel/ses modelinin adı düğümde seçilir); ', '(the image/audio model name is chosen on the node); the ')}
-        <b>{L('HTTP İsteği', 'HTTP Request')}</b>
-        {L(' düğümü de anahtarını buradan alabilir.', ' node can take its key from here too.')}
-      </p>
+      <CardHead
+        title={L('Sağlayıcılar', 'Providers')}
+        desc={
+          <>
+            {L(
+              'Claude varsayılandır. Yerel modeller (Ollama, LM Studio, vLLM) ya da başka API’ler (OpenRouter, OpenAI uyumlu her uç) eklenebilir ve görevlere ayrı ayrı atanabilir. Yerel modellerde araç kullanımı (tool calling) destekleyen bir model seçin — ör. Qwen3, Llama 3.3/4, Mistral Small 3. OpenAI uyumlu kayıtlar ayrıca hatlardaki ',
+              'Claude is the default. Local models (Ollama, LM Studio, vLLM) or other APIs (OpenRouter, any OpenAI-compatible endpoint) can be added and assigned to tasks one by one. For local models, pick one that supports tool calling — e.g. Qwen3, Llama 3.3/4, Mistral Small 3. OpenAI-compatible entries are also used by the pipeline nodes '
+            )}
+            <b>{L('OpenAI Uyumlu Görsel', 'OpenAI-Compatible Image')}</b>
+            {L(' ve ', ' and ')}
+            <b>{L('Ses Satırı (TTS)', 'Voice Line (TTS)')}</b> {L('düğümlerinde kullanılır (görsel/ses modelinin adı düğümde seçilir); ', '(the image/audio model name is chosen on the node); the ')}
+            <b>{L('HTTP İsteği', 'HTTP Request')}</b>
+            {L(' düğümü de anahtarını buradan alabilir.', ' node can take its key from here too.')}
+          </>
+        }
+      />
       <div className="prov">
         <b>Claude (Anthropic)</b>
         <span className="muted small">{L('Anthropic API · anahtar “Hesaplar ve API”de', 'Anthropic API · key in “Accounts and API”')}</span>
@@ -252,13 +257,13 @@ export function McpSettings() {
   return (
     <>
       <section className="card">
-        <h2>{L('Claude’u bağla — AssetForge MCP sunucusu', 'Connect Claude — AssetForge MCP server')}</h2>
-        <p className="muted small">
-          {L(
+        <CardHead
+          title={L('Claude’u bağla — AssetForge MCP sunucusu', 'Connect Claude — AssetForge MCP server')}
+          desc={L(
             'AssetForge kendi araçlarını (asset oluşturma, üretim başlatma, sonuçları görme, animasyon, Unreal Python) MCP üzerinden dışarı açar. Claude Code ya da Claude Desktop bağlanınca projeni sohbetten yönetebilir. Yalnızca bu bilgisayardan (127.0.0.1) ve aşağıdaki gizli anahtarla erişilir.',
             'AssetForge exposes its own tools (creating assets, starting generation, viewing results, animation, Unreal Python) over MCP. Once Claude Code or Claude Desktop connects, it can manage your project from chat. Only reachable from this computer (127.0.0.1) and with the secret key below.'
           )}
-        </p>
+        />
         <div className="row" style={{ marginBottom: 8 }}>
           <Toggle value={s.mcpExpose.enabled} onChange={(v) => patch({ mcpExpose: { ...s.mcpExpose, enabled: v } }).then(refreshMcp)} label={L('Sunucu açık', 'Server on')} />
           <span className="dim small">Port</span>
@@ -302,13 +307,13 @@ export function McpSettings() {
       </section>
 
       <section className="card">
-        <h2>{L('Dış araç sunucuları (MCP)', 'External tool servers (MCP)')}</h2>
-        <p className="muted small">
-          {L(
+        <CardHead
+          title={L('Dış araç sunucuları (MCP)', 'External tool servers (MCP)')}
+          desc={L(
             'Blender MCP, Unreal MCP, dosya sistemi, arama gibi MCP sunucularını ekle; araçları Yapımcı’ya katılır. “Onaysız çalıştır” kapalıyken her çağrı için onay istenir.',
             'Add MCP servers such as Blender MCP, Unreal MCP, file system or search; their tools join the Producer. While “Run without approval” is off, every call asks for approval.'
           )}
-        </p>
+        />
         {s.mcpServers.map((x) => {
           const st = mcp?.servers.find((y) => y.id === x.id)
           return (

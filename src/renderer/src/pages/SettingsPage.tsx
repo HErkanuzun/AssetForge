@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Ayarlar: solda kategori menüsü (arama ile), sağda yalnızca seçili kategori
+import { CardHead, Modal } from '../components/overlay'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AsyncButton, Field, NumberInput, Select, TextInput, Toggle } from '../components/ui'
 import { Icon, type IconName } from '../components/icons'
@@ -155,8 +156,7 @@ function KeyField({ name, label, has, link }: { name: KeyName; label: string; ha
 function Card({ title, desc, children }: { title: string; desc?: ReactNode; children: ReactNode }) {
   return (
     <section className="card">
-      <h2>{title}</h2>
-      {desc && <p className="muted small">{desc}</p>}
+      <CardHead title={title} desc={desc} />
       {children}
     </section>
   )
@@ -253,6 +253,7 @@ export default function SettingsPage() {
     return null
   }
 
+  const [keysOpen, setKeysOpen] = useState(false)
   const test = async (fn: () => Promise<unknown>, label: string) => {
     try {
       const r = await fn()
@@ -281,16 +282,48 @@ export default function SettingsPage() {
               'If you already have a key, paste it here. It is never written to the project file; it is stored encrypted on this computer.'
             )}
           >
-            <KeyField name="anthropic" label="Claude (Anthropic)" has={s.hasKeys.anthropic} link="platform.claude.com → API Keys" />
-            <KeyField name="meshy" label="Meshy" has={s.hasKeys.meshy} link="meshy.ai → Settings → API" />
-            <KeyField name="elevenlabs" label="ElevenLabs" has={s.hasKeys.elevenlabs} link="elevenlabs.io → Profile → API keys" />
-            <KeyField name="huggingface" label="Hugging Face" has={s.hasKeys.huggingface} link="huggingface.co → Settings → Access Tokens" />
-            <div className="row">
-              <AsyncButton onClick={() => test(window.forge.testClaude, 'Claude')}>{L('Claude’u test et', 'Test Claude')}</AsyncButton>
-              <AsyncButton onClick={() => test(async () => L(`${await window.forge.testMeshy()} kredi`, `${await window.forge.testMeshy()} credits`), 'Meshy')}>
-                {L('Meshy bakiyesi', 'Meshy balance')}
-              </AsyncButton>
+            <div className="row wrap" style={{ gap: 8 }}>
+              {(
+                [
+                  ['anthropic', 'Claude'],
+                  ['meshy', 'Meshy'],
+                  ['elevenlabs', 'ElevenLabs'],
+                  ['huggingface', 'Hugging Face']
+                ] as const
+              ).map(([k, label]) => (
+                <span key={k} className={`chip soft key-chip ${s.hasKeys[k] ? 'ok' : ''}`}>
+                  {s.hasKeys[k] ? '✓' : '○'} {label}
+                </span>
+              ))}
+              <span style={{ flex: 1 }} />
+              <button className="btn" onClick={() => setKeysOpen(true)}>
+                <Icon name="edit" size={14} /> {L('Anahtarları düzenle', 'Edit keys')}
+              </button>
             </div>
+            <Modal
+              open={keysOpen}
+              onClose={() => setKeysOpen(false)}
+              side
+              icon={<Icon name="link" size={18} />}
+              title={L('Anahtarları elle gir', 'Enter keys manually')}
+              sub={L('Bu bilgisayarda şifreli saklanır; proje dosyasına yazılmaz.', 'Stored encrypted on this computer; never written to the project file.')}
+              footer={
+                <>
+                  <AsyncButton onClick={() => test(window.forge.testClaude, 'Claude')}>{L('Claude’u test et', 'Test Claude')}</AsyncButton>
+                  <AsyncButton onClick={() => test(async () => L(`${await window.forge.testMeshy()} kredi`, `${await window.forge.testMeshy()} credits`), 'Meshy')}>
+                    {L('Meshy bakiyesi', 'Meshy balance')}
+                  </AsyncButton>
+                  <button className="btn primary" onClick={() => setKeysOpen(false)}>
+                    {L('Bitti', 'Done')}
+                  </button>
+                </>
+              }
+            >
+              <KeyField name="anthropic" label="Claude (Anthropic)" has={s.hasKeys.anthropic} link="platform.claude.com → API Keys" />
+              <KeyField name="meshy" label="Meshy" has={s.hasKeys.meshy} link="meshy.ai → Settings → API" />
+              <KeyField name="elevenlabs" label="ElevenLabs" has={s.hasKeys.elevenlabs} link="elevenlabs.io → Profile → API keys" />
+              <KeyField name="huggingface" label="Hugging Face" has={s.hasKeys.huggingface} link="huggingface.co → Settings → Access Tokens" />
+            </Modal>
           </Card>
         </>
       )
@@ -722,8 +755,7 @@ export default function SettingsPage() {
       </nav>
       <div className="split-main set-main">
         <header className="set-head">
-          <h2>{current.label}</h2>
-          <p className="muted small">{current.desc}</p>
+          <CardHead title={current.label} desc={current.desc} />
         </header>
         {body}
       </div>

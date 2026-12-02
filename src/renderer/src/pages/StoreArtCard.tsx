@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Mağaza görselleri kartı: anahtar görsel (üretilmiş görsellerden ya da dosyadan), odak (önizlemeye tıkla),
 // başlık / logo → Steam ve itch.io kapsülleri.
+import { CardHead } from '../components/overlay'
 import { useEffect, useState } from 'react'
 import type { ReleaseSettings } from '../../../shared/build'
 import { keyArtAsset, nextPromoId, STORE_ASSETS, type PromoResult, type StoreId } from '../../../shared/promo'
@@ -47,8 +48,18 @@ export default function StoreArtCard() {
 
   return (
     <section className="card">
-      <div className="row between">
-        <h3>{L('Mağaza görselleri (Steam / itch.io)', 'Store art (Steam / itch.io)')}</h3>
+      <CardHead
+        title={L('Mağaza görselleri (Steam / itch.io)', 'Store art (Steam / itch.io)')}
+        sub={L('Tek anahtar görselden tüm Steam ve itch.io kapsülleri.', 'Every Steam and itch.io capsule from one key art image.')}
+        info={
+          <>
+            {L(
+              'Tek anahtar görselden tüm kapsüller: konu üçte bire, oyun adı karşı tarafa yerleşir; dikey kapsüllerde ad alta iner. Library Hero ve sayfa arka planı metinsizdir, logo ayrıca saydam PNG olarak çıkar. En iyi sonuç için en az 3840×2160 anahtar görsel.',
+              'All capsules from one key art image: the subject sits on a third and the game name on the other side; in vertical capsules the name moves to the bottom. Library Hero and the page background have no text, and the logo comes out as a separate transparent PNG. For best results, use key art of at least 3840×2160.'
+            )}
+          </>
+        }
+      >
         <AsyncButton
           className="primary"
           disabled={!rs.keyArt || (!title.trim() && !rs.logo)}
@@ -62,13 +73,7 @@ export default function StoreArtCard() {
         >
           {L('Görselleri üret', 'Make images')}
         </AsyncButton>
-      </div>
-      <p className="muted small">
-        {L(
-          'Tek anahtar görselden tüm kapsüller: konu üçte bire, oyun adı karşı tarafa yerleşir; dikey kapsüllerde ad alta iner. Library Hero ve sayfa arka planı metinsizdir, logo ayrıca saydam PNG olarak çıkar. En iyi sonuç için en az 3840×2160 anahtar görsel.',
-          'All capsules from one key art image: the subject sits on a third and the game name on the other side; in vertical capsules the name moves to the bottom. Library Hero and the page background have no text, and the logo comes out as a separate transparent PNG. For best results, use key art of at least 3840×2160.'
-        )}
-      </p>
+      </CardHead>
       <div className="grid2">
         <div>
           <Field label={L('Anahtar görsel', 'Key art')} help={L('Üretilmiş görsellerden seçin ya da dosya verin', 'Pick from generated images or give a file')}>

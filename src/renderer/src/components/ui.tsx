@@ -2,12 +2,21 @@
 import { type ReactNode, useState } from 'react'
 
 import { L } from '../../../shared/i18n'
+import { Tip } from './overlay'
+
+/** Kısa yardım alanın altında kalır; uzun yardım etiketin yanındaki ipucuna taşınır (yazı kalabalığı olmasın) */
+const SHORT_HELP = 56
+
 export function Field({ label, help, children, wide }: { label: string; help?: string; children: ReactNode; wide?: boolean }) {
+  const long = !!help && help.length > SHORT_HELP
   return (
     <label className={`field ${wide ? 'wide' : ''}`}>
-      <span className="field-label">{label}</span>
+      <span className="field-label">
+        {label}
+        {long && <Tip text={help} />}
+      </span>
       {children}
-      {help && <span className="field-help">{help}</span>}
+      {help && !long && <span className="field-help">{help}</span>}
     </label>
   )
 }

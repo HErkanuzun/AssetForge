@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Ayarlar → Hakkında: uygulama güncellemesi (denetle, indir, yeniden başlat ve kur)
+import { CardHead } from './overlay'
 import { useEffect, useState } from 'react'
 import type { UpdateState } from '../../../shared/types'
 import { L, locale } from '../../../shared/i18n'
@@ -66,18 +67,22 @@ export default function UpdateCard() {
 
   return (
     <section className="card">
-      <h2>{L('Güncellemeler', 'Updates')}</h2>
-      <p className="muted small">
-        {st.mode === 'portable'
-          ? L(
-              'Taşınabilir sürüm kendini güncelleyemez: yeni sürüm çıkınca haber verir, indirmeyi sürüm sayfasından yaparsın. Ayarların ve projelerin yeni sürümde de kalır.',
-              'The portable version cannot update itself: it tells you when a new version is out and you download it from the release page. Your settings and projects carry over.'
-            )
-          : L(
-              'Yeni sürüm GitHub Releases’ten indirilir ve kurulmadan önce SHA-512 ile doğrulanır (imzalı sürümlerde yayıncı imzası da). Kurulum iş yokken yapılır; ayarlar, anahtarlar ve projeler korunur.',
-              'New versions are downloaded from GitHub Releases and verified with SHA-512 before installing (signed releases also check the publisher signature). Installing waits until no job is running; settings, keys and projects are kept.'
-            )}
-      </p>
+      <CardHead
+        title={L('Güncellemeler', 'Updates')}
+        desc={
+          <>
+            {st.mode === 'portable'
+              ? L(
+                  'Taşınabilir sürüm kendini güncelleyemez: yeni sürüm çıkınca haber verir, indirmeyi sürüm sayfasından yaparsın. Ayarların ve projelerin yeni sürümde de kalır.',
+                  'The portable version cannot update itself: it tells you when a new version is out and you download it from the release page. Your settings and projects carry over.'
+                )
+              : L(
+                  'Yeni sürüm GitHub Releases’ten indirilir ve kurulmadan önce SHA-512 ile doğrulanır (imzalı sürümlerde yayıncı imzası da). Kurulum iş yokken yapılır; ayarlar, anahtarlar ve projeler korunur.',
+                  'New versions are downloaded from GitHub Releases and verified with SHA-512 before installing (signed releases also check the publisher signature). Installing waits until no job is running; settings, keys and projects are kept.'
+                )}
+          </>
+        }
+      />
       <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <span className="small" style={{ flex: '1 1 260px', color: st.status === 'error' ? 'var(--err)' : undefined }}>
           {statusLine(st)}

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Empty } from '../components/overlay'
 import { useMemo, useState } from 'react'
 import type { AssetKind } from '../../../shared/types'
 import { suggestPipeline } from '../../../shared/templates'
@@ -59,7 +60,7 @@ export default function LibraryPage() {
     <div className="library" style={{ position: 'relative' }}>
       <div className="lib-head">
         <h1 style={{ margin: 0 }}>{L('Kütüphane', 'Library')}</h1>
-        <span className="muted">{p.assets.length} asset</span>
+        <span className="muted">{L(`${p.assets.length} asset`, `${p.assets.length} ${p.assets.length === 1 ? 'asset' : 'assets'}`)}</span>
         <span className="spacer" />
         <div className="composer" style={{ padding: '2px 4px 2px 12px', maxWidth: 280, borderRadius: 12 }}>
           <Icon name="search" size={15} style={{ color: 'var(--muted)', alignSelf: 'center' }} />
@@ -92,15 +93,18 @@ export default function LibraryPage() {
 
       {list.length === 0 ? (
         <div className="stage-empty" style={{ position: 'relative', flex: 1 }}>
-          <div>
-            <h2>{L('Burası henüz boş', 'Nothing here yet')}</h2>
-            <p className="muted">
-              {L('Atölye’de bir brief başlat ya da Tablo görünümünden asset listesi (Excel/CSV) içe aktar.', 'Start a brief in the Workshop, or import an asset list (Excel/CSV) from the Table view.')}
-            </p>
+          <Empty
+            icon={<Icon name="library" size={26} />}
+            title={L('Burası henüz boş', 'Nothing here yet')}
+            text={L(
+              'Atölye’de bir brief başlat ya da Tablo görünümünden asset listesi (Excel/CSV) içe aktar.',
+              'Start a brief in the Workshop, or import an asset list (Excel/CSV) from the Table view.'
+            )}
+          >
             <button className="btn primary" onClick={() => nav.go('home')}>
               <Icon name="spark" size={15} /> {L('Atölye’ye git', 'Go to Workshop')}
             </button>
-          </div>
+          </Empty>
         </div>
       ) : (
         <div className="gallery">

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Oyun derlemesi kartı: Unreal projesi, sürüm / yapılandırma, Steam ve itch.io kimlikleri; canlı aşama ve günlük.
+import { CardHead } from '../components/overlay'
 import { useEffect, useRef, useState } from 'react'
 import { STAGE_LABEL, describePluginIssue, type BuildConfig, type BuildResult, type BuildStage, type ReleaseSettings, type UeProjectInfo } from '../../../shared/build'
 import { AsyncButton, Field, Select, TextInput } from '../components/ui'
@@ -62,8 +63,23 @@ export default function BuildCard() {
 
   return (
     <section className="card">
-      <div className="row between">
-        <h3>{L('Oyun derlemesi (Win64)', 'Game build (Win64)')}</h3>
+      <CardHead
+        title={L('Oyun derlemesi (Win64)', 'Game build (Win64)')}
+        sub={L('Unreal’ın Package Project derlemesi, yükleme betikleriyle.', 'Unreal’s Package Project build, with upload scripts.')}
+        info={
+          <>
+            {L(
+              'Unreal’ın “Package Project” komutuyla aynı derleme (RunUAT BuildCookRun): pişirme, pak / IoStore, önkoşullar. Çıktı ',
+              'The same build as Unreal’s “Package Project” command (RunUAT BuildCookRun): cook, pak / IoStore, prerequisites. Output goes to '
+            )}
+            <code>release/builds/</code>
+            {L(
+              '; ZIP, Steam (SteamPipe) ve itch.io (butler) yükleme betikleri yanına yazılır. İlk derleme gölgelendiriciler yüzünden uzun sürebilir.',
+              '; ZIP, Steam (SteamPipe) and itch.io (butler) upload scripts are written next to it. The first build can take long because of shaders.'
+            )}
+          </>
+        }
+      >
         <div className="row" style={{ gap: 8 }}>
           {busy && (
             <button className="btn ghost" onClick={() => window.forge.release.cancelBuild()}>
@@ -105,18 +121,7 @@ export default function BuildCard() {
             {busy ? L('Derleniyor…', 'Building…') : L('Derle', 'Build')}
           </AsyncButton>
         </div>
-      </div>
-      <p className="muted small">
-        {L(
-          'Unreal’ın “Package Project” komutuyla aynı derleme (RunUAT BuildCookRun): pişirme, pak / IoStore, önkoşullar. Çıktı ',
-          'The same build as Unreal’s “Package Project” command (RunUAT BuildCookRun): cook, pak / IoStore, prerequisites. Output goes to '
-        )}
-        <code>release/builds/</code>
-        {L(
-          '; ZIP, Steam (SteamPipe) ve itch.io (butler) yükleme betikleri yanına yazılır. İlk derleme gölgelendiriciler yüzünden uzun sürebilir.',
-          '; ZIP, Steam (SteamPipe) and itch.io (butler) upload scripts are written next to it. The first build can take long because of shaders.'
-        )}
-      </p>
+      </CardHead>
       <div className="grid2">
         <Field label={L('Unreal projesi (.uproject)', 'Unreal project (.uproject)')} help={L('Boş = açık editördeki proje', 'Empty = the project open in the editor')}>
           <div className="row" style={{ gap: 6 }}>
