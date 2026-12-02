@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- **Vehicles now sit on their wheels and drive in Unreal.** Tested live for the first time (Blender assembly → Unreal import → vehicle Blueprint from a KirilmaVehicles template → Play in Editor, next to the template car): the generated car hovered at wheel height, reared up under throttle and rolled over. Causes and fixes:
+  - The assembly FBX came into Unreal with a 100× scale on the root bone (metres scene + FBX unit scaling). Chaos divides wheel positions by the root body's transform, so it put all four wheels at the middle of the car. The assembly is now exported in centimetres with the scale applied to the bones, mesh and damage shapes, and sliding-part clips are written in centimetres.
+  - The root bone pointed up and arrived in Unreal rolled 90°, so the car lay on its side. It now points forward-flat.
+  - When the template's wheel classes are missing (template dependencies not in the project), the vehicle script crashed. It now builds front (steering) and rear (handbrake) wheel Blueprints from `ChaosVehicleWheel`.
+  - The template's own visual parts (body, wheel and glass static meshes) showed on top of the generated model. They are emptied and hidden; inherited ones are reported instead of changed.
+  - The center of mass is pinned to the root bone instead of the middle of the collision boxes.
+- Measured after the fixes: wheels touch the ground (0.1 cm gap), the car drives 870 m straight at full throttle with 0.01° roll, the same as the template car.
+
+### Tests
+- `tests/vehicle.live.test.ts` (`AF_VEHICLE_LIVE=1`, `AF_VEHICLE_SOURCE=<Unreal project with KirilmaVehicles>`): builds a test sedan in Blender, makes the vehicle Blueprint in a temporary Unreal project and drives it in Play in Editor beside the template car. Checks bones, wheel classes and sizes, doors, seats, damage morphs, root bone scale, hidden template visuals, wheel contact and ground gap at rest, distance and roll under throttle.
+
 ## [0.23.2] - 2026-12-02
 
 ### Fixed

@@ -596,7 +596,10 @@ def cmd_build():
     eb = arm_data.edit_bones
     root = eb.new("root")
     root.head = (0, 0, 0)
-    root.tail = (0, 0, size * 0.1)
+    # Kök kemik yatay (+Y) ve dönüşsüz: Unreal'da dönüşü sıfır olur. Yukarı bakan kök Unreal'a 90° yatık gelir; Chaos araç
+    # fiziği kök gövdenin yönünü aracın "yukarısı" sayar ve araç yan yatar.
+    root.tail = (0, size * 0.1, 0)
+    root.roll = 0
     bone_len = size * 0.06
     for rp in report_parts:
         b = eb.new(rp["name"])
@@ -682,8 +685,22 @@ def cmd_build():
         if s.material and not s.material.name.startswith("Forge"):
             s.material.name = "M_%s%s" % (args.name, "" if len(mesh.material_slots) == 1 else "_%d" % (k + 1))
 
+    # Unreal birimi: 1 Blender birimi = 1 cm, armatür ve mesh ölçeği 1. Metre sahnesi FBX_SCALE_UNITS ile Unreal'a kök
+    # kemikte 100 ölçekle gelir; Chaos tekerlek konumlarını kök gövdenin matrisiyle böler ve dört tekerleği de aracın
+    # merkezinde (≈1 cm) sanır: araç tekerlek merkezi yüksekliğinde havada durur, gazda öne kalkıp devrilir.
+    # Ölçek veriye işlenir (kemikler, köşeler, ezilme şekilleri); kayan parça klipleri de cm yazılır.
+    U = 100.0
+    mesh.parent = None
+    for ob in (arm, mesh):
+        ob.location = ob.location * U
+        ob.scale = (U, U, U)
+    select_only([arm, mesh], arm)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    mesh.parent = arm
+    bpy.context.scene.unit_settings.scale_length = 0.01
+
     # Varsayılan eksenler: Blender +X → Unreal +X (ileri), +Z → +Z; Unreal Y'yi kendisi çevirir
-    fbx_common = dict(add_leaf_bones=False, mesh_smooth_type="FACE", apply_scale_options="FBX_SCALE_UNITS", use_armature_deform_only=False)
+    fbx_common =dict(add_leaf_bones=False, mesh_smooth_type="FACE", apply_scale_options="FBX_SCALE_UNITS", use_armature_deform_only=False)
     sk_path = os.path.join(args.out, "SK_%s.fbx" % args.name)
     select_only([arm, mesh], arm)
     bpy.ops.export_scene.fbx(filepath=sk_path, use_selection=True, path_mode="COPY", embed_textures=True, bake_anim=False, colors_type="LINEAR", **fbx_common)
@@ -711,7 +728,7 @@ def cmd_build():
             for t, val in tr["keys"]:
                 fr = 1 + int(round(float(t) * fps))
                 if mot.get("type") == "translate":
-                    pb.location = (0, float(val), 0)  # kemiğin Y'si = hareket ekseni
+                    pb.location = (0, float(val) * U, 0)  # kemiğin Y'si = hareket ekseni; m → cm
                     pb.keyframe_insert("location", frame=fr)
                 else:
                     pb.rotation_euler = (0, math.radians(float(val)), 0)

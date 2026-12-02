@@ -158,9 +158,32 @@ def duplicate(src, dest, name):
     return obj
 
 
-def wheel_class(src_cls, dest, name, radius, width, mods):
-    src = src_cls.get_outer().get_path_name()
-    bp = duplicate(src, dest, name)
+def new_wheel_bp(dest, name, front):
+    """Şablonun tekerlek sınıfı yoksa (ya da yüklenemediyse) ChaosVehicleWheel'den yeni tekerlek Blueprint'i"""
+    path = dest + "/" + name
+    if eal.does_asset_exist(path):
+        eal.delete_asset(path)
+    f = unreal.BlueprintFactory()
+    f.set_editor_property("parent_class", unreal.ChaosVehicleWheel)
+    bp = asset_tools.create_asset(name, dest, unreal.Blueprint, f)
+    if not bp:
+        raise RuntimeError("tekerlek Blueprint'i oluşturulamadı: " + path)
+    cdo = unreal.get_default_object(unreal.BlueprintEditorLibrary.generated_class(bp))
+    for k, v in (("affected_by_steering", front), ("max_steer_angle", 40.0 if front else 0.0), ("affected_by_handbrake", not front), ("affected_by_engine", True)):
+        try:
+            cdo.set_editor_property(k, v)
+        except Exception as e:  # noqa: BLE001
+            out["notes"].append("%s.%s: %s" % (name, k, e))
+    return bp
+
+
+def wheel_class(src_cls, dest, name, radius, width, mods, front=True):
+    src = src_cls.get_outer().get_path_name() if src_cls else ""
+    if src and eal.does_asset_exist(src):
+        bp = duplicate(src, dest, name)
+    else:
+        bp = new_wheel_bp(dest, name, front)
+        out["notes"].append("şablonun %s tekerlek sınıfı yok: %s ChaosVehicleWheel'den kuruldu" % ("ön" if front else "arka", name))
     gen = unreal.BlueprintEditorLibrary.generated_class(bp)
     cdo = unreal.get_default_object(gen)
     cdo.set_editor_property("wheel_radius", radius)
@@ -175,6 +198,35 @@ def wheel_class(src_cls, dest, name, radius, width, mods):
     return unreal.BlueprintEditorLibrary.generated_class(bp)
 
 
+def clear_template_visuals(bp):
+    """Şablonun kendi görsel parçaları (gövde / tekerlek / cam static mesh'leri) üretilen modelin üstünde görünmesin.
+    Bileşenler silinmez (şablonun grafiği onlara başvuruyor olabilir); mesh'leri boşaltılır ve gizlenir.
+    Üst Blueprint'ten miras gelen bileşenlere dokunulmaz (üst sınıf değişirdi)."""
+    cleared, inherited = [], []
+    try:
+        sds = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
+        lib = unreal.SubobjectDataBlueprintFunctionLibrary
+        for h in sds.k2_gather_subobject_data_for_blueprint(bp):
+            d = lib.get_data(h)
+            o = lib.get_object(d)
+            if not isinstance(o, unreal.StaticMeshComponent) or not o.get_editor_property("static_mesh"):
+                continue
+            name = str(lib.get_variable_name(d))
+            if lib.is_inherited_component(d):
+                inherited.append(name)
+                continue
+            o.modify()
+            o.set_editor_property("static_mesh", None)
+            o.set_editor_property("visible", False)
+            cleared.append(name)
+    except Exception as e:  # noqa: BLE001
+        out["notes"].append("şablonun görsel parçaları temizlenemedi: %s" % e)
+    if cleared:
+        out["notes"].append("şablonun görsel parçaları kaldırıldı: " + ", ".join(cleared))
+    if inherited:
+        out["notes"].append("üst sınıftan gelen görsel parçalar duruyor (elle gizleyin): " + ", ".join(inherited))
+
+
 def step_assemble():
     dest = M["dest"]
     asm = M["assembly"]
@@ -183,6 +235,7 @@ def step_assemble():
     dims = asm["dims"]
     L, W, H = dims[0] * 100, dims[1] * 100, dims[2] * 100
     bp = duplicate(M["template"], dest, "BP_" + M["name"])
+    clear_template_visuals(bp)
     gen = unreal.BlueprintEditorLibrary.generated_class(bp)
     cdo = unreal.get_default_object(gen)
     comp = cdo.get_editor_property("mesh")
@@ -201,9 +254,10 @@ def step_assemble():
     wheels = [p for p in parts if p.get("role") in ("wheel", "tire")]
     mv = cdo.get_editor_property("vehicle_movement_component")
     tmpl = list(mv.get_editor_property("wheel_setups"))
-    if wheels and tmpl:
-        front_src = tmpl[0].get_editor_property("wheel_class")
-        rear_src = tmpl[-1].get_editor_property("wheel_class")
+    if wheels:
+        # Şablonun ön / arka tekerlek sınıfları kopyalanır; yoksa (eksik bağımlılık) ChaosVehicleWheel'den kurulur
+        front_src = tmpl[0].get_editor_property("wheel_class") if tmpl else None
+        rear_src = tmpl[-1].get_editor_property("wheel_class") if tmpl else None
         xs = sorted(p["pivot"][0] for p in wheels)
         mid = (xs[0] + xs[-1]) / 2
         front = [p for p in wheels if p["pivot"][0] >= mid]
@@ -216,8 +270,8 @@ def step_assemble():
 
         fr, fw = measure(front or wheels)
         rr, rw = measure(rear or wheels)
-        fcls = wheel_class(front_src, dest, "WC_%s_Front" % M["name"], fr, fw, {})
-        rcls = wheel_class(rear_src, dest, "WC_%s_Rear" % M["name"], rr, rw, {})
+        fcls = wheel_class(front_src, dest, "WC_%s_Front" % M["name"], fr, fw, {}, True)
+        rcls = wheel_class(rear_src, dest, "WC_%s_Rear" % M["name"], rr, rw, {}, False)
         setups = []
         order = sorted(front, key=lambda p: -p["pivot"][1]) + sorted(rear, key=lambda p: -p["pivot"][1])  # ön sol, ön sağ, arka sol, arka sağ
         for p in order:
@@ -227,8 +281,18 @@ def step_assemble():
             setups.append(ws)
         mv.set_editor_property("wheel_setups", setups)
         out["notes"].append("tekerlek: %d (ön r=%.0f cm g=%.0f, arka r=%.0f cm g=%.0f)" % (len(setups), fr, fw, rr, rw))
+        # Ağırlık merkezi kök kemikte (modelin tabanı, ortası). Fizik kutularından hesaplanan merkez gövdenin ortasında
+        # (≈ yüksekliğin yarısı) kalır; canlı testte araç bu yükseklik kadar havada durdu, gazda öne kalkıp yan yattı.
+        # Şablon aracın ağırlık merkezi de kök kemiğine yakın.
+        com = unreal.Vector(0.0, 0.0, 0.0)
+        try:
+            mv.set_editor_property("enable_center_of_mass_override", True)
+            mv.set_editor_property("center_of_mass_override", com)
+            out["notes"].append("ağırlık merkezi kök kemikte (tabanın ortası)")
+        except Exception as e:  # noqa: BLE001
+            out["notes"].append("ağırlık merkezi ayarlanamadı: %s" % e)
     else:
-        out["errors"].append("tekerlek parçası yok; şablonun tekerlek ayarları duruyor")
+        out["errors"].append("modelde tekerlek parçası yok; şablonun tekerlek ayarları duruyor")
 
     # Kapılar / kaput / bagaj (en fazla 4: Anim BP sınırı)
     sounds = M.get("sounds_ue") or {}

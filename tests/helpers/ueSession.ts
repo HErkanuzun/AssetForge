@@ -56,6 +56,8 @@ export interface SessionOptions extends TempProjectOptions {
   prefix: string
   /** Unreal MCP sunucusunu bu portta başlat (ModelContextProtocol eklentisi açılır) */
   mcpPort?: number
+  /** Editör açılmadan önce proje klasörüne dosya koymak için (ör. eklenti, şablon içerik) */
+  prepare?: (projectDir: string) => void
 }
 
 /** Geçici projeyi kurar, editörü açar ve hazır olmasını bekler */
@@ -68,6 +70,7 @@ export async function openTempEditor(name: string, o: SessionOptions): Promise<U
   const base = process.env.AF_UE_TMP || (fs.existsSync('D:\\GameDev') ? 'D:\\GameDev' : os.tmpdir())
   const tmp = fs.mkdtempSync(path.join(base, o.prefix))
   const uproject = writeTempProject(tmp, name, { ...o, plugins })
+  o.prepare?.(path.dirname(uproject))
   const proc = launchEditor(uproject, undefined, o.mcpPort ? ['-ModelContextProtocolStartServer', `-ModelContextProtocolPort=${o.mcpPort}`] : [])
   console.log(`[ue] editör açılıyor: ${uproject} (pid ${proc.pid})`)
   const s: UeSession = { name, tmp, uproject, proc, log: logReader(editorLog(uproject)), mcpUrl }
