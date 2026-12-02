@@ -107,14 +107,26 @@ app talks to it directly, so there is no server of your own to run.
    runs, the app's cloud card says "Cloud storage is not set up on the server".
 3. **Authentication → Sign In / Providers → Email**: on. Leave **Confirm email** on so people verify their
    address with a code.
-4. **Authentication → Emails → SMTP Settings**: set up your own email sender (for example Resend, Brevo or a
-   Gmail app password). Supabase's built-in sender only delivers to your project's team members and a few
-   emails per hour: anyone else gets "The account server cannot send email to this address yet" at sign-up.
-   Until then you can turn **Confirm email** off: people are in right after signing up, but nobody checks
-   that the address is theirs, and password reset still needs email.
-5. **Authentication → Emails → Templates** (editable once your own sender is set up): in **Confirm signup**
-   and **Reset password**, add the code, for example `Your AssetForge code: {{ .Token }}`. With the default
-   link-only emails people paste the link into the code box instead, which works but is clumsier.
+4. **Authentication → Emails → SMTP Settings**: set up your own email sender. Supabase's built-in sender only
+   delivers to your project's team members and a few emails per hour: anyone else gets "The account server
+   cannot send email to this address yet" at sign-up. Until then you can turn **Confirm email** off: people
+   are in right after signing up, but nobody checks that the address is theirs, and password reset still
+   needs email. With [Brevo](https://www.brevo.com) (free plan: 300 emails a day):
+   1. In Brevo, **Senders, Domains & Dedicated IPs → Senders → Add a sender**: name `AssetForge` and the
+      address emails come from. Brevo sends a code to that address to confirm it. An address on your own
+      domain (with the domain authenticated under **Domains**) lands in spam less often than a free mailbox.
+   2. **SMTP & API → SMTP → Generate a new SMTP key**. Keep the key to yourself: it can send email as you.
+   3. In Supabase, turn on **Enable custom SMTP** and fill in: sender email = the address from step 1, sender
+      name `AssetForge`, host `smtp-relay.brevo.com`, port `587`, username = the **Login** shown on Brevo's
+      SMTP page (it ends in `@smtp-brevo.com`), password = the SMTP key.
+   4. **Authentication → Rate Limits**: the email limit starts at 30 an hour; raise it if many people sign up
+      at once.
+5. **Authentication → Emails → Templates** (editable once your own sender is set up): paste
+   [`server/email/confirm-signup.html`](../../server/email/confirm-signup.html) into **Confirm signup** and
+   [`server/email/reset-password.html`](../../server/email/reset-password.html) into **Reset password**
+   (the subject line is in the comment at the top of each file). They show the 6-digit code in Turkish and
+   English, with the link underneath for anyone who prefers to paste it. With Supabase's default link-only
+   emails people paste the link into the code box instead, which works but is clumsier.
 6. **Project Settings → API Keys**: copy the **Project URL** and the **Publishable key** (`sb_publishable_…`,
    or the legacy `anon` key). Never use the **secret** / `service_role` key: anything built into the app can be
    read by anyone, and that key opens the whole database. The setup command and the app refuse it.

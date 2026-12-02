@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- Sign-up and password reset emails (`server/email/`): the 6-digit code in Turkish and English, with the link as a fallback. The [accounts guide](docs/guide/accounts.md#set-up-the-account-server-maintainers) now walks through sending them with Brevo.
+
+### Changed
+- GitHub release notes cover every version since the last one published on GitHub: the new version's full notes, then one line of highlights per version in between. Links to the guides point at the tagged version.
+
 ## [0.24.0] - 2026-12-02
 
 ### Added

@@ -27,10 +27,19 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+      # Önceki yayınlanmış sürümden bu yana GitHub'a tek tek çıkmamış sürümler varsa notta özetlenir
       - name: Release notes from CHANGELOG.md
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
-        run: node scripts/release-notes.mjs ${{ github.ref_name }} > release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREV=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName' || true)
+          if [ -n "$PREV" ] && [ "$PREV" != "${{ github.ref_name }}" ]; then
+            node scripts/release-notes.mjs ${{ github.ref_name }} --since "$PREV" > release-notes.md
+          else
+            node scripts/release-notes.mjs ${{ github.ref_name }} > release-notes.md
+          fi
       - uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
         with:

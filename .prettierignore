@@ -6,3 +6,5 @@ resources
 *.md
 docs/api
 site
+# Supabase e-posta şablonları olduğu gibi yapıştırılır
+server/email

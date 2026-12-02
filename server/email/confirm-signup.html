@@ -1,0 +1,28 @@
+<!-- Supabase → Authentication → Emails → Templates → Confirm signup
+     Subject: AssetForge kayıt kodunuz / Your AssetForge sign-up code -->
+<div style="margin:0;padding:32px 16px;background:#f4f4f6;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1d1d24">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;padding:32px 28px;border:1px solid #e4e4ea">
+    <div style="font-size:18px;font-weight:700;color:#e8572e;margin-bottom:20px">AssetForge</div>
+    <p style="margin:0 0 6px;font-size:15px">Merhaba{{ if .Data.name }} {{ .Data.name }}{{ end }},</p>
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.5">
+      Hesabınızı açmak için bu kodu AssetForge'daki kod kutusuna yazın:
+    </p>
+    <div style="font-size:34px;font-weight:700;letter-spacing:10px;text-align:center;padding:16px 0;background:#fff4ef;border:1px solid #f6c7b4;border-radius:10px;color:#1d1d24">
+      {{ .Token }}
+    </div>
+    <p style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#5b5b66">
+      Kod bir saat geçerlidir. Kayıt olmadıysanız bu e-postayı yok sayın.
+    </p>
+    <hr style="border:none;border-top:1px solid #ececf0;margin:24px 0" />
+    <p style="margin:0 0 6px;font-size:15px">Hi{{ if .Data.name }} {{ .Data.name }}{{ end }},</p>
+    <p style="margin:0;font-size:15px;line-height:1.5">
+      Enter the code above in AssetForge's code box to open your account. It is valid for one hour. If you did
+      not sign up, ignore this email.
+    </p>
+    <p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#8a8a94">
+      Kod çalışmazsa bu bağlantıyı kod kutusuna yapıştırın / If the code does not work, paste this link into the
+      code box:<br />
+      <a href="{{ .ConfirmationURL }}" style="color:#e8572e;word-break:break-all">{{ .ConfirmationURL }}</a>
+    </p>
+  </div>
+</div>
