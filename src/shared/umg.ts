@@ -14,6 +14,16 @@ export interface UmgWidgetPlan {
   action: UmgAction
   /** Çubuk dolgu rengi (doğrusal RGB) */
   color?: [number, number, number]
+  /** HUD'da oyuncu verisine bağlı: BP_AF_PlayerStats değişkeni (çubuk: Ad / MaxAd, metin: Ad) */
+  stat?: string
+}
+
+export type StatKind = 'bar' | 'count'
+
+/** BP_AF_PlayerStats: oyuncuya oyun başlarken eklenen veri bileşeni (can, puan ve HUD'un gösterdiği Player.* değerleri) */
+export interface PlayerStatsPlan {
+  path: string
+  vars: { name: string; kind: StatKind }[]
 }
 
 export interface UmgScreenPlan {
@@ -29,10 +39,47 @@ export interface UmgPlan {
   root: string
   accent: [number, number, number]
   screens: UmgScreenPlan[]
-  /** BP_AF_HUD: oyun başlarken gösterilecek widget'lar (HUD'lar, sonra en üstte ana menü); Esc / P ile açılan duraklatma ekranı */
-  hud: { name: string; show: string[]; menu: string | null; pause: string | null }
+  /**
+   * BP_AF_HUD: oyun başlarken gösterilecek widget'lar (HUD'lar, sonra en üstte ana menü); Esc / P ile açılan duraklatma ekranı;
+   * can bitince açılan ekran (yoksa seviye baştan yüklenir)
+   */
+  hud: { name: string; show: string[]; menu: string | null; pause: string | null; gameOver: string | null }
+  stats: PlayerStatsPlan
   rebuild: boolean
 }
+
+/** Her projede olan oyuncu verisi: hasar alanı ve düşman canı düşürür, toplanan eşya puanı artırır */
+export const BASE_STATS: PlayerStatsPlan['vars'] = [
+  { name: 'Health', kind: 'bar' },
+  { name: 'Score', kind: 'count' }
+]
+
+export const playerStatsPath = (contentRoot: string) => `${contentRoot.replace(/\/$/, '')}/Gameplay/BP_AF_PlayerStats`
+
+const HEALTH = /(can\b|sağlık|health|\bhp\b|life|yaşam)/iu
+const SCORE = /(puan|skor|score|altın|gold|para|money|coin|sikke|jeton)/iu
+const GAME_OVER = /(öldün|you died|game over|oyun bitti|görev başarısız|mission failed|koşu bitti|run over|hayatta kalamadın|did not survive|kaybettin|you lose|you lost|defeat|yenildin)/iu
+
+/**
+ * HUD öğesinin bağlandığı oyuncu değeri: "Player.X" bağlaması → X; bağlaması olmayan can çubuğu → Health, puan / altın metni → Score.
+ * Başka bağlamalar (Weapon.Ammo, Vehicle.Speed…) oyuncu verisi değildir, elle bağlanır.
+ */
+export function statOf(type: UiWidgetType, label: string, binding: string): string {
+  if (type !== 'bar' && type !== 'text') return ''
+  const m = /^\s*player\.([A-Za-z0-9_]+)\s*$/i.exec(binding)
+  if (m) {
+    // Toplanan eşyalar puanı artırır: altın / para / jeton gösteren metin de puana bağlanır
+    const n = pascalAscii(m[1], 28)
+    return HEALTH.test(n) ? 'Health' : type === 'text' && SCORE.test(n) ? 'Score' : n
+  }
+  if (binding.trim()) return ''
+  if (type === 'bar' && HEALTH.test(label)) return 'Health'
+  if (type === 'text' && SCORE.test(label)) return 'Score'
+  return ''
+}
+
+/** Can bitince açılacak ekran: adı "öldün / game over / görev başarısız…" olan HUD dışı ekran */
+export const gameOverOf = (screens: UiScreen[]): UiScreen | undefined => screens.find((s) => s.layer !== 'hud' && GAME_OVER.test(s.name))
 
 const TR: Record<string, string> = { ç: 'c', Ç: 'C', ğ: 'g', Ğ: 'G', ı: 'i', İ: 'I', ö: 'o', Ö: 'O', ş: 's', Ş: 'S', ü: 'u', Ü: 'U', â: 'a', î: 'i', û: 'u' }
 
@@ -141,17 +188,29 @@ export function umgPlan(p: Project, o: { rebuild?: boolean } = {}): UmgPlan {
       let name = `${PREFIX[w.type]}_${key}`
       for (let i = 2; names.has(name.toLowerCase()); i++) name = `${PREFIX[w.type]}_${key}${i}`
       names.add(name.toLowerCase())
+      const stat = s.layer === 'hud' ? statOf(w.type, w.label, w.binding) : ''
       return {
         type: w.type,
         label: w.label,
         binding: w.binding,
         name,
         action: w.type === 'button' ? buttonAction(w.label, s, screens, assetOf) : '',
-        ...(w.type === 'bar' ? { color: barColor(w.label, w.binding, accent) } : {})
+        ...(w.type === 'bar' ? { color: barColor(w.label, w.binding, accent) } : {}),
+        ...(stat ? { stat } : {})
       }
     })
     return { id: s.id, asset: assetOf(s), name: s.name, layer: s.layer, title: s === main ? title : s.name, widgets }
   })
+  // Çubuk olarak da kullanılan değer çubuk (Ad + MaxAd) olur; adlar büyük / küçük harf farkı gözetmeden tekil
+  const vars = [...BASE_STATS]
+  for (const w of plans.flatMap((s) => s.widgets)) {
+    if (!w.stat) continue
+    const kind: StatKind = w.type === 'bar' ? 'bar' : 'count'
+    const i = vars.findIndex((v) => v.name.toLowerCase() === w.stat!.toLowerCase())
+    if (i < 0) vars.push({ name: w.stat, kind })
+    else if (kind === 'bar' && vars[i].kind !== 'bar' && i >= BASE_STATS.length) vars[i] = { name: vars[i].name, kind }
+  }
+  const over = gameOverOf(screens)
   return {
     root,
     accent,
@@ -160,8 +219,10 @@ export function umgPlan(p: Project, o: { rebuild?: boolean } = {}): UmgPlan {
       name: 'BP_AF_HUD',
       show: screens.filter((s) => s.layer === 'hud').map(assetOf),
       menu: main ? assetOf(main) : null,
-      pause: pause ? assetOf(pause) : null
+      pause: pause ? assetOf(pause) : null,
+      gameOver: over ? assetOf(over) : null
     },
+    stats: { path: playerStatsPath(p.bible.technical.ueContentRoot), vars },
     rebuild: !!o.rebuild
   }
 }

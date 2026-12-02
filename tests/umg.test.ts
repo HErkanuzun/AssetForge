@@ -28,7 +28,7 @@ vi.mock('../src/main/integrations/ue', async (orig) => {
 
 import { buildUmg } from '../src/main/integrations/ueUmg'
 import { defaultProject } from '../src/shared/templates'
-import { barColor, buttonAction, mainMenuOf, pascalAscii, pauseScreenOf, srgbToLinear, umgPlan } from '../src/shared/umg'
+import { barColor, buttonAction, gameOverOf, mainMenuOf, pascalAscii, pauseScreenOf, srgbToLinear, statOf, umgPlan } from '../src/shared/umg'
 
 const scr = (id: string, name: string, layer: UiScreen['layer'], widgets: UiScreen['widgets'], next: string[] = []): UiScreen => ({ id, name, purpose: '', when: '', layer, widgets, next })
 
@@ -133,7 +133,48 @@ describe('UMG planı', () => {
     expect(hud.widgets.map((w) => w.name)).toEqual(['Bar_Health', 'Bar_Stamina', 'Txt_Score', 'List_Active', 'Btn_Duraklat'])
     expect(hud.widgets[0].color).toEqual([0.8, 0.08, 0.06])
     expect(hud.widgets[4].action).toBe('open:WBP_AF_Duraklatma')
-    expect(plan.hud).toEqual({ name: 'BP_AF_HUD', show: ['WBP_AF_OyunHUD'], menu: 'WBP_AF_AnaMenu', pause: 'WBP_AF_Duraklatma' })
+    expect(plan.hud).toEqual({ name: 'BP_AF_HUD', show: ['WBP_AF_OyunHUD'], menu: 'WBP_AF_AnaMenu', pause: 'WBP_AF_Duraklatma', gameOver: null })
+    // HUD öğeleri oyuncu verisine bağlanır; liste ve menü öğeleri bağlanmaz
+    expect(hud.widgets.map((w) => w.stat ?? '')).toEqual(['Health', 'Stamina', 'Score', '', ''])
+    expect(plan.screens[1].widgets[0].stat).toBeUndefined()
+    expect(plan.stats).toEqual({
+      path: '/Game/Kule/Gameplay/BP_AF_PlayerStats',
+      vars: [
+        { name: 'Health', kind: 'bar' },
+        { name: 'Score', kind: 'count' },
+        { name: 'Stamina', kind: 'bar' }
+      ]
+    })
+  })
+  it('oyuncu verisi bağlaması ve ölüm ekranı', () => {
+    expect(statOf('bar', 'Can', '')).toBe('Health')
+    expect(statOf('bar', 'HP', 'Player.HP')).toBe('Health')
+    expect(statOf('text', 'Altın', 'Player.Gold')).toBe('Score')
+    expect(statOf('text', 'Jeton', '')).toBe('Score')
+    expect(statOf('bar', 'Mana', 'player.mana')).toBe('Mana')
+    expect(statOf('text', 'Öldürme', 'Player.Kills')).toBe('Kills')
+    expect(statOf('text', 'Cephane', 'Weapon.Ammo')).toBe('')
+    expect(statOf('bar', 'Nitro', 'Vehicle.Nitro')).toBe('')
+    expect(statOf('list', 'Can', 'Player.Health')).toBe('')
+    const p = sample()
+    p.design!.screens.push(
+      scr('d', 'Öldün', 'popup', [{ type: 'button', label: 'Tekrar dene', binding: '' }]),
+      scr('x', 'Oyun HUD 2', 'hud', [
+        { type: 'text', label: 'Dayanıklılık', binding: 'Player.Stamina' },
+        { type: 'text', label: 'Öldürme', binding: 'Player.Kills' }
+      ])
+    )
+    const plan = umgPlan(p)
+    expect(plan.hud.gameOver).toBe('WBP_AF_Oldun')
+    // aynı değer bir yerde çubuk, bir yerde metinse çubuk kalır (Ad + MaxAd)
+    expect(plan.stats.vars).toEqual([
+      { name: 'Health', kind: 'bar' },
+      { name: 'Score', kind: 'count' },
+      { name: 'Stamina', kind: 'bar' },
+      { name: 'Kills', kind: 'count' }
+    ])
+    expect(gameOverOf([scr('g', 'Game Over', 'hud', [])])).toBeUndefined()
+    expect(gameOverOf([scr('g', 'Görev Başarısız', 'menu', [])])!.id).toBe('g')
   })
   it('çakışan adlar numaralanır', () => {
     const p = sample()
