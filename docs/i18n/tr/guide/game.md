@@ -1,4 +1,4 @@
-<!-- source: 725c0fbf3f (guide/game.md) -->
+<!-- source: 3607997292 (guide/game.md) -->
 # Oyun tasarımı ve oyun verisi
 
 ## Oyun Tasarımı {#game-design}
@@ -49,6 +49,23 @@ seçin) oluşturulur. Var olan widget'lara dokunulmaz; **Yeniden kur** onları y
 - **Unreal'a aktar** her tablo için bir veri sınıfı, her satır için bir Data Asset ve diyalog için
   yerelleştirilebilir bir StringTable (`ST_AF_Dialogue`) oluşturur. Model, ikon ve ses alanları AssetForge'un zaten
   aktardığı asset'lere bağlanır. CSV / JSON kopyaları `<proje>/gamedata/` klasörüne gider.
+
+### Diyalog haritası {#dialogue-map}
+
+**Diyalog** sekmesi **Harita** olarak açılır (satırlar için **Liste**'ye geçin). Her satır, konuşmacısına göre
+renklenmiş bir karttır: metni, görevi, olayı ve seçenekleriyle; oklar her seçeneğin ve her düz "sonra"nın nereye
+gittiğini gösterir. **Başlangıç** işaretli kartlar bir konuşmayı başlatır (bir görevin ilk satırı ya da hiçbir satırın
+göstermediği satır); **Ulaşılamaz** kartlara yalnızca birbirlerinden ulaşılır.
+
+- Bir kartın ya da seçeneğin sağındaki noktadan başka bir karta sürükleyin: bağlanır. Boş bir yere bırakın: onu
+  izleyen, aynı konuşmacı ve görevle yeni bir satır açılır.
+- Bir kartı seçince yan panelde düzenlenir: kimlik (oklar ve görevler yeni kimliği izler), konuşmacı, metin,
+  seçenekler ve her birinin gittiği yer, görev ve olay. **+ Seçenek** düz bir "sonra"yı ilk seçeneğe çevirir.
+- Bir oku ya da kartı seçip Delete ile silin; silinen satıra giden oklar boşalır.
+- **Otomatik düzen** her konuşmayı soldan sağa, birbirinin altına dizer. Taşıdığınız kartlar bıraktığınız yerde
+  kalır.
+- **Dene** (kart seçiliyken **Buradan dene**) konuşmayı oyuncunun göreceği gibi oynatır: satırlar konuşma balonu,
+  seçimleriniz cevap olarak görünür; olaylar tetiklendikleri anda gösterilir.
 
 ## Oynanış şablonları (Unreal) {#gameplay-templates-unreal}
 

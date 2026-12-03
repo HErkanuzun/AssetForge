@@ -24,6 +24,7 @@ import { useStore } from '../store'
 
 import { L } from '../../../shared/i18n'
 import { sliceMapPath, type SliceResult } from '../../../shared/slice'
+import { DialogueMap } from '../components/gamedata/DialogueMap'
 type Engine = 'api' | 'claude-code' | 'codex'
 const ENGINES: { value: Engine; label: string }[] = [
   { value: 'claude-code', label: L('Claude Code (aboneliğinle)', 'Claude Code (your subscription)') },
@@ -75,6 +76,7 @@ function Pick({ value, onChange, options, w }: { value: string; onChange: (v: st
 export default function GameDataPage() {
   const { project, update, toast, saveNow } = useStore()
   const [tab, setTab] = useState<GameDataTable>('items')
+  const [dlgView, setDlgView] = useState<'list' | 'map'>(() => (localStorage.getItem('forge.gamedata.dialogue') === 'list' ? 'list' : 'map'))
   const [engine, setEngine] = useState<Engine>(pref)
   const [text, setText] = useState('')
   const [aiTables, setAiTables] = useState<Set<GameDataTable>>(new Set(TABLES))
@@ -257,6 +259,27 @@ export default function GameDataPage() {
           </button>
         ))}
       </div>
+      {tab === 'dialogue' && (
+        <div className="seg gd-view" style={{ marginTop: 12, marginLeft: 10 }}>
+          {(
+            [
+              ['map', L('Harita', 'Map')],
+              ['list', L('Liste', 'List')]
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              className={dlgView === v ? 'on' : ''}
+              onClick={() => {
+                setDlgView(v)
+                localStorage.setItem('forge.gamedata.dialogue', v)
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {tabIssues.length > 0 && (
         <section className="card gd-issues">
@@ -269,236 +292,247 @@ export default function GameDataPage() {
         </section>
       )}
 
-      <section className="card gd-wrap">
-        {tab === 'items' && (
-          <table className="table gd-table">
-            <thead>
-              <tr>
-                <th>{L('Kimlik', 'ID')}</th>
-                <th>{L('Ad', 'Name')}</th>
-                <th>{L('Tür', 'Type')}</th>
-                <th>{L('Nadirlik', 'Rarity')}</th>
-                <th>{L('Değer', 'Value')}</th>
-                <th>{L('Hasar', 'Damage')}</th>
-                <th>{L('Zırh', 'Armor')}</th>
-                <th>{L('Şifa', 'Heal')}</th>
-                <th>{L('Yığın', 'Stack')}</th>
-                <th>Model</th>
-                <th>{L('İkon', 'Icon')}</th>
-                <th>{L('Açıklama', 'Description')}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((i) => {
-                const u = row('items')
-                return (
-                  <tr key={i.id}>
-                    <td>
-                      <Cell value={i.id} w={120} onChange={(v) => rename('items', i.id, v)} />
-                    </td>
-                    <td>
-                      <Cell value={i.name} w={140} onChange={(v) => u(i.id, { name: v })} />
-                    </td>
-                    <td>
-                      <Pick value={i.type} options={opts(ITEM_TYPE_LABEL)} onChange={(v) => u(i.id, { type: v as ItemType })} />
-                    </td>
-                    <td>
-                      <Pick value={i.rarity} options={opts(RARITY)} onChange={(v) => u(i.id, { rarity: v as Rarity })} />
-                    </td>
-                    {(['value', 'damage', 'armor', 'heal', 'maxStack'] as const).map((k) => (
-                      <td key={k}>
-                        <Cell type="number" w={60} value={i[k]} onChange={(v) => u(i.id, { [k]: num(v) })} />
+      {tab === 'dialogue' && dlgView === 'map' ? (
+        <div style={{ marginTop: 12 }}>
+          <DialogueMap
+            lines={data.dialogue}
+            quests={data.quests}
+            onChange={(fn) => set((d) => ({ ...d, dialogue: fn(d.dialogue) }))}
+            onRenamed={(from, to) => set((d) => ({ ...d, quests: d.quests.map((q) => (q.dialogue === from ? { ...q, dialogue: to } : q)) }))}
+          />
+        </div>
+      ) : (
+        <section className="card gd-wrap">
+          {tab === 'items' && (
+            <table className="table gd-table">
+              <thead>
+                <tr>
+                  <th>{L('Kimlik', 'ID')}</th>
+                  <th>{L('Ad', 'Name')}</th>
+                  <th>{L('Tür', 'Type')}</th>
+                  <th>{L('Nadirlik', 'Rarity')}</th>
+                  <th>{L('Değer', 'Value')}</th>
+                  <th>{L('Hasar', 'Damage')}</th>
+                  <th>{L('Zırh', 'Armor')}</th>
+                  <th>{L('Şifa', 'Heal')}</th>
+                  <th>{L('Yığın', 'Stack')}</th>
+                  <th>Model</th>
+                  <th>{L('İkon', 'Icon')}</th>
+                  <th>{L('Açıklama', 'Description')}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((i) => {
+                  const u = row('items')
+                  return (
+                    <tr key={i.id}>
+                      <td>
+                        <Cell value={i.id} w={120} onChange={(v) => rename('items', i.id, v)} />
                       </td>
-                    ))}
-                    <td>
-                      <Pick value={i.asset ?? ''} w={130} options={assetOpts(['weapon', 'model'])} onChange={(v) => u(i.id, { asset: v || undefined })} />
-                    </td>
-                    <td>
-                      <Pick value={i.icon ?? ''} w={130} options={assetOpts(['icon', 'ui'])} onChange={(v) => u(i.id, { icon: v || undefined })} />
-                    </td>
-                    <td>
-                      <Cell value={i.description} w={220} onChange={(v) => u(i.id, { description: v })} />
-                    </td>
-                    <td>
-                      <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('items', i.id)}>
+                      <td>
+                        <Cell value={i.name} w={140} onChange={(v) => u(i.id, { name: v })} />
+                      </td>
+                      <td>
+                        <Pick value={i.type} options={opts(ITEM_TYPE_LABEL)} onChange={(v) => u(i.id, { type: v as ItemType })} />
+                      </td>
+                      <td>
+                        <Pick value={i.rarity} options={opts(RARITY)} onChange={(v) => u(i.id, { rarity: v as Rarity })} />
+                      </td>
+                      {(['value', 'damage', 'armor', 'heal', 'maxStack'] as const).map((k) => (
+                        <td key={k}>
+                          <Cell type="number" w={60} value={i[k]} onChange={(v) => u(i.id, { [k]: num(v) })} />
+                        </td>
+                      ))}
+                      <td>
+                        <Pick value={i.asset ?? ''} w={130} options={assetOpts(['weapon', 'model'])} onChange={(v) => u(i.id, { asset: v || undefined })} />
+                      </td>
+                      <td>
+                        <Pick value={i.icon ?? ''} w={130} options={assetOpts(['icon', 'ui'])} onChange={(v) => u(i.id, { icon: v || undefined })} />
+                      </td>
+                      <td>
+                        <Cell value={i.description} w={220} onChange={(v) => u(i.id, { description: v })} />
+                      </td>
+                      <td>
+                        <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('items', i.id)}>
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'enemies' && (
+            <table className="table gd-table">
+              <thead>
+                <tr>
+                  <th>{L('Kimlik', 'ID')}</th>
+                  <th>{L('Ad', 'Name')}</th>
+                  <th>{L('Bölge', 'Region')}</th>
+                  <th>{L('Davranış', 'Behavior')}</th>
+                  <th>{L('Sv', 'Lv')}</th>
+                  <th>{L('Can', 'Health')}</th>
+                  <th>{L('Hasar', 'Damage')}</th>
+                  <th>{L('Hız', 'Speed')}</th>
+                  <th>XP</th>
+                  <th>{L('Düşürür', 'Drops')}</th>
+                  <th>Model</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {data.enemies.map((e) => {
+                  const u = row('enemies')
+                  return (
+                    <tr key={e.id}>
+                      <td>
+                        <Cell value={e.id} w={120} onChange={(v) => rename('enemies', e.id, v)} />
+                      </td>
+                      <td>
+                        <Cell value={e.name} w={140} onChange={(v) => u(e.id, { name: v })} />
+                      </td>
+                      <td>
+                        <Pick value={e.region} options={regionOpts} onChange={(v) => u(e.id, { region: v })} />
+                      </td>
+                      <td>
+                        <Pick value={e.behavior} options={opts(BEHAVIOR_LABEL)} onChange={(v) => u(e.id, { behavior: v as EnemyBehavior })} />
+                      </td>
+                      {(['level', 'health', 'damage', 'speed', 'xp'] as const).map((k) => (
+                        <td key={k}>
+                          <Cell type="number" w={k === 'level' ? 44 : 60} value={e[k]} onChange={(v) => u(e.id, { [k]: num(v) })} />
+                        </td>
+                      ))}
+                      <td>
+                        <Cell value={e.drops.join(', ')} w={140} onChange={(v) => u(e.id, { drops: list(v) })} />
+                      </td>
+                      <td>
+                        <Pick value={e.asset ?? ''} w={130} options={assetOpts(['creature', 'character'])} onChange={(v) => u(e.id, { asset: v || undefined })} />
+                      </td>
+                      <td>
+                        <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('enemies', e.id)}>
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'quests' &&
+            data.quests.map((q) => {
+              const u = row('quests')
+              const setObj = (i: number, patch: Partial<GameQuest['objectives'][number]>) => u(q.id, { objectives: q.objectives.map((o, j) => (j === i ? { ...o, ...patch } : o)) })
+              return (
+                <div key={q.id} className="gd-block">
+                  <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                    <Cell value={q.title} w={200} onChange={(v) => u(q.id, { title: v })} />
+                    <Cell value={q.id} w={140} onChange={(v) => rename('quests', q.id, v)} />
+                    <Pick value={q.region} options={regionOpts} onChange={(v) => u(q.id, { region: v })} />
+                    <span className="small muted">{L('Veren', 'Giver')}</span>
+                    <Cell value={q.giver} w={140} onChange={(v) => u(q.id, { giver: v })} />
+                    <span className="small muted">{L('Ön koşul', 'Requires')}</span>
+                    <Pick value={q.requires} options={questOpts.filter((o) => o.value !== q.id)} onChange={(v) => u(q.id, { requires: v })} />
+                    <span className="small muted">{L('Konuşma', 'Dialogue')}</span>
+                    <Pick value={q.dialogue} w={160} options={lineOpts} onChange={(v) => u(q.id, { dialogue: v })} />
+                    <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('quests', q.id)}>
+                      ✕
+                    </button>
+                  </div>
+                  <textarea className="gd-in gd-text" rows={2} value={q.summary} onChange={(e) => u(q.id, { summary: e.target.value })} />
+                  {q.objectives.map((o, i) => (
+                    <div key={i} className="row gd-sub" style={{ gap: 6 }}>
+                      <Pick value={o.type} options={opts(OBJECTIVE)} onChange={(v) => setObj(i, { type: v as ObjectiveType })} />
+                      {o.type === 'kill' ? (
+                        <Pick value={o.target} w={160} options={[{ value: '', label: '—' }, ...data.enemies.map((e) => ({ value: e.id, label: e.name }))]} onChange={(v) => setObj(i, { target: v })} />
+                      ) : o.type === 'collect' || o.type === 'use' ? (
+                        <Pick value={o.target} w={160} options={[{ value: '', label: '—' }, ...itemOpts]} onChange={(v) => setObj(i, { target: v })} />
+                      ) : (
+                        <Cell value={o.target} w={160} onChange={(v) => setObj(i, { target: v })} />
+                      )}
+                      <Cell type="number" w={50} value={o.count} onChange={(v) => setObj(i, { count: num(v) })} />
+                      <Cell value={o.text} w={260} onChange={(v) => setObj(i, { text: v })} />
+                      <button className="icon-btn" onClick={() => u(q.id, { objectives: q.objectives.filter((_, j) => j !== i) })}>
                         ✕
                       </button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        )}
-
-        {tab === 'enemies' && (
-          <table className="table gd-table">
-            <thead>
-              <tr>
-                <th>{L('Kimlik', 'ID')}</th>
-                <th>{L('Ad', 'Name')}</th>
-                <th>{L('Bölge', 'Region')}</th>
-                <th>{L('Davranış', 'Behavior')}</th>
-                <th>{L('Sv', 'Lv')}</th>
-                <th>{L('Can', 'Health')}</th>
-                <th>{L('Hasar', 'Damage')}</th>
-                <th>{L('Hız', 'Speed')}</th>
-                <th>XP</th>
-                <th>{L('Düşürür', 'Drops')}</th>
-                <th>Model</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.enemies.map((e) => {
-                const u = row('enemies')
-                return (
-                  <tr key={e.id}>
-                    <td>
-                      <Cell value={e.id} w={120} onChange={(v) => rename('enemies', e.id, v)} />
-                    </td>
-                    <td>
-                      <Cell value={e.name} w={140} onChange={(v) => u(e.id, { name: v })} />
-                    </td>
-                    <td>
-                      <Pick value={e.region} options={regionOpts} onChange={(v) => u(e.id, { region: v })} />
-                    </td>
-                    <td>
-                      <Pick value={e.behavior} options={opts(BEHAVIOR_LABEL)} onChange={(v) => u(e.id, { behavior: v as EnemyBehavior })} />
-                    </td>
-                    {(['level', 'health', 'damage', 'speed', 'xp'] as const).map((k) => (
-                      <td key={k}>
-                        <Cell type="number" w={k === 'level' ? 44 : 60} value={e[k]} onChange={(v) => u(e.id, { [k]: num(v) })} />
-                      </td>
-                    ))}
-                    <td>
-                      <Cell value={e.drops.join(', ')} w={140} onChange={(v) => u(e.id, { drops: list(v) })} />
-                    </td>
-                    <td>
-                      <Pick value={e.asset ?? ''} w={130} options={assetOpts(['creature', 'character'])} onChange={(v) => u(e.id, { asset: v || undefined })} />
-                    </td>
-                    <td>
-                      <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('enemies', e.id)}>
-                        ✕
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        )}
-
-        {tab === 'quests' &&
-          data.quests.map((q) => {
-            const u = row('quests')
-            const setObj = (i: number, patch: Partial<GameQuest['objectives'][number]>) => u(q.id, { objectives: q.objectives.map((o, j) => (j === i ? { ...o, ...patch } : o)) })
-            return (
-              <div key={q.id} className="gd-block">
-                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                  <Cell value={q.title} w={200} onChange={(v) => u(q.id, { title: v })} />
-                  <Cell value={q.id} w={140} onChange={(v) => rename('quests', q.id, v)} />
-                  <Pick value={q.region} options={regionOpts} onChange={(v) => u(q.id, { region: v })} />
-                  <span className="small muted">{L('Veren', 'Giver')}</span>
-                  <Cell value={q.giver} w={140} onChange={(v) => u(q.id, { giver: v })} />
-                  <span className="small muted">{L('Ön koşul', 'Requires')}</span>
-                  <Pick value={q.requires} options={questOpts.filter((o) => o.value !== q.id)} onChange={(v) => u(q.id, { requires: v })} />
-                  <span className="small muted">{L('Konuşma', 'Dialogue')}</span>
-                  <Pick value={q.dialogue} w={160} options={lineOpts} onChange={(v) => u(q.id, { dialogue: v })} />
-                  <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('quests', q.id)}>
-                    ✕
-                  </button>
+                    </div>
+                  ))}
+                  <div className="row gd-sub" style={{ gap: 8 }}>
+                    <button className="btn ghost small" onClick={() => u(q.id, { objectives: [...q.objectives, { type: 'kill', target: '', count: 1, text: '' }] })}>
+                      + Hedef
+                    </button>
+                    <span className="small muted">{L('Ödül XP', 'Reward XP')}</span>
+                    <Cell type="number" w={60} value={q.rewardXp} onChange={(v) => u(q.id, { rewardXp: num(v) })} />
+                    <span className="small muted">{L('Altın', 'Gold')}</span>
+                    <Cell type="number" w={60} value={q.rewardGold} onChange={(v) => u(q.id, { rewardGold: num(v) })} />
+                    <span className="small muted">{L('Eşyalar', 'Items')}</span>
+                    <Cell value={q.rewardItems.join(', ')} w={180} onChange={(v) => u(q.id, { rewardItems: list(v) })} />
+                  </div>
                 </div>
-                <textarea className="gd-in gd-text" rows={2} value={q.summary} onChange={(e) => u(q.id, { summary: e.target.value })} />
-                {q.objectives.map((o, i) => (
-                  <div key={i} className="row gd-sub" style={{ gap: 6 }}>
-                    <Pick value={o.type} options={opts(OBJECTIVE)} onChange={(v) => setObj(i, { type: v as ObjectiveType })} />
-                    {o.type === 'kill' ? (
-                      <Pick value={o.target} w={160} options={[{ value: '', label: '—' }, ...data.enemies.map((e) => ({ value: e.id, label: e.name }))]} onChange={(v) => setObj(i, { target: v })} />
-                    ) : o.type === 'collect' || o.type === 'use' ? (
-                      <Pick value={o.target} w={160} options={[{ value: '', label: '—' }, ...itemOpts]} onChange={(v) => setObj(i, { target: v })} />
-                    ) : (
-                      <Cell value={o.target} w={160} onChange={(v) => setObj(i, { target: v })} />
+              )
+            })}
+
+          {tab === 'dialogue' &&
+            data.dialogue.map((l) => {
+              const u = row('dialogue')
+              return (
+                <div key={l.id} className="gd-block">
+                  <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                    <Cell value={l.id} w={170} onChange={(v) => rename('dialogue', l.id, v)} />
+                    <Cell value={l.speaker} w={140} onChange={(v) => u(l.id, { speaker: v })} />
+                    <span className="small muted">{L('Görev', 'Quest')}</span>
+                    <Pick value={l.quest} options={questOpts} onChange={(v) => u(l.id, { quest: v })} />
+                    <span className="small muted">{L('Olay', 'Event')}</span>
+                    <Pick value={l.event} options={[{ value: '', label: '—' }, ...DIALOGUE_EVENTS.map((x) => ({ value: x, label: x }))]} onChange={(v) => u(l.id, { event: v })} />
+                    <span className="small muted">{L('Ses', 'Sound')}</span>
+                    <Pick value={l.voice ?? ''} w={140} options={assetOpts(['sfx'])} onChange={(v) => u(l.id, { voice: v || undefined })} />
+                    {!l.choices.length && (
+                      <>
+                        <span className="small muted">{L('Sonra', 'Next')}</span>
+                        <Pick value={l.next} w={160} options={lineOpts.filter((o) => o.value !== l.id)} onChange={(v) => u(l.id, { next: v })} />
+                      </>
                     )}
-                    <Cell type="number" w={50} value={o.count} onChange={(v) => setObj(i, { count: num(v) })} />
-                    <Cell value={o.text} w={260} onChange={(v) => setObj(i, { text: v })} />
-                    <button className="icon-btn" onClick={() => u(q.id, { objectives: q.objectives.filter((_, j) => j !== i) })}>
+                    <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('dialogue', l.id)}>
                       ✕
                     </button>
                   </div>
-                ))}
-                <div className="row gd-sub" style={{ gap: 8 }}>
-                  <button className="btn ghost small" onClick={() => u(q.id, { objectives: [...q.objectives, { type: 'kill', target: '', count: 1, text: '' }] })}>
-                    + Hedef
-                  </button>
-                  <span className="small muted">{L('Ödül XP', 'Reward XP')}</span>
-                  <Cell type="number" w={60} value={q.rewardXp} onChange={(v) => u(q.id, { rewardXp: num(v) })} />
-                  <span className="small muted">{L('Altın', 'Gold')}</span>
-                  <Cell type="number" w={60} value={q.rewardGold} onChange={(v) => u(q.id, { rewardGold: num(v) })} />
-                  <span className="small muted">{L('Eşyalar', 'Items')}</span>
-                  <Cell value={q.rewardItems.join(', ')} w={180} onChange={(v) => u(q.id, { rewardItems: list(v) })} />
-                </div>
-              </div>
-            )
-          })}
-
-        {tab === 'dialogue' &&
-          data.dialogue.map((l) => {
-            const u = row('dialogue')
-            return (
-              <div key={l.id} className="gd-block">
-                <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                  <Cell value={l.id} w={170} onChange={(v) => rename('dialogue', l.id, v)} />
-                  <Cell value={l.speaker} w={140} onChange={(v) => u(l.id, { speaker: v })} />
-                  <span className="small muted">{L('Görev', 'Quest')}</span>
-                  <Pick value={l.quest} options={questOpts} onChange={(v) => u(l.id, { quest: v })} />
-                  <span className="small muted">{L('Olay', 'Event')}</span>
-                  <Pick value={l.event} options={[{ value: '', label: '—' }, ...DIALOGUE_EVENTS.map((x) => ({ value: x, label: x }))]} onChange={(v) => u(l.id, { event: v })} />
-                  <span className="small muted">{L('Ses', 'Sound')}</span>
-                  <Pick value={l.voice ?? ''} w={140} options={assetOpts(['sfx'])} onChange={(v) => u(l.id, { voice: v || undefined })} />
-                  {!l.choices.length && (
-                    <>
-                      <span className="small muted">{L('Sonra', 'Next')}</span>
-                      <Pick value={l.next} w={160} options={lineOpts.filter((o) => o.value !== l.id)} onChange={(v) => u(l.id, { next: v })} />
-                    </>
-                  )}
-                  <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('dialogue', l.id)}>
-                    ✕
+                  <textarea className="gd-in gd-text" rows={2} value={l.text} onChange={(e) => u(l.id, { text: e.target.value })} />
+                  {l.choices.map((ch, i) => (
+                    <div key={i} className="row gd-sub" style={{ gap: 6 }}>
+                      <span className="small muted">↳</span>
+                      <Cell value={ch.text} w={260} onChange={(v) => u(l.id, { choices: l.choices.map((x, j) => (j === i ? { ...x, text: v } : x)) })} />
+                      <Pick
+                        value={ch.next}
+                        w={170}
+                        options={lineOpts.filter((o) => o.value !== l.id)}
+                        onChange={(v) => u(l.id, { choices: l.choices.map((x, j) => (j === i ? { ...x, next: v } : x)) })}
+                      />
+                      <button className="icon-btn" onClick={() => u(l.id, { choices: l.choices.filter((_, j) => j !== i) })}>
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  <button className="btn ghost small gd-sub" onClick={() => u(l.id, { choices: [...l.choices, { text: '', next: '' }], next: '' })}>
+                    {L('+ Seçenek', '+ Choice')}
                   </button>
                 </div>
-                <textarea className="gd-in gd-text" rows={2} value={l.text} onChange={(e) => u(l.id, { text: e.target.value })} />
-                {l.choices.map((ch, i) => (
-                  <div key={i} className="row gd-sub" style={{ gap: 6 }}>
-                    <span className="small muted">↳</span>
-                    <Cell value={ch.text} w={260} onChange={(v) => u(l.id, { choices: l.choices.map((x, j) => (j === i ? { ...x, text: v } : x)) })} />
-                    <Pick
-                      value={ch.next}
-                      w={170}
-                      options={lineOpts.filter((o) => o.value !== l.id)}
-                      onChange={(v) => u(l.id, { choices: l.choices.map((x, j) => (j === i ? { ...x, next: v } : x)) })}
-                    />
-                    <button className="icon-btn" onClick={() => u(l.id, { choices: l.choices.filter((_, j) => j !== i) })}>
-                      ✕
-                    </button>
-                  </div>
-                ))}
-                <button className="btn ghost small gd-sub" onClick={() => u(l.id, { choices: [...l.choices, { text: '', next: '' }], next: '' })}>
-                  {L('+ Seçenek', '+ Choice')}
-                </button>
-              </div>
-            )
-          })}
+              )
+            })}
 
-        {!data[tab].length && (
-          <p className="muted">
-            {L('Henüz satır yok. “Asset’lerden doldur” ya da “✨ Yaz” ile başlayın veya elle ekleyin.', 'No rows yet. Start with “Fill from assets” or “✨ Write”, or add rows by hand.')}
-          </p>
-        )}
-        <button className="btn ghost small" style={{ marginTop: 8 }} onClick={newRow}>
-          {L('+ Satır', '+ Row')}
-        </button>
-      </section>
+          {!data[tab].length && (
+            <p className="muted">
+              {L('Henüz satır yok. “Asset’lerden doldur” ya da “✨ Yaz” ile başlayın veya elle ekleyin.', 'No rows yet. Start with “Fill from assets” or “✨ Write”, or add rows by hand.')}
+            </p>
+          )}
+          <button className="btn ghost small" style={{ marginTop: 8 }} onClick={newRow}>
+            {L('+ Satır', '+ Row')}
+          </button>
+        </section>
+      )}
 
       <section className="card">
         <CardHead

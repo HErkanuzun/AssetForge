@@ -48,6 +48,22 @@ The **Game Data** page has four tables: items, enemies, quests and branching dia
   dialogue (`ST_AF_Dialogue`). Mesh, icon and voice fields link to assets AssetForge already imported. CSV /
   JSON copies go to `<project>/gamedata/`.
 
+### Dialogue map
+
+The **Dialogue** tab opens as a **Map** (switch to **List** for the rows). Each line is a card colored by its
+speaker, with its text, quest, event and choices; arrows show where each choice and each plain "next" leads. Cards
+marked **Start** begin a conversation (a quest's first line or a line nothing points to); **Unreachable** cards are
+only reached from each other.
+
+- Drag from the dot on the right of a card or a choice onto another card to link them. Drop it on an empty spot to
+  open a new line that follows it, with the same speaker and quest.
+- Select a card to edit it in the side panel: id (arrows and quests follow a new id), speaker, text, choices and
+  where each leads, quest and event. **+ Choice** turns a plain "next" into the first choice.
+- Select an arrow or a card and press Delete to remove it; arrows into a deleted line are cleared.
+- **Tidy up** lays every conversation out left to right, one under another. Cards you move stay where you put them.
+- **Play** (or **Play from here** with a card selected) runs the conversation as the player sees it: lines appear
+  as speech bubbles, your choices as replies, and events are shown as they fire.
+
 ## Gameplay templates (Unreal)
 
 **Build in Unreal** creates and compiles gameplay Blueprints in the open editor:

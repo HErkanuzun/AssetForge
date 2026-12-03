@@ -670,6 +670,9 @@ export interface DialogueLine {
   event: string
   /** Seslendirme asset'i (AssetSpec.id) */
   voice?: string
+  /** Diyalog haritasındaki konum (yalnız düzenleyici; dışa aktarılmaz) */
+  x?: number
+  y?: number
 }
 
 export interface GameData {

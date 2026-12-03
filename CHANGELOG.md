@@ -5,6 +5,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Dialogue map** (Game Data → Dialogue → Map): branching dialogue as cards and arrows, the new default view (List keeps the rows).
+  - Cards are colored by speaker and show the text, quest, event, voice and each choice; conversation starts and lines that can never be reached are marked.
+  - Drag from a card's or a choice's dot onto another card to link them, or onto an empty spot to open a new line that follows it (same speaker and quest). Delete removes the selected arrow or card and clears arrows into a deleted line.
+  - A side panel edits the selected line: id (arrows and quests follow the new id), speaker with suggestions, text, choices and their targets, quest and event; **+ Choice** turns a plain next into the first choice.
+  - **Tidy up** lays conversations out left to right, one under another, without overlapping cards; moved cards keep their place in the project file (not exported).
+  - **Play** / **Play from here** runs the conversation as the player sees it: speech bubbles, replies and the events as they fire.
+
+### Fixed
+- Renaming a dialogue line on the map no longer breaks the arrows and quests that pointed to it.
+- When the AI updates a dialogue line, the line keeps its place on the map.
+
+### Tests
+- `tests/dialogueGraph.test.ts`: arrows and broken links, starts and unreachable loops, layout by depth without overlap, saved positions, connect / disconnect / delete / rename, new line on drop, play-through and positions kept on merge.
+
 ## [0.38.0] - 2026-12-03
 
 ### Added

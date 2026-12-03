@@ -231,7 +231,10 @@ export function mergeGameData(cur: GameData, add: Partial<GameData>): GameData {
     const have = new Set(a.map((x) => x.id))
     return [...out, ...b.filter((x) => !have.has(x.id))]
   }
-  return { items: merge(cur.items, add.items), enemies: merge(cur.enemies, add.enemies), quests: merge(cur.quests, add.quests), dialogue: merge(cur.dialogue, add.dialogue), updatedAt: Date.now() }
+  // Güncellenen diyalog satırı haritadaki yerinde kalır
+  const placed = new Map(cur.dialogue.filter((l) => l.x !== undefined && l.y !== undefined).map((l) => [l.id, { x: l.x, y: l.y }]))
+  const dialogue = merge(cur.dialogue, add.dialogue).map((l) => (l.x === undefined && placed.has(l.id) ? { ...l, ...placed.get(l.id) } : l))
+  return { items: merge(cur.items, add.items), enemies: merge(cur.enemies, add.enemies), quests: merge(cur.quests, add.quests), dialogue, updatedAt: Date.now() }
 }
 
 export interface GameDataIssue {
