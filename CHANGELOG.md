@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-03
+
 ### Added
 - **Docs for every version** ([about the docs](docs/guide/index.md#about-these-docs)): the help site now keeps the documentation of each version, from 0.19 on, at its own address (`…/v/0.30/en/guide/install/`). A list at the top of every page switches version; a page of an older version says so and links to the same page in the latest docs and to the release notes, which are now part of the site.
 - **Docs in four languages**: English, Türkçe, Español and 简体中文, switched from the top of every page. The start page, Install and set up, Make your first asset, Keyboard shortcuts and Troubleshooting are translated; other pages are shown in English with a note and marked EN in the menu until they are translated. Search, menus and buttons of the site are in the chosen language.
