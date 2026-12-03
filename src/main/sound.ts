@@ -108,7 +108,6 @@ export function importSounds(dir: string, files: string[]): string[] {
   return out
 }
 
-/** Miksi audio/mixes/<ad>.wav olarak yazar */
 /** Miks (audio/mixes), döngü (audio/loops) ya da efekt (audio/sfx) olarak WAV yazar */
 export function saveMix(dir: string, name: string, wav: Uint8Array, kind: 'mixes' | 'loops' | 'sfx' = 'mixes'): string {
   if (!(wav instanceof Uint8Array) || wav.byteLength < 44 || wav.byteLength > 1024 * 1024 * 1024) throw new Error(L('Geçersiz ses verisi', 'Invalid audio data'))

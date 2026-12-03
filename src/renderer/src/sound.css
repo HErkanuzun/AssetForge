@@ -1720,3 +1720,7 @@
     grid-column: 1 / -1;
   }
 }
+.fx-hero .grow,
+.fx-foot .grow {
+  flex: 1;
+}

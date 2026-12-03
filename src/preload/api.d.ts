@@ -59,6 +59,7 @@ import type { SoundFile } from '../shared/mix'
 import type { ExternalChange, ExternalTool } from '../shared/external'
 import type { LoopAiRequest, LoopAiResult } from '../shared/loops'
 import type { SfxAiRequest, SfxAiResult } from '../shared/sfx'
+import type { TexAiRequest, TexAiResult, TexMap } from '../shared/texture'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
 import type { PromoOptions, PromoResult } from '../shared/promo'
@@ -98,6 +99,14 @@ export interface ForgeApi {
   ai: {
     ask(input: AiFillRequest): Promise<{ questions: AiQuestion[]; usd: number }>
     fill(input: AiFillRequest): Promise<AiFillResult>
+  }
+  texture: {
+    /** Doku Laboratuvarı PNG'lerini textures/<ad>/ altına yazar */
+    save(name: string, files: { map: TexMap; png: Uint8Array }[]): Promise<{ folder: string; files: string[] }>
+    /** Tarif edilen yüzeyi doku ayarlarına çevirir (kaydetmez) */
+    ai(input: TexAiRequest): Promise<TexAiResult>
+    /** Klasörü dosya gezgininde gösterir (yalnız proje içi) */
+    show(folder: string): Promise<void>
   }
   sound: {
     list(): Promise<SoundFile[]>

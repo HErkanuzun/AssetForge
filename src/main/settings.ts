@@ -165,7 +165,14 @@ function persist(): void {
   // Önce geçici dosyaya yaz, sonra değiştir: yazma yarıda kalırsa eski ayarlar bozulmaz
   const tmp = file() + '.tmp'
   fs.writeFileSync(tmp, JSON.stringify(out, null, 2))
-  fs.renameSync(tmp, file())
+  try {
+    fs.renameSync(tmp, file())
+  } catch (e) {
+    // Windows: virüs tarayıcısı ya da dizinleyici hedefi kısa süre kilitlerse yeniden adlandırma reddedilir; kopyala
+    if ((e as NodeJS.ErrnoException).code !== 'EPERM' && (e as NodeJS.ErrnoException).code !== 'EACCES') throw e
+    fs.copyFileSync(tmp, file())
+    fs.rmSync(tmp, { force: true })
+  }
   refreshLogSecrets()
 }
 

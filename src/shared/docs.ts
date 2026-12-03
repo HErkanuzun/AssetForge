@@ -8,6 +8,7 @@ export const DOCS_PAGE: Record<string, string> = {
   library: 'guide/workshop.html#3-the-library',
   anim: 'guide/animation.html',
   sound: 'guide/sound.html',
+  texture: 'guide/texture-lab.html',
   pipeline: 'guide/pipelines.html',
   jobs: 'guide/workshop.html#2-follow-production',
   design: 'guide/game.html#game-design',

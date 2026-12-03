@@ -5,6 +5,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **🧱 Texture Lab** ([guide](docs/guide/texture-lab.md)), a new page in the left menu: seamless PBR textures made in the app from settings, no files or services needed.
+  - Eight patterns (clouds / soil, rock, cells / cobble, bricks, tiles, wood, marble, weave) built from noise that repeats exactly at the tile edge, so every texture tiles without a seam.
+  - Twelve starters (stone wall, red brick, cobblestone, soil and grass, cliff rock, sand, wood planks, white marble, ceramic tiles, rusty metal, linen, lava), random, and new seed.
+  - A color ramp editor over height (drag, add, recolor and remove stops) and knobs for pattern, layout and surface (grime, bump, roughness low and high, metal).
+  - Live 3D preview on a sphere, cube or floor with reflections and displacement, a tiling view and a maps view; the preview is computed off the main thread.
+  - **Describe it to Claude:** a description becomes pattern, colors and surface settings, or a change to the open texture.
+  - **Write PNG maps** at 512, 1024 or 2048: BaseColor, Normal (DirectX for Unreal or OpenGL), ORM (occlusion, roughness, metal) and Height into `textures/<name>/`; show in folder and open with Krita, GIMP and others.
+  - A texture bank kept in the project file.
+
+### Fixed
+- Saving settings on Windows no longer fails when a virus scanner or the search indexer briefly holds the settings file: the app copies the new file over instead of renaming it.
+
+### Tests
+- `tests/texture.test.ts`: every pattern and starter repeats exactly across the tile edge in both directions; odd brick rows are rounded to even so offset rows stay seamless; heights stay in 0-1 with no NaN; the color ramp gives its stop colors at the ends and repairs broken ramps; a flat surface's normal points up and DirectX and OpenGL differ only in green; ORM channels hold occlusion, roughness between the low and high settings, and metal; broken settings are repaired; the same seed gives the same random texture; the four PNGs go to `textures/<name>/`, writing again replaces them, and non-PNG data, unknown or repeated maps and names that try to leave the folder are refused. `tests/texture.live.test.ts` (with `AF_TEX_ENGINE`) asks a real engine for a brick wall and then for smaller, more worn bricks; it passed with Claude Code. In the app (isolated folder): every view was checked, two textures saved to the bank, four 1024 px maps written in 1.3 s, and a Claude description ("an old castle wall with moss") applied from the dialog.
+
 ## [0.31.0] - 2026-12-03
 
 ### Added

@@ -71,6 +71,8 @@ import { aiAsk, aiFill, type AiFillInput } from './ai/formFill'
 import { storyAi, type StoryAiInput } from './ai/story'
 import { loopAi, type LoopAiRequest } from './ai/loops'
 import { sfxAi, type SfxAiRequest } from './ai/sfx'
+import { texAi, type TexAiRequest } from './ai/texture'
+import { saveTexture, type TexFile } from './texture'
 import { storyMarkdown } from '../shared/story'
 import { importSounds, listSounds, saveMix } from './sound'
 import { detectTools, openWith, publicTools, revertModelEdit, stopWatching } from './external'
@@ -351,6 +353,9 @@ function registerIpc(): void {
   handle('loops:ai', (input: LoopAiRequest) => loopAi(input))
   handle('sound:saveSfx', (name: string, wav: Uint8Array) => saveMix(dir(), String(name ?? ''), wav, 'sfx'))
   handle('sfx:ai', (input: SfxAiRequest) => sfxAi(input))
+  handle('texture:save', (name: string, files: TexFile[]) => saveTexture(dir(), String(name ?? ''), files))
+  handle('texture:ai', (input: TexAiRequest) => texAi(input))
+  handle('texture:show', (folder: string) => showInsideProject(String(folder ?? ''), dir()))
 
   // Dış araçlar (yalnızca masaüstü sahibi): Blender köprüsü, Krita / GIMP / Audacity… ile aç
   handle('external:tools', () => publicTools(detectTools(getSettings().blenderPath, true)))

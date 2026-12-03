@@ -44,6 +44,11 @@ export function createApi(b: ForgeBridge): ForgeApi {
       saveSfx: (name, wav) => call('sound:saveSfx', name, wav),
       sfxAi: (input) => call('sfx:ai', input)
     },
+    texture: {
+      save: (name, files) => call('texture:save', name, files),
+      ai: (input) => call('texture:ai', input),
+      show: (folder) => call('texture:show', folder)
+    },
     external: {
       tools: () => call('external:tools'),
       open: (toolId, file, jobId) => call('external:open', toolId, file, jobId),

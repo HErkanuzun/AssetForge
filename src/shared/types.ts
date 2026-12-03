@@ -218,6 +218,48 @@ export interface Project {
   storyRoom?: StoryRoom
   /** Ses Stüdyosu: çok kanallı miks oturumları (klipler proje klasörüne göre yollarla) */
   soundStudio?: SoundStudio
+  /** Doku Laboratuvarı: kayıtlı prosedürel dokular (ayarlar; PNG'ler textures/ altında) */
+  textureLab?: TexDesign[]
+}
+
+// ---------------------------------------------------------------------------
+// Doku Laboratuvarı
+
+export type TexPattern = 'clouds' | 'rock' | 'cells' | 'bricks' | 'tiles' | 'wood' | 'marble' | 'weave'
+export interface TexStop {
+  /** 0…1 yükseklik */
+  at: number
+  /** #rrggbb */
+  color: string
+}
+/** Birimler ve aralıklar shared/texture.ts TEX_PARAMS'ta */
+export interface TexParams {
+  pattern: TexPattern
+  seed: number
+  scale: number
+  octaves: number
+  detail: number
+  warp: number
+  contrast: number
+  bias: number
+  cols: number
+  rows: number
+  gap: number
+  bevel: number
+  jitter: number
+  noise: number
+  grime: number
+  normal: number
+  roughLo: number
+  roughHi: number
+  metal: number
+  ramp: TexStop[]
+}
+export interface TexDesign {
+  id: string
+  name: string
+  params: TexParams
+  at: number
 }
 
 // ---------------------------------------------------------------------------

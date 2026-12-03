@@ -12,6 +12,7 @@ import BriefPage from './pages/BriefPage'
 import DesignPage from './pages/DesignPage'
 import StoryPage from './pages/StoryPage'
 import SoundPage from './pages/SoundPage'
+import TexturePage from './pages/TexturePage'
 import WorldPage from './pages/WorldPage'
 import GameDataPage from './pages/GameDataPage'
 import ReleasePage from './pages/ReleasePage'
@@ -28,7 +29,7 @@ import { L } from '../../shared/i18n'
 import { docsUrl } from '../../shared/docs'
 const ROLE_LABEL: Record<WebRole, string> = { owner: L('Sahip', 'Owner'), editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
 
-export type Page = 'home' | 'library' | 'anim' | 'sound' | 'pipeline' | 'jobs' | 'design' | 'story' | 'world' | 'gamedata' | 'release' | 'bible' | 'settings'
+export type Page = 'home' | 'library' | 'anim' | 'sound' | 'texture' | 'pipeline' | 'jobs' | 'design' | 'story' | 'world' | 'gamedata' | 'release' | 'bible' | 'settings'
 
 interface Nav {
   page: Page
@@ -47,6 +48,7 @@ const NAV: { id: Page; label: string; icon: IconName }[] = [
   { id: 'library', label: L('Kütüphane', 'Library'), icon: 'library' },
   { id: 'anim', label: L('Animasyon', 'Animation'), icon: 'anim' },
   { id: 'sound', label: L('Ses Stüdyosu', 'Sound Studio'), icon: 'sliders' },
+  { id: 'texture', label: L('Doku Lab', 'Texture Lab'), icon: 'texture' },
   { id: 'pipeline', label: L('Hatlar', 'Pipelines'), icon: 'flow' },
   { id: 'jobs', label: L('Üretim', 'Production'), icon: 'jobs' }
 ]
@@ -64,6 +66,7 @@ const TITLES: Record<Page, string> = {
   library: L('Kütüphane', 'Library'),
   anim: L('Animasyon Stüdyosu', 'Animation Studio'),
   sound: L('Ses Stüdyosu', 'Sound Studio'),
+  texture: L('Doku Laboratuvarı', 'Texture Lab'),
   pipeline: L('Üretim Hatları', 'Production Pipelines'),
   jobs: L('Üretim Kuyruğu', 'Production Queue'),
   design: L('Oyun Tasarımı', 'Game Design'),
@@ -233,6 +236,12 @@ export default function App() {
     body = (
       <div className="legacy">
         <SoundPage />
+      </div>
+    )
+  else if (page === 'texture')
+    body = (
+      <div className="legacy">
+        <TexturePage />
       </div>
     )
   else
