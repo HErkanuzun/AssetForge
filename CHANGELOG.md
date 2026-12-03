@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-03
+
 ### Added
 - **Dialogue map** (Game Data → Dialogue → Map): branching dialogue as cards and arrows, the new default view (List keeps the rows).
   - Cards are colored by speaker and show the text, quest, event, voice and each choice; conversation starts and lines that can never be reached are marked.
