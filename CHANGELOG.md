@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-03
+
 ### Added
 - **VFX Lab** (Studios → VFX Lab): particle effects made in the app and written as flipbook atlases for Niagara. Twelve starters (sparks, explosion, flame, smoke puff, magic sparkle, heal aura, shockwave, hit impact, blood splash, poison bubbles, portal, dust motes), Random and New seed, and **Describe it to Claude** (Claude picks the emission, motion, colors and Niagara template; it can also change the open effect).
   - **One-shot** effects spawn at the start and fade out; **Loop** effects spawn all the time and run from the last frame into the first without a seam.
