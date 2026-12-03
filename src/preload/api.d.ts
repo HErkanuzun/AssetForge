@@ -58,6 +58,7 @@ import type { StoryAiRequest, StoryAiResponse } from '../shared/story'
 import type { SoundFile } from '../shared/mix'
 import type { ExternalChange, ExternalTool } from '../shared/external'
 import type { LoopAiRequest, LoopAiResult } from '../shared/loops'
+import type { SfxAiRequest, SfxAiResult } from '../shared/sfx'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
 import type { PromoOptions, PromoResult } from '../shared/promo'
@@ -108,6 +109,10 @@ export interface ForgeApi {
     saveLoop(name: string, wav: Uint8Array): Promise<string>
     /** Tarif edilen tarzda davul + bas + melodi deseni önerir (kaydetmez) */
     loopAi(input: LoopAiRequest): Promise<LoopAiResult>
+    /** Efekt Laboratuvarı çıktısı: audio/sfx'e yazar */
+    saveSfx(name: string, wav: Uint8Array): Promise<string>
+    /** Tarif edilen efekti sentez parametrelerine çevirir (kaydetmez) */
+    sfxAi(input: SfxAiRequest): Promise<SfxAiResult>
   }
   /** Dış araçlar: Blender köprüsü ve Krita / GIMP / Audacity… ile açma (yalnızca masaüstü) */
   external: {

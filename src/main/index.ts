@@ -70,6 +70,7 @@ import { generateDesignSection } from './providers/design'
 import { aiAsk, aiFill, type AiFillInput } from './ai/formFill'
 import { storyAi, type StoryAiInput } from './ai/story'
 import { loopAi, type LoopAiRequest } from './ai/loops'
+import { sfxAi, type SfxAiRequest } from './ai/sfx'
 import { storyMarkdown } from '../shared/story'
 import { importSounds, listSounds, saveMix } from './sound'
 import { detectTools, openWith, publicTools, revertModelEdit, stopWatching } from './external'
@@ -348,6 +349,8 @@ function registerIpc(): void {
   handle('sound:saveMix', (name: string, wav: Uint8Array) => saveMix(dir(), String(name ?? ''), wav))
   handle('sound:saveLoop', (name: string, wav: Uint8Array) => saveMix(dir(), String(name ?? ''), wav, 'loops'))
   handle('loops:ai', (input: LoopAiRequest) => loopAi(input))
+  handle('sound:saveSfx', (name: string, wav: Uint8Array) => saveMix(dir(), String(name ?? ''), wav, 'sfx'))
+  handle('sfx:ai', (input: SfxAiRequest) => sfxAi(input))
 
   // Dış araçlar (yalnızca masaüstü sahibi): Blender köprüsü, Krita / GIMP / Audacity… ile aç
   handle('external:tools', () => publicTools(detectTools(getSettings().blenderPath, true)))

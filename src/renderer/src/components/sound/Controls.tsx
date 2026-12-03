@@ -13,6 +13,8 @@ export function Knob(props: {
   fmt?: (v: number) => string
   color?: string
   size?: number
+  /** Logaritmik ölçek (frekanslar): sürükleme ve yay oranla ilerler */
+  log?: boolean
   onChange: (v: number) => void
 }) {
   const { value, min, max, onChange } = props
@@ -22,7 +24,7 @@ export function Knob(props: {
     const st = props.step ?? (max - min) / 200
     return Math.min(max, Math.max(min, Math.round(v / st) * st))
   }
-  const frac = (value - min) / (max - min)
+  const frac = props.log && min > 0 ? Math.log(Math.max(min, value) / min) / Math.log(max / min) : (value - min) / (max - min)
   // 270° yay, -135°'den başlar
   const a0 = -135
   const a = a0 + frac * 270
@@ -53,7 +55,9 @@ export function Knob(props: {
         onPointerMove={(e) => {
           if (!drag.current) return
           const k = e.shiftKey ? 0.2 : 1
-          onChange(clamp(drag.current.v + ((drag.current.y - e.clientY) / 140) * (max - min) * k))
+          const dy = ((drag.current.y - e.clientY) / 140) * k
+          if (props.log && min > 0) onChange(clamp(drag.current.v * (max / min) ** dy))
+          else onChange(clamp(drag.current.v + dy * (max - min)))
         }}
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}

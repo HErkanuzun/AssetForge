@@ -11,6 +11,8 @@ The left column lists every sound in the project:
 - **Generated:** finished jobs that made sound: effects, music, music states, engine layers, voice lines.
 - **Imported:** files you added with the folder button or by dragging them from Explorer onto a track. They are
   copied to `audio/imported` in the project folder (WAV, MP3, OGG, FLAC, M4A, AAC, WebM; 200 MB at most).
+- **Effects:** sounds written by the SFX Lab, under `audio/sfx`.
+- **Loops:** loops from the Beat Maker, under `audio/loops`.
 - **Mixes:** mixes you exported, under `audio/mixes`.
 
 Press ▶ to listen. Drag a sound onto a track, or double-click it to put it on the selected track at the playhead.
@@ -60,6 +62,29 @@ are made in the app as they play.
   track you pick, at the playhead. It also shows up under **Loops** in the sound list.
 
 **Space** plays and stops the loop while you are on this tab.
+
+## SFX Lab
+
+The **SFX Lab** tab makes retro and arcade game sounds from settings, in the app: coins, lasers, explosions,
+power-ups, hits, jumps, menu blips, magic and UI clicks. Nothing is downloaded and nothing costs money.
+
+- **One click, one sound:** each category button makes a new variation and plays it. **Random** makes anything,
+  **Mutate** nudges the current sound a little.
+- **Fine-tune:** the knobs are grouped as envelope (attack, sustain, punch, decay), pitch (start pitch, slide,
+  curve, floor, vibrato, pitch jump, repeat), wave (square, saw, triangle, sine, noise; square width), filter
+  (low-pass with sweep and resonance, high-pass) and effects (flanger, bit depth, downsampling, level). Drag a knob up
+  or down (Shift for fine steps), double-click to reset it; the sound plays again when you let go. Changed knobs are
+  lit.
+- **Describe it to Claude:** write what you want to hear ("a muffled cannon in the distance", "a soft tick for a
+  menu") and Claude picks the settings; it plays at once. Tick "Start from the open sound" to have Claude change the
+  current one ("shorter and brighter").
+- **Sound bank:** **Save to bank** keeps the settings in the project file, so you can come back and tweak a sound
+  later. Click a saved sound to open it, ▶ to hear it.
+- **Write WAV** saves the sound into `audio/sfx`; **4 variations** writes four slightly different takes
+  (`Name 01`…`04`) so a sound played often in the game does not feel repetitive. **Add to the mix** writes it and puts
+  it on the track you pick, at the playhead.
+
+**Space** plays the sound again while you are on this tab.
 
 ## Master and export
 

@@ -278,6 +278,50 @@ export interface SoundStudio {
   /** Ritim ve Melodi Makinesi desenleri */
   loops?: LoopPattern[]
   currentLoop?: string
+  /** Efekt Laboratuvarı ses bankası */
+  sfx?: SfxDesign[]
+}
+
+export type SfxWave = 'square' | 'saw' | 'triangle' | 'sine' | 'noise'
+export type SfxKind = 'coin' | 'laser' | 'explosion' | 'powerup' | 'hit' | 'jump' | 'blip' | 'magic' | 'click'
+
+/** Efekt Laboratuvarı parametreleri (birimler ve aralıklar shared/sfx.ts PARAMS'ta) */
+export interface SfxParams {
+  wave: SfxWave
+  /** Gürültü ve rastgelelik tohumu */
+  seed: number
+  attack: number
+  sustain: number
+  punch: number
+  decay: number
+  freq: number
+  slide: number
+  deltaSlide: number
+  minFreq: number
+  vibDepth: number
+  vibSpeed: number
+  arpMult: number
+  arpTime: number
+  repeat: number
+  duty: number
+  dutySweep: number
+  lpf: number
+  lpfSweep: number
+  resonance: number
+  hpf: number
+  flanger: number
+  flangerSweep: number
+  crushBits: number
+  crushRate: number
+  gain: number
+}
+
+export interface SfxDesign {
+  id: string
+  name: string
+  kind: SfxKind
+  params: SfxParams
+  at: number
 }
 
 export type DrumVoice = 'kick' | 'snare' | 'clap' | 'hat' | 'openhat' | 'tom' | 'rim' | 'shaker'

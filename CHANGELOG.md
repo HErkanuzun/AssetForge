@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **✨ SFX Lab** in the Sound Studio ([guide](docs/guide/sound.md#sfx-lab)): retro and arcade game sound effects made in the app from settings, no files or services needed.
+  - One click per category (coin, laser, explosion, power-up, hit, jump, blip, magic, UI click), plus random and mutate.
+  - 24 knobs in five groups: envelope, pitch (slide, curve, floor, vibrato, pitch jump, repeat), wave (five waveforms, square width), filter (low-pass with sweep and resonance, high-pass) and effects (flanger, bit depth, downsampling, level). Pitch and filter knobs turn on a log scale.
+  - **Describe it to Claude:** a description becomes settings that play right away, or a change to the open sound.
+  - A sound bank kept in the project file; **Write WAV**, **4 variations** (slightly different takes) and **Add to the mix**. Effects get their own group in the sound list.
+
+### Tests
+- `tests/sfx.test.ts`: every category with 40 seeds gives a sound that is audible, never above full scale and never broken (no NaN); the same seed gives the same sound; categories keep their character (clicks short, explosions long and noisy, lasers falling, power-ups rising); a falling sound stops at its floor; broken settings are repaired; mutate keeps the wave and level and stays in range; the sound bank is kept in the project; effect WAVs go to `audio/sfx` and get their own group. `tests/sfx.live.test.ts` (with `AF_SFX_ENGINE`) asks a real engine for a sound and then for a shorter, brighter version of it; it passed with Claude Code. In the app (isolated folder): three sounds saved to the bank, four variations written, one added to the Effects track, and a Claude description played from the dialog.
+
 ## [0.30.0] - 2026-12-03
 
 ### Added
