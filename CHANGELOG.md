@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-03
+
 ### Added
 - **🧩 Blender and other tools.** An **Edit / open** menu on models, images and sounds lists the applications found on this computer ([guide](docs/guide/external-tools.md)):
   - **Edit in Blender** opens the model in your own Blender in a working `.blend` inside the project. Every **Ctrl+S** exports it back (GLB, plus an Unreal-ready FBX when the original was FBX); AssetForge renders fresh previews and numbers in the background and puts the edited model in place of the original in its job. **Revert to original** brings the generated one back; the `.blend` stays so you can continue later.
