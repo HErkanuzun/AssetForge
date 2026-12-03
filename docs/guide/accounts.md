@@ -120,7 +120,14 @@ app talks to it directly, so there is no server of your own to run.
       name `AssetForge`, host `smtp-relay.brevo.com`, port `587`, username = the **Login** shown on Brevo's
       SMTP page (it ends in `@smtp-brevo.com`), password = the SMTP key.
    4. **Authentication → Rate Limits**: the email limit starts at 30 an hour; raise it if many people sign up
-      at once.
+      at once. Keep it well under your daily quota (with Brevo's 300 a day, 50 an hour leaves room).
+   5. So that one person can't use up the quota with throwaway accounts, run
+      [`server/signup-limit.sql`](../../server/signup-limit.sql) in the **SQL Editor**, then under
+      **Authentication → Auth Hooks → Before User Created** choose **Postgres** and the function
+      `public.af_before_user_created`. Each network can then open at most 5 accounts a day (change
+      `max_per_day` in the file and run it again for another number). The address is kept only as a hash and
+      deleted after a day; on IPv6 the count is per /64 block, because one connection can switch addresses
+      inside it. People behind one shared address (a school, an office) share the 5 too.
 5. **Authentication → Emails → Templates** (editable once your own sender is set up): paste
    [`server/email/confirm-signup.html`](../../server/email/confirm-signup.html) into **Confirm signup** and
    [`server/email/reset-password.html`](../../server/email/reset-password.html) into **Reset password**

@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - **New account emails.** The sign-up and password reset emails have a new dark design with the AssetForge logo, and a new **Password changed** email warns the owner if someone else changed their password. They live in `server/email/`; the account guide says where each goes in Supabase.
 
+### Added
+- **At most 5 new accounts a day from one network.** [`server/signup-limit.sql`](server/signup-limit.sql) adds a Supabase "Before User Created" hook, so one person can't use up the email quota (Brevo's free plan sends 300 a day) by opening throwaway accounts. The address is stored only as a hash and deleted after a day; IPv6 is counted per /64. The app says to try again tomorrow.
+
 ### Fixed
 - The sign-up trigger function on the account server can't be called through the API any more (Supabase's security check flagged it).
 

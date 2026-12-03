@@ -479,6 +479,16 @@ describe('üyelik', () => {
     expect(friendlyError('over_email_send_rate_limit', 'email rate limit exceeded', 429)).toMatch(/çok fazla e-posta|Too many emails/i)
     expect(friendlyError('503', 'down', 503)).toMatch(/503/)
   })
+
+  it('aynı ağdan günlük hesap sınırı tek dilde ve "yarın" diye gösterilir', () => {
+    // server/signup-limit.sql'in döndürdüğü mesajla aynı
+    const raw = 'Bu ağdan bugün çok fazla hesap açıldı: yarın yeniden deneyin. / Too many accounts were created from this network today: try again tomorrow.'
+    for (const code of ['403', 'unexpected_failure', 'hook_error']) {
+      const m = friendlyError(code, raw, 403)
+      expect(m).toMatch(/yarın|tomorrow/i)
+      expect(m).not.toContain(' / ')
+    }
+  })
 })
 
 describe('yönetici özeti', () => {
