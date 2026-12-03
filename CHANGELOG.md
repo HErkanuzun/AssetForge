@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-03
+
 ### Added
 - **👾 Pixel Studio** ([guide](docs/guide/pixel-studio.md)), a new page in the left menu: a palette-based pixel art editor for sprites and small animations, saved by itself under `pixel/` in the project folder.
   - Pencil, eraser, fill, line, rectangle (filled with Shift), picker and move, with keyboard shortcuts; mirror drawing, onion skin, flip, and undo / redo for strokes, frames and palette changes.
