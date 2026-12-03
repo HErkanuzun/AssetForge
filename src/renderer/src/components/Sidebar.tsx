@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Sol menü: gruplanmış, açılır kapanır bölümler; dar (yalnız simge) ve geniş görünüm. Grupların açık / kapalı hali
+// ve menü genişliği hatırlanır. Ctrl+B menüyü daraltır / genişletir.
+import { useEffect, useState } from 'react'
+import { L } from '../../../shared/i18n'
+import { ForgeMark, Icon, type IconName } from './icons'
+import type { Page } from '../App'
+
+export interface NavItem {
+  id: Page
+  label: string
+  icon: IconName
+}
+export interface NavGroup {
+  id: string
+  /** Boş: başlıksız üst grup */
+  label: string
+  items: NavItem[]
+}
+
+const it = (id: Page, label: string, icon: IconName): NavItem => ({ id, label, icon })
+export const NAV_GROUPS: NavGroup[] = [
+  { id: 'top', label: '', items: [it('home', L('Atölye', 'Workshop'), 'home')] },
+  {
+    id: 'make',
+    label: L('Üretim', 'Production'),
+    items: [it('jobs', L('Üretim kuyruğu', 'Queue'), 'jobs'), it('pipeline', L('Hatlar', 'Pipelines'), 'flow'), it('library', L('Kütüphane', 'Library'), 'library')]
+  },
+  {
+    id: 'studios',
+    label: L('Stüdyolar', 'Studios'),
+    items: [
+      it('anim', L('Animasyon', 'Animation'), 'anim'),
+      it('sound', L('Ses Stüdyosu', 'Sound Studio'), 'sliders'),
+      it('texture', L('Doku Lab', 'Texture Lab'), 'texture'),
+      it('pixel', L('Piksel', 'Pixel'), 'pixel')
+    ]
+  },
+  {
+    id: 'story',
+    label: L('Tasarım ve Hikâye', 'Design & Story'),
+    items: [
+      it('design', L('Oyun Tasarımı', 'Game Design'), 'spark'),
+      it('story', L('Hikâye Odası', 'Story Room'), 'quill'),
+      it('world', L('Evren', 'World'), 'globe'),
+      it('bible', L('Proje Kitabı', 'Project Bible'), 'book')
+    ]
+  },
+  { id: 'ship', label: L('Oyun ve Yayın', 'Game & Release'), items: [it('gamedata', L('Oyun Verisi', 'Game Data'), 'list'), it('release', L('Yayın', 'Release'), 'check')] }
+]
+
+/** Sayfanın grubu (üst çubuktaki yol için) */
+export const groupOf = (p: Page): NavGroup | undefined => NAV_GROUPS.find((g) => g.items.some((x) => x.id === p))
+
+const read = <T,>(k: string, def: T): T => {
+  try {
+    const v = localStorage.getItem(k)
+    return v ? (JSON.parse(v) as T) : def
+  } catch {
+    return def
+  }
+}
+const write = (k: string, v: unknown) => {
+  try {
+    localStorage.setItem(k, JSON.stringify(v))
+  } catch {
+    /* depolama kapalı */
+  }
+}
+
+export function Sidebar(props: {
+  page: Page
+  go: (p: Page) => void
+  allowed: (p: Page) => boolean
+  canSettings: boolean
+  running: number
+  missingKeys: boolean
+  updateWaiting: boolean
+  projectName: string
+  projectDir?: string
+  assets: number
+  onLogo: () => void
+}) {
+  const [narrow, setNarrow] = useState(() => read('forge.side.narrow', false))
+  const [closed, setClosed] = useState<string[]>(() => read('forge.side.closed', []))
+  useEffect(() => write('forge.side.narrow', narrow), [narrow])
+  useEffect(() => write('forge.side.closed', closed), [closed])
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
+        const el = e.target as HTMLElement
+        if (el.closest('input, textarea, [contenteditable]')) return
+        e.preventDefault()
+        setNarrow((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [])
+
+  const badge = (id: Page) => (
+    <>
+      {id === 'jobs' && props.running > 0 && <span className="side-badge">{props.running}</span>}
+      {id === 'settings' && props.missingKeys && <span className="side-badge warn">!</span>}
+      {id === 'settings' && !props.missingKeys && props.updateWaiting && <span className="side-badge">↑</span>}
+    </>
+  )
+  const item = (n: NavItem) => (
+    <button
+      key={n.id}
+      className={`side-item ${props.page === n.id ? 'active' : ''}`}
+      onClick={() => props.go(n.id)}
+      title={narrow ? n.label : undefined}
+      aria-current={props.page === n.id ? 'page' : undefined}
+    >
+      <Icon name={n.icon} size={narrow ? 20 : 17} />
+      <span className="side-label">{n.label}</span>
+      {badge(n.id)}
+    </button>
+  )
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((x) => props.allowed(x.id)) })).filter((g) => g.items.length)
+
+  return (
+    <aside className={`side ${narrow ? 'narrow' : ''}`}>
+      <div className="side-head">
+        <button className="side-logo" onClick={props.onLogo} title="AssetForge">
+          <ForgeMark size={narrow ? 34 : 30} />
+          <span className="side-brand">
+            AssetForge
+            <small>{L('Oyun asset fabrikası', 'Game asset factory')}</small>
+          </span>
+        </button>
+      </div>
+
+      <nav className="side-scroll">
+        {groups.map((g) => {
+          const open = narrow || !g.label || !closed.includes(g.id)
+          const hasActive = g.items.some((x) => x.id === props.page)
+          const busy = g.items.some((x) => x.id === 'jobs') && props.running > 0
+          return (
+            <div key={g.id} className={`side-group ${open ? 'open' : ''}`}>
+              {g.label &&
+                (narrow ? (
+                  <div className="side-sep" />
+                ) : (
+                  <button className="side-gh" onClick={() => setClosed((c) => (c.includes(g.id) ? c.filter((x) => x !== g.id) : [...c, g.id]))} aria-expanded={open}>
+                    <span>{g.label}</span>
+                    {!open && (hasActive || busy) && <i className="side-dot" />}
+                    {!open && <em>{g.items.length}</em>}
+                    <Icon name="chevron" size={12} className="side-caret" />
+                  </button>
+                ))}
+              <div className="side-items">
+                <div>{g.items.map(item)}</div>
+              </div>
+            </div>
+          )
+        })}
+      </nav>
+
+      <div className="side-foot">
+        {!narrow && (
+          <div className="side-proj" title={props.projectDir}>
+            <Icon name="folder" size={14} />
+            <span>
+              <b>{props.projectName}</b>
+              <small>{L(`${props.assets} asset`, `${props.assets} assets`)}</small>
+            </span>
+          </div>
+        )}
+        {props.canSettings && props.allowed('settings') && item({ id: 'settings', label: L('Ayarlar', 'Settings'), icon: 'settings' })}
+        <button
+          className="side-collapse"
+          onClick={() => setNarrow((v) => !v)}
+          title={narrow ? L('Menüyü genişlet (Ctrl+B)', 'Expand the menu (Ctrl+B)') : L('Menüyü daralt (Ctrl+B)', 'Collapse the menu (Ctrl+B)')}
+        >
+          <Icon name="chevron" size={14} className={narrow ? 'flip-r' : 'flip-l'} />
+          <span className="side-label">{L('Daralt', 'Collapse')}</span>
+        </button>
+      </div>
+    </aside>
+  )
+}

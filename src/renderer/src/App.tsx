@@ -5,7 +5,8 @@ import { useAccount } from './components/AccountGate'
 import { ConfirmHost, Tip } from './components/overlay'
 import { CloudProjectsModal } from './components/CloudCard'
 import { CLOUD_PAGES, desktopOnlyMessage } from './cloud/desktopOnly'
-import { ForgeMark, Icon, type IconName } from './components/icons'
+import { Icon } from './components/icons'
+import { Sidebar, groupOf } from './components/Sidebar'
 import AnimPage from './pages/AnimPage'
 import BiblePage from './pages/BiblePage'
 import BriefPage from './pages/BriefPage'
@@ -44,25 +45,6 @@ interface Nav {
 const NavCtx = createContext<Nav | null>(null)
 export const useNav = (): Nav => useContext(NavCtx)!
 
-const NAV: { id: Page; label: string; icon: IconName }[] = [
-  { id: 'home', label: L('Atölye', 'Workshop'), icon: 'home' },
-  { id: 'library', label: L('Kütüphane', 'Library'), icon: 'library' },
-  { id: 'anim', label: L('Animasyon', 'Animation'), icon: 'anim' },
-  { id: 'sound', label: L('Ses Stüdyosu', 'Sound Studio'), icon: 'sliders' },
-  { id: 'texture', label: L('Doku Lab', 'Texture Lab'), icon: 'texture' },
-  { id: 'pixel', label: L('Piksel', 'Pixel'), icon: 'pixel' },
-  { id: 'pipeline', label: L('Hatlar', 'Pipelines'), icon: 'flow' },
-  { id: 'jobs', label: L('Üretim', 'Production'), icon: 'jobs' }
-]
-const NAV2: { id: Page; label: string; icon: IconName }[] = [
-  { id: 'design', label: L('Oyun Tasarımı', 'Game Design'), icon: 'spark' },
-  { id: 'story', label: L('Hikâye Odası', 'Story Room'), icon: 'quill' },
-  { id: 'world', label: L('Evren', 'World'), icon: 'globe' },
-  { id: 'gamedata', label: L('Oyun Verisi', 'Game Data'), icon: 'list' },
-  { id: 'release', label: L('Yayın', 'Release'), icon: 'check' },
-  { id: 'bible', label: L('Proje Kitabı', 'Project Bible'), icon: 'book' },
-  { id: 'settings', label: L('Ayarlar', 'Settings'), icon: 'settings' }
-]
 const TITLES: Record<Page, string> = {
   home: L('Atölye', 'Workshop'),
   library: L('Kütüphane', 'Library'),
@@ -189,16 +171,6 @@ export default function App() {
     openAssistant: () => setAssistant(true)
   }
 
-  const item = (n: { id: Page; label: string; icon: IconName }) => (
-    <button key={n.id} className={`rail-item ${page === n.id ? 'active' : ''}`} onClick={() => nav.go(n.id)} title={n.label}>
-      <Icon name={n.icon} size={22} />
-      {n.label}
-      {n.id === 'jobs' && running > 0 && <span className="rail-badge">{running}</span>}
-      {n.id === 'settings' && missingKeys && <span className="rail-badge warn">!</span>}
-      {n.id === 'settings' && !missingKeys && updatePending(update) && <span className="rail-badge">↑</span>}
-    </button>
-  )
-
   let body
   // Proje açılamadıysa yalnızca Ayarlar açılabilir (güncelleme, başka klasör)
   const settingsOnly = !project && page === 'settings' && !!settings
@@ -281,22 +253,25 @@ export default function App() {
   return (
     <NavCtx.Provider value={nav}>
       <div className="app">
-        <aside className="rail">
-          <div className="rail-logo" onClick={() => nav.go(cloud ? 'design' : 'home')} title="AssetForge">
-            <ForgeMark size={38} />
-          </div>
-          {NAV.filter((n) => allowed(n.id)).map(item)}
-          <div className="rail-sep" />
-          {NAV2.filter((n) => (n.id !== 'settings' || canSettings) && allowed(n.id)).map(item)}
-          <div className="rail-foot dim small center" title={settings?.projectDir}>
-            {project ? `${project.assets.length}` : ''}
-            <br />
-            asset
-          </div>
-        </aside>
+        <Sidebar
+          page={page}
+          go={nav.go}
+          allowed={allowed}
+          canSettings={canSettings}
+          running={running}
+          missingKeys={!!missingKeys}
+          updateWaiting={updatePending(update)}
+          projectName={project?.bible.projectName || project?.name || '…'}
+          projectDir={settings?.projectDir}
+          assets={project?.assets.length ?? 0}
+          onLogo={() => nav.go(cloud ? 'design' : 'home')}
+        />
         <div className="main">
           <header className="topbar">
-            <span className="crumb">{page === 'home' && brief ? L('Atölye · Brief', 'Workshop · Brief') : TITLES[page]}</span>
+            <span className="crumb">
+              {groupOf(page)?.label && <span className="crumb-group">{groupOf(page)!.label}</span>}
+              {page === 'home' && brief ? L('Atölye · Brief', 'Workshop · Brief') : TITLES[page]}
+            </span>
             {cloud ? (
               <button className="proj proj-btn" onClick={() => setProjectsOpen(true)} title={L('Projelerim: aç, yeni proje, sil', 'My projects: open, new, delete')}>
                 <Icon name="cloud" size={14} />

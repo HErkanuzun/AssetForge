@@ -100,7 +100,7 @@ select option {
 }
 .btn:focus-visible,
 .seg button:focus-visible,
-.rail-item:focus-visible,
+.side-item:focus-visible,
 .tip-i:focus-visible {
   outline: 2px solid rgba(255, 140, 80, 0.7);
   outline-offset: 2px;
@@ -581,16 +581,7 @@ textarea.input {
   }
 }
 
-/* ------------------------------------------------------------------ Sol menü */
-.rail-item svg {
-  transition: transform 0.2s var(--ease);
-}
-.rail-item:hover svg {
-  transform: translateY(-1px) scale(1.06);
-}
-.rail-item.active::before {
-  animation: af-bar 0.3s var(--ease) both;
-}
+/* ------------------------------------------------------------------ Sol menü (shell.css) */
 @keyframes af-bar {
   from {
     transform: scaleY(0.3);
@@ -1285,4 +1276,309 @@ textarea.input {
 .swatch:hover .swatch-x,
 .swatch .swatch-x:focus-visible {
   opacity: 1;
+}
+
+/* ------------------------------------------------------------------ Açılır kapanır bölüm kartı (Fold) */
+.card.fold {
+  padding: 0;
+}
+.fold-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+}
+.fold-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold-toggle:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+.fold-toggle:focus-visible {
+  outline: 2px solid rgba(255, 140, 80, 0.7);
+  outline-offset: -2px;
+}
+.fold-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #ffb27a;
+  background: linear-gradient(135deg, rgba(255, 181, 71, 0.14), rgba(226, 35, 95, 0.1));
+  box-shadow: inset 0 0 0 1px rgba(255, 140, 80, 0.2);
+}
+.fold-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fold-text h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.fold-text small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.fold-preview {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--dim) !important;
+}
+.fold-prog {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font: 600 11px/1 var(--mono);
+}
+.fold-prog svg {
+  transform: rotate(-90deg);
+}
+.fp-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 2.5;
+}
+.fp-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.3s var(--ease);
+}
+.fold-prog.done {
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.25);
+}
+.fold-prog.done .fp-fill {
+  stroke: #4ade80;
+}
+.fold-caret {
+  flex: none;
+  color: var(--dim);
+  transition: transform 0.22s var(--ease);
+}
+.fold.open .fold-caret {
+  transform: rotate(90deg);
+}
+.fold-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.fold-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.22s var(--ease);
+}
+.fold.open .fold-body {
+  grid-template-rows: 1fr;
+}
+.fold-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.fold.open.settled .fold-inner {
+  overflow: visible;
+}
+.fold-inner > :first-child {
+  margin-top: 0;
+}
+.fold.open .fold-inner {
+  padding: 4px 20px 18px;
+}
+.fold:not(.open) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.018), rgba(255, 255, 255, 0.006)), var(--panel);
+}
+.fold + .fold {
+  margin-top: -6px;
+}
+/* Kartlar arası sıkı dizilim: kapalı kartlar liste gibi okunur */
+.fold.card {
+  margin-bottom: 12px;
+}
+
+/* ------------------------------------------------------------------ Kendi boyunu ayarlayan yazı kutuları */
+/* Boş alan ekran boyu yer kaplamasın: içerik kadar uzar, en az 2-3 satır, en çok ekranın yarısı */
+textarea.input {
+  field-sizing: content;
+  min-height: calc(min(var(--rows, 3), 3) * 1.5em + 18px);
+  max-height: 52vh;
+  resize: vertical;
+}
+.grid2.loose {
+  gap: 4px 18px;
+}
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 18px;
+}
+.grid5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px 14px;
+}
+@media (max-width: 1100px) {
+  .grid3,
+  .grid5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.fold-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 10px 8px;
+  text-align: center;
+}
+.fold-empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.mech-row {
+  align-items: center;
+}
+.mech-n {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--dim);
+  font: 600 11px/1 var(--mono);
+}
+
+/* ------------------------------------------------------------------ Hatlar: node listesi */
+.palette {
+  width: 196px;
+  padding: 10px 8px 14px;
+}
+.palette-search {
+  position: sticky;
+  top: -10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  margin: -2px 0 10px;
+  padding: 0 8px 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--dim);
+}
+.palette-search:focus-within {
+  border-color: rgba(255, 140, 80, 0.45);
+}
+.palette-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.palette-group {
+  margin-bottom: 2px;
+}
+.palette-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font: 700 10.5px/1 var(--font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.palette-title:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+}
+.palette-title i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+}
+.palette-title span {
+  flex: 1;
+  text-align: left;
+}
+.palette-title em {
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--dim);
+}
+.palette-caret {
+  transition: transform 0.18s var(--ease);
+}
+.palette-group.open .palette-caret {
+  transform: rotate(90deg);
+}
+.palette-group.open {
+  margin-bottom: 8px;
+}
+.palette-item {
+  position: relative;
+  padding: 6px 8px 6px 20px;
+  border-radius: 7px;
+}
+.palette-item::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--c);
+  opacity: 0.6;
+}
+.palette-none {
+  margin: 8px 6px;
+  color: var(--dim);
+  font-size: 12px;
 }

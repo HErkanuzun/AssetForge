@@ -311,20 +311,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
       <p className="pl-desc muted">{pipeline.description}</p>
 
       <div className="pl-body">
-        <div className="palette">
-          {grouped.map(([cat, defs]) => (
-            <div key={cat} className="palette-group">
-              <div className="palette-title" style={{ color: CATEGORY_META[cat].color }}>
-                {CATEGORY_META[cat].label}
-              </div>
-              {defs.map((d) => (
-                <button key={d.type} className="palette-item" title={d.description} onClick={() => addNode(d.type)}>
-                  {d.label}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
+        <NodePalette grouped={grouped} onAdd={addNode} />
 
         <div className="canvas">
           <RunStateCtx.Provider value={runState}>
@@ -460,5 +447,59 @@ export default function PipelinePage({ goJobs }: { goJobs: () => void }) {
     <ReactFlowProvider>
       <Editor goJobs={goJobs} />
     </ReactFlowProvider>
+  )
+}
+
+/** Node listesi: arama ve açılır kapanır kategoriler (açık / kapalı hali hatırlanır) */
+function NodePalette({ grouped, onAdd }: { grouped: [NodeCategory, (typeof NODE_DEFS)[number][]][]; onAdd: (type: string) => void }) {
+  const [q, setQ] = useState('')
+  const [closed, setClosed] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('forge.palette.closed') ?? '[]') as string[]
+    } catch {
+      return []
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem('forge.palette.closed', JSON.stringify(closed))
+    } catch {
+      /* depolama kapalı */
+    }
+  }, [closed])
+  const needle = q.trim().toLocaleLowerCase()
+  const shown = grouped.map(([cat, defs]) => [cat, needle ? defs.filter((d) => `${d.label} ${d.description}`.toLocaleLowerCase().includes(needle)) : defs] as const).filter(([, defs]) => defs.length)
+  return (
+    <div className="palette">
+      <div className="palette-search">
+        <Icon name="search" size={13} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Node ara…', 'Search nodes…')} />
+        {q && (
+          <button className="lm-x" onClick={() => setQ('')} aria-label={L('Temizle', 'Clear')}>
+            <Icon name="x" size={11} />
+          </button>
+        )}
+      </div>
+      {shown.map(([cat, defs]) => {
+        const open = !!needle || !closed.includes(cat)
+        return (
+          <div key={cat} className={`palette-group ${open ? 'open' : ''}`} style={{ ['--c' as string]: CATEGORY_META[cat].color }}>
+            <button className="palette-title" onClick={() => setClosed((c) => (c.includes(cat) ? c.filter((x) => x !== cat) : [...c, cat]))} aria-expanded={open}>
+              <i />
+              <span>{CATEGORY_META[cat].label}</span>
+              <em>{defs.length}</em>
+              <Icon name="chevron" size={11} className="palette-caret" />
+            </button>
+            {open &&
+              defs.map((d) => (
+                <button key={d.type} className="palette-item" title={d.description} onClick={() => onAdd(d.type)}>
+                  {d.label}
+                </button>
+              ))}
+          </div>
+        )
+      })}
+      {!shown.length && <p className="palette-none">{L('Eşleşen node yok', 'No matching node')}</p>}
+    </div>
   )
 }

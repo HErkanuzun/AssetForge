@@ -7,6 +7,7 @@ import { useStore } from '../store'
 import { CardHead, PageHead } from '../components/overlay'
 import { Icon, type IconName } from '../components/icons'
 import { AiFillButton } from '../components/AiFill'
+import { Fold, filled } from '../components/Fold'
 import { applyBibleIdentity, applyBibleTech, bibleIdentitySpec, bibleTechSpec, categoriesSpec, materialsSpec, paletteSpec, toCategory, toMaterial, toPalette } from '../../../shared/aiForms'
 
 import { L } from '../../../shared/i18n'
@@ -124,94 +125,142 @@ export default function BiblePage() {
 
       <div key={tab} className="tab-pane">
         {tab === 'identity' && (
-          <section className="card">
-            <div className="row between">
-              <h2>{L('Kimlik ve atmosfer', 'Identity and atmosphere')}</h2>
-              <AiFillButton spec={() => bibleIdentitySpec(b)} onApply={(r) => r.values && set(applyBibleIdentity(r.values))} />
-            </div>
-            <div className="grid2">
-              <Field label={L('Proje adı', 'Project name')}>
-                <TextInput value={b.projectName} onChange={(v) => set({ projectName: v })} />
-              </Field>
-              <Field label={L('Tür', 'Genre')}>
-                <TextInput value={b.genre} onChange={(v) => set({ genre: v })} placeholder={L('Coop TPS hayatta kalma', 'Coop TPS survival')} />
-              </Field>
-              <Field label={L('Mekân / dönem', 'Setting / era')} wide>
-                <TextArea value={b.setting} onChange={(v) => set({ setting: v })} />
-              </Field>
-              <Field label={L('Lore özeti (görsel/işitsel tasarımı etkileyen)', 'Lore summary (what shapes the look and sound)')} wide>
-                <TextArea rows={5} value={b.loreSummary} onChange={(v) => set({ loreSummary: v })} />
-              </Field>
-              <Field
-                label={L('Sanat yönü (İngilizce önerilir)', 'Art direction (English recommended)')}
-                wide
-                help={L('Şekil dili, yapım mantığı, yıpranma, ışık atmosferi, referanslar', 'Shape language, construction logic, wear, lighting mood, references')}
-              >
-                <TextArea rows={5} value={b.artDirection} onChange={(v) => set({ artDirection: v })} />
-              </Field>
-              <Field label={L('Gerçekçilik seviyesi', 'Realism level')}>
-                <TextInput value={b.realism} onChange={(v) => set({ realism: v })} />
-              </Field>
-              <Field label={L('Atmosfer kelimeleri', 'Mood words')} help={L('Virgülle ayırın', 'Separate with commas')}>
-                <TextInput value={b.moodKeywords.join(', ')} onChange={(v) => set({ moodKeywords: list(v) })} />
-              </Field>
-              <Field label={L('Yasaklar', 'Forbidden')} help={L('Asla görünmemesi gerekenler, virgülle', 'Things that must never appear, comma separated')}>
-                <TextInput value={b.forbidden.join(', ')} onChange={(v) => set({ forbidden: list(v) })} />
-              </Field>
-              <Field label={L('Ses yönü', 'Audio direction')}>
-                <TextArea value={b.audioDirection} onChange={(v) => set({ audioDirection: v })} />
-              </Field>
-            </div>
-          </section>
+          <>
+            <Fold
+              id="bible.identity"
+              icon="spark"
+              title={L('Kimlik', 'Identity')}
+              desc={L('Projenin adı, türü, geçtiği yer ve havası', 'The project’s name, genre, setting and mood')}
+              progress={filled([b.projectName, b.genre, b.setting, b.realism, b.moodKeywords])}
+              preview={[b.projectName, b.genre, b.moodKeywords.join(', ')].filter(Boolean).join(' · ')}
+              actions={<AiFillButton spec={() => bibleIdentitySpec(b)} onApply={(r) => r.values && set(applyBibleIdentity(r.values))} />}
+            >
+              <div className="grid2 loose">
+                <Field label={L('Proje adı', 'Project name')}>
+                  <TextInput value={b.projectName} onChange={(v) => set({ projectName: v })} />
+                </Field>
+                <Field label={L('Tür', 'Genre')}>
+                  <TextInput value={b.genre} onChange={(v) => set({ genre: v })} placeholder={L('Coop TPS hayatta kalma', 'Coop TPS survival')} />
+                </Field>
+                <Field label={L('Mekân / dönem', 'Setting / era')} wide>
+                  <TextArea
+                    rows={2}
+                    value={b.setting}
+                    onChange={(v) => set({ setting: v })}
+                    placeholder={L('ör. Kuruyan bir denizin dibinde kurulmuş kasabalar, buhar çağı sonrası', 'e.g. Towns built on the bed of a dried-up sea, after the age of steam')}
+                  />
+                </Field>
+                <Field label={L('Gerçekçilik seviyesi', 'Realism level')}>
+                  <TextInput value={b.realism} onChange={(v) => set({ realism: v })} />
+                </Field>
+                <Field label={L('Atmosfer kelimeleri', 'Mood words')} help={L('Virgülle ayırın', 'Separate with commas')}>
+                  <TextInput value={b.moodKeywords.join(', ')} onChange={(v) => set({ moodKeywords: list(v) })} />
+                </Field>
+              </div>
+            </Fold>
+            <Fold
+              id="bible.direction"
+              icon="image"
+              title={L('Sanat ve ses yönü', 'Art and audio direction')}
+              desc={L('Üretilen her görsel ve sesin uyacağı tarif', 'The brief every generated image and sound follows')}
+              progress={filled([b.artDirection, b.audioDirection])}
+              preview={b.artDirection || b.audioDirection}
+            >
+              <div className="grid2 loose">
+                <Field
+                  label={L('Sanat yönü (İngilizce önerilir)', 'Art direction (English recommended)')}
+                  help={L('Şekil dili, yapım mantığı, yıpranma, ışık atmosferi, referanslar', 'Shape language, construction logic, wear, lighting mood, references')}
+                >
+                  <TextArea rows={4} value={b.artDirection} onChange={(v) => set({ artDirection: v })} />
+                </Field>
+                <Field label={L('Ses yönü', 'Audio direction')} help={L('Enstrümanlar, doku, mekân yankısı, referanslar', 'Instruments, texture, room sound, references')}>
+                  <TextArea rows={4} value={b.audioDirection} onChange={(v) => set({ audioDirection: v })} />
+                </Field>
+              </div>
+            </Fold>
+            <Fold
+              id="bible.lore"
+              icon="book"
+              title={L('Lore ve yasaklar', 'Lore and forbidden')}
+              desc={L('Görünüşü ve sesi etkileyen hikâye, asla görünmemesi gerekenler', 'Story that shapes the look and sound, and what must never appear')}
+              progress={filled([b.loreSummary, b.forbidden])}
+              preview={b.loreSummary || b.forbidden.join(', ')}
+            >
+              <div className="grid2 loose">
+                <Field label={L('Lore özeti (görsel/işitsel tasarımı etkileyen)', 'Lore summary (what shapes the look and sound)')} wide>
+                  <TextArea rows={3} value={b.loreSummary} onChange={(v) => set({ loreSummary: v })} />
+                </Field>
+                <Field label={L('Yasaklar', 'Forbidden')} help={L('Asla görünmemesi gerekenler, virgülle', 'Things that must never appear, comma separated')} wide>
+                  <TextInput value={b.forbidden.join(', ')} onChange={(v) => set({ forbidden: list(v) })} />
+                </Field>
+              </div>
+            </Fold>
+          </>
         )}
 
         {tab === 'tech' && (
-          <section className="card">
-            <div className="row between">
-              <h2>{L('Teknik kurallar', 'Technical rules')}</h2>
-              <AiFillButton spec={() => bibleTechSpec(b)} onApply={(r) => r.values && setTech(applyBibleTech(r.values, b.technical))} />
-            </div>
-            <div className="grid4">
-              <Field label={L('Varsayılan üçgen bütçesi', 'Default triangle budget')}>
-                <NumberInput value={b.technical.defaultTriBudget} onChange={(v) => setTech({ defaultTriBudget: v })} />
-              </Field>
-              <Field label={L('Doku çözünürlüğü', 'Texture resolution')}>
-                <Select value={b.technical.textureRes} onChange={(v) => setTech({ textureRes: v as TextureRes })} options={RES} />
-              </Field>
-              <Field label="PBR">
-                <Toggle value={b.technical.pbr} onChange={(v) => setTech({ pbr: v })} />
-              </Field>
-              <Field label={L('UE içerik kökü', 'UE content root')}>
-                <TextInput value={b.technical.ueContentRoot} onChange={(v) => setTech({ ueContentRoot: v })} />
-              </Field>
-              <Field
-                label={L('Master materyal', 'Master material')}
-                help={L(
-                  'Boş = AssetForge kendi M_AF_Standard materyalini kurar ve her model için MI_ oluşturur. Kendi materyalinde doku parametre adları rol adlarıyla aynı olmalı (BaseColor, Normal, Roughness, Metallic, AO, ORM, Emissive). “none” = FBX materyali kalsın',
-                  'Empty = AssetForge builds its own M_AF_Standard material and makes an MI_ per model. In your own material, texture parameter names must match the role names (BaseColor, Normal, Roughness, Metallic, AO, ORM, Emissive). “none” = keep the FBX material'
-                )}
-              >
-                <TextInput value={b.technical.masterMaterial} onChange={(v) => setTech({ masterMaterial: v })} placeholder={L('Boş = M_AF_Standard', 'Empty = M_AF_Standard')} />
-              </Field>
-              <Field
-                label={L('Hedef texel yoğunluğu (px/m)', 'Target texel density (px/m)')}
-                help={L(
-                  'Kalite kontrol bunun yarısının altını uyarır. 0 = kontrol yok. Üçüncü şahıs oyunlar için 512 iyi bir başlangıç',
-                  'Quality check warns below half of this. 0 = no check. 512 is a good start for third-person games'
-                )}
-              >
-                <NumberInput value={b.technical.texelDensity ?? 0} onChange={(v) => setTech({ texelDensity: v })} />
-              </Field>
-              {(Object.keys(b.technical.naming) as (keyof Bible['technical']['naming'])[]).map((k) => (
-                <Field
-                  key={k}
-                  label={`${L('Önek', 'Prefix')}: ${{ staticMesh: 'Static mesh', skeletalMesh: 'Skeletal mesh', texture: L('Doku', 'Texture'), materialInstance: L('Materyal inst.', 'Material inst.'), sound: L('Ses', 'Sound') }[k]}`}
-                >
-                  <TextInput value={b.technical.naming[k]} onChange={(v) => setTech({ naming: { ...b.technical.naming, [k]: v } })} />
+          <>
+            <Fold
+              id="bible.tech"
+              icon="settings"
+              title={L('Üretim kuralları', 'Production rules')}
+              desc={L('Üçgen bütçesi, doku, materyal ve Unreal klasörü', 'Triangle budget, textures, material and Unreal folder')}
+              actions={<AiFillButton spec={() => bibleTechSpec(b)} onApply={(r) => r.values && setTech(applyBibleTech(r.values, b.technical))} />}
+              preview={`${b.technical.defaultTriBudget.toLocaleString()} tri · ${b.technical.textureRes.toUpperCase()} · ${b.technical.ueContentRoot}`}
+            >
+              <div className="grid3">
+                <Field label={L('Varsayılan üçgen bütçesi', 'Default triangle budget')}>
+                  <NumberInput value={b.technical.defaultTriBudget} onChange={(v) => setTech({ defaultTriBudget: v })} />
                 </Field>
-              ))}
-            </div>
-          </section>
+                <Field label={L('Doku çözünürlüğü', 'Texture resolution')}>
+                  <Select value={b.technical.textureRes} onChange={(v) => setTech({ textureRes: v as TextureRes })} options={RES} />
+                </Field>
+                <Field label="PBR">
+                  <Toggle value={b.technical.pbr} onChange={(v) => setTech({ pbr: v })} />
+                </Field>
+                <Field label={L('UE içerik kökü', 'UE content root')}>
+                  <TextInput value={b.technical.ueContentRoot} onChange={(v) => setTech({ ueContentRoot: v })} />
+                </Field>
+                <Field
+                  label={L('Master materyal', 'Master material')}
+                  help={L(
+                    'Boş = AssetForge kendi M_AF_Standard materyalini kurar ve her model için MI_ oluşturur. Kendi materyalinde doku parametre adları rol adlarıyla aynı olmalı (BaseColor, Normal, Roughness, Metallic, AO, ORM, Emissive). “none” = FBX materyali kalsın',
+                    'Empty = AssetForge builds its own M_AF_Standard material and makes an MI_ per model. In your own material, texture parameter names must match the role names (BaseColor, Normal, Roughness, Metallic, AO, ORM, Emissive). “none” = keep the FBX material'
+                  )}
+                >
+                  <TextInput value={b.technical.masterMaterial} onChange={(v) => setTech({ masterMaterial: v })} placeholder={L('Boş = M_AF_Standard', 'Empty = M_AF_Standard')} />
+                </Field>
+                <Field
+                  label={L('Hedef texel yoğunluğu (px/m)', 'Target texel density (px/m)')}
+                  help={L(
+                    'Kalite kontrol bunun yarısının altını uyarır. 0 = kontrol yok. Üçüncü şahıs oyunlar için 512 iyi bir başlangıç',
+                    'Quality check warns below half of this. 0 = no check. 512 is a good start for third-person games'
+                  )}
+                >
+                  <NumberInput value={b.technical.texelDensity ?? 0} onChange={(v) => setTech({ texelDensity: v })} />
+                </Field>
+              </div>
+            </Fold>
+            <Fold
+              id="bible.naming"
+              icon="list"
+              title={L('Adlandırma önekleri', 'Naming prefixes')}
+              desc={L('Unreal’a giden dosya adlarının başı', 'The start of every file name sent to Unreal')}
+              defaultOpen={false}
+              preview={Object.values(b.technical.naming).join(' · ')}
+            >
+              <div className="grid5">
+                {(Object.keys(b.technical.naming) as (keyof Bible['technical']['naming'])[]).map((k) => (
+                  <Field
+                    key={k}
+                    label={`${L('Önek', 'Prefix')}: ${{ staticMesh: 'Static mesh', skeletalMesh: 'Skeletal mesh', texture: L('Doku', 'Texture'), materialInstance: L('Materyal inst.', 'Material inst.'), sound: L('Ses', 'Sound') }[k]}`}
+                  >
+                    <TextInput value={b.technical.naming[k]} onChange={(v) => setTech({ naming: { ...b.technical.naming, [k]: v } })} />
+                  </Field>
+                ))}
+              </div>
+            </Fold>
+          </>
         )}
 
         {tab === 'voices' && (

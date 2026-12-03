@@ -28,6 +28,7 @@ import { AsyncButton, Field, Select, TextArea, TextInput } from '../components/u
 import { useStore } from '../store'
 import { umgPlan, type UmgAction, type UmgPlan, type UmgResult } from '../../../shared/umg'
 import { GENRES, applyGenre, genreById, type GenreId } from '../../../shared/genres'
+import { Fold, filled } from '../components/Fold'
 import '../design.css'
 
 import { L } from '../../../shared/i18n'
@@ -398,11 +399,18 @@ type SetFn = (patch: Partial<GameDesign>) => void
 
 function CoreTab({ d, set }: { d: GameDesign; set: SetFn }) {
   const setMech = (i: number, patch: Partial<GameDesign['mechanics'][number]>) => set({ mechanics: d.mechanics.map((m, j) => (j === i ? { ...m, ...patch } : m)) })
+  const addMech = () => set({ mechanics: [...d.mechanics, { name: '', description: '' }] })
   return (
     <>
-      <section className="card">
-        <h2>{L('Çekirdek fikir', 'Core idea')}</h2>
-        <div className="grid2">
+      <Fold
+        id="design.core"
+        icon="spark"
+        title={L('Çekirdek fikir', 'Core idea')}
+        desc={L('Oyunun tek cümlelik özeti, oynarken verdiği his ve tasarım sütunları', 'The game in one sentence, how it feels to play and its design pillars')}
+        progress={filled([d.pitch, d.fantasy, d.audience, d.pillars])}
+        preview={d.pitch}
+      >
+        <div className="grid2 loose">
           <Field label={L('Tek cümlede oyun', 'The game in one sentence')} wide>
             <TextInput
               value={d.pitch}
@@ -410,39 +418,55 @@ function CoreTab({ d, set }: { d: GameDesign; set: SetFn }) {
               placeholder={L('Kum fırtınalarında yük taşıyan bir kuryenin hayatta kalma yolculuğu', 'A courier hauling cargo through sandstorms on a journey to survive')}
             />
           </Field>
-          <Field label={L('Oyuncu fantezisi', 'Player fantasy')} wide help={L('Oynarken ne hissettiriyor?', 'How does it feel to play?')}>
-            <TextArea value={d.fantasy} onChange={(v) => set({ fantasy: v })} />
-          </Field>
-          <Field label={L('Hedef kitle / platform', 'Audience / platform')} wide>
-            <TextInput value={d.audience} onChange={(v) => set({ audience: v })} />
+          <Field label={L('Oyuncu fantezisi', 'Player fantasy')} help={L('Oynarken ne hissettiriyor?', 'How does it feel to play?')}>
+            <TextArea rows={3} value={d.fantasy} onChange={(v) => set({ fantasy: v })} />
           </Field>
           <Field
             label={L('Tasarım sütunları (her satıra bir)', 'Design pillars (one per line)')}
-            wide
             help={L('Her özellik bu kurallardan en az birine hizmet etmeli', 'Every feature should serve at least one of these rules')}
           >
-            <TextArea rows={5} value={d.pillars.join('\n')} onChange={(v) => set({ pillars: lines(v) })} />
+            <TextArea rows={3} value={d.pillars.join('\n')} onChange={(v) => set({ pillars: lines(v) })} />
+          </Field>
+          <Field label={L('Hedef kitle / platform', 'Audience / platform')} wide>
+            <TextInput
+              value={d.audience}
+              onChange={(v) => set({ audience: v })}
+              placeholder={L('ör. PC ve konsol, kısa oturumlar seven keşif oyuncuları', 'e.g. PC and console, explorers who like short sessions')}
+            />
           </Field>
         </div>
-      </section>
-      <section className="card">
-        <div className="row between">
-          <h2>{L('Mekanikler', 'Mechanics')}</h2>
-          <button className="btn ghost" onClick={() => set({ mechanics: [...d.mechanics, { name: '', description: '' }] })}>
-            + Mekanik
+      </Fold>
+      <Fold
+        id="design.mechanics"
+        icon="bolt"
+        title={L('Mekanikler', 'Mechanics')}
+        desc={L('Oyuncunun yapabildiği şeyler ve nasıl çalıştıkları', 'What the player can do and how it works')}
+        preview={d.mechanics.length ? d.mechanics.map((m) => m.name || '—').join(' · ') : L('Henüz mekanik yok', 'No mechanics yet')}
+        actions={
+          <button className="btn ghost" onClick={addMech}>
+            <Icon name="plus" size={14} /> {L('Mekanik', 'Mechanic')}
           </button>
-        </div>
-        {d.mechanics.length === 0 && <p className="muted">{L('Henüz mekanik yok.', 'No mechanics yet.')}</p>}
+        }
+      >
+        {d.mechanics.length === 0 && (
+          <div className="fold-empty">
+            <p>{L('Henüz mekanik yok. Yukarıdan yapay zekâya oluşturtun ya da elle ekleyin.', 'No mechanics yet. Have the AI create them above, or add one by hand.')}</p>
+            <button className="btn" onClick={addMech}>
+              <Icon name="plus" size={14} /> {L('İlk mekaniği ekle', 'Add the first mechanic')}
+            </button>
+          </div>
+        )}
         {d.mechanics.map((m, i) => (
-          <div key={i} className="design-row">
-            <input className="input" style={{ width: 200 }} value={m.name} placeholder="Ad" onChange={(e) => setMech(i, { name: e.target.value })} />
+          <div key={i} className="design-row mech-row">
+            <span className="mech-n">{i + 1}</span>
+            <input className="input" style={{ width: 220 }} value={m.name} placeholder={L('Ad', 'Name')} onChange={(e) => setMech(i, { name: e.target.value })} />
             <input className="input" style={{ flex: 1 }} value={m.description} placeholder={L('Nasıl çalışır', 'How it works')} onChange={(e) => setMech(i, { description: e.target.value })} />
-            <button className="btn ghost" title={L('Sil', 'Delete')} onClick={() => set({ mechanics: d.mechanics.filter((_, j) => j !== i) })}>
-              ✕
+            <button className="lm-x" title={L('Sil', 'Delete')} onClick={() => set({ mechanics: d.mechanics.filter((_, j) => j !== i) })}>
+              <Icon name="x" size={12} />
             </button>
           </div>
         ))}
-      </section>
+      </Fold>
     </>
   )
 }
@@ -663,13 +687,21 @@ function StoryTab({ d, set }: { d: GameDesign; set: SetFn }) {
   const setStory = (patch: Partial<GameDesign['story']>) => set({ story: { ...st, ...patch } })
   const setAct = (i: number, patch: Partial<GameDesign['story']['acts'][number]>) => setStory({ acts: st.acts.map((a, j) => (j === i ? { ...a, ...patch } : a)) })
   const setChr = (i: number, patch: Partial<GameDesign['story']['characters'][number]>) => setStory({ characters: st.characters.map((c, j) => (j === i ? { ...c, ...patch } : c)) })
+  const addAct = () => setStory({ acts: [...st.acts, { id: newId('act'), title: L(`${st.acts.length + 1}. Perde`, `Act ${st.acts.length + 1}`), summary: '', beats: [] }] })
+  const addChr = () => setStory({ characters: [...st.characters, { id: newId('chr'), name: '', role: '', description: '', arc: '' }] })
   return (
     <>
-      <section className="card">
-        <h2>{L('Öncül', 'Premise')}</h2>
-        <div className="grid2">
+      <Fold
+        id="design.premise"
+        icon="quill"
+        title={L('Öncül', 'Premise')}
+        desc={L('Hikâyenin özü ve temaları', 'The heart of the story and its themes')}
+        progress={filled([st.premise, st.themes])}
+        preview={st.premise || st.themes.join(', ')}
+      >
+        <div className="grid2 loose">
           <Field label={L('Hikâyenin özü', 'The heart of the story')} wide>
-            <TextArea rows={4} value={st.premise} onChange={(v) => setStory({ premise: v })} />
+            <TextArea rows={3} value={st.premise} onChange={(v) => setStory({ premise: v })} />
           </Field>
           <Field label={L('Temalar (virgülle)', 'Themes (comma separated)')} wide>
             <TextInput
@@ -685,17 +717,27 @@ function StoryTab({ d, set }: { d: GameDesign; set: SetFn }) {
             />
           </Field>
         </div>
-      </section>
-      <section className="card">
-        <div className="row between">
-          <h2>{L('Perdeler ve olay örgüsü', 'Acts and plot')}</h2>
-          <button
-            className="btn ghost"
-            onClick={() => setStory({ acts: [...st.acts, { id: newId('act'), title: L(`${st.acts.length + 1}. Perde`, `Act ${st.acts.length + 1}`), summary: '', beats: [] }] })}
-          >
-            + Perde
+      </Fold>
+      <Fold
+        id="design.acts"
+        icon="list"
+        title={L('Perdeler ve olay örgüsü', 'Acts and plot')}
+        desc={L('Her perdenin özeti ve sıradaki olaylar', 'Each act’s summary and its events in order')}
+        preview={st.acts.length ? st.acts.map((a) => a.title).join(' · ') : L('Henüz perde yok', 'No acts yet')}
+        actions={
+          <button className="btn ghost" onClick={addAct}>
+            <Icon name="plus" size={14} /> {L('Perde', 'Act')}
           </button>
-        </div>
+        }
+      >
+        {st.acts.length === 0 && (
+          <div className="fold-empty">
+            <p>{L('Henüz perde yok. Yukarıdan yapay zekâya yazdırın ya da elle ekleyin.', 'No acts yet. Have the AI write them above, or add one by hand.')}</p>
+            <button className="btn" onClick={addAct}>
+              <Icon name="plus" size={14} /> {L('İlk perdeyi ekle', 'Add the first act')}
+            </button>
+          </div>
+        )}
         {st.acts.map((a, i) => (
           <div key={a.id} className="design-block">
             <div className="design-row">
@@ -713,14 +755,27 @@ function StoryTab({ d, set }: { d: GameDesign; set: SetFn }) {
             />
           </div>
         ))}
-      </section>
-      <section className="card">
-        <div className="row between">
-          <h2>{L('Karakterler', 'Characters')}</h2>
-          <button className="btn ghost" onClick={() => setStory({ characters: [...st.characters, { id: newId('chr'), name: '', role: '', description: '', arc: '' }] })}>
-            + Karakter
+      </Fold>
+      <Fold
+        id="design.characters"
+        icon="user"
+        title={L('Karakterler', 'Characters')}
+        desc={L('Kim, hangi rolde, baştan sona nasıl değişiyor', 'Who, in which role, and how they change from start to end')}
+        preview={st.characters.length ? st.characters.map((c) => c.name || '—').join(' · ') : L('Henüz karakter yok', 'No characters yet')}
+        actions={
+          <button className="btn ghost" onClick={addChr}>
+            <Icon name="plus" size={14} /> {L('Karakter', 'Character')}
           </button>
-        </div>
+        }
+      >
+        {st.characters.length === 0 && (
+          <div className="fold-empty">
+            <p>{L('Henüz karakter yok.', 'No characters yet.')}</p>
+            <button className="btn" onClick={addChr}>
+              <Icon name="plus" size={14} /> {L('İlk karakteri ekle', 'Add the first character')}
+            </button>
+          </div>
+        )}
         {st.characters.map((c, i) => (
           <div key={c.id} className="design-block">
             <div className="design-row">
@@ -734,7 +789,7 @@ function StoryTab({ d, set }: { d: GameDesign; set: SetFn }) {
             <input className="input" value={c.arc} placeholder={L('Gelişim (başta → sonda)', 'Arc (start → end)')} onChange={(e) => setChr(i, { arc: e.target.value })} />
           </div>
         ))}
-      </section>
+      </Fold>
     </>
   )
 }

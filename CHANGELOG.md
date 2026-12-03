@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **Menu** ([guide](docs/guide/index.md#finding-your-way)): the long list on the left is now grouped into Production, Studios, Design & Story and Game & Release. Each group opens and closes with its header; a closed group shows how many pages it holds and a dot when the open page or a running job is inside it. The menu can shrink to icons (the button at the bottom, or Ctrl+B) and remembers both choices. The project name and asset count sit at the bottom; the top bar shows the group before the page title.
+- **Collapsible sections** on the long forms: the Project Bible (identity, art and sound direction, lore; technical rules, naming) and Game Design (core idea, mechanics, premise, acts, characters) are split into cards with an icon, a short description and a ring showing how many fields are filled. A closed card shows a one-line preview; each card remembers whether it was open. Related fields sit side by side, and empty lists show one clear "add the first…" button.
+- **Text boxes grow with their content** instead of opening as large empty boxes, and can still be dragged taller.
+- **Pipelines:** the node list has a search box, and its categories open and close (with colour dots and counts).
+
 ### Added
 - `npm run install:local` ([releasing](docs/RELEASING.md)): updates the AssetForge installed on this computer to the newest build in `versions/` with a silent install that keeps the folder, shortcuts and user data; it does nothing while the installed app is open.
 

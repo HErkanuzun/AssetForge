@@ -27,6 +27,7 @@ About **88 %** of the way to 1.0. The core pipeline and every content type (soun
 | Texture Lab (seamless PBR textures from settings, 3D preview, color ramp, Claude descriptions, PNG maps for Unreal) | ✅ Done in 0.32 |
 | Pixel Studio (pixel art sprites and animation, palettes, Claude palettes, import from images, sprite sheet, JSON and GIF export) | ✅ Done in 0.33 |
 | Ambience (layered, seamless background loops: rain, wind, fire, ocean, birds, hum…, Claude scenes, WAV and mix) and better knobs | ✅ Done in 0.34 |
+| Grouped, collapsible menu (icon-only mode, Ctrl+B), collapsible form sections with fill rings, growing text boxes, searchable node list | ✅ Done in 0.35 |
 | Brief chat, production kits, project bible, spreadsheet import | ✅ Done |
 | Producer agent, multi-LLM providers, MCP server and client | ✅ Done |
 | No-key language model | ✅ Done in 0.22: a signed-in Claude Code or Codex on the computer runs the prompt engine, brief chat, quality checks, Project Bible, Producer and agent tasks with the user's subscription |

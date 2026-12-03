@@ -30,7 +30,16 @@ export function NumberInput(props: { value: number; onChange: (v: number) => voi
 }
 
 export function TextArea(props: { value: string; onChange: (v: string) => void; rows?: number; placeholder?: string }) {
-  return <textarea className="input" rows={props.rows ?? 3} value={props.value} placeholder={props.placeholder} onChange={(e) => props.onChange(e.target.value)} />
+  return (
+    <textarea
+      className="input"
+      rows={props.rows ?? 3}
+      style={{ ['--rows' as string]: props.rows ?? 3 }}
+      value={props.value}
+      placeholder={props.placeholder}
+      onChange={(e) => props.onChange(e.target.value)}
+    />
+  )
 }
 
 export function Select(props: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {

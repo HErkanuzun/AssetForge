@@ -9,6 +9,27 @@ You describe what you want; AssetForge writes the prompts from your Project Bibl
 connect (Claude or another LLM, Meshy, ElevenLabs, ComfyUI, NVIDIA Kimodo), checks the results, cleans them
 up in Blender and imports them into the open Unreal Editor.
 
+## Finding your way
+
+The menu on the left is grouped:
+
+| Group | Pages |
+|---|---|
+| (top) | **Workshop**: the brief chat where most work starts |
+| Production | **Queue** (running and finished jobs), **Pipelines** (how each asset type is made), **Library** (every asset in the project) |
+| Studios | **Animation**, **Sound Studio** (mixer, Beat Maker, SFX Lab, Ambience), **Texture Lab**, **Pixel** |
+| Design & Story | **Game Design**, **Story Room**, **World**, **Project Bible** |
+| Game & Release | **Game Data**, **Release** |
+
+Click a group's header to close or open it; a closed group shows how many pages it holds, and a dot when the
+page you are on or a running job is inside it. The button at the bottom (or **Ctrl+B**) shrinks the menu to
+icons; hover an icon to see its name. Settings and the open project sit at the bottom. The menu remembers
+these choices.
+
+Long forms such as the Project Bible and Game Design are split into cards. Click a card's title to close or
+open it: a closed card shows a one-line preview, and the ring next to the title shows how many of its fields
+are filled. Each card remembers whether you left it open.
+
 ## Start here
 
 1. [Install and set up](install.md): requirements, API keys, Blender, Unreal, updates.
