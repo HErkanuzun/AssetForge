@@ -8,7 +8,7 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
-    # Patch and minor updates are merged automatically when CI passes (.github/workflows/ci.yml).
+    # Pull requests are never merged automatically: the owner reviews and merges each one (.github/workflows/ci.yml).
     # Waiting a week first leaves time for a hijacked or broken release to be found and pulled from npm.
     cooldown:
       default-days: 7

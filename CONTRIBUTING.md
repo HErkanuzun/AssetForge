@@ -68,7 +68,7 @@ The content and end-to-end tests open their own editor on a throwaway blank proj
 
 - **CI** runs `npm run check` and a build on Windows. Pull requests from forks get a read-only token and no secrets.
 - **An automatic check** (`scripts/pr-triage.mjs`) reads the diff, never runs it, and posts one comment with labels: `triage: low risk`, `triage: review` or `triage: sensitive`, a `size:` label, and `needs CLA` or `conflicts` when they apply. Changes to workflows, build scripts, tool configs, the preload, the web server, security, settings, the updater or install hooks are always `sensitive`. The comment is updated on every push.
-- **A maintainer reviews and merges.** Pull requests from people are never merged automatically. The only automatic merges are Dependabot's npm patch and minor updates. They are merged after CI passes and once the release is at least a week old.
+- **The maintainer reviews and merges.** No pull request is merged automatically, from a person or from Dependabot. Dependabot's updates wait at least a week after release and are merged by hand after review.
 
 ### Contributor License Agreement
 

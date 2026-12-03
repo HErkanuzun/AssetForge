@@ -56,9 +56,9 @@ jobs:
           ruff check resources
       - run: npx electron-vite build
 
-  # Merges Dependabot's npm patch and minor updates once every check above has passed.
-  # Major updates, GitHub Actions updates and every pull request from a person stay for a manual review.
-  # This job installs and runs nothing from the pull request: it only commits the notices file and merges.
+  # Gets Dependabot's npm patch and minor updates ready once every check above has passed: commits the
+  # regenerated notices file to the pull request branch. It never merges: every pull request, from Dependabot
+  # or from a person, is merged only by the owner. This job installs and runs nothing from the pull request.
   dependabot:
     needs: check
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
@@ -66,7 +66,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-      pull-requests: write
     steps:
       - id: meta
         uses: dependabot/fetch-metadata@v3
@@ -107,10 +106,3 @@ jobs:
           git commit --no-verify -m "Update third-party notices"
           git push --no-verify origin "HEAD:refs/heads/$BRANCH"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: Merge
-        if: steps.decide.outputs.merge == 'true' && steps.commit.outputs.sha != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          SHA: ${{ steps.commit.outputs.sha }}
-        run: gh pr merge "$PR_URL" --squash --delete-branch --match-head-commit "$SHA"
