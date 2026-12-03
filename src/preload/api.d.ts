@@ -54,6 +54,7 @@ import type {
 } from '../shared/types'
 import type { LedgerEntry } from '../shared/licenses'
 import type { AiAnswer, AiEngine, AiFillResult, AiFormSpec, AiQuestion } from '../shared/aiFill'
+import type { StoryAiRequest, StoryAiResponse } from '../shared/story'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
 import type { PromoOptions, PromoResult } from '../shared/promo'
@@ -93,6 +94,10 @@ export interface ForgeApi {
   ai: {
     ask(input: AiFillRequest): Promise<{ questions: AiQuestion[]; usd: number }>
     fill(input: AiFillRequest): Promise<AiFillResult>
+  }
+  story: {
+    ai(input: StoryAiRequest): Promise<StoryAiResponse>
+    exportMd(project: Project): Promise<string>
   }
   design: {
     generate(project: Project, section: DesignSection, instruction: string, engine: 'api' | 'claude-code' | 'codex'): Promise<{ data: Partial<GameDesign>; usd: number }>

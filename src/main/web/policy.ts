@@ -43,6 +43,8 @@ const EDIT = new Set([
   'design:generate',
   'ai:ask',
   'ai:fill',
+  'story:ai',
+  'story:exportMd',
   'design:exportMd',
   'design:teachUe',
   'run:start',

@@ -174,6 +174,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
       pipeline: L('Hatlar', 'Pipelines'),
       jobs: L('Üretim', 'Production'),
       design: L('Oyun Tasarımı', 'Game Design'),
+      story: L('Hikâye Odası', 'Story Room'),
       world: L('Evren', 'World'),
       gamedata: L('Oyun Verisi', 'Game Data'),
       release: L('Yayın', 'Release'),

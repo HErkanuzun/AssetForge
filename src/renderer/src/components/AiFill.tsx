@@ -20,7 +20,7 @@ export const AI_ENGINES: { value: AiEngine; label: string }[] = [
 const ENGINE_KEY = 'forge.ai.engine'
 const ASK_KEY = 'forge.ai.ask'
 
-function readEngine(): AiEngine {
+export function readEngine(): AiEngine {
   try {
     const v = localStorage.getItem(ENGINE_KEY) ?? localStorage.getItem('forge.design.engine')
     return AI_ENGINES.some((e) => e.value === v) ? (v as AiEngine) : 'claude-code'
@@ -35,6 +35,8 @@ function readAsk(): boolean {
     return true
   }
 }
+export const saveEngine = (v: AiEngine): void => save(ENGINE_KEY, v)
+
 function save(key: string, v: string): void {
   try {
     localStorage.setItem(key, v)

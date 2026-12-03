@@ -43,7 +43,9 @@ const P: Record<string, string> = {
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
   alert: 'M12 3 2 20h20zM12 10v4M12 17h.01',
-  edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4'
+  edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  quill: 'M20 3C11 3 6 9 6 16v2h2c7 0 12-6 12-15zM4 21l9-9M10 14h5',
+  sliders: 'M5 21v-7M5 10V3M12 21v-9M12 8V3M19 21v-5M19 12V3M2 14h6M9 8h6M16 16h6'
 }
 
 export type IconName = keyof typeof P

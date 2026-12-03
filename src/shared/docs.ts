@@ -10,6 +10,7 @@ export const DOCS_PAGE: Record<string, string> = {
   pipeline: 'guide/pipelines.html',
   jobs: 'guide/workshop.html#2-follow-production',
   design: 'guide/game.html#game-design',
+  story: 'guide/story.html',
   world: 'guide/world.html',
   gamedata: 'guide/game.html#game-data',
   release: 'guide/release.html',

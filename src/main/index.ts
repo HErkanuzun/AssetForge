@@ -68,6 +68,8 @@ import { cliLogin, cliStatus, cliTest } from './ai/cli'
 import { cliProvider } from './settings'
 import { generateDesignSection } from './providers/design'
 import { aiAsk, aiFill, type AiFillInput } from './ai/formFill'
+import { storyAi, type StoryAiInput } from './ai/story'
+import { storyMarkdown } from '../shared/story'
 import { teachUe } from './integrations/ueSkills'
 import { designMarkdown } from '../shared/design'
 import type { DesignSection } from '../shared/types'
@@ -336,6 +338,13 @@ function registerIpc(): void {
   // Yapay zekâ ile doldur: herhangi bir form ya da liste (önce sorular, sonra değerler; kaydetmez)
   handle('ai:ask', (input: AiFillInput) => aiAsk(input))
   handle('ai:fill', (input: AiFillInput) => aiFill(input))
+  handle('story:ai', (input: StoryAiInput) => storyAi(input))
+  handle('story:exportMd', (project: Project) => {
+    const file = path.join(dir(), 'story', 'Story.md')
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, storyMarkdown(project))
+    return file
+  })
   handle('gamedata:generate', (project: Project, tables: GameDataTable[], instruction: string, engine: AgentEngine) =>
     generateGameData({ project, tables, instruction, engine, outDir: path.join(dir(), 'gamedata', '.agent') })
   )

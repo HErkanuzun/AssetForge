@@ -214,6 +214,77 @@ export interface Project {
   gameData?: GameData
   /** Yayın: Unreal projesi, sürüm, mağaza kimlikleri, mağaza görselleri */
   release?: ReleaseSettings
+  /** Hikâye Odası: bölümler (metin), mantar pano kartları ve hikâye döngüleri */
+  storyRoom?: StoryRoom
+}
+
+// ---------------------------------------------------------------------------
+// Hikâye Odası
+
+export type ChapterStatus = 'idea' | 'draft' | 'done'
+
+export interface StoryChapter {
+  id: string
+  title: string
+  /** Kısa özet: yapay zekâ yazarken plan, sonraki bölümler için hafıza */
+  summary: string
+  /** Bölümün metni (düz yazı, paragraflar boş satırla ayrılır) */
+  text: string
+  status: ChapterStatus
+  /** Bakış açısı karakteri (isteğe bağlı) */
+  pov?: string
+  updatedAt?: number
+}
+
+export type CardColor = 'yellow' | 'pink' | 'blue' | 'green' | 'white' | 'orange'
+
+/** Mantar panodaki not kartı (sahne, fikir, ipucu) */
+export interface StoryCard {
+  id: string
+  title: string
+  text: string
+  color: CardColor
+  /** Panodaki yeri (piksel, sol üst köşe) */
+  x: number
+  y: number
+  /** Hafif eğiklik (derece) */
+  rot: number
+  /** Bağlı bölüm (isteğe bağlı) */
+  chapterId?: string
+}
+
+/** Kartlar arasındaki kırmızı ip */
+export interface StoryLink {
+  id: string
+  from: string
+  to: string
+  label?: string
+}
+
+export type CircleModel = 'harmon' | 'hero' | 'kishotenketsu' | 'quest'
+
+export interface StoryCircleStep {
+  id: string
+  title: string
+  text: string
+}
+
+/** Hikâye döngüsü: çember üzerinde sıralı adımlar (Hikâye Çemberi, Kahramanın Yolculuğu ...) */
+export interface StoryCircle {
+  id: string
+  name: string
+  model: CircleModel
+  steps: StoryCircleStep[]
+}
+
+export interface StoryRoom {
+  chapters: StoryChapter[]
+  cards: StoryCard[]
+  links: StoryLink[]
+  circles: StoryCircle[]
+  /** Anlatım üslubu (yapay zekâ yazarken uyar): kişi, zaman, ton */
+  voice: string
+  updatedAt?: number
 }
 
 // ---------------------------------------------------------------------------

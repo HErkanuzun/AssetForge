@@ -3,7 +3,7 @@
 import { L } from '../../../shared/i18n'
 
 /** Web sürümünde açılan sayfalar: projeyi düzenleyen, bu bilgisayara ihtiyaç duymayanlar */
-export const CLOUD_PAGES = ['design', 'world', 'gamedata', 'bible', 'pipeline', 'settings'] as const
+export const CLOUD_PAGES = ['design', 'story', 'world', 'gamedata', 'bible', 'pipeline', 'settings'] as const
 
 export const desktopOnlyMessage = () =>
   L(

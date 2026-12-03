@@ -10,6 +10,7 @@ import AnimPage from './pages/AnimPage'
 import BiblePage from './pages/BiblePage'
 import BriefPage from './pages/BriefPage'
 import DesignPage from './pages/DesignPage'
+import StoryPage from './pages/StoryPage'
 import WorldPage from './pages/WorldPage'
 import GameDataPage from './pages/GameDataPage'
 import ReleasePage from './pages/ReleasePage'
@@ -26,7 +27,7 @@ import { L } from '../../shared/i18n'
 import { docsUrl } from '../../shared/docs'
 const ROLE_LABEL: Record<WebRole, string> = { owner: L('Sahip', 'Owner'), editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
 
-export type Page = 'home' | 'library' | 'anim' | 'pipeline' | 'jobs' | 'design' | 'world' | 'gamedata' | 'release' | 'bible' | 'settings'
+export type Page = 'home' | 'library' | 'anim' | 'pipeline' | 'jobs' | 'design' | 'story' | 'world' | 'gamedata' | 'release' | 'bible' | 'settings'
 
 interface Nav {
   page: Page
@@ -49,6 +50,7 @@ const NAV: { id: Page; label: string; icon: IconName }[] = [
 ]
 const NAV2: { id: Page; label: string; icon: IconName }[] = [
   { id: 'design', label: L('Oyun Tasarımı', 'Game Design'), icon: 'spark' },
+  { id: 'story', label: L('Hikâye Odası', 'Story Room'), icon: 'quill' },
   { id: 'world', label: L('Evren', 'World'), icon: 'globe' },
   { id: 'gamedata', label: L('Oyun Verisi', 'Game Data'), icon: 'list' },
   { id: 'release', label: L('Yayın', 'Release'), icon: 'check' },
@@ -62,6 +64,7 @@ const TITLES: Record<Page, string> = {
   pipeline: L('Üretim Hatları', 'Production Pipelines'),
   jobs: L('Üretim Kuyruğu', 'Production Queue'),
   design: L('Oyun Tasarımı', 'Game Design'),
+  story: L('Hikâye Odası', 'Story Room'),
   world: L('Evren', 'World'),
   gamedata: L('Oyun Verisi', 'Game Data'),
   release: L('Yayın', 'Release'),
@@ -228,6 +231,8 @@ export default function App() {
       <div className="legacy">
         {page === 'design' ? (
           <DesignPage />
+        ) : page === 'story' ? (
+          <StoryPage />
         ) : page === 'world' ? (
           <WorldPage />
         ) : page === 'gamedata' ? (

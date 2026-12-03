@@ -9,10 +9,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **New account emails.** The sign-up and password reset emails have a new dark design with the AssetForge logo, and a new **Password changed** email warns the owner if someone else changed their password. They live in `server/email/`; the account guide says where each goes in Supabase.
 
 ### Added
+- **📖 Story Room.** A new page for writing your game's story ([guide](docs/guide/story.md)):
+  - **Writing desk:** chapters with a plan, status (idea, draft, done), point of view and word count, on a calm page with a serif font and a focus mode. The AI can **write a draft**, **continue**, **expand** the chapter or only the selected text, **rewrite** it the way you ask, **summarize** it, **write the next chapter** and **plan chapters**. You see the result first and choose how to apply it; **Undo** brings the previous text back. A narrative voice note goes with every request, and the Project Bible and the story in Game Design go along as context.
+  - **Cork board:** pinned index cards in six colours on a large cork board; drag them, edit them, link them to a chapter, tie them together with red string, zoom out, line them up by chapter. **Suggest cards with AI** proposes scenes, reveals and open questions that aren't on the board yet. Cards linked to a chapter are its scene plan when the AI writes it.
+  - **Story loops:** the story circle (8 steps), hero's journey (12), kishōtenketsu (4) and a quest loop (6), drawn as a glowing ring; filled steps light up and join. **Fill with AI** fills every step for your story, **Turn into chapters** makes a chapter plan from the loop.
+  - **Export** writes the whole book to `story/Story.md`. In the browser version you can write and arrange; the AI runs in the desktop app.
 - **At most 5 new accounts a day from one network.** [`server/signup-limit.sql`](server/signup-limit.sql) adds a Supabase "Before User Created" hook, so one person can't use up the email quota (Brevo's free plan sends 300 a day) by opening throwaway accounts. The address is stored only as a hash and deleted after a day; IPv6 is counted per /64. The app says to try again tomorrow.
 
 ### Fixed
 - The sign-up trigger function on the account server can't be called through the API any more (Supabase's security check flagged it).
+
+### Tests
+- `tests/story.test.ts`: broken story data is repaired (cards stay on the board, strings to missing cards are dropped), new cards never overlap, arranging by chapter, the book export, the AI context, and every AI action (chapter required, rewrite needs a request, card chapters, loop step count) with a stub model.
+- `tests/story.live.test.ts` (`AF_STORY_ENGINE=claude-code`): summarizes a chapter and suggests cards with Claude Code on this computer. The three tabs, dragging a card, its menu and the AI dialog were checked on screen in an isolated copy of the app.
 
 ## [0.26.0] - 2026-12-03
 

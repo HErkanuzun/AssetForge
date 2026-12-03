@@ -35,6 +35,10 @@ export function createApi(b: ForgeBridge): ForgeApi {
       ask: (input) => call('ai:ask', input),
       fill: (input) => call('ai:fill', input)
     },
+    story: {
+      ai: (input) => call('story:ai', input),
+      exportMd: (project) => call('story:exportMd', project)
+    },
     design: {
       generate: (project, section, instruction, engine) => call('design:generate', project, section, instruction, engine),
       exportMd: (project) => call('design:exportMd', project),
