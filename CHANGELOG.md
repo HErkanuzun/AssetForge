@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-03
+
 ### Added
 - **🎚️ Sound Studio.** A multitrack mixer for the project's sounds ([guide](docs/guide/sound.md)):
   - A sound list with everything the project generated (effects, music and its states, engine layers, voice), files you add from your computer (copied into the project) and your exported mixes. Listen with one click; drag a sound onto a track.
