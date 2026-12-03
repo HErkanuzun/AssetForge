@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Ses Stüdyosu küçük kontrolleri: döner düğme, dalga biçimi, seviye ölçeri
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { createPortal } from 'react-dom'
 
-/** Döner düğme: yukarı / aşağı sürükle (Shift ince ayar), çift tık varsayılan */
+/** Döner düğme: yukarı / aşağı sürükle (Shift ince ayar), çift tık varsayılan. Sürüklerken imleç gizlenir ve
+ * hareket ekran kenarına takılmaz (işaretçi kilidi); düğmenin üstünde değer balonu görünür. */
 export function Knob(props: {
   value: number
   min: number
@@ -19,20 +21,25 @@ export function Knob(props: {
 }) {
   const { value, min, max, onChange } = props
   const size = props.size ?? 34
-  const drag = useRef<{ y: number; v: number } | null>(null)
+  const gid = 'kg' + useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const drag = useRef<{ y: number; v: number; acc: number; moved: number; lockAsked: boolean } | null>(null)
+  const [active, setActive] = useState(false)
+  const svg = useRef<SVGSVGElement>(null)
+  const isLog = !!props.log && min > 0
   const clamp = (v: number) => {
     const st = props.step ?? (max - min) / 200
     return Math.min(max, Math.max(min, Math.round(v / st) * st))
   }
-  const frac = props.log && min > 0 ? Math.log(Math.max(min, value) / min) / Math.log(max / min) : (value - min) / (max - min)
+  const frac = isLog ? Math.log(Math.max(min, value) / min) / Math.log(max / min) : (value - min) / (max - min)
   // 270° yay, -135°'den başlar
   const a0 = -135
-  const a = a0 + frac * 270
-  const r = size / 2 - 4
+  const a = a0 + Math.min(1, Math.max(0, frac)) * 270
+  const sw = Math.max(3, Math.round(size * 0.085))
+  const r = size / 2 - sw / 2 - 1
   const c = size / 2
-  const pt = (deg: number) => {
+  const pt = (deg: number, rr = r) => {
     const rad = ((deg - 90) * Math.PI) / 180
-    return [c + r * Math.cos(rad), c + r * Math.sin(rad)]
+    return [c + rr * Math.cos(rad), c + rr * Math.sin(rad)]
   }
   const arc = (from: number, to: number) => {
     const [x1, y1] = pt(from)
@@ -42,31 +49,87 @@ export function Knob(props: {
   // Ortası sıfır olan düğmeler (pan, EQ) sıfırdan dolar
   const zero = min < 0 && max > 0 ? a0 + ((0 - min) / (max - min)) * 270 : a0
   const [k1, k2] = a >= zero ? [zero, a] : [a, zero]
-  const [hx, hy] = pt(a)
+  const capR = r - sw - 1.5
+  const [t1x, t1y] = pt(a, capR * 0.3)
+  const [t2x, t2y] = pt(a, capR * 0.82)
+  const text = props.fmt ? props.fmt(value) : value.toFixed(1)
+  const end = () => {
+    if (!drag.current) return
+    drag.current = null
+    setActive(false)
+    document.body.classList.remove('knob-dragging')
+    if (document.pointerLockElement) document.exitPointerLock()
+  }
+  useEffect(() => end, [])
   return (
-    <div className="knob" title={`${props.label}: ${props.fmt ? props.fmt(value) : value.toFixed(1)}`}>
+    <div className={`knob ${active ? 'active' : ''}`} title={active ? undefined : `${props.label}: ${text}`}>
+      {active &&
+        svg.current &&
+        (() => {
+          // Kartların overflow kırpmasına takılmasın diye gövdeye, düğmenin üstüne konur
+          const b = svg.current.getBoundingClientRect()
+          return createPortal(
+            <b className="knob-bubble" style={{ left: b.left + b.width / 2, top: b.top - 8 }}>
+              {text}
+            </b>,
+            document.body
+          )
+        })()}
       <svg
+        ref={svg}
         width={size}
         height={size}
         onPointerDown={(e: RPointerEvent) => {
-          ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-          drag.current = { y: e.clientY, v: value }
+          if (e.button !== 0) return
+          e.preventDefault()
+          try {
+            ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
+          } catch {
+            /* yakalama desteklenmiyor */
+          }
+          drag.current = { y: e.clientY, v: value, acc: 0, moved: 0, lockAsked: false }
+          setActive(true)
+          document.body.classList.add('knob-dragging')
         }}
         onPointerMove={(e) => {
-          if (!drag.current) return
-          const k = e.shiftKey ? 0.2 : 1
-          const dy = ((drag.current.y - e.clientY) / 140) * k
-          if (props.log && min > 0) onChange(clamp(drag.current.v * (max / min) ** dy))
-          else onChange(clamp(drag.current.v + dy * (max - min)))
+          const d = drag.current
+          if (!d) return
+          const el = e.currentTarget as Element
+          const locked = document.pointerLockElement === el
+          const dy = locked ? -e.movementY : d.y - e.clientY
+          d.y = e.clientY
+          d.moved += Math.abs(dy)
+          // Gerçekten sürükleniyorsa imleci gizle ve kenar sınırını kaldır (çift tık bozulmasın diye hemen değil)
+          if (!d.lockAsked && d.moved > 3) {
+            d.lockAsked = true
+            try {
+              const p = (el as Element & { requestPointerLock: () => unknown }).requestPointerLock() as Promise<void> | undefined
+              p?.catch?.(() => undefined)
+            } catch {
+              /* kilit yoksa imleç "tutuyor" görünür */
+            }
+          }
+          d.acc += (dy / 180) * (e.shiftKey ? 0.15 : 1)
+          // Uçlarda biriken fazlayı at: geri dönünce düğme hemen tepki versin
+          const [lo, hi] = isLog ? [Math.log(min / d.v) / Math.log(max / min), Math.log(max / d.v) / Math.log(max / min)] : [(min - d.v) / (max - min), (max - d.v) / (max - min)]
+          d.acc = Math.min(hi, Math.max(lo, d.acc))
+          onChange(clamp(isLog ? d.v * (max / min) ** d.acc : d.v + d.acc * (max - min)))
         }}
-        onPointerUp={() => (drag.current = null)}
-        onPointerCancel={() => (drag.current = null)}
+        onPointerUp={end}
+        onPointerCancel={end}
         onDoubleClick={() => onChange(props.def ?? 0)}
       >
-        <path d={arc(a0, a0 + 270)} className="knob-track" />
-        {Math.abs(k2 - k1) > 0.5 && <path d={arc(k1, k2)} className="knob-fill" style={props.color ? { stroke: props.color } : undefined} />}
-        <circle cx={c} cy={c} r={r - 5} className="knob-cap" />
-        <line x1={c} y1={c} x2={c + (hx - c) * 0.62} y2={c + (hy - c) * 0.62} className="knob-tick" />
+        <defs>
+          <radialGradient id={gid} cx="50%" cy="30%" r="75%">
+            <stop offset="0" stopColor="#3b4054" />
+            <stop offset="0.55" stopColor="#232733" />
+            <stop offset="1" stopColor="#14161e" />
+          </radialGradient>
+        </defs>
+        <path d={arc(a0, a0 + 270)} className="knob-track" style={{ strokeWidth: sw }} />
+        {Math.abs(k2 - k1) > 0.5 && <path d={arc(k1, k2)} className="knob-fill" style={{ strokeWidth: sw, ...(props.color ? { stroke: props.color, color: props.color } : {}) }} />}
+        <circle cx={c} cy={c} r={capR} className="knob-cap" style={{ fill: `url(#${gid})` }} />
+        <line x1={t1x} y1={t1y} x2={t2x} y2={t2y} className="knob-tick" style={{ strokeWidth: Math.max(2, sw * 0.6) }} />
       </svg>
       <span>{props.label}</span>
     </div>

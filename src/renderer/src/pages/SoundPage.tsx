@@ -31,6 +31,7 @@ import { Knob, Meter } from '../components/sound/Controls'
 import { Timeline, type Pending } from '../components/sound/Timeline'
 import { LoopMaker } from '../components/sound/LoopMaker'
 import { SfxLab } from '../components/sound/SfxLab'
+import { AmbienceStudio } from '../components/ambience/AmbienceStudio'
 import '../sound.css'
 
 const ZOOMS = [8, 14, 24, 40, 64, 100, 160]
@@ -70,9 +71,9 @@ export default function SoundPage() {
   const [pending, setPending] = useState<Pending[]>([])
   const [genOpen, setGenOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
-  const [tab, setTab] = useState<'mix' | 'loops' | 'sfx'>(() => {
+  const [tab, setTab] = useState<'mix' | 'loops' | 'sfx' | 'amb'>(() => {
     const t = localStorage.getItem('forge.sound.tab')
-    return t === 'loops' || t === 'sfx' ? t : 'mix'
+    return t === 'loops' || t === 'sfx' || t === 'amb' ? t : 'mix'
   })
   const tabRef = useRef(tab)
   tabRef.current = tab
@@ -359,7 +360,7 @@ export default function SoundPage() {
     >
       {studio.sessions.length > 0 && (
         <div className="seg sound-tabs">
-          {(['mix', 'loops', 'sfx'] as const).map((t) => (
+          {(['mix', 'loops', 'sfx', 'amb'] as const).map((t) => (
             <button
               key={t}
               className={tab === t ? 'on' : ''}
@@ -377,8 +378,8 @@ export default function SoundPage() {
                 }
               }}
             >
-              <Icon name={t === 'mix' ? 'sliders' : t === 'loops' ? 'beat' : 'spark'} size={13} />{' '}
-              {t === 'mix' ? L('Miks', 'Mix') : t === 'loops' ? L('Ritim Makinesi', 'Beat Maker') : L('Efekt Lab', 'SFX Lab')}
+              <Icon name={t === 'mix' ? 'sliders' : t === 'loops' ? 'beat' : t === 'sfx' ? 'spark' : 'waves'} size={13} />{' '}
+              {t === 'mix' ? L('Miks', 'Mix') : t === 'loops' ? L('Ritim Makinesi', 'Beat Maker') : t === 'sfx' ? L('Efekt Lab', 'SFX Lab') : L('Ortam Sesi', 'Ambience')}
             </button>
           ))}
         </div>
@@ -456,6 +457,21 @@ export default function SoundPage() {
         <SfxLab
           tracks={s.tracks}
           defaultTrack={activeTrack ?? s.tracks.find((t) => /efekt|sfx|effect/i.test(t.name))?.id ?? s.tracks[0]?.id}
+          onRendered={async (file, trackId) => {
+            refresh()
+            await addSound(file, trackId, engine.time)
+          }}
+        />
+      </div>
+    )
+
+  if (tab === 'amb')
+    return (
+      <div className="page sound loops-tab">
+        {head}
+        <AmbienceStudio
+          tracks={s.tracks}
+          defaultTrack={s.tracks.find((t) => /ortam|ambien|atmos/i.test(t.name))?.id ?? activeTrack ?? s.tracks[0]?.id}
           onRendered={async (file, trackId) => {
             refresh()
             await addSound(file, trackId, engine.time)

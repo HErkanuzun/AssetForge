@@ -10,6 +10,7 @@ const GROUPS: { id: SoundFile['group']; label: string }[] = [
   { id: 'generated', label: L('Üretilenler', 'Generated') },
   { id: 'sfx', label: L('Efektler', 'Effects') },
   { id: 'loop', label: L('Döngüler', 'Loops') },
+  { id: 'ambience', label: L('Ortam sesleri', 'Ambience') },
   { id: 'imported', label: L('Dışarıdan', 'Imported') },
   { id: 'mix', label: L('Miksler', 'Mixes') }
 ]

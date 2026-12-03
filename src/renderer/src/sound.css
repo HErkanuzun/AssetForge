@@ -158,15 +158,22 @@
 
 /* Döner düğme */
 .knob {
+  position: relative;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
   user-select: none;
 }
 .knob svg {
-  cursor: ns-resize;
+  cursor: grab;
   touch-action: none;
+  overflow: visible;
+}
+.knob.active svg,
+body.knob-dragging,
+body.knob-dragging * {
+  cursor: grabbing !important;
 }
 .knob span {
   font-size: 9.5px;
@@ -175,19 +182,23 @@
 }
 .knob-track {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.1);
+  stroke: rgba(255, 255, 255, 0.09);
   stroke-width: 3;
   stroke-linecap: round;
 }
 .knob-fill {
   fill: none;
   stroke: var(--accent);
+  color: var(--accent);
   stroke-width: 3;
   stroke-linecap: round;
+  transition: filter 0.15s;
 }
 .knob-cap {
   fill: #1c1f2a;
-  stroke: rgba(255, 255, 255, 0.08);
+  stroke: rgba(255, 255, 255, 0.1);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+  transition: stroke 0.12s;
 }
 .knob-tick {
   stroke: #fff;
@@ -195,7 +206,47 @@
   stroke-linecap: round;
 }
 .knob svg:hover .knob-cap {
-  fill: #242836;
+  stroke: rgba(255, 255, 255, 0.28);
+}
+.knob svg:hover .knob-track {
+  stroke: rgba(255, 255, 255, 0.14);
+}
+.knob.active .knob-fill {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+.knob.active .knob-cap {
+  stroke: rgba(255, 255, 255, 0.4);
+}
+.knob-bubble {
+  position: fixed;
+  transform: translate(-50%, -100%);
+  z-index: 1000;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: #f5f5f7;
+  color: #0b0d12;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  animation: knob-pop 0.12s ease-out;
+}
+.knob-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -4px;
+  border: 4px solid transparent;
+  border-top-color: #f5f5f7;
+}
+@keyframes knob-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% + 3px));
+  }
 }
 
 /* Seviye ölçer */
@@ -1723,4 +1774,273 @@
 .fx-hero .grow,
 .fx-foot .grow {
   flex: 1;
+}
+
+/* ------------------------------------------------------------------ Ortam Sesi Stüdyosu */
+.amb-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.amb-preset {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+.amb-preset:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--line);
+}
+.amb-glyphs {
+  display: inline-flex;
+  flex: none;
+}
+.amb-glyphs i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--panel);
+  margin-left: -5px;
+  box-shadow: 0 0 10px -2px currentColor;
+}
+.amb-glyphs i:first-child {
+  margin-left: 0;
+}
+.fx-kind:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+.amb .tp-play.on {
+  box-shadow: 0 0 0 4px rgba(255, 106, 43, 0.18);
+}
+.amb-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  color: var(--dim);
+}
+.amb-busy .spinner {
+  width: 10px;
+  height: 10px;
+}
+.amb-master {
+  display: flex;
+  align-items: center;
+}
+.amb-master .knob span {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.amb-stage {
+  position: relative;
+  height: 190px;
+  border-radius: 18px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse 60% 80% at 50% 50%, rgba(94, 179, 255, 0.07), transparent 70%), linear-gradient(180deg, #0c0f16, #090b10);
+}
+.amb-stream {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.amb-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: linear-gradient(180deg, transparent, #fff 20%, #fff 80%, transparent);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.amb-legend {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.amb-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.amb-legend span.off {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+.amb-legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.amb-time {
+  position: absolute;
+  bottom: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--dim);
+  pointer-events: none;
+}
+.amb-time.l {
+  left: 12px;
+}
+.amb-time.r {
+  right: 12px;
+}
+.amb-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+.amb-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.amb-layer {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 10px 18px;
+  border-radius: 16px;
+  background: #0b0d12;
+  border: 1px solid var(--line);
+  transition:
+    opacity 0.15s,
+    border-color 0.15s;
+}
+.amb-layer::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--c);
+  box-shadow: 0 0 12px var(--c);
+}
+.amb-layer:hover {
+  border-color: var(--line2);
+}
+.amb-layer.off {
+  opacity: 0.5;
+}
+.amb-spark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 56%;
+  pointer-events: none;
+}
+.amb-spark path {
+  fill: var(--c);
+  opacity: 0.09;
+}
+.amb-lh {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.amb-lh .grow {
+  flex: 1;
+}
+.amb-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.amb-btns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.amb-glyph {
+  font-size: 17px;
+  line-height: 1;
+}
+.amb-kind {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.amb-kind:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.amb-kind option {
+  background: #12151d;
+}
+.amb-knobs {
+  position: relative;
+  display: flex;
+  justify-content: space-around;
+  gap: 6px;
+}
+.amb-knobs .fx-k {
+  width: 70px;
+}
+.amb-knobs .knob span {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  margin-top: 2px;
+}
+.amb-knobs .fx-k small {
+  font-size: 11px;
+  margin-top: 1px;
+}
+.amb-knobs .fx-k.set .knob-fill {
+  stroke: var(--c);
+}
+.amb-knobs .fx-k.set small {
+  color: var(--text);
+}
+@media (max-width: 1100px) {
+  .amb-layer {
+    grid-template-columns: 1fr;
+  }
 }

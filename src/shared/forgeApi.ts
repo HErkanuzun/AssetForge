@@ -42,7 +42,9 @@ export function createApi(b: ForgeBridge): ForgeApi {
       saveLoop: (name, wav) => call('sound:saveLoop', name, wav),
       loopAi: (input) => call('loops:ai', input),
       saveSfx: (name, wav) => call('sound:saveSfx', name, wav),
-      sfxAi: (input) => call('sfx:ai', input)
+      sfxAi: (input) => call('sfx:ai', input),
+      saveAmbience: (name, wav) => call('sound:saveAmbience', name, wav),
+      ambAi: (input) => call('amb:ai', input)
     },
     pixel: {
       list: () => call('pixel:list'),

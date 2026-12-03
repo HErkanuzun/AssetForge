@@ -74,7 +74,7 @@ export function listSounds(dir: string): SoundFile[] {
       continue
     }
     const top = path.relative(audioDir, f).split(path.sep)[0]
-    const group = top === 'mixes' ? 'mix' : top === 'loops' ? 'loop' : top === 'sfx' ? 'sfx' : 'imported'
+    const group = top === 'mixes' ? 'mix' : top === 'loops' ? 'loop' : top === 'sfx' ? 'sfx' : top === 'ambience' ? 'ambience' : 'imported'
     add({ file: f, name: baseName(f), group, at })
   }
   return [...seen.values()].sort((a, b) => b.at - a.at)
@@ -108,12 +108,12 @@ export function importSounds(dir: string, files: string[]): string[] {
   return out
 }
 
-/** Miks (audio/mixes), döngü (audio/loops) ya da efekt (audio/sfx) olarak WAV yazar */
-export function saveMix(dir: string, name: string, wav: Uint8Array, kind: 'mixes' | 'loops' | 'sfx' = 'mixes'): string {
+/** Miks (audio/mixes), döngü (audio/loops), efekt (audio/sfx) ya da ortam sesi (audio/ambience) olarak WAV yazar */
+export function saveMix(dir: string, name: string, wav: Uint8Array, kind: 'mixes' | 'loops' | 'sfx' | 'ambience' = 'mixes'): string {
   if (!(wav instanceof Uint8Array) || wav.byteLength < 44 || wav.byteLength > 1024 * 1024 * 1024) throw new Error(L('Geçersiz ses verisi', 'Invalid audio data'))
   const head = Buffer.from(wav.buffer, wav.byteOffset, 12).toString('latin1')
   if (head.slice(0, 4) !== 'RIFF' || head.slice(8, 12) !== 'WAVE') throw new Error(L('WAV değil', 'Not a WAV file'))
-  const folder = path.join(dir, 'audio', kind === 'loops' || kind === 'sfx' ? kind : 'mixes')
+  const folder = path.join(dir, 'audio', kind === 'loops' || kind === 'sfx' || kind === 'ambience' ? kind : 'mixes')
   fs.mkdirSync(folder, { recursive: true })
   const dest = uniquePath(folder, safeFileName(name), '.wav')
   fs.writeFileSync(dest, wav)

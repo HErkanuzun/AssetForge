@@ -13,6 +13,7 @@ The left column lists every sound in the project:
   copied to `audio/imported` in the project folder (WAV, MP3, OGG, FLAC, M4A, AAC, WebM; 200 MB at most).
 - **Effects:** sounds written by the SFX Lab, under `audio/sfx`.
 - **Loops:** loops from the Beat Maker, under `audio/loops`.
+- **Ambience:** loops from the Ambience tab, under `audio/ambience`.
 - **Mixes:** mixes you exported, under `audio/mixes`.
 
 Press ▶ to listen. Drag a sound onto a track, or double-click it to put it on the selected track at the playhead.
@@ -85,6 +86,36 @@ power-ups, hits, jumps, menu blips, magic and UI clicks. Nothing is downloaded a
   it on the track you pick, at the playhead.
 
 **Space** plays the sound again while you are on this tab.
+
+## Ambience
+
+The **Ambience** tab builds background sound beds for levels and scenes from layers, in the app: rain, wind, fire,
+ocean waves, a stream, birds, crickets, cave drips (with echo), hum or machinery, and thunder. The result is a
+seamless loop: its end is blended into its start, so no seam is heard when the game repeats it.
+
+- **Scenes:** start from a ready scene (rainy forest, desert night, cave, campfire, seaside, storm, spaceship, summer
+  meadow). Each click makes a new variation and starts playing.
+- **Layers:** add up to 8 from the buttons on the left. Each layer has **Level**, **Pan**, **Density** (heavier rain,
+  stronger gusts, more birds, more crackles, more frequent thunder), **Tone** (darker to brighter; for hum and drips
+  also lower to higher) and **Width** (mono to wide). **M** mutes a layer, **S** plays it alone, ↻ gives the same
+  settings with different randomness, × removes it. The same kind can appear twice, for example a low and a high hum.
+- Changes are heard while it plays, with a short crossfade and without losing the position. The picture above the
+  layers shows how loud each layer is across the loop; the white line is the playhead.
+- **Length** sets the loop from 12 to 60 seconds; **Master** sets the overall level.
+- **Describe it to Claude:** describe the place, the time and the weather ("a mountain hut in a blizzard, a fire in
+  the hearth") and Claude picks and sets the layers. Tick "Start from the open scene" to have it change the current
+  one.
+- **Scene bank:** **Save to bank** keeps the scene in the project file; click a saved scene to play and edit it.
+- **Write WAV loop** saves 44.1 kHz stereo into `audio/ambience`; **Add to the mix** writes it and puts it on the
+  track you pick (a track named Ambience is chosen first).
+
+**Space** plays and stops while you are on this tab.
+
+## Knobs
+
+Drag a knob up or down; Shift moves it in fine steps and a double-click resets it. While you drag, the pointer is
+hidden so you can keep going past the edge of the screen, and the value is shown above the knob; the pointer comes
+back where it was when you let go.
 
 ## Master and export
 

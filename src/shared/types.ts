@@ -338,6 +338,33 @@ export interface SoundStudio {
   currentLoop?: string
   /** Efekt Laboratuvarı ses bankası */
   sfx?: SfxDesign[]
+  /** Ortam Sesi Stüdyosu sahneleri */
+  ambience?: AmbScene[]
+}
+
+export type AmbKind = 'rain' | 'wind' | 'fire' | 'ocean' | 'stream' | 'birds' | 'crickets' | 'drips' | 'hum' | 'thunder'
+/** Ortam sesi katmanı (aralıklar shared/ambience.ts AMB_PARAMS'ta) */
+export interface AmbLayer {
+  id: string
+  kind: AmbKind
+  /** dB */
+  gain: number
+  pan: number
+  density: number
+  tone: number
+  width: number
+  seed: number
+  mute: boolean
+}
+export interface AmbScene {
+  id: string
+  name: string
+  /** Döngü uzunluğu, saniye */
+  length: number
+  /** dB */
+  master: number
+  layers: AmbLayer[]
+  at: number
 }
 
 export type SfxWave = 'square' | 'saw' | 'triangle' | 'sine' | 'noise'

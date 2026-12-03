@@ -84,9 +84,12 @@ function guard(contents: WebContents): void {
 
 /** app hazır olunca bir kez çağrılır */
 export function hardenApp(): void {
-  // Arayüzün tek ihtiyacı panoya yazmak; kamera, mikrofon, konum, bildirim vb. reddedilir
+  // Arayüzün ihtiyacı panoya yazmak ve (yalnız kendi sayfasında) döner düğme sürüklerken imleci gizleyen işaretçi
+  // kilidi; kamera, mikrofon, konum, bildirim vb. reddedilir
   const allowed = new Set(['clipboard-sanitized-write'])
-  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(allowed.has(permission)))
-  session.defaultSession.setPermissionCheckHandler((_wc, permission) => allowed.has(permission))
+  const ok = (permission: string, url: string | undefined) => allowed.has(permission) || (permission === 'pointerLock' && !!url && isAppUrl(url))
+  session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) => cb(ok(permission, details?.requestingUrl || wc?.getURL())))
+  // Denetimde yalnız köken gelir (file:// sayfalarda yolu yok); sayfanın tam adresine bakılır
+  session.defaultSession.setPermissionCheckHandler((wc, permission) => ok(permission, wc?.getURL()))
   app.on('web-contents-created', (_e, contents) => guard(contents))
 }

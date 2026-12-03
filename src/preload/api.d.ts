@@ -60,6 +60,7 @@ import type { SoundFile } from '../shared/mix'
 import type { ExternalChange, ExternalTool } from '../shared/external'
 import type { LoopAiRequest, LoopAiResult } from '../shared/loops'
 import type { SfxAiRequest, SfxAiResult } from '../shared/sfx'
+import type { AmbAiRequest, AmbAiResult } from '../shared/ambience'
 import type { TexAiRequest, TexAiResult, TexMap } from '../shared/texture'
 import type { PaletteAiRequest, PaletteAiResult } from '../shared/pixel'
 import type { PackOptions, PackResult } from '../shared/pack'
@@ -137,6 +138,9 @@ export interface ForgeApi {
     saveSfx(name: string, wav: Uint8Array): Promise<string>
     /** Tarif edilen efekti sentez parametrelerine çevirir (kaydetmez) */
     sfxAi(input: SfxAiRequest): Promise<SfxAiResult>
+    /** Ortam Sesi Stüdyosu çıktısı: audio/ambience'a yazar */
+    saveAmbience(name: string, wav: Uint8Array): Promise<string>
+    ambAi(input: AmbAiRequest): Promise<AmbAiResult>
   }
   /** Dış araçlar: Blender köprüsü ve Krita / GIMP / Audacity… ile açma (yalnızca masaüstü) */
   external: {

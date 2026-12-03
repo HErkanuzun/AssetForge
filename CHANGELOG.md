@@ -5,6 +5,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **🌧️ Ambience** ([guide](docs/guide/sound.md#ambience)), a new tab in the Sound Studio: background sound beds built from layers in the app (rain, wind, fire, ocean, stream, birds, crickets, cave drips, hum or machinery, thunder), written as seamless loops.
+  - Eight ready scenes; up to 8 layers with level, pan, density, tone and width; mute, solo and new variation per layer.
+  - Changes are heard while it plays with a short crossfade; a flowing picture shows each layer's loudness across the loop with a playhead.
+  - **Describe it to Claude:** a place, time and weather become a set of layers.
+  - Scene bank in the project file; **Write WAV loop** (44.1 kHz stereo, `audio/ambience`) and **Add to the mix**; the sound list gains an "Ambience" group.
+
+### Changed
+- **Knobs** across the Sound Studio (mixer, Beat Maker, SFX Lab, Ambience): an open hand on hover; while dragging the pointer is hidden and movement no longer stops at the screen edge, and the value appears in a bubble above the knob. Thicker ring, shaded cap, glow while dragging. The Ambience knobs are larger.
+
+### Security
+- The app still refuses every browser permission except writing to the clipboard; it now also allows pointer lock, only for its own pages, so knobs can hide the pointer while dragging.
+
+### Tests
+- `tests/ambience.test.ts`: broken scenes and layers are repaired; every layer kind makes finite, audible stereo sound within range and the same seed gives the same sound; the loop has no seam; mute and solo; the layer cache skips re-synthesis for level and pan changes and stays bounded; loudness envelopes; every ready scene is valid and audible; loops are written as stereo WAV into `audio/ambience` and listed in the Ambience group. `tests/ambience.live.test.ts` (with `AF_AMB_ENGINE`) asks a real engine for a scene; it passed with Claude Code. In the app (isolated folder): scenes played, layers were added, soloed, muted and turned with real mouse drags (the pointer was locked while dragging and the bubble showed the value); a scene was saved to the bank and added to the mix (`audio/ambience/Kamp ateşi.wav`); Claude built a five-layer mountain hut scene.
+
+
 ## [0.33.0] - 2026-12-03
 
 ### Added

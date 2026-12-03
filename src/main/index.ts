@@ -71,6 +71,7 @@ import { aiAsk, aiFill, type AiFillInput } from './ai/formFill'
 import { storyAi, type StoryAiInput } from './ai/story'
 import { loopAi, type LoopAiRequest } from './ai/loops'
 import { sfxAi, type SfxAiRequest } from './ai/sfx'
+import { ambAi, type AmbAiRequest } from './ai/ambience'
 import { texAi, type TexAiRequest } from './ai/texture'
 import { saveTexture, type TexFile } from './texture'
 import { exportPixel, listPixel, readImage, removePixel, savePixel, type PixelExportFile } from './pixel'
@@ -355,6 +356,8 @@ function registerIpc(): void {
   handle('loops:ai', (input: LoopAiRequest) => loopAi(input))
   handle('sound:saveSfx', (name: string, wav: Uint8Array) => saveMix(dir(), String(name ?? ''), wav, 'sfx'))
   handle('sfx:ai', (input: SfxAiRequest) => sfxAi(input))
+  handle('sound:saveAmbience', (name: string, wav: Uint8Array) => saveMix(dir(), String(name ?? ''), wav, 'ambience'))
+  handle('amb:ai', (input: AmbAiRequest) => ambAi(input))
   handle('texture:save', (name: string, files: TexFile[]) => saveTexture(dir(), String(name ?? ''), files))
   handle('texture:ai', (input: TexAiRequest) => texAi(input))
   handle('texture:show', (folder: string) => showInsideProject(String(folder ?? ''), dir()))
