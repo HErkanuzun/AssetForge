@@ -41,6 +41,8 @@ const EDIT = new Set([
   'assets:import',
   'bible:extract',
   'design:generate',
+  'ai:ask',
+  'ai:fill',
   'design:exportMd',
   'design:teachUe',
   'run:start',

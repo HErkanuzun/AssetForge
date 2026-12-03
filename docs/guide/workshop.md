@@ -34,6 +34,9 @@ and design note, then:
 - **Batch generate…** runs many assets as one batch, with an estimate of credits and time, an optional
   budget cap and a report at the end. **Regenerate failed ones** retries what failed.
 - **Import Excel / CSV** reads an existing asset list. Palette and material sheets go into the Project Bible.
+- **New asset** adds an empty row; **Add with AI** writes new rows for you (see [Fill with AI](#fill-with-ai)).
+  In an open asset, **Fill** improves its design note, size and budget, and **Remove from list** deletes the row
+  (generated files stay on disk).
 
 ## 4. The Project Bible
 
@@ -44,6 +47,22 @@ budget, texture resolution, texel density, naming prefixes, Unreal content root,
 **Category rules** set per-category style notes, triangle budget, collision type, LOD ratios and material
 (opaque, alpha-masked or foliage with wind). **Fill from PDFs** reads your GDD or world handbook and fills
 the Bible with Claude.
+
+### Fill with AI
+
+The **✨ Fill with AI** buttons fill a form or add rows to a list from one sentence. They are on the Project
+Bible (identity, technical rules, category rules, palette, material library), the Asset List (add rows, or
+fill one asset) and the World page (factions, regions, the selected region).
+
+1. Say what you want, e.g. "a vehicle-focused survival game in post-apocalyptic Anatolia". Leave it empty and
+   the AI picks the best options itself from your Project Bible, design and lists.
+2. If **Ask me questions first** is ticked, the AI may ask 1-4 short multiple-choice questions about decisions
+   it can't settle alone. The recommended answer is selected; you can type your own, or press **You decide**.
+3. A preview shows each suggested value next to the current one (or each new row). Only what you tick is
+   applied, and nothing is saved until you save the project as usual.
+
+The engine (Claude Code or Codex with your subscription, or the API set in Settings) is chosen at the bottom of
+the window and remembered.
 
 ## 5. Into Unreal
 

@@ -6,6 +6,8 @@ import { AsyncButton, Field, NumberInput, Select, TextArea, TextInput, Toggle } 
 import { useStore } from '../store'
 import { CardHead, PageHead } from '../components/overlay'
 import { Icon, type IconName } from '../components/icons'
+import { AiFillButton } from '../components/AiFill'
+import { applyBibleIdentity, applyBibleTech, bibleIdentitySpec, bibleTechSpec, categoriesSpec, materialsSpec, paletteSpec, toCategory, toMaterial, toPalette } from '../../../shared/aiForms'
 
 import { L } from '../../../shared/i18n'
 const RES: { value: TextureRes; label: string }[] = [
@@ -123,7 +125,10 @@ export default function BiblePage() {
       <div key={tab} className="tab-pane">
         {tab === 'identity' && (
           <section className="card">
-            <h2>{L('Kimlik ve atmosfer', 'Identity and atmosphere')}</h2>
+            <div className="row between">
+              <h2>{L('Kimlik ve atmosfer', 'Identity and atmosphere')}</h2>
+              <AiFillButton spec={() => bibleIdentitySpec(b)} onApply={(r) => r.values && set(applyBibleIdentity(r.values))} />
+            </div>
             <div className="grid2">
               <Field label={L('Proje adı', 'Project name')}>
                 <TextInput value={b.projectName} onChange={(v) => set({ projectName: v })} />
@@ -162,7 +167,10 @@ export default function BiblePage() {
 
         {tab === 'tech' && (
           <section className="card">
-            <h2>{L('Teknik kurallar', 'Technical rules')}</h2>
+            <div className="row between">
+              <h2>{L('Teknik kurallar', 'Technical rules')}</h2>
+              <AiFillButton spec={() => bibleTechSpec(b)} onApply={(r) => r.values && setTech(applyBibleTech(r.values, b.technical))} />
+            </div>
             <div className="grid4">
               <Field label={L('Varsayılan üçgen bütçesi', 'Default triangle budget')}>
                 <NumberInput value={b.technical.defaultTriBudget} onChange={(v) => setTech({ defaultTriBudget: v })} />
@@ -282,9 +290,16 @@ export default function BiblePage() {
           <section className="card">
             <div className="row between">
               <h2>{L('Kategori kuralları', 'Category rules')}</h2>
-              <button className="btn" onClick={addMissingCategories} disabled={!usedCategories.length}>
-                {L('+ Asset listesindeki kategorileri ekle', '+ Add categories from the asset list')}
-              </button>
+              <div className="row">
+                <button className="btn" onClick={addMissingCategories} disabled={!usedCategories.length}>
+                  {L('+ Asset listesindeki kategorileri ekle', '+ Add categories from the asset list')}
+                </button>
+                <AiFillButton
+                  label={L('Yapay zekâ ile kural yaz', 'Write rules with AI')}
+                  spec={() => categoriesSpec(b, usedCategories)}
+                  onApply={(r) => r.items && set({ categories: [...b.categories, ...r.items.map((x) => toCategory(x, b.technical.textureRes))] })}
+                />
+              </div>
             </div>
             {b.categories.length === 0 ? (
               <p className="muted">
@@ -362,22 +377,32 @@ export default function BiblePage() {
 
         {tab === 'palette' && (
           <section className="card">
-            <h2>
-              {L('Palet', 'Palette')} ({b.palette.length})
-            </h2>
+            <div className="row between">
+              <h2>
+                {L('Palet', 'Palette')} ({b.palette.length})
+              </h2>
+              <AiFillButton
+                label={L('Yapay zekâ ile palet öner', 'Suggest a palette with AI')}
+                spec={() => paletteSpec(b)}
+                onApply={(r) => r.items && set({ palette: [...b.palette, ...r.items.map(toPalette)] })}
+              />
+            </div>
             {b.palette.length === 0 ? (
               <p className="muted">
                 {L('Asset listesi Excel\'inde "Palet" sayfası varsa içe aktarırken otomatik dolar.', 'Filled automatically on import if the asset list Excel has a "Palet" sheet.')}
               </p>
             ) : (
               <div className="swatches">
-                {b.palette.map((p) => (
-                  <div key={p.code} className="swatch" title={p.usage}>
+                {b.palette.map((p, i) => (
+                  <div key={`${p.code}-${i}`} className="swatch" title={p.usage}>
                     <span className="swatch-color" style={{ background: /^#[0-9a-f]{3,8}$/i.test(p.hex) ? p.hex : '#333' }} />
                     <div>
                       <b>{p.code}</b> {p.name}
                       <div className="muted small">{p.hex}</div>
                     </div>
+                    <button className="icon-btn swatch-x" title={L('Sil', 'Delete')} onClick={() => set({ palette: b.palette.filter((_, j) => j !== i) })}>
+                      ✕
+                    </button>
                   </div>
                 ))}
               </div>
@@ -387,9 +412,16 @@ export default function BiblePage() {
 
         {tab === 'palette' && (
           <section className="card">
-            <h2>
-              {L('Malzeme kütüphanesi', 'Material library')} ({b.materials.length})
-            </h2>
+            <div className="row between">
+              <h2>
+                {L('Malzeme kütüphanesi', 'Material library')} ({b.materials.length})
+              </h2>
+              <AiFillButton
+                label={L('Yapay zekâ ile malzeme öner', 'Suggest materials with AI')}
+                spec={() => materialsSpec(b)}
+                onApply={(r) => r.items && set({ materials: [...b.materials, ...r.items.map(toMaterial)] })}
+              />
+            </div>
             {b.materials.length === 0 ? (
               <p className="muted">{L('Excel\'deki "Malzemeler" sayfasından otomatik dolar.', 'Filled automatically from the "Malzemeler" sheet in Excel.')}</p>
             ) : (
@@ -401,16 +433,22 @@ export default function BiblePage() {
                     <th>{L('Palet', 'Palette')}</th>
                     <th>{L('Not', 'Note')}</th>
                     <th>{L('Öncelik', 'Priority')}</th>
+                    <th style={{ width: 36 }} />
                   </tr>
                 </thead>
                 <tbody>
-                  {b.materials.map((m) => (
-                    <tr key={m.name}>
+                  {b.materials.map((m, i) => (
+                    <tr key={`${m.name}-${i}`}>
                       <td className="mono">{m.name}</td>
                       <td>{m.description}</td>
                       <td>{m.palette}</td>
                       <td className="muted">{m.notes}</td>
                       <td>{m.priority}</td>
+                      <td>
+                        <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => set({ materials: b.materials.filter((_, j) => j !== i) })}>
+                          ✕
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

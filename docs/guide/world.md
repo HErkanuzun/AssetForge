@@ -6,7 +6,9 @@ assets and an Unreal level setup.
 ## Factions
 
 A faction has a name, colours, a style and a short "who are they?". Regions owned by a faction get its
-banner icon and a guard character among their suggested assets.
+banner icon and a guard character among their suggested assets. **Suggest with AI** proposes factions that fit
+the project ([Fill with AI](workshop.md#fill-with-ai)); the same button is on **Regions**, and **Fill this
+region** completes the selected one.
 
 ## Regions
 

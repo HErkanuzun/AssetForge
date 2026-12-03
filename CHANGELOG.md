@@ -5,6 +5,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **✨ Fill with AI.** One button fills a form or adds rows to a list from a sentence, or from nothing at all: then it picks the best options from your Project Bible, design and lists. If it needs to, the AI first asks 1-4 short multiple-choice questions, with its recommendation selected. A preview shows the suggestions next to the current values; only what you tick is applied. The engine can be Claude Code or Codex with your subscription, or the API in Settings. It is on these pages:
+  - **Project Bible:** identity and mood, technical rules, category rules, palette and material library.
+  - **Asset List:** add rows, and fill one open asset.
+  - **World:** factions, regions and the selected region.
+- **Asset List: New asset and Remove from list.** Until now the only way to add an asset was an Excel/CSV import or a brief. An empty Library now offers **Create the list with AI** too.
+- Palette colours and materials in the Project Bible can be deleted.
+
+### Changed
+- **No pull request is merged automatically any more, Dependabot's included.** CI only prepares Dependabot's updates; the owner reviews and merges every pull request.
+
+### Fixed
+- The "Night" time of day was shown in Turkish in the English interface.
+
+### Tests
+- `tests/aiFill.test.ts`: value fixing (number ranges, options, lists, colours), duplicate rows, every form description turns into a structured-output schema, the request, answers and engine reach the model, and questions are cleaned up.
+- `tests/aiFill.live.test.ts` (`AF_AIFILL_LIVE=1`, Claude Code on this computer): asks questions for a vague request, fills the Project Bible identity, adds palette colours. The dialog was also checked on screen with real replies on the Project Bible, Asset List and World pages.
+
 ## [0.25.0] - 2026-12-02
 
 ### Added

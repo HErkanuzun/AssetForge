@@ -10,12 +10,14 @@ import { AssetThumb, hashSeed } from '../components/Thumb'
 import { Select } from '../components/ui'
 import { useStore } from '../store'
 import AssetsPage from './AssetsPage'
+import { AiFillButton } from '../components/AiFill'
+import { assetsAddSpec, toAssets } from '../../../shared/aiForms'
 
 import { L, statusLabel } from '../../../shared/i18n'
 const STATUS_COLOR: Record<string, string> = { Üretildi: 'var(--ok)', Brief: 'var(--accent2)' }
 
 export default function LibraryPage() {
-  const { project, jobs, selectedAssets, setSelectedAssets, startRun, toast } = useStore()
+  const { project, jobs, selectedAssets, setSelectedAssets, startRun, toast, update } = useStore()
   const nav = useNav()
   const [view, setView] = useState<'gallery' | 'table'>('gallery')
   const [kind, setKind] = useState<AssetKind | ''>('')
@@ -97,13 +99,24 @@ export default function LibraryPage() {
             icon={<Icon name="library" size={26} />}
             title={L('Burası henüz boş', 'Nothing here yet')}
             text={L(
-              'Atölye’de bir brief başlat ya da Tablo görünümünden asset listesi (Excel/CSV) içe aktar.',
-              'Start a brief in the Workshop, or import an asset list (Excel/CSV) from the Table view.'
+              'Yapay zekâya oyununuz için bir asset listesi hazırlatın, Atölye’de bir brief başlatın ya da Tablo görünümünden Excel/CSV içe aktarın.',
+              'Have the AI draft an asset list for your game, start a brief in the Workshop, or import Excel/CSV from the Table view.'
             )}
           >
-            <button className="btn primary" onClick={() => nav.go('home')}>
-              <Icon name="spark" size={15} /> {L('Atölye’ye git', 'Go to Workshop')}
-            </button>
+            <div className="row" style={{ justifyContent: 'center' }}>
+              <AiFillButton
+                className="primary"
+                label={L('Yapay zekâ ile liste oluştur', 'Create the list with AI')}
+                spec={() => assetsAddSpec(p)}
+                onApply={(r) => r.items && update((pr) => ({ ...pr, assets: [...pr.assets, ...toAssets(r.items!, pr.assets)] }))}
+              />
+              <button className="btn" onClick={() => nav.go('home')}>
+                <Icon name="spark" size={15} /> {L('Atölye’ye git', 'Go to Workshop')}
+              </button>
+              <button className="btn ghost" onClick={() => setView('table')}>
+                <Icon name="list" size={14} /> {L('Tablo / içe aktar', 'Table / import')}
+              </button>
+            </div>
           </Empty>
         </div>
       ) : (

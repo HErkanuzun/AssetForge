@@ -67,6 +67,7 @@ import { clientFor, extractBible, planAnimSystem, suggestMotion, testClaude } fr
 import { cliLogin, cliStatus, cliTest } from './ai/cli'
 import { cliProvider } from './settings'
 import { generateDesignSection } from './providers/design'
+import { aiAsk, aiFill, type AiFillInput } from './ai/formFill'
 import { teachUe } from './integrations/ueSkills'
 import { designMarkdown } from '../shared/design'
 import type { DesignSection } from '../shared/types'
@@ -332,6 +333,9 @@ function registerIpc(): void {
     generateDesignSection({ project, section, instruction, engine, outDir: path.join(dir(), 'design', '.agent') })
   )
   handle('design:teachUe', (project: Project) => teachUe(project))
+  // Yapay zekâ ile doldur: herhangi bir form ya da liste (önce sorular, sonra değerler; kaydetmez)
+  handle('ai:ask', (input: AiFillInput) => aiAsk(input))
+  handle('ai:fill', (input: AiFillInput) => aiFill(input))
   handle('gamedata:generate', (project: Project, tables: GameDataTable[], instruction: string, engine: AgentEngine) =>
     generateGameData({ project, tables, instruction, engine, outDir: path.join(dir(), 'gamedata', '.agent') })
   )

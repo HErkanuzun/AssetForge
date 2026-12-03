@@ -235,7 +235,7 @@ export const BIOMES: Record<BiomeType, BiomeDef> = {
 
 export const BIOME_OPTIONS = (Object.keys(BIOMES) as BiomeType[]).map((k) => ({ value: k, label: BIOMES[k].label }))
 
-export const TIME_LABEL: Record<Region['time'], string> = { day: L('Gündüz', 'Day'), sunset: L('Gün batımı', 'Sunset'), night: 'Gece', overcast: L('Kapalı hava', 'Overcast') }
+export const TIME_LABEL: Record<Region['time'], string> = { day: L('Gündüz', 'Day'), sunset: L('Gün batımı', 'Sunset'), night: L('Gece', 'Night'), overcast: L('Kapalı hava', 'Overcast') }
 
 export interface PlannedAsset {
   key: string

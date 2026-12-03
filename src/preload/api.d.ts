@@ -53,12 +53,21 @@ import type {
   CloudState
 } from '../shared/types'
 import type { LedgerEntry } from '../shared/licenses'
+import type { AiAnswer, AiEngine, AiFillResult, AiFormSpec, AiQuestion } from '../shared/aiFill'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
 import type { PromoOptions, PromoResult } from '../shared/promo'
 import type { TrailerOptions, TrailerResult, TrailerSound } from '../shared/trailer'
 import type { UmgResult } from '../shared/umg'
 import type { SliceOptions, SliceResult } from '../shared/slice'
+
+export interface AiFillRequest {
+  spec: AiFormSpec
+  prompt: string
+  answers?: AiAnswer[]
+  engine: AiEngine
+  project?: Project
+}
 
 export interface ForgeApi {
   /** Tarayıcıdan (web sunucusu üzerinden) mı açıldı */
@@ -80,6 +89,11 @@ export interface ForgeApi {
   pickFiles(filters: { name: string; extensions: string[] }[], multi?: boolean): Promise<string[]>
   importAssets(file: string): Promise<ImportResult>
   extractBible(pdfs: string[], current: Bible, categoryHint: string): Promise<{ data: Partial<Bible>; usd: number }>
+  /** Yapay zekâ ile doldur: form kendini tarif eder; önce (gerekirse) sorular, sonra önerilen değerler. Kaydetmez. */
+  ai: {
+    ask(input: AiFillRequest): Promise<{ questions: AiQuestion[]; usd: number }>
+    fill(input: AiFillRequest): Promise<AiFillResult>
+  }
   design: {
     generate(project: Project, section: DesignSection, instruction: string, engine: 'api' | 'claude-code' | 'codex'): Promise<{ data: Partial<GameDesign>; usd: number }>
     exportMd(project: Project): Promise<string>

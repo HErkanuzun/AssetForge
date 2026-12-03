@@ -31,6 +31,10 @@ export function createApi(b: ForgeBridge): ForgeApi {
     pickFiles: (filters, multi = false) => call('dialog:pickFiles', filters, multi),
     importAssets: (file) => call('assets:import', file),
     extractBible: (pdfs, current, hint) => call('bible:extract', pdfs, current, hint),
+    ai: {
+      ask: (input) => call('ai:ask', input),
+      fill: (input) => call('ai:fill', input)
+    },
     design: {
       generate: (project, section, instruction, engine) => call('design:generate', project, section, instruction, engine),
       exportMd: (project) => call('design:exportMd', project),

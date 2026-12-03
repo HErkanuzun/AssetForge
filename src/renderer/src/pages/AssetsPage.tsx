@@ -5,27 +5,13 @@ import { AsyncButton, Field, NumberInput, Select, TextArea, TextInput } from '..
 import { useStore } from '../store'
 import { suggestPipeline } from '../../../shared/templates'
 import BatchDialog from '../components/BatchDialog'
-import { Empty } from '../components/overlay'
+import { Empty, confirmDialog } from '../components/overlay'
 import { Icon } from '../components/icons'
+import { AiFillButton } from '../components/AiFill'
+import { KIND_LABEL, applyAsset, assetSpec, assetsAddSpec, nextAssetIds, toAssets } from '../../../shared/aiForms'
 
 import { L, statusLabel } from '../../../shared/i18n'
-export const KIND_LABEL: Record<AssetKind, string> = {
-  model: '3D model',
-  character: L('Karakter', 'Character'),
-  creature: L('Yaratık', 'Creature'),
-  vehicle: L('Araç', 'Vehicle'),
-  weapon: L('Silah', 'Weapon'),
-  texture: L('Doku', 'Texture'),
-  image: L('Görsel', 'Image'),
-  sfx: L('Ses efekti', 'Sound effect'),
-  music: L('Müzik', 'Music'),
-  vfx: 'VFX',
-  animation: L('Animasyon', 'Animation'),
-  icon: L('İkon', 'Icon'),
-  ui: L('Arayüz öğesi', 'UI element'),
-  sprite: '2D sprite',
-  tileset: 'Tileset'
-}
+export { KIND_LABEL }
 
 export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs: () => void }) {
   const { project, update, toast, selectedAssets, setSelectedAssets, saveNow } = useStore()
@@ -56,6 +42,39 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
   const allVisibleSelected = filtered.length > 0 && filtered.every((a) => selected.has(a.id))
   const open = p.assets.find((a) => a.id === openId)
   const edit = (id: string, patch: Partial<AssetSpec>) => update((pr) => ({ ...pr, assets: pr.assets.map((a) => (a.id === id ? { ...a, ...patch } : a)) }))
+  const addBlank = () => {
+    const [id] = nextAssetIds(p.assets, 1)
+    const a: AssetSpec = {
+      id,
+      name: L('Yeni asset', 'New asset'),
+      kind: (kind as AssetKind) || 'model',
+      category: '',
+      subcategory: '',
+      description: '',
+      size: '',
+      materials: '',
+      variants: '',
+      triBudget: 0,
+      budgetNote: '',
+      priority: 'P1',
+      status: '',
+      source: L('Elle', 'Manual'),
+      extra: {}
+    }
+    a.pipelineId = suggestPipeline(a)
+    update((pr) => ({ ...pr, assets: [...pr.assets, a] }))
+    setOpenId(id)
+  }
+  const addAi = (rows: Parameters<typeof toAssets>[0]) => {
+    const added = toAssets(rows, p.assets)
+    update((pr) => ({ ...pr, assets: [...pr.assets, ...added] }))
+    if (added[0]) setOpenId(added[0].id)
+  }
+  const remove = (id: string) => {
+    update((pr) => ({ ...pr, assets: pr.assets.filter((a) => a.id !== id) }))
+    setSelectedAssets(selectedAssets.filter((x) => x !== id))
+    setOpenId(null)
+  }
 
   const selAssets = p.assets.filter((a) => selected.has(a.id))
   const kindCounts = selAssets.reduce<Record<string, number>>((m, a) => ((m[a.kind] = (m[a.kind] ?? 0) + 1), m), {})
@@ -144,6 +163,10 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
               </button>
             )}
             <AsyncButton onClick={importFile}>📥 {L('Excel / CSV içe aktar', 'Import Excel / CSV')}</AsyncButton>
+            <button className="btn" onClick={addBlank} title={L('Boş bir satır ekler; sağdaki panelden doldurursunuz', 'Adds an empty row; fill it in the panel on the right')}>
+              <Icon name="plus" size={14} /> {L('Yeni asset', 'New asset')}
+            </button>
+            <AiFillButton label={L('Yapay zekâ ile ekle', 'Add with AI')} spec={() => assetsAddSpec(p)} onApply={(r) => r.items && addAi(r.items)} />
           </div>
         </header>
 
@@ -195,9 +218,13 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
               </>
             }
           >
-            <AsyncButton className="primary" onClick={importFile}>
-              📥 {L('İçe aktar', 'Import')}
-            </AsyncButton>
+            <div className="row" style={{ justifyContent: 'center' }}>
+              <AiFillButton label={L('Yapay zekâ ile liste oluştur', 'Create the list with AI')} spec={() => assetsAddSpec(p)} onApply={(r) => r.items && addAi(r.items)} />
+              <AsyncButton onClick={importFile}>📥 {L('İçe aktar', 'Import')}</AsyncButton>
+              <button className="btn" onClick={addBlank}>
+                <Icon name="plus" size={14} /> {L('Yeni asset', 'New asset')}
+              </button>
+            </div>
           </Empty>
         ) : (
           <div className="table-wrap">
@@ -257,9 +284,12 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
         <aside className="split-side">
           <div className="row between">
             <h2 className="mono">{open.id}</h2>
-            <button className="icon-btn" onClick={() => setOpenId(null)}>
-              ✕
-            </button>
+            <div className="row" style={{ gap: 6 }}>
+              <AiFillButton className="small" label={L('Doldur', 'Fill')} spec={() => assetSpec(open)} onApply={(r) => r.values && edit(open.id, applyAsset(r.values))} />
+              <button className="icon-btn" title={L('Kapat', 'Close')} onClick={() => setOpenId(null)}>
+                ✕
+              </button>
+            </div>
           </div>
           <Field label="Ad">
             <TextInput value={open.name} onChange={(v) => edit(open.id, { name: v })} />
@@ -308,7 +338,23 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
               ))}
             </div>
           )}
-          <div className="muted small">Kaynak sayfa: {open.source}</div>
+          <div className="row between">
+            <span className="muted small">
+              {L('Kaynak', 'Source')}: {open.source}
+            </span>
+            <button
+              className="btn ghost danger small"
+              onClick={async () =>
+                (await confirmDialog({
+                  title: L(`“${open.name || open.id}” silinsin mi?`, `Delete “${open.name || open.id}”?`),
+                  message: L('Üretilmiş dosyalar silinmez; yalnızca listeden çıkar.', 'Generated files are kept; it is only removed from the list.'),
+                  danger: true
+                })) && remove(open.id)
+              }
+            >
+              <Icon name="trash" size={14} /> {L('Listeden sil', 'Remove from list')}
+            </button>
+          </div>
         </aside>
       )}
     </div>

@@ -11,6 +11,8 @@ import { AsyncButton, Field, Select, TextArea, TextInput } from '../components/u
 import { KIND_LABEL } from './AssetsPage'
 import { CardHead, Empty, PageHead, confirmDialog } from '../components/overlay'
 import { Icon } from '../components/icons'
+import { AiFillButton } from '../components/AiFill'
+import { factionsSpec, regionSpec, regionsSpec, toFaction, toRegion } from '../../../shared/aiForms'
 
 import { L } from '../../../shared/i18n'
 const rid = (p: string) => `${p}_${Math.random().toString(36).slice(2, 8)}`
@@ -81,6 +83,12 @@ export default function WorldPage() {
             }
             info={L('Fraksiyonlu bölgeler sancak ikonu ve muhafız karakteri de önerir.', 'Regions with a faction also suggest a banner icon and a guard character.')}
           >
+            <AiFillButton
+              className="small"
+              label={L('Yapay zekâ ile öner', 'Suggest with AI')}
+              spec={() => factionsSpec(world)}
+              onApply={(r) => r.items && setWorld((w) => ({ ...w, factions: [...w.factions, ...r.items!.map((x) => toFaction(x, rid('fx')))] }))}
+            />
             <button className="btn ghost small" onClick={addFaction}>
               <Icon name="plus" size={14} /> {L('Fraksiyon', 'Faction')}
             </button>
@@ -128,6 +136,17 @@ export default function WorldPage() {
             }
             info={L('Bir bölge ekleyin: ör. “Çöl kasabası”, “Lanetli bataklık”, “Kuzey kalesi”.', 'Add a region: e.g. “Desert town”, “Cursed swamp”, “Northern fortress”.')}
           >
+            <AiFillButton
+              className="small"
+              label={L('Yapay zekâ ile öner', 'Suggest with AI')}
+              spec={() => regionsSpec(world)}
+              onApply={(r) => {
+                if (!r.items?.length) return
+                const added = r.items.map((x) => toRegion(x, { id: rid('rg'), name: '', biome: 'forest', description: '', time: 'day', density: 'normal' }))
+                setWorld((w) => ({ ...w, regions: [...w.regions, ...added] }))
+                setSel(added[0].id)
+              }}
+            />
             <button className="btn ghost small" onClick={addRegion}>
               <Icon name="plus" size={14} /> {L('Bölge', 'Region')}
             </button>
@@ -142,6 +161,15 @@ export default function WorldPage() {
           </div>
           {region && (
             <div className="world-row">
+              <div className="row between world-region-head">
+                <span className="muted small">{L('Seçili bölge', 'Selected region')}</span>
+                <AiFillButton
+                  className="small"
+                  label={L('Bu bölgeyi doldur', 'Fill this region')}
+                  spec={() => regionSpec(region, world)}
+                  onApply={(r) => r.values && setWorld((w) => ({ ...w, regions: w.regions.map((x) => (x.id === region.id ? toRegion(r.values!, x) : x)) }))}
+                />
+              </div>
               <div className="grid2">
                 <Field label="Ad">
                   <TextInput value={region.name} onChange={(v) => setRegion(region.id, { name: v })} />
