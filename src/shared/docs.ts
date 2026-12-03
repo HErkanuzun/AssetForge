@@ -7,6 +7,7 @@ export const DOCS_PAGE: Record<string, string> = {
   home: 'guide/workshop.html',
   library: 'guide/workshop.html#3-the-library',
   anim: 'guide/animation.html',
+  sound: 'guide/sound.html',
   pipeline: 'guide/pipelines.html',
   jobs: 'guide/workshop.html#2-follow-production',
   design: 'guide/game.html#game-design',

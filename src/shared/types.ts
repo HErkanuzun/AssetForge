@@ -216,6 +216,65 @@ export interface Project {
   release?: ReleaseSettings
   /** Hikâye Odası: bölümler (metin), mantar pano kartları ve hikâye döngüleri */
   storyRoom?: StoryRoom
+  /** Ses Stüdyosu: çok kanallı miks oturumları (klipler proje klasörüne göre yollarla) */
+  soundStudio?: SoundStudio
+}
+
+// ---------------------------------------------------------------------------
+// Ses Stüdyosu
+
+export interface MixClip {
+  id: string
+  trackId: string
+  /** Ses dosyası: proje klasörü içindeyse ona göre (eğik çizgili), değilse tam yol */
+  file: string
+  name: string
+  /** Zaman çizelgesindeki başlangıç (sn) */
+  start: number
+  /** Kaynak dosyada başlangıç (sn) */
+  offset: number
+  /** Çalan uzunluk (sn) */
+  length: number
+  /** Kaynağın tam süresi (sn): kırpma sınırı */
+  source: number
+  /** dB */
+  gain: number
+  fadeIn: number
+  fadeOut: number
+}
+
+export interface MixTrack {
+  id: string
+  name: string
+  color: string
+  /** dB */
+  volume: number
+  /** -1 sol … 1 sağ */
+  pan: number
+  mute: boolean
+  solo: boolean
+  /** Üç bantlı EQ (dB) */
+  low: number
+  mid: number
+  high: number
+  /** Yankı gönderimi 0…1 */
+  reverb: number
+}
+
+export interface MixSession {
+  id: string
+  name: string
+  bpm: number
+  snap: boolean
+  tracks: MixTrack[]
+  clips: MixClip[]
+  master: { volume: number; limiter: boolean; reverbSeconds: number }
+  updatedAt?: number
+}
+
+export interface SoundStudio {
+  sessions: MixSession[]
+  current?: string
 }
 
 // ---------------------------------------------------------------------------

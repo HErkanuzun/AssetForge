@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **🎚️ Sound Studio.** A multitrack mixer for the project's sounds ([guide](docs/guide/sound.md)):
+  - A sound list with everything the project generated (effects, music and its states, engine layers, voice), files you add from your computer (copied into the project) and your exported mixes. Listen with one click; drag a sound onto a track.
+  - Tracks with fader, pan, mute, solo, a three-band EQ and a reverb send; up to 16.
+  - Clips you can move (also between tracks), trim from either edge, fade in and out, split, duplicate, with a per-clip gain; a beat grid with tempo, zoom, a playhead that follows playback, keyboard shortcuts.
+  - **Generate sound** makes a new effect, music or ambience straight onto a track: it adds the sound to the Asset List, runs its pipeline and drops the result at the playhead.
+  - Master level, room size, a limiter and a stereo meter. **Export** renders a 48 kHz WAV into `audio/mixes`, optionally at a loudness target (-14, -16, -18 or -23 LUFS).
+
+### Tests
+- `tests/mix.test.ts`: broken mix data is repaired (limits, trims never pass the source, clips on missing tracks dropped), new clips take the first free spot, grid snapping, splitting, fade envelope, mute and solo, project-relative paths, safe file names; the sound list (generated, imported, mixes; nothing from outside the project), importing (only sound files, numbered names) and saving mixes (WAV only, always inside `audio/mixes`). Playback, the meter and export were checked in the app in an isolated folder: a 4-track mix played with moving playhead and levels, and exported to a 26 s WAV at -18 LUFS.
+
 ## [0.27.0] - 2026-12-03
 
 ### Changed

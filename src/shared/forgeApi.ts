@@ -35,6 +35,11 @@ export function createApi(b: ForgeBridge): ForgeApi {
       ask: (input) => call('ai:ask', input),
       fill: (input) => call('ai:fill', input)
     },
+    sound: {
+      list: () => call('sound:list'),
+      import: (files) => call('sound:import', files),
+      saveMix: (name, wav) => call('sound:saveMix', name, wav)
+    },
     story: {
       ai: (input) => call('story:ai', input),
       exportMd: (project) => call('story:exportMd', project)

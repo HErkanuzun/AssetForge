@@ -70,6 +70,7 @@ import { generateDesignSection } from './providers/design'
 import { aiAsk, aiFill, type AiFillInput } from './ai/formFill'
 import { storyAi, type StoryAiInput } from './ai/story'
 import { storyMarkdown } from '../shared/story'
+import { importSounds, listSounds, saveMix } from './sound'
 import { teachUe } from './integrations/ueSkills'
 import { designMarkdown } from '../shared/design'
 import type { DesignSection } from '../shared/types'
@@ -339,6 +340,10 @@ function registerIpc(): void {
   handle('ai:ask', (input: AiFillInput) => aiAsk(input))
   handle('ai:fill', (input: AiFillInput) => aiFill(input))
   handle('story:ai', (input: StoryAiInput) => storyAi(input))
+  // Ses Stüdyosu (yalnız sahip: dışarıdan dosya okur / diske yazar)
+  handle('sound:list', () => listSounds(dir()))
+  handle('sound:import', (files: string[]) => importSounds(dir(), Array.isArray(files) ? files.filter((f) => typeof f === 'string') : []))
+  handle('sound:saveMix', (name: string, wav: Uint8Array) => saveMix(dir(), String(name ?? ''), wav))
   handle('story:exportMd', (project: Project) => {
     const file = path.join(dir(), 'story', 'Story.md')
     fs.mkdirSync(path.dirname(file), { recursive: true })
