@@ -165,6 +165,8 @@ end $$;
 
 -- Yalnızca giriş yapmış kullanıcılar çağırabilir; yardımcı işlev dışarıya kapalı
 revoke execute on function public.af_ensure_profile(uuid) from public, anon, authenticated;
+-- Tetikleyici işlevi API'den çağrılamasın (tetikleyici yine çalışır: tetiklenirken EXECUTE yetkisine bakılmaz)
+revoke execute on function public.af_on_signup() from public, anon, authenticated;
 revoke execute on function
   public.af_checkin(text, text, text, boolean),
   public.af_track(jsonb, text),

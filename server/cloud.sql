@@ -35,7 +35,7 @@ alter table public.af_user_settings enable row level security;
 
 -- Sınırlar: kullanıcı başına proje sayısı ve tek projenin JSON boyutu
 create or replace function public.af_cloud_limits() returns json
-language sql immutable as $$
+language sql immutable set search_path = '' as $$
   select json_build_object('projects', 50, 'project_bytes', 4194304, 'settings_bytes', 65536);
 $$;
 
