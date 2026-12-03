@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-03
+
 ### Changed
 - **New account emails.** The sign-up and password reset emails have a new dark design with the AssetForge logo, and a new **Password changed** email warns the owner if someone else changed their password. They live in `server/email/`; the account guide says where each goes in Supabase.
 
