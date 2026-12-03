@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-03
+
 ### Added
 - **✨ SFX Lab** in the Sound Studio ([guide](docs/guide/sound.md#sfx-lab)): retro and arcade game sound effects made in the app from settings, no files or services needed.
   - One click per category (coin, laser, explosion, power-up, hit, jump, blip, magic, UI click), plus random and mutate.
