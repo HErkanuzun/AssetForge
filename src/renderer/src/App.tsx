@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, Fragment, useContext, useEffect, useMemo, useState } from 'react'
 import AssistantPanel from './components/AssistantPanel'
 import { useAccount } from './components/AccountGate'
 import { ConfirmHost, Tip } from './components/overlay'
@@ -7,6 +7,7 @@ import { CloudProjectsModal } from './components/CloudCard'
 import { CLOUD_PAGES, desktopOnlyMessage } from './cloud/desktopOnly'
 import { Icon } from './components/icons'
 import { Sidebar, groupOf } from './components/Sidebar'
+import { CommandPalette, buildCommands, type Command } from './components/CommandPalette'
 import AnimPage from './pages/AnimPage'
 import BiblePage from './pages/BiblePage'
 import BriefPage from './pages/BriefPage'
@@ -102,11 +103,18 @@ export default function App() {
       }),
     []
   )
+  // Komut paleti (Ctrl+K); sekmeye atlarken aynı sayfa yeniden kurulur ki sekmeyi tercihinden okusun
+  const [cmdk, setCmdk] = useState(false)
+  const [remount, setRemount] = useState(0)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.key.toLowerCase() === 'j') {
         e.preventDefault()
         setAssistant((x) => !x)
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCmdk((x) => !x)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -170,6 +178,69 @@ export default function App() {
     briefId: page === 'home' ? brief?.id : undefined,
     openAssistant: () => setAssistant(true)
   }
+
+  const commands = useMemo(() => {
+    const store = (k: string, v: string, session = false) => {
+      try {
+        ;(session ? sessionStorage : localStorage).setItem(k, v)
+      } catch {
+        /* depolama kapalı */
+      }
+    }
+    const show = (p: Page) => {
+      if (!allowed(p)) return toast(desktopOnlyMessage(), 'info')
+      setBrief(null)
+      if (p === page) setRemount((n) => n + 1)
+      else setPage(p)
+    }
+    const act = (id: string, title: string, icon: Command['icon'], run: () => void, hint?: string, keywords?: string): Command => ({
+      id: `act:${id}`,
+      title,
+      icon,
+      hint,
+      keywords,
+      section: L('Eylemler', 'Actions'),
+      boost: 5,
+      run
+    })
+    const actions: Command[] = [
+      act('brief', L('Yeni brief başlat', 'Start a new brief'), 'chat', () => show('home'), L('Atölye', 'Workshop'), 'yeni asset üret generate'),
+      act('menu', L('Menüyü daralt / genişlet', 'Collapse / expand the menu'), 'chevron', () => window.dispatchEvent(new Event('forge:side-toggle')), 'Ctrl+B', 'sidebar kenar'),
+      act('help', L('Bu sayfanın yardımı', 'Help for this page'), 'book', () => window.open(docsUrl(page), '_blank'), undefined, 'docs belge kılavuz guide')
+    ]
+    if (!cloud) {
+      actions.splice(
+        1,
+        0,
+        act('producer', L('Yapımcı asistanını aç / kapat', 'Toggle the Producer assistant'), 'spark', () => setAssistant((x) => !x), 'Ctrl+J', 'assistant ajan agent')
+      )
+      if (settings?.projectDir) {
+        const dir = settings.projectDir
+        actions.push(act('folder', L('Proje klasörünü aç', 'Open the project folder'), 'folder', () => void window.forge.openPath(dir).catch(() => undefined), undefined, 'explorer gezgin'))
+      }
+    }
+    return buildCommands({
+      allowed,
+      canSettings,
+      go: nav.go,
+      openTab: (p, key, value) => {
+        store(key, value)
+        show(p)
+      },
+      openSettings: (section) => {
+        store('forge.settingsJump', section, true)
+        window.dispatchEvent(new CustomEvent('forge:settings-section', { detail: section }))
+        setPage('settings')
+      },
+      openAsset: (a) => {
+        store('forge.library.q', a.name || a.id, true)
+        show('library')
+      },
+      assets: project?.assets ?? [],
+      actions
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, project?.assets, settings?.projectDir, canSettings])
 
   let body
   // Proje açılamadıysa yalnızca Ayarlar açılabilir (güncelleme, başka klasör)
@@ -296,6 +367,12 @@ export default function App() {
               </Tip>
             )}
             <span className="spacer" />
+            <button className="cmdk-trigger" onClick={() => setCmdk(true)} title={L('Komut paleti (Ctrl+K)', 'Command palette (Ctrl+K)')}>
+              <Icon name="search" size={13} />
+              <span>{L('Ara ya da git…', 'Search or jump to…')}</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+            <span className="spacer" />
             <a className="btn ghost small" href={docsUrl(page)} target="_blank" rel="noreferrer" title={L('Bu sayfanın belgesi (İngilizce)', 'Documentation for this page')}>
               <Icon name="book" size={14} />
               {L('Yardım', 'Help')}
@@ -364,12 +441,13 @@ export default function App() {
           <div className="content">
             {/* Sayfa değişince yumuşak geçiş (anahtar değişir → giriş animasyonu yeniden oynar) */}
             <div key={page + (page === 'home' && brief ? ':' + brief.id : '')} className="page-anim">
-              {body}
+              <Fragment key={remount}>{body}</Fragment>
             </div>
             {assistant && !cloud && <AssistantPanel onClose={() => setAssistant(false)} />}
           </div>
         </div>
         {cloud && <CloudProjectsModal open={projectsOpen} onClose={() => setProjectsOpen(false)} />}
+        <CommandPalette open={cmdk} onClose={() => setCmdk(false)} commands={commands} />
         <ConfirmHost />
         <div className="toasts">
           {toasts.map((t) => (

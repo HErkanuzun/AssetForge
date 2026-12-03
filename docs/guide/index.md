@@ -26,6 +26,15 @@ page you are on or a running job is inside it. The button at the bottom (or **Ct
 icons; hover an icon to see its name. Settings and the open project sit at the bottom. The menu remembers
 these choices.
 
+### Command palette
+
+Press **Ctrl+K**, or click the search box in the middle of the top bar, and type where you want to go: a page
+("library"), a tab inside a page ("ambience", "beat maker", "store art"), a Settings section ("api keys",
+"mcp") or the name of an asset (the Library opens filtered to it). It also runs a few actions: start a new
+brief, toggle the Producer, collapse the menu, open help for the current page and open the project folder.
+Accents and Turkish letters do not matter, words can be typed in any order, and abbreviations work: "sst"
+finds Ses Stüdyosu. Use the arrow keys and Enter; the commands you used last are listed first.
+
 Long forms such as the Project Bible and Game Design are split into cards. Click a card's title to close or
 open it: a closed card shows a one-line preview, and the ring next to the title shows how many of its fields
 are filled. Each card remembers whether you left it open.

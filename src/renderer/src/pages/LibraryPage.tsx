@@ -21,7 +21,16 @@ export default function LibraryPage() {
   const nav = useNav()
   const [view, setView] = useState<'gallery' | 'table'>('gallery')
   const [kind, setKind] = useState<AssetKind | ''>('')
-  const [q, setQ] = useState('')
+  // Komut paletinden bir asset'e gelindiyse arama kutusu onunla açılır
+  const [q, setQ] = useState(() => {
+    try {
+      const v = sessionStorage.getItem('forge.library.q') ?? ''
+      sessionStorage.removeItem('forge.library.q')
+      return v
+    } catch {
+      return ''
+    }
+  })
   const [pipelineId, setPipelineId] = useState('')
   const p = project!
 

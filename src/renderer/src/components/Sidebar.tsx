@@ -89,13 +89,18 @@ export function Sidebar(props: {
     const k = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
         const el = e.target as HTMLElement
-        if (el.closest('input, textarea, [contenteditable]')) return
+        if (el.closest?.('input, textarea, [contenteditable]')) return
         e.preventDefault()
         setNarrow((v) => !v)
       }
     }
+    const t = () => setNarrow((v) => !v)
     window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
+    window.addEventListener('forge:side-toggle', t)
+    return () => {
+      window.removeEventListener('keydown', k)
+      window.removeEventListener('forge:side-toggle', t)
+    }
   }, [])
 
   const badge = (id: Page) => (

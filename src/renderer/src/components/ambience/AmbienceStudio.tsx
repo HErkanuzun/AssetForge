@@ -265,7 +265,7 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
   const keys = useRef<(e: KeyboardEvent) => void>(() => undefined)
   keys.current = (e) => {
     const el = e.target as HTMLElement
-    if (el.closest('input, textarea, select, [contenteditable]') || document.querySelector('.ov')) return
+    if (el.closest?.('input, textarea, select, [contenteditable]') || document.querySelector('.ov')) return
     if (e.code === 'Space') {
       e.preventDefault()
       void toggle()

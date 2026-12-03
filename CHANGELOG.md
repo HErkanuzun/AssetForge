@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Command palette** ([guide](docs/guide/index.md#command-palette)): press **Ctrl+K** (or click the search box in the middle of the top bar) to jump anywhere by typing: every page, the tabs inside them (Sound Studio's Mix, Beat Maker, SFX Lab and Ambience; Game Design, Project Bible, Story Room, Release and Animation tabs), each Settings section, and the project's assets (opens the Library filtered to that asset). Also a few actions: start a new brief, toggle the Producer, collapse the menu, help for this page, open the project folder. Typing is forgiving: Turkish letters and accents do not matter, words can come in any order, and abbreviations work ("sst" finds Ses Stüdyosu); matched letters are highlighted. Arrow keys and Enter; the last commands you used come first.
+
+### Changed
+- World: empty faction and region lists show a short explanation and an "add the first…" button in the middle of the card.
+- The highlight bar of the open page in the menu now always shows inside the item (it was cut off for most pages).
+
+### Tests
+- `tests/fuzzy.test.ts`: letter folding keeps the length; contiguous and abbreviation matches, words in any order, highlight positions, score order, keyword-only matches and the result limit. In the app (isolated folder): Ctrl+K opened the palette; typing "ortam" and Enter opened the Ambience tab, then SFX Lab while already on the Sound Studio, then Settings › MCP.
+
 ## [0.35.0] - 2026-12-03
 
 ### Changed

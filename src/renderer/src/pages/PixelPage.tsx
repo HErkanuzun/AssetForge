@@ -317,7 +317,7 @@ export default function PixelPage() {
   const keys = useRef<(e: KeyboardEvent) => void>(() => undefined)
   keys.current = (e) => {
     const el = e.target as HTMLElement
-    if (!meta || el.closest('input, textarea, select, [contenteditable]') || document.querySelector('.ov')) return
+    if (!meta || el.closest?.('input, textarea, select, [contenteditable]') || document.querySelector('.ov')) return
     const k = e.key.toLowerCase()
     if (e.ctrlKey && k === 'z') {
       e.preventDefault()

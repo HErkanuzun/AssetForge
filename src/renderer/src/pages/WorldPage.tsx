@@ -93,7 +93,16 @@ export default function WorldPage() {
               <Icon name="plus" size={14} /> {L('Fraksiyon', 'Faction')}
             </button>
           </CardHead>
-          {world.factions.length === 0 && <p className="muted small">{L('Henüz fraksiyon yok.', 'No factions yet.')}</p>}
+          {world.factions.length === 0 && (
+            <div className="fold-empty">
+              <p>
+                {L('Henüz fraksiyon yok. Dünyadaki güç gruplarını yapay zekâya önerdirin ya da elle ekleyin.', 'No factions yet. Have the AI suggest the powers in your world, or add one by hand.')}
+              </p>
+              <button className="btn" onClick={addFaction}>
+                <Icon name="plus" size={14} /> {L('İlk fraksiyonu ekle', 'Add the first faction')}
+              </button>
+            </div>
+          )}
           {world.factions.map((f) => (
             <div key={f.id} className="world-row">
               <div className="grid2">
@@ -151,7 +160,16 @@ export default function WorldPage() {
               <Icon name="plus" size={14} /> {L('Bölge', 'Region')}
             </button>
           </CardHead>
-          {world.regions.length === 0 && <p className="muted small">{L('Henüz bölge yok.', 'No regions yet.')}</p>}
+          {world.regions.length === 0 && (
+            <div className="fold-empty">
+              <p>
+                {L('Henüz bölge yok. Her bölge kendi arazisini, ışığını ve gereken asset listesini getirir.', 'No regions yet. Each region brings its own terrain, light and list of needed assets.')}
+              </p>
+              <button className="btn" onClick={addRegion}>
+                <Icon name="plus" size={14} /> {L('İlk bölgeyi ekle', 'Add the first region')}
+              </button>
+            </div>
+          )}
           <div className="world-chips">
             {world.regions.map((r) => (
               <button key={r.id} className={`chip ${region?.id === r.id ? 'accent' : ''}`} onClick={() => setSel(r.id)}>

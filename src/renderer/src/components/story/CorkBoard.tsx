@@ -94,7 +94,7 @@ export function CorkBoard({ room, set, onAi, aiDisabled }: Props) {
 
   const down = (e: RPointerEvent, c: StoryCard) => {
     if (e.button !== 0 || editing === c.id) return
-    if ((e.target as HTMLElement).closest('button, input, textarea, select')) return
+    if ((e.target as HTMLElement).closest?.('button, input, textarea, select')) return
     if (linkFrom) {
       e.preventDefault()
       if (linkFrom !== c.id && !room.links.some((l) => (l.from === linkFrom && l.to === c.id) || (l.from === c.id && l.to === linkFrom))) {

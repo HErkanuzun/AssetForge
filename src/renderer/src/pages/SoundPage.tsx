@@ -252,7 +252,7 @@ export default function SoundPage() {
   const keys = useRef<(e: KeyboardEvent) => void>(() => undefined)
   keys.current = (e: KeyboardEvent) => {
     const el = e.target as HTMLElement
-    if (el.closest('input, textarea, select, [contenteditable]') || document.querySelector('.ov') || tabRef.current !== 'mix') return
+    if (el.closest?.('input, textarea, select, [contenteditable]') || document.querySelector('.ov') || tabRef.current !== 'mix') return
     if (e.code === 'Space') {
       e.preventDefault()
       void play()
