@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-03
+
 ### Added
 - **🧱 Texture Lab** ([guide](docs/guide/texture-lab.md)), a new page in the left menu: seamless PBR textures made in the app from settings, no files or services needed.
   - Eight patterns (clouds / soil, rock, cells / cobble, bricks, tiles, wood, marble, weave) built from noise that repeats exactly at the tile edge, so every texture tiles without a seam.
