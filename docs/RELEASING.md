@@ -18,6 +18,17 @@ tags `vX.Y.Z` and then runs `npm run dist` ([`scripts/dist.mjs`](../scripts/dist
    `versions/vX.Y.Z/` with the source zip and `NOTES.md`, and refreshes `versions/index.html` and `INDEX.md`
    (with a signature column).
 
+To update the AssetForge installed on this computer to the new build (nothing is uploaded):
+
+```sh
+npm run install:local            # newest versions/vX.Y.Z installer
+npm run install:local -- 0.34.0  # a given version
+```
+
+[`scripts/install-local.mjs`](../scripts/install-local.mjs) runs the installer silently over the existing install;
+the folder, shortcuts and user data (account, settings, projects) are kept. If the installed AssetForge is open it
+stops without touching anything, so unsaved work is not lost.
+
 Smoke-test the packaged app before publishing, in an isolated folder so your own settings and projects are
 not touched:
 

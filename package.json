@@ -57,6 +57,7 @@
     "release:patch": "npm version patch -m \"Release v%s\"",
     "release:minor": "npm version minor -m \"Release v%s\"",
     "release:major": "npm version major -m \"Release v%s\"",
+    "install:local": "node scripts/install-local.mjs",
     "audit": "npm audit --omit=dev --audit-level=moderate",
     "installer:art": "electron scripts/installer-art/render.cjs",
     "versions": "node scripts/archive-versions.mjs",

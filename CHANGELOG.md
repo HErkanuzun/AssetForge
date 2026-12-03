@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- `npm run install:local` ([releasing](docs/RELEASING.md)): updates the AssetForge installed on this computer to the newest build in `versions/` with a silent install that keeps the folder, shortcuts and user data; it does nothing while the installed app is open.
+
 ## [0.34.0] - 2026-12-03
 
 ### Added
