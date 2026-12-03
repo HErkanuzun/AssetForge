@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-03
+
 ### Added
 - **Command palette** ([guide](docs/guide/index.md#command-palette)): press **Ctrl+K** (or click the search box in the middle of the top bar) to jump anywhere by typing: every page, the tabs inside them (Sound Studio's Mix, Beat Maker, SFX Lab and Ambience; Game Design, Project Bible, Story Room, Release and Animation tabs), each Settings section, and the project's assets (opens the Library filtered to that asset). Also a few actions: start a new brief, toggle the Producer, collapse the menu, help for this page, open the project folder. Typing is forgiving: Turkish letters and accents do not matter, words can come in any order, and abbreviations work ("sst" finds Ses Stüdyosu); matched letters are highlighted. Arrow keys and Enter; the last commands you used come first.
 
