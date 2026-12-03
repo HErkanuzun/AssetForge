@@ -8,6 +8,7 @@ import { OpenWith } from '../OpenWith'
 
 const GROUPS: { id: SoundFile['group']; label: string }[] = [
   { id: 'generated', label: L('Üretilenler', 'Generated') },
+  { id: 'loop', label: L('Döngüler', 'Loops') },
   { id: 'imported', label: L('Dışarıdan', 'Imported') },
   { id: 'mix', label: L('Miksler', 'Mixes') }
 ]

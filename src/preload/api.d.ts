@@ -57,6 +57,7 @@ import type { AiAnswer, AiEngine, AiFillResult, AiFormSpec, AiQuestion } from '.
 import type { StoryAiRequest, StoryAiResponse } from '../shared/story'
 import type { SoundFile } from '../shared/mix'
 import type { ExternalChange, ExternalTool } from '../shared/external'
+import type { LoopAiRequest, LoopAiResult } from '../shared/loops'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
 import type { PromoOptions, PromoResult } from '../shared/promo'
@@ -103,6 +104,10 @@ export interface ForgeApi {
     import(files: string[]): Promise<string[]>
     /** WAV'ı audio/mixes'e yazar; dosya yolunu döndürür */
     saveMix(name: string, wav: Uint8Array): Promise<string>
+    /** Döngü makinesi çıktısı: audio/loops'a yazar */
+    saveLoop(name: string, wav: Uint8Array): Promise<string>
+    /** Tarif edilen tarzda davul + bas + melodi deseni önerir (kaydetmez) */
+    loopAi(input: LoopAiRequest): Promise<LoopAiResult>
   }
   /** Dış araçlar: Blender köprüsü ve Krita / GIMP / Audacity… ile açma (yalnızca masaüstü) */
   external: {

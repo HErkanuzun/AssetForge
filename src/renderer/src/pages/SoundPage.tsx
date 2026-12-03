@@ -29,6 +29,7 @@ import { MixEngine } from '../components/sound/engine'
 import { Browser } from '../components/sound/Browser'
 import { Knob, Meter } from '../components/sound/Controls'
 import { Timeline, type Pending } from '../components/sound/Timeline'
+import { LoopMaker } from '../components/sound/LoopMaker'
 import '../sound.css'
 
 const ZOOMS = [8, 14, 24, 40, 64, 100, 160]
@@ -68,6 +69,9 @@ export default function SoundPage() {
   const [pending, setPending] = useState<Pending[]>([])
   const [genOpen, setGenOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
+  const [tab, setTab] = useState<'mix' | 'loops'>(() => (localStorage.getItem('forge.sound.tab') === 'loops' ? 'loops' : 'mix'))
+  const tabRef = useRef(tab)
+  tabRef.current = tab
   const playhead = useRef<HTMLDivElement>(null)
   const timeText = useRef<HTMLSpanElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
@@ -243,7 +247,7 @@ export default function SoundPage() {
   const keys = useRef<(e: KeyboardEvent) => void>(() => undefined)
   keys.current = (e: KeyboardEvent) => {
     const el = e.target as HTMLElement
-    if (el.closest('input, textarea, select, [contenteditable]') || document.querySelector('.ov')) return
+    if (el.closest('input, textarea, select, [contenteditable]') || document.querySelector('.ov') || tabRef.current !== 'mix') return
     if (e.code === 'Space') {
       e.preventDefault()
       void play()
@@ -350,6 +354,31 @@ export default function SoundPage() {
       )}
     >
       {studio.sessions.length > 0 && (
+        <div className="seg sound-tabs">
+          {(['mix', 'loops'] as const).map((t) => (
+            <button
+              key={t}
+              className={tab === t ? 'on' : ''}
+              onClick={() => {
+                if (t === tab) return
+                if (playing) {
+                  engine.pause()
+                  setPlaying(false)
+                }
+                setTab(t)
+                try {
+                  localStorage.setItem('forge.sound.tab', t)
+                } catch {
+                  /* depolama kapalı */
+                }
+              }}
+            >
+              <Icon name={t === 'mix' ? 'sliders' : 'beat'} size={13} /> {t === 'mix' ? L('Miks', 'Mix') : L('Ritim Makinesi', 'Beat Maker')}
+            </button>
+          ))}
+        </div>
+      )}
+      {studio.sessions.length > 0 && tab === 'mix' && (
         <div className="mix-pick">
           <select
             value={s?.id}
@@ -414,6 +443,22 @@ export default function SoundPage() {
 
   const len = sessionLength(s)
   const canGen = !!(settings?.hasKeys.elevenlabs || settings?.hasKeys.comfy)
+
+  if (tab === 'loops')
+    return (
+      <div className="page sound loops-tab">
+        {head}
+        <LoopMaker
+          tracks={s.tracks}
+          defaultTrack={activeTrack ?? s.tracks[0]?.id}
+          bpm={s.bpm}
+          onRendered={async (file, trackId) => {
+            refresh()
+            await addSound(file, trackId, engine.time)
+          }}
+        />
+      </div>
+    )
 
   return (
     <div className="page sound">

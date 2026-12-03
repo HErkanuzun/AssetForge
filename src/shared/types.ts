@@ -275,6 +275,62 @@ export interface MixSession {
 export interface SoundStudio {
   sessions: MixSession[]
   current?: string
+  /** Ritim ve Melodi Makinesi desenleri */
+  loops?: LoopPattern[]
+  currentLoop?: string
+}
+
+export type DrumVoice = 'kick' | 'snare' | 'clap' | 'hat' | 'openhat' | 'tom' | 'rim' | 'shaker'
+export type SynthPreset = 'bass' | 'pluck' | 'keys' | 'pad' | 'lead'
+export type ScaleId = 'minor' | 'major' | 'dorian' | 'phrygian' | 'harmonicMinor' | 'minorPentatonic' | 'majorPentatonic'
+
+/** Davul kanalı: adım başına vuruş gücü (0 = boş, 1 = vurgu) */
+export interface DrumLane {
+  id: string
+  voice: DrumVoice
+  steps: number[]
+  gain: number
+  pan: number
+  /** Yarım ton */
+  tune: number
+  /** Sönüm çarpanı (0.3…2) */
+  decay: number
+  mute: boolean
+}
+
+/** deg: gama derecesi (0 = alttaki kök); len: adım */
+export interface SynthNote {
+  step: number
+  deg: number
+  len: number
+  vel: number
+}
+
+export interface SynthLane {
+  id: string
+  preset: SynthPreset
+  octave: number
+  notes: SynthNote[]
+  gain: number
+  pan: number
+  /** Parlaklık (filtre) 0…1 */
+  cutoff: number
+  mute: boolean
+}
+
+export interface LoopPattern {
+  id: string
+  name: string
+  bpm: number
+  steps: 16 | 32
+  /** Tek adımların gecikmesi (adımın 0…0.5'i) */
+  swing: number
+  /** Kök nota (0 = C … 11 = B) */
+  root: number
+  scale: ScaleId
+  drums: DrumLane[]
+  synths: SynthLane[]
+  updatedAt?: number
 }
 
 // ---------------------------------------------------------------------------

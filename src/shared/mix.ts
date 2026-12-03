@@ -3,6 +3,7 @@
 import type { Artifact, Job, MixClip, MixSession, MixTrack, SoundStudio } from './types'
 import { newId } from './design'
 import { L } from './i18n'
+import { normalizeLoops } from './loops'
 
 export const TRACK_COLORS = ['#ff8a3d', '#4cc9ff', '#a78bfa', '#34d399', '#f472b6', '#fbbf24', '#60a5fa', '#f87171']
 export const MAX_TRACKS = 16
@@ -15,7 +16,7 @@ export const SOUND_EXTS = ['.wav', '.mp3', '.ogg', '.flac', '.m4a', '.aac', '.we
 export interface SoundFile {
   file: string
   name: string
-  group: 'generated' | 'imported' | 'mix'
+  group: 'generated' | 'loop' | 'imported' | 'mix'
   /** Üretildiyse asset adı ve amacı */
   asset?: string
   purpose?: string
@@ -128,7 +129,14 @@ export function normalizeStudio(v: unknown): SoundStudio {
   const s = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   const sessions = arr(s.sessions).slice(0, 50).map(normalizeSession)
   const current = str(s.current, 80)
-  return { sessions, ...(sessions.some((x) => x.id === current) ? { current } : {}) }
+  const loops = normalizeLoops(s.loops)
+  const currentLoop = str(s.currentLoop, 80)
+  return {
+    sessions,
+    ...(sessions.some((x) => x.id === current) ? { current } : {}),
+    ...(loops.length ? { loops } : {}),
+    ...(loops.some((x) => x.id === currentLoop) ? { currentLoop } : {})
+  }
 }
 
 // ---------------------------------------------------------------------------

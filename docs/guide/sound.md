@@ -38,6 +38,29 @@ double-click to reset. Up to 16 tracks.
 
 Keys: **Space** play / pause, **S** split at the playhead, **Ctrl+D** duplicate, **Delete** remove.
 
+## Beat Maker
+
+The **Beat Maker** tab next to **Mix** is a step sequencer with its own sounds: nothing to download, nothing to pay
+for. The drums (kick, snare, clap, hi-hat, open hat, tom, rim, shaker) and the synths (bass, pluck, keys, pad, lead)
+are made in the app as they play.
+
+- **Drums:** each row is a voice, each square a 16th note. Click to switch a step on or off, Shift-click for an
+  accent, right-click to change how hard it hits, drag to paint. Every row has mute, level, tune and decay; add more
+  voices with **Add a voice**.
+- **Bass and melody:** the grid under the drums is locked to a key and scale (minor, major, dorian, phrygian,
+  harmonic minor, both pentatonics), so every note fits. Click to add a note and drag right to make it longer; drag a
+  note to move it, click it to remove it. Each lane has a sound, an octave, level, brightness and pan. Up to four
+  lanes; a chord is several notes on one step.
+- **Loop settings:** tempo, 16 or 32 steps (going to 32 copies the loop into the second half), swing, key and scale.
+  Keep as many loops as you like and switch between them.
+- **Suggest with Claude:** describe a style ("dark synthwave chase, 110 BPM", "lo-fi village evening") and Claude
+  writes drums, bass and melody that start playing right away. Add it as a new loop or let it replace the current one;
+  tick "Start from" to have Claude change your loop in the direction you ask.
+- **Add to the mix** writes the loop as a seamless WAV (1, 2, 4 or 8 repeats) into `audio/loops` and puts it on the
+  track you pick, at the playhead. It also shows up under **Loops** in the sound list.
+
+**Space** plays and stops the loop while you are on this tab.
+
 ## Master and export
 
 The master section has a level knob, the room size of the reverb, a **limiter** that holds peaks at -2 dB, and a

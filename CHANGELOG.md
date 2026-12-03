@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **🥁 Beat Maker** in the Sound Studio ([guide](docs/guide/sound.md#beat-maker)): a step sequencer with drums and synths made in the app, no samples or services needed.
+  - Drum rows (kick, snare, clap, hi-hat, open hat, tom, rim, shaker) with accents, velocity, paint-by-dragging, mute, level, tune and decay.
+  - Bass and melody lanes on a grid locked to a key and scale (seven scales), with five sounds (bass, pluck, keys, pad, lead), octave, brightness and pan; draw, stretch, move and remove notes; chords.
+  - Tempo, 16 or 32 steps, swing; any number of loops per project.
+  - **Suggest with Claude:** describe a style and get drums, bass and melody that play right away; add it as a new loop, replace the current one, or have Claude change your loop.
+  - **Add to the mix** renders a seamless WAV loop (1-8 repeats) into `audio/loops` and places it on a track; loops get their own group in the sound list.
+
+### Tests
+- `tests/loops.test.ts`: scale degrees to notes, 16th-note timing and swing, repairing broken patterns, switching between 16 and 32 steps, changing the scale, reading the AI's hit strings, key names and scale names, loops kept in the project, loop WAVs written to `audio/loops` and listed in their own group. `tests/loops.live.test.ts` (with `AF_LOOPS_ENGINE`) asks a real engine for a loop and then for a 32-step variation; it passed with Claude Code. In the app (isolated folder): a melody was drawn and played with the moving step highlight, the loop was added to the mix as an 8 s WAV, and a Claude suggestion played from the dialog.
+
 ## [0.29.0] - 2026-12-03
 
 ### Added
