@@ -47,7 +47,18 @@ const P: Record<string, string> = {
   quill: 'M20 3C11 3 6 9 6 16v2h2c7 0 12-6 12-15zM4 21l9-9M10 14h5',
   sliders: 'M5 21v-7M5 10V3M12 21v-9M12 8V3M19 21v-5M19 12V3M2 14h6M9 8h6M16 16h6',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
-  beat: 'M4 4h4v4H4zM10 4h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z'
+  beat: 'M4 4h4v4H4zM10 4h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z',
+  pixel: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18M9 9h6v6H9z',
+  eraser: 'M16 3l5 5-11 11H5l-2-2zM9 9l6 6M10 21h11',
+  bucket: 'M4 11l7-7 7 7-7 7zM4 11h14M20 15c0 2-.7 3.5-1.5 3.5S17 17 17 15s1.5-3 1.5-3 1.5 1 1.5 3z',
+  line: 'M5 19L19 5',
+  rect: 'M4 6h16v12H4z',
+  dropper: 'M14 4l6 6-2 2-6-6zM12 8l-8 8v4h4l8-8',
+  move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
+  mirror: 'M12 3v18M8 7l-5 5 5 5zM16 7l5 5-5 5z',
+  onion: 'M5 5h10v10H5zM9 9h10v10H9z',
+  undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3',
+  redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3'
 }
 
 export type IconName = keyof typeof P

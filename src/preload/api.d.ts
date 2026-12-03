@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
+  PixelDoc,
   AccountResult,
   AccountSignUp,
   AccountState,
@@ -60,6 +61,7 @@ import type { ExternalChange, ExternalTool } from '../shared/external'
 import type { LoopAiRequest, LoopAiResult } from '../shared/loops'
 import type { SfxAiRequest, SfxAiResult } from '../shared/sfx'
 import type { TexAiRequest, TexAiResult, TexMap } from '../shared/texture'
+import type { PaletteAiRequest, PaletteAiResult } from '../shared/pixel'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
 import type { PromoOptions, PromoResult } from '../shared/promo'
@@ -99,6 +101,19 @@ export interface ForgeApi {
   ai: {
     ask(input: AiFillRequest): Promise<{ questions: AiQuestion[]; usd: number }>
     fill(input: AiFillRequest): Promise<AiFillResult>
+  }
+  pixel: {
+    /** Proje klasöründeki piksel belgeleri (pixel/*.json), en yeni önce */
+    list(): Promise<PixelDoc[]>
+    save(doc: PixelDoc): Promise<PixelDoc>
+    /** pixel/.trash/ altına taşır */
+    remove(id: string): Promise<void>
+    /** sprites/<ad>/<ad>_<parça> olarak yazar */
+    export(name: string, files: { part: string; bytes: Uint8Array }[]): Promise<{ folder: string; files: string[] }>
+    /** İçe aktarmak için görsel dosyasını okur */
+    readImage(file: string): Promise<Uint8Array>
+    /** Tariften palet (kaydetmez) */
+    palette(input: PaletteAiRequest): Promise<PaletteAiResult>
   }
   texture: {
     /** Doku Laboratuvarı PNG'lerini textures/<ad>/ altına yazar */

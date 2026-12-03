@@ -73,6 +73,8 @@ import { loopAi, type LoopAiRequest } from './ai/loops'
 import { sfxAi, type SfxAiRequest } from './ai/sfx'
 import { texAi, type TexAiRequest } from './ai/texture'
 import { saveTexture, type TexFile } from './texture'
+import { exportPixel, listPixel, readImage, removePixel, savePixel, type PixelExportFile } from './pixel'
+import { paletteAi, type PaletteAiRequest } from './ai/pixel'
 import { storyMarkdown } from '../shared/story'
 import { importSounds, listSounds, saveMix } from './sound'
 import { detectTools, openWith, publicTools, revertModelEdit, stopWatching } from './external'
@@ -356,6 +358,12 @@ function registerIpc(): void {
   handle('texture:save', (name: string, files: TexFile[]) => saveTexture(dir(), String(name ?? ''), files))
   handle('texture:ai', (input: TexAiRequest) => texAi(input))
   handle('texture:show', (folder: string) => showInsideProject(String(folder ?? ''), dir()))
+  handle('pixel:list', () => listPixel(dir()))
+  handle('pixel:save', (doc: unknown) => savePixel(dir(), doc))
+  handle('pixel:remove', (id: string) => removePixel(dir(), id))
+  handle('pixel:export', (name: string, files: PixelExportFile[]) => exportPixel(dir(), String(name ?? ''), files))
+  handle('pixel:readImage', (file: string) => readImage(file))
+  handle('pixel:palette', (input: PaletteAiRequest) => paletteAi(input))
 
   // Dış araçlar (yalnızca masaüstü sahibi): Blender köprüsü, Krita / GIMP / Audacity… ile aç
   handle('external:tools', () => publicTools(detectTools(getSettings().blenderPath, true)))

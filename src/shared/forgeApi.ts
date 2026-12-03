@@ -44,6 +44,14 @@ export function createApi(b: ForgeBridge): ForgeApi {
       saveSfx: (name, wav) => call('sound:saveSfx', name, wav),
       sfxAi: (input) => call('sfx:ai', input)
     },
+    pixel: {
+      list: () => call('pixel:list'),
+      save: (doc) => call('pixel:save', doc),
+      remove: (id) => call('pixel:remove', id),
+      export: (name, files) => call('pixel:export', name, files),
+      readImage: (file) => call('pixel:readImage', file),
+      palette: (input) => call('pixel:palette', input)
+    },
     texture: {
       save: (name, files) => call('texture:save', name, files),
       ai: (input) => call('texture:ai', input),

@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **👾 Pixel Studio** ([guide](docs/guide/pixel-studio.md)), a new page in the left menu: a palette-based pixel art editor for sprites and small animations, saved by itself under `pixel/` in the project folder.
+  - Pencil, eraser, fill, line, rectangle (filled with Shift), picker and move, with keyboard shortcuts; mirror drawing, onion skin, flip, and undo / redo for strokes, frames and palette changes.
+  - Palettes: PICO-8, Sweetie 16, Endesga 32, Game Boy, black and white; edit, add and remove colors; switching palettes moves pixels to the nearest color.
+  - **Palette with Claude:** a scene or mood becomes a palette with outline, highlight and shading ramps.
+  - Frames: add, duplicate, reorder, delete; animated preview with adjustable FPS.
+  - **From image:** fit a generated image or a file to the sprite and reduce it to the palette, or build a palette from the image.
+  - **Write sprite sheet:** sheet PNG (row or grid, 1× to 8×), Aseprite-style JSON, optional looping GIF and separate frame PNGs into `sprites/<name>/`; show in folder and open with Aseprite and others.
+
+### Tests
+- `tests/pixel.test.ts`: frame encoding is lossless and broken data is repaired; documents are repaired (sizes, ids, colors, frame and FPS limits); lines, rectangles, fill, mirror, move and flip draw the expected pixels; palette colors are found again exactly and half-transparent pixels become clear; a palette from an image finds the real colors without near-duplicates; switching and removing colors move pixels as expected; sprite sheet layout, pixel placement and the Aseprite JSON; the GIF encoder round-trips through a decoder for small and large palettes, frames large enough to reset the dictionary, scaling and looping; documents are saved, listed and moved to `.trash`; exports go to `sprites/<name>/` and unknown parts, wrong formats and names that try to leave the folder are refused; only absolute image paths are read. `tests/pixel.live.test.ts` (with `AF_PIXEL_ENGINE`) asks a real engine for a palette; it passed with Claude Code. In the app (isolated folder): a character was drawn with real mouse drags (mirror, rectangle, fill, pencil, line), animated over three frames and exported (sheet, JSON, GIF that Windows reads as three frames, separate frames); a generated image was imported into a 24×24 sprite with its own palette; a Claude palette was applied and undone.
+
 ## [0.32.0] - 2026-12-03
 
 ### Added

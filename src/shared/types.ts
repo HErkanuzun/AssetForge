@@ -223,6 +223,22 @@ export interface Project {
 }
 
 // ---------------------------------------------------------------------------
+// Piksel Atölyesi (belgeler proje klasöründe pixel/<id>.json)
+
+export interface PixelDoc {
+  id: string
+  name: string
+  w: number
+  h: number
+  /** #rrggbb; piksel değeri k (1…n) paletin k-1. rengi, 0 saydam */
+  palette: string[]
+  /** Kareler: RLE + base64 (shared/pixel.ts encodeFrame) */
+  frames: string[]
+  fps: number
+  at: number
+}
+
+// ---------------------------------------------------------------------------
 // Doku Laboratuvarı
 
 export type TexPattern = 'clouds' | 'rock' | 'cells' | 'bricks' | 'tiles' | 'wood' | 'marble' | 'weave'
