@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.37.1] - 2026-12-03
+
 ### Changed
 - **The whole guide is in Turkish** (Türkçe): the 15 remaining guide pages are translated: Pipelines, Animation, Sound Studio, Texture Lab, Pixel Studio, Blender and other tools, World, Game design and game data, Story Room, Release, Unreal Engine, ComfyUI, AI agents and MCP, Working as a team, Accounts and privacy. Button and menu names match the Turkish interface. The maintainer pages (node and MCP reference, file format, releasing) stay in English.
 
