@@ -71,6 +71,7 @@ import { aiAsk, aiFill, type AiFillInput } from './ai/formFill'
 import { storyAi, type StoryAiInput } from './ai/story'
 import { storyMarkdown } from '../shared/story'
 import { importSounds, listSounds, saveMix } from './sound'
+import { detectTools, openWith, publicTools, revertModelEdit, stopWatching } from './external'
 import { teachUe } from './integrations/ueSkills'
 import { designMarkdown } from '../shared/design'
 import type { DesignSection } from '../shared/types'
@@ -344,6 +345,19 @@ function registerIpc(): void {
   handle('sound:list', () => listSounds(dir()))
   handle('sound:import', (files: string[]) => importSounds(dir(), Array.isArray(files) ? files.filter((f) => typeof f === 'string') : []))
   handle('sound:saveMix', (name: string, wav: Uint8Array) => saveMix(dir(), String(name ?? ''), wav))
+
+  // Dış araçlar (yalnızca masaüstü sahibi): Blender köprüsü, Krita / GIMP / Audacity… ile aç
+  handle('external:tools', () => publicTools(detectTools(getSettings().blenderPath, true)))
+  handle('external:open', (toolId: string, file: string, jobId?: string) =>
+    openWith(String(toolId ?? ''), file, typeof jobId === 'string' && jobId ? jobId : undefined, { dir: dir(), blenderPath: getSettings().blenderPath, lang: getLang(), emit }, (f) =>
+      openInsideProject(f, dir())
+    )
+  )
+  handle('external:revert', (jobId: string, file: string) => {
+    const job = revertModelEdit(dir(), String(jobId ?? ''), String(file ?? ''))
+    emit('job:update', job)
+    return job
+  })
   handle('story:exportMd', (project: Project) => {
     const file = path.join(dir(), 'story', 'Story.md')
     fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -850,6 +864,7 @@ app.on('before-quit', (e) => {
   void Promise.race([flushCloud(), new Promise((r) => setTimeout(r, 4000))]).finally(() => app.quit())
 })
 app.on('will-quit', () => {
+  stopWatching()
   stopCloud()
   shutdownAccount()
 })

@@ -40,6 +40,12 @@ export function createApi(b: ForgeBridge): ForgeApi {
       import: (files) => call('sound:import', files),
       saveMix: (name, wav) => call('sound:saveMix', name, wav)
     },
+    external: {
+      tools: () => call('external:tools'),
+      open: (toolId, file, jobId) => call('external:open', toolId, file, jobId),
+      revert: (jobId, file) => call('external:revert', jobId, file),
+      onChanged: (cb) => b.on('external:changed', cb)
+    },
     story: {
       ai: (input) => call('story:ai', input),
       exportMd: (project) => call('story:exportMd', project)

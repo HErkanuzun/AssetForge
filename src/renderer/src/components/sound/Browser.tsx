@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import type { SoundFile } from '../../../../shared/mix'
 import { L } from '../../../../shared/i18n'
 import { Icon } from '../icons'
+import { OpenWith } from '../OpenWith'
 
 const GROUPS: { id: SoundFile['group']; label: string }[] = [
   { id: 'generated', label: L('Üretilenler', 'Generated') },
@@ -24,7 +25,6 @@ export function Browser(props: {
   playing: string | null
   audition: (f: string | null) => void
   add: (f: SoundFile) => void
-  reveal: (f: SoundFile) => void
   onImport: () => void
   onGenerate: () => void
   generateDisabled?: boolean
@@ -89,9 +89,7 @@ export function Browser(props: {
                     <b>{f.name}</b>
                     {f.purpose && <small>{PURPOSE[f.purpose] ?? f.purpose}</small>}
                   </span>
-                  <button className="sb-add" onClick={() => props.reveal(f)} title={L('Klasörde göster', 'Show in folder')}>
-                    <Icon name="folder" size={11} />
-                  </button>
+                  <OpenWith file={f.file} compact className="sb-add" />
                   <button className="sb-add" onClick={() => props.add(f)} title={L('Seçili kanala ekle', 'Add to the selected track')}>
                     <Icon name="plus" size={12} />
                   </button>

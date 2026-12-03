@@ -1,0 +1,163 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* "Birlikte aç" menüsü ve düzenlenmiş model rozeti */
+
+.ow-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid var(--line2);
+  background: transparent;
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.ow-btn:hover,
+.ow-btn[aria-expanded='true'] {
+  color: var(--text);
+  border-color: var(--accent2);
+}
+
+.ow-menu {
+  position: fixed;
+  z-index: 1000;
+  width: 268px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(20, 22, 30, 0.97);
+  border: 1px solid var(--line2);
+  box-shadow:
+    0 18px 40px -12px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+  backdrop-filter: blur(14px);
+  animation: ow-in 0.12s ease-out;
+}
+.ow-menu.up {
+  transform: translateY(-100%);
+  animation-name: ow-in-up;
+}
+@keyframes ow-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes ow-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-100% + 4px));
+  }
+}
+.ow-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ow-item:hover,
+.ow-item:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  outline: none;
+}
+.ow-ico {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 13px;
+  color: #fff;
+  background: #3a3f4d;
+}
+.ow-ico.t-blender {
+  background: linear-gradient(135deg, #f5792a, #e0590b);
+}
+.ow-ico.t-krita {
+  background: linear-gradient(135deg, #4fb3ff, #2b6fd6);
+}
+.ow-ico.t-gimp {
+  background: linear-gradient(135deg, #a8977a, #6e604a);
+}
+.ow-ico.t-aseprite {
+  background: linear-gradient(135deg, #9aa7b0, #5d6b75);
+}
+.ow-ico.t-inkscape {
+  background: linear-gradient(135deg, #3a3a3a, #111);
+}
+.ow-ico.t-audacity {
+  background: linear-gradient(135deg, #5b8cff, #2c49d8);
+}
+.ow-ico.t-system {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+}
+.ow-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ow-txt b {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ow-txt small {
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ow-note {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.ow-sep {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--line);
+}
+
+/* Blender'da düzenlenmiş model */
+.edited-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #ffd9c2;
+  background: rgba(245, 121, 42, 0.1);
+  border: 1px solid rgba(245, 121, 42, 0.35);
+}
+.edited-badge .ow-ico {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 10.5px;
+}
+.edited-badge button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0 0 0 4px;
+}
+.edited-badge button:hover {
+  color: var(--text);
+}

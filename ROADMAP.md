@@ -21,6 +21,7 @@ About **88 %** of the way to 1.0. The core pipeline and every content type (soun
 | Game design page (loops, story, UI screens, GDD, Unreal Agent Skills) | ✅ Done |
 | Story Room (chapters written with AI, cork board, story loops) | ✅ Done in 0.27 |
 | Sound Studio (multitrack mixer, generate onto a track, WAV export with loudness target) | ✅ Done in 0.28 |
+| Blender bridge and open-with (edit a model in Blender, it comes back on save; Krita, GIMP, Aseprite, Audacity, Inkscape) | ✅ Done in 0.29 |
 | Brief chat, production kits, project bible, spreadsheet import | ✅ Done |
 | Producer agent, multi-LLM providers, MCP server and client | ✅ Done |
 | No-key language model | ✅ Done in 0.22: a signed-in Claude Code or Codex on the computer runs the prompt engine, brief chat, quality checks, Project Bible, Producer and agent tasks with the user's subscription |

@@ -36,6 +36,8 @@ interface Store {
   readOnly: boolean
   /** Proje açılamadı (ör. daha yeni bir sürümle kaydedilmiş) */
   loadError: string | null
+  /** Dış uygulamada bir dosya kaydedildikçe artar (önizlemeler yenilensin) */
+  fileTick: number
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -46,7 +48,9 @@ export function useStore(): Store {
   return s
 }
 
-export const forgeUrl = (file: string) => (window.forge.isWeb ? '/files/' : 'forge://local/') + encodeURIComponent(file)
+/** Dış uygulamada kaydedilen dosyalar: adres sürüm alır, önbellekteki eski hali gösterilmez */
+const fileVer = new Map<string, number>()
+export const forgeUrl = (file: string) => (window.forge.isWeb ? '/files/' : 'forge://local/') + encodeURIComponent(file) + (fileVer.has(file) ? `?v=${fileVer.get(file)}` : '')
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [project, setProjectState] = useState<Project | null>(null)
@@ -61,6 +65,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const latest = useRef<Project | null>(null)
   const [me, setMe] = useState<WebMe | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [fileTick, setFileTick] = useState(0)
   const readOnly = me?.role === 'viewer'
   const readOnlyRef = useRef(false)
   readOnlyRef.current = readOnly
@@ -118,7 +123,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [toast, persist]
   )
 
-  const refreshJobs = useCallback(async () => setJobs(await window.forge.jobs()), [])
+  /** İşlerin son bilinen durumu: "hazır" bildirimi yalnızca gerçekten yeni biten işte çıksın */
+  const lastStatus = useRef(new Map<string, string>())
+  const refreshJobs = useCallback(async () => {
+    const list = await window.forge.jobs()
+    for (const j of list) if (!lastStatus.current.has(j.id)) lastStatus.current.set(j.id, j.status)
+    setJobs(list)
+  }, [])
   const refreshThumbs = useCallback(async () => setThumbs(await window.forge.library.thumbs()), [])
   const countDeferred = () => setDeferredCount([...deferred.current.values()].reduce((n, l) => n + l.reduce((m, x) => m + x.assetIds.length, 0), 0))
 
@@ -143,6 +154,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const [s, j, who] = await Promise.all([window.forge.settings.get(), window.forge.jobs(), window.forge.web.me()])
     if (syncLanguage(s.language)) return
     setSettings(s)
+    for (const x of j) if (!lastStatus.current.has(x.id)) lastStatus.current.set(x.id, x.status)
     setJobs(j)
     setMe(who)
     // Proje açılamasa da ayarlar yüklü kalsın: hata ekranından başka bir klasör seçilebilir
@@ -155,8 +167,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     window.forge.library.thumbs().then(setThumbs, () => undefined)
   }, [setProject])
-
-  const lastStatus = useRef(new Map<string, string>())
 
   useEffect(() => {
     reload().catch((e: Error) => toast(e.message, 'error'))
@@ -172,6 +182,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setProject(p)
     })
     const offExternal = window.forge.agent.onExternal((name) => toast(`Claude (MCP) → ${name}`, 'info'))
+    // Dış uygulamada kaydedildi: önizlemeler yeni sürümü göstersin
+    const offTool = window.forge.external.onChanged((c) => {
+      for (const f of c.files) fileVer.set(f, c.at)
+      setFileTick((t) => t + 1)
+      window.forge.library.thumbs().then(setThumbs, () => undefined)
+      const name = c.files[c.files.length - 1]?.split(/[\\/]/).pop() ?? ''
+      if (c.tool === 'blender')
+        toast(
+          c.applied
+            ? c.error
+              ? L(`Blender’dan alındı: ${name} (önizleme çıkarılamadı)`, `Back from Blender: ${name} (no preview renders)`)
+              : L(`Blender’dan alındı: ${name} güncellendi`, `Back from Blender: ${name} updated`)
+            : L(`Blender’da kaydedildi: ${name}`, `Saved in Blender: ${name}`),
+          'ok'
+        )
+      else toast(L(`${name} değişti, önizleme yenilendi`, `${name} changed; preview refreshed`), 'info')
+    })
     // Ayarlar arka planda değişti (ör. bu bilgisayarda ilk girişte buluttaki tercihler alındı)
     const offSettings = window.forge.settings.onChanged(setSettings)
     const offJobs = window.forge.onJobUpdate((job) => {
@@ -202,6 +229,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       offJobs()
       offProject()
       offExternal()
+      offTool()
       offSettings()
     }
   }, [reload, toast, update, setProject, persist])
@@ -228,7 +256,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         deferredCount,
         me,
         readOnly,
-        loadError
+        loadError,
+        fileTick
       }}
     >
       {children}

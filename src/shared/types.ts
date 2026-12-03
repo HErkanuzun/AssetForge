@@ -632,6 +632,10 @@ export type Artifact =
       grid?: { module: number; height: number }
       /** Arazi: yükseklik haritası, katman maskesi ve Unreal Landscape içe aktarma değerleri */
       terrain?: TerrainMeta
+      /** Dış araçta (Blender) düzenlendi: file / glb köprü klasöründeki dışa aktarımı gösterir */
+      edited?: { tool: string; blend: string; at: number }
+      /** Düzenlemeden önceki hali ("Orijinale dön") */
+      original?: { file: string; glb?: string; stats?: ModelStats; previews?: string[]; thumbnail?: string }
     }
   /** target: istenen süre ve döngü (kalite kontrol karşılaştırır) */
   | { kind: 'audio'; files: string[]; target?: { seconds?: number; loop?: boolean }; meta?: AudioMeta }

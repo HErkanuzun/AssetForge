@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **🧩 Blender and other tools.** An **Edit / open** menu on models, images and sounds lists the applications found on this computer ([guide](docs/guide/external-tools.md)):
+  - **Edit in Blender** opens the model in your own Blender in a working `.blend` inside the project. Every **Ctrl+S** exports it back (GLB, plus an Unreal-ready FBX when the original was FBX); AssetForge renders fresh previews and numbers in the background and puts the edited model in place of the original in its job. **Revert to original** brings the generated one back; the `.blend` stays so you can continue later.
+  - Images open in Krita, GIMP or Aseprite, sounds in Audacity (also from the Sound Studio list), SVGs in Inkscape; saving over the file refreshes its preview in AssetForge. Default application and Show in folder are always there.
+
+### Fixed
+- An update to a finished job (for example an edited model) no longer shows the "ready" notice again.
+
+### Tests
+- `tests/external.test.ts`: finding installed applications (newest GIMP, Steam's Aseprite; paths never reach the interface), the Blender working folder and launch arguments (import first, then reopen the `.blend`), writing an edited model into its job (original kept once, every node pointing at the file updated, stale renders dropped) and reverting it, and refusing files outside the project, unknown tools and the wrong file type. With `AF_BLENDER` set, the bridge script runs in a real Blender: import, save, GLB + FBX export, and the second open continuing from the `.blend`. In the app (isolated folder): the menu opened Blender with the model, a save with a bevel came back as 188 triangles with new renders and the "Edited in Blender" badge, and Revert restored the 12-triangle original.
+
 ## [0.28.0] - 2026-12-03
 
 ### Added

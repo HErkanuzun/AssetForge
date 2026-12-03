@@ -56,6 +56,7 @@ import type { LedgerEntry } from '../shared/licenses'
 import type { AiAnswer, AiEngine, AiFillResult, AiFormSpec, AiQuestion } from '../shared/aiFill'
 import type { StoryAiRequest, StoryAiResponse } from '../shared/story'
 import type { SoundFile } from '../shared/mix'
+import type { ExternalChange, ExternalTool } from '../shared/external'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
 import type { PromoOptions, PromoResult } from '../shared/promo'
@@ -102,6 +103,16 @@ export interface ForgeApi {
     import(files: string[]): Promise<string[]>
     /** WAV'ı audio/mixes'e yazar; dosya yolunu döndürür */
     saveMix(name: string, wav: Uint8Array): Promise<string>
+  }
+  /** Dış araçlar: Blender köprüsü ve Krita / GIMP / Audacity… ile açma (yalnızca masaüstü) */
+  external: {
+    /** Bu bilgisayarda bulunan uygulamalar */
+    tools(): Promise<ExternalTool[]>
+    /** toolId: araç kimliği ya da "system" (varsayılan uygulama). jobId verilirse Blender'da kaydedilen model işe işlenir */
+    open(toolId: string, file: string, jobId?: string): Promise<{ tool: string; blend?: string }>
+    /** Düzenlenmiş modeli orijinaline döndürür */
+    revert(jobId: string, file: string): Promise<Job>
+    onChanged(cb: (c: ExternalChange) => void): () => void
   }
   story: {
     ai(input: StoryAiRequest): Promise<StoryAiResponse>

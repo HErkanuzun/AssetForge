@@ -79,6 +79,18 @@ export default function SoundPage() {
   }, [toast])
   useEffect(refresh, [refresh])
 
+  // Ses Audacity gibi bir uygulamada kaydedildi: yeniden çöz, dalga biçimlerini yeniden çiz
+  const [wavesVer, setWavesVer] = useState(0)
+  useEffect(
+    () =>
+      window.forge.external.onChanged((c) => {
+        for (const f of c.files) engine.forget(f)
+        setWavesVer((v) => v + 1)
+        refresh()
+      }),
+    [engine, refresh]
+  )
+
   // ---- oturum güncelleme
   const setStudio = (fn: (st: ReturnType<typeof normalizeStudio>) => ReturnType<typeof normalizeStudio>) => update((pr) => ({ ...pr, soundStudio: fn(normalizeStudio(pr.soundStudio)) }))
   const setSession = (fn: (x: MixSession) => MixSession) =>
@@ -489,7 +501,6 @@ export default function SoundPage() {
             })
           }}
           add={(f) => void addSound(f.file)}
-          reveal={(f) => void window.forge.showItem(f.file)}
           onImport={async () => {
             const picked = await window.forge.pickFiles([{ name: L('Ses', 'Audio'), extensions: SOUND_EXTS.map((x) => x.slice(1)) }], true)
             await importFiles(picked)
@@ -500,6 +511,7 @@ export default function SoundPage() {
         <div className="tl-wrap">
           <div className="tl-scroll" ref={scroller}>
             <Timeline
+              key={wavesVer}
               s={s}
               engine={engine}
               pxPerSec={pps}

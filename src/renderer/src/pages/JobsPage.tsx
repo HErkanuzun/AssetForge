@@ -9,18 +9,40 @@ import FlipbookPreview from '../components/FlipbookPreview'
 import { Empty } from '../components/overlay'
 import { Icon } from '../components/icons'
 import { useNav } from '../App'
+import { OpenWith } from '../components/OpenWith'
 
 import { L, locale } from '../../../shared/i18n'
 const VIEWABLE = /\.(glb|gltf|fbx|obj)$/i
 
-function ModelArtifact({ a }: { a: Extract<Artifact, { kind: 'model' }> }) {
+function ModelArtifact({ a, jobId }: { a: Extract<Artifact, { kind: 'model' }>; jobId?: string }) {
+  const { toast } = useStore()
   const [open3d, setOpen3d] = useState(false)
   const file = a.glb ?? a.file
   const s = a.stats
+  // Düzenlenmiş modelin render'ı çıkmadıysa doğrudan 3D önizleme
+  const show3d = open3d || (!!a.edited && !a.previews?.length && !a.thumbnail)
   return (
     <div className="artifact">
-      {open3d && VIEWABLE.test(file) ? (
-        <ModelViewer url={forgeUrl(file)} file={file} />
+      {a.edited && (
+        <div className="edited-badge">
+          <span className="ow-ico t-blender">B</span>
+          {L('Blender’da düzenlendi', 'Edited in Blender')} · {new Date(a.edited.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}
+          {jobId && a.original && (
+            <button
+              onClick={() =>
+                window.forge.external.revert(jobId, a.file).then(
+                  () => toast(L('Orijinal modele dönüldü. Blender dosyası saklandı.', 'Back to the original model. The Blender file is kept.'), 'ok'),
+                  (e: Error) => toast(e.message, 'error')
+                )
+              }
+            >
+              {L('Orijinale dön', 'Revert to original')}
+            </button>
+          )}
+        </div>
+      )}
+      {show3d && VIEWABLE.test(file) ? (
+        <ModelViewer key={forgeUrl(file)} url={forgeUrl(file)} file={file} />
       ) : (
         <div className="thumbs">
           {(a.previews?.length ? a.previews : a.thumbnail ? [a.thumbnail] : []).map((f) => (
@@ -39,20 +61,21 @@ function ModelArtifact({ a }: { a: Extract<Artifact, { kind: 'model' }> }) {
         </div>
       )}
       <div className="row" style={{ gap: 10 }}>
-        {VIEWABLE.test(file) && (
+        {VIEWABLE.test(file) && (a.previews?.length || a.thumbnail) ? (
           <button className="link" onClick={() => setOpen3d((v) => !v)}>
             {open3d ? L('🖼 Render’lar', '🖼 Renders') : L('🧊 3D önizleme', '🧊 3D preview')}
           </button>
-        )}
+        ) : null}
         <button className="link" onClick={() => window.forge.showItem(a.file)}>
           📁 {a.file.split(/[\\/]/).pop()}
         </button>
+        {!a.parts && !a.terrain && <OpenWith file={a.file} jobId={jobId} />}
       </div>
     </div>
   )
 }
 
-function ArtifactView({ a }: { a: Artifact }) {
+function ArtifactView({ a, jobId }: { a: Artifact; jobId?: string }) {
   switch (a.kind) {
     case 'prompt':
       return (
@@ -89,6 +112,7 @@ function ArtifactView({ a }: { a: Artifact }) {
               <img key={f} src={forgeUrl(f)} onClick={() => window.forge.openPath(f)} title={f} />
             ))}
           </div>
+          {a.files.length === 1 && <OpenWith file={a.files[0]} />}
           {a.ui && (
             <div className="muted small">
               {{ icon: L('İkon', 'Icon'), ui: L('Arayüz öğesi', 'UI element'), sprite: '2D sprite', tileset: 'Tileset' }[a.ui.use]} · {a.ui.width}×{a.ui.height} px
@@ -101,7 +125,7 @@ function ArtifactView({ a }: { a: Artifact }) {
         </div>
       )
     case 'model':
-      return <ModelArtifact a={a} />
+      return <ModelArtifact a={a} jobId={jobId} />
     case 'audio':
     case 'musicset': {
       const rows = a.kind === 'audio' ? a.files.map((f) => ({ f, label: '' })) : a.states.map((st) => ({ f: st.file, label: st.label }))
@@ -111,6 +135,7 @@ function ArtifactView({ a }: { a: Artifact }) {
           {rows.map(({ f, label }) => (
             <div key={f} className="audio-row">
               <audio controls src={forgeUrl(f)} />
+              <OpenWith file={f} compact />
               <span className="small mono">
                 {label ? <b>{label} · </b> : null}
                 {f.split(/[\\/]/).pop()}
@@ -216,7 +241,7 @@ function JobDetail({ job }: { job: Job }) {
               )}
             </summary>
             {outs.map((a, i) => (
-              <ArtifactView key={i} a={a} />
+              <ArtifactView key={i} a={a} jobId={job.id} />
             ))}
             {s.logs.length > 0 && (
               <div className="logs small">

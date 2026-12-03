@@ -162,6 +162,13 @@ export class MixEngine {
     return p
   }
 
+  /** Dosya dışarıda değişti: çözülmüş ses ve dalga biçimi yeniden okunsun */
+  forget(file: string): void {
+    const abs = fromProjectPath(this.dir, file)
+    this.buffers.delete(abs)
+    this.peaksCache.delete(abs)
+  }
+
   /** Dalga biçimi için tepe değerleri: saniyede 200 kova (tek kanal) */
   async peaks(file: string): Promise<Float32Array> {
     const abs = fromProjectPath(this.dir, file)
