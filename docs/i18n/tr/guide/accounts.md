@@ -1,0 +1,184 @@
+<!-- source: fafed83b7d (guide/accounts.md) -->
+# Hesaplar ve gizlilik
+
+Bir hesap sunucusuna bağlı bir AssetForge derlemesi, uygulama açılmadan önce ücretsiz bir hesap oluşturmanızı ve
+giriş yapmanızı ister. Hesap, geliştiricinin AssetForge'u kaç kişinin ve hangi sürümle kullandığını görmesini
+sağlar ve projelerinizi yedekler; böylece onları başka bir bilgisayarda açabilirsiniz. Dosyalarınız
+bilgisayarınızda kalır.
+
+Kaynak koddan hesap sunucusu olmadan yapılan derlemeler (`account.config.json` boş) hiçbir zaman hesap istemez.
+
+## Hesap oluşturun ve giriş yapın {#create-an-account-and-sign-in}
+
+1. AssetForge'u açın ve **Kayıt ol**'u seçin. Adınızı, e-posta adresinizi ve en az 8 karakterlik bir parola girin.
+2. Size **6 haneli bir kod** e-postalarız. Kodu yazın, içeridesiniz. E-postada kod yerine bir bağlantı varsa
+   bağlantıya sağ tıklayın, adresini kopyalayın ve kod kutusuna yapıştırın. (Zaten tıkladınız mı? Geri dönün ve
+   **E-postadaki bağlantıya tıkladım, giriş yap**'a basın.) E-posta gelmedi mi? İstenmeyen klasörüne bakın ya da
+   **Kodu yeniden gönder**'i seçin.
+3. Bir dahaki sefere AssetForge hemen açılır: oturum bu bilgisayarda Windows ile şifrelenmiş olarak saklanır.
+
+**Şifremi unuttum**: giriş ekranında **Şifremi unuttum**'u seçin, e-postadaki kodu girin (ya da e-postanın
+bağlantısını aynı şekilde yapıştırın) ve yeni bir parola seçin.
+
+**İnternet yok**: bir kez giriş yaptıktan sonra AssetForge hesap sunucusuna ulaşmadan **14 gün** açılmaya devam
+eder. Ardından bağlanıp yeniden giriş yapmanızı ister.
+
+**Ayarlar → Hesabım** adınızı, parolanızı, kullanım paylaşımını ve bulut yedeğini değiştirir, oturumunuzu kapatır
+ya da hesabı siler.
+
+## Bulut yedeği {#cloud-backup}
+
+**Projelerimi ve tercihlerimi hesabıma yedekle** açıkken (Ayarlar → Hesabım, varsayılan olarak açık) açık proje her
+kayıttan birkaç saniye sonra yüklenir; AssetForge giriş yaptığınızda, proje değiştirdiğinizde ve birkaç dakikada
+bir değişiklik olup olmadığına bakar.
+
+- **Neler yüklenir:** proje dosyası (Proje Kitabı, asset listesi, hatlar, oyun tasarımı, evren, oyun verisi, yayın
+  ayarları) ve tercihleriniz (dil, model, ticari mod, eşzamanlılık, arama ve güncelleme seçimleri).
+- **Neler asla yüklenmez:** API anahtarları ve belirteçler (`api_key`, `token`, `secret`, `password` gibi
+  adlandırılmış alanlar, anahtara benzeyen değerler, `Authorization` başlık satırları), klasör yolları, sunucu
+  adresleri, gömülü dosyalar (`data:` içeriği), üretilen modeller, görseller, sesler ve Unreal projesi. Kart kaç
+  gizli alanın dışarıda bırakıldığını gösterir; bunlar bilgisayarınızdaki projede kalır.
+- **Başka bir bilgisayar:** aynı hesapla giriş yapın, **Ayarlar → Hesabım → Buluttaki projeler**'i açın ve bir
+  projede **İndir**'i seçin. Boş bir klasör seçin; proje orada açılır ve aynı bulut kopyasına bağlı kalır.
+  Tercihler o bilgisayardaki ilk girişte bir kez gelir.
+- **Yeniden kurdunuz ya da taşıdınız mı?** Proje klasörü bulut kopyasının kimliğini içeren küçük bir
+  `.forge-cloud.json` dosyası tutar; böylece yeniden kurulumdan sonra aynı klasör aynı bulut projesine yeniden
+  bağlanır (iki taraf birleştirilir). Kopyalanmış bir klasör ayrı bir bulut projesi olur. Bir klasörün bağını
+  koparmak için dosyayı silin.
+- **İki yerde değişiklik:** bulut kopyası bu bilgisayarın son eşitlemesinden bu yana değiştiyse ikisi birleştirilir
+  (farklı asset'ler, hatlar ve bölümler iki taraftan da korunur; ikisi de aynı alanı değiştirdiyse bu bilgisayar
+  kazanır). **Şimdi eşitle** bunu hemen yapar.
+- **Sınırlar:** hesap başına en fazla 50 proje ve proje dosyası başına 4 MB.
+- **Buluttan sil** (çöp kutusu simgesi) yalnızca bulut kopyasını siler. Yedekleme açıksa açık proje bir sonraki
+  kayıtta yeniden yüklenir.
+- **Kapatın**, artık hiçbir şey yüklenmez; bulutta zaten olan, siz onu ya da hesabınızı silene kadar kalır.
+
+## AssetForge'u tarayıcıda kullanın {#use-assetforge-in-the-browser}
+
+Web sürümü aynı hesapla herhangi bir tarayıcıda açılır. Bulut projelerinizi düzenler: **Oyun Tasarımı, Evren, Oyun
+Verisi, Proje Kitabı** ve **Hatlar**. Değişiklikler siz yazarken hesabınıza kaydedilir; aynı hesaptaki bir masaüstü
+onları birkaç dakika içinde alır (iki yerde yapılan değişiklikler birleştirilir).
+
+- Başka bir bulut projesini açmak, yenisini başlatmak ya da birini silmek için üstteki proje adına tıklayın.
+- **Ayarlar**'da hesabınız, parolanız, kullanım paylaşımı ve arayüz dili vardır.
+- Üretim (Blender, Unreal, ComfyUI, Meshy, ElevenLabs), bölümleri yapay zekâ ile doldurma, Kütüphane, Animasyon ve
+  Yayın bir bilgisayardaki dosya ve araçlara ihtiyaç duyar; bu yüzden masaüstü uygulamasında kalır. Düğmeleri bunu
+  söyler.
+- Oturumunuz o tarayıcıda tutulur. Ortak bilgisayarlarda **Çıkış yap**'ı kullanın.
+
+## Gizlilik {#privacy}
+
+| Hesabınızla saklanan | Ne zaman |
+|---|---|
+| E-posta adresi, ad | Kayıtta |
+| Kayıt zamanı, uygulamanın son açık olduğu zaman, kaç kez açıldığı, açık olduğu günler | Her açılışta ve açıkken günde bir kez |
+| AssetForge sürümü, Windows sürümü, arayüz dili | Her açılışta |
+| Hangi sayfaları açtığınız (yalnızca sayfa adı ve zaman) | Yalnızca **Hangi sayfaları açtığımı paylaş**'ı açarsanız (varsayılan olarak kapalı) |
+| Anahtarlar, belirteçler, yollar ya da medya olmadan proje dosyalarınız ve tercihleriniz | **Bulut yedeği** açıkken (varsayılan olarak açık); bkz. [Bulut yedeği](#cloud-backup) |
+
+**Asla gönderilmez:** API anahtarları, belirteçler, klasör yolları, bilgisayarınızdaki dosyalar, üretilen modeller,
+görseller ve sesler, asistan sohbetleri ve yapay zekâ kutularına yazdığınız istemler.
+
+Bulut projelerinizi yalnızca siz okuyabilirsiniz: her istek, yalnızca çağıranın kendi satırlarına dokunan bir
+veritabanı fonksiyonundan geçer. Geliştiricinin yöneticileri Supabase'de boyutlarını ve sayılarını görebilir.
+
+- **Kullanım paylaşımı** **Ayarlar → Hesabım**'dan her zaman açılıp kapatılabilir. Kapatmak geçmiş sayfa
+  kayıtlarınızı da siler.
+- **Hesabı sil** (Ayarlar → Hesabım) hesabınızı ve tüm kayıtlarını, projelerinizin ve tercihlerinizin bulut
+  kopyaları dahil, sunucudan siler. Bilgisayarınızdaki proje klasörleri kalır.
+- Veriler geliştiricinin [Supabase](https://supabase.com) projesinde saklanır ve yalnızca yöneticilerine görünür.
+  Satılmaz ve paylaşılmaz.
+- Bilgisayarınızdaki oturum Windows ile şifrelenir (API anahtarlarıyla aynı koruma).
+
+## Hesap sunucusunu kurun (geliştiriciler) {#set-up-the-account-server-maintainers}
+
+Hesaplar ücretsiz bir Supabase projesi kullanır: e-postayla kayıt, kodlar, parola sıfırlama ve veritabanı. Uygulama
+onunla doğrudan konuşur; çalıştırmanız gereken kendi sunucunuz yoktur.
+
+1. [supabase.com](https://supabase.com)'da bir proje oluşturun (ücretsiz plan yeterli).
+2. **SQL Editor** → [`server/accounts.sql`](../../server/accounts.sql) dosyasını yapıştırıp çalıştırın. `af_profiles`
+   ve `af_usage` tablolarını ve uygulamanın çağırdığı fonksiyonları oluşturur. Yeniden çalıştırmak güvenlidir.
+   Tablolar doğrudan okunamaz ya da yazılamaz: her çağrı yalnızca çağıranın kendi kaydına dokunan bir fonksiyondan
+   geçer ve kullanıcıları yalnızca yöneticiler listeleyebilir.
+   Ardından [`server/cloud.sql`](../../server/cloud.sql) dosyasını aynı şekilde çalıştırın: bulut yedeği için aynı
+   kurallarla (herkes yalnızca kendi satırlarına ulaşır) `af_projects` ve `af_user_settings` tablolarını ekler. O
+   çalışana kadar uygulamanın bulut kartı "Sunucuda bulut depolama kurulu değil" der.
+3. **Authentication → Sign In / Providers → Email**: açık. İnsanların adreslerini bir kodla doğrulaması için
+   **Confirm email**'i açık bırakın.
+4. **Authentication → Emails → SMTP Settings**: kendi e-posta göndericinizi kurun. Supabase'in yerleşik göndericisi
+   yalnızca projenizin ekip üyelerine ve saatte birkaç e-posta gönderir: diğer herkes kayıtta "Hesap sunucusu bu
+   adrese henüz e-posta gönderemiyor" hatası alır. O zamana kadar **Confirm email**'i kapatabilirsiniz: insanlar
+   kayıttan hemen sonra içeri girer, ama adresin onlara ait olduğunu kimse denetlemez ve parola sıfırlama yine
+   e-posta gerektirir. [Brevo](https://www.brevo.com) ile (ücretsiz plan: günde 300 e-posta):
+   1. Brevo'da **Senders, Domains & Dedicated IPs → Senders → Add a sender**: ad `AssetForge` ve e-postaların
+      geleceği adres. Brevo onaylamak için o adrese bir kod gönderir. Kendi alan adınızdaki bir adres (alan adı
+      **Domains** altında doğrulanmış) istenmeyen klasörüne ücretsiz bir posta kutusundan daha seyrek düşer.
+   2. **SMTP & API → SMTP → Generate a new SMTP key**. Anahtarı kendinize saklayın: sizin adınıza e-posta
+      gönderebilir.
+   3. Supabase'de **Enable custom SMTP**'yi açın ve doldurun: gönderen e-postası = 1. adımdaki adres, gönderen adı
+      `AssetForge`, sunucu `smtp-relay.brevo.com`, bağlantı noktası `587`, kullanıcı adı = Brevo'nun SMTP
+      sayfasında gösterilen **Login** (`@smtp-brevo.com` ile biter), parola = SMTP anahtarı.
+   4. **Authentication → Rate Limits**: e-posta sınırı saatte 30 ile başlar; çok kişi aynı anda kaydoluyorsa
+      yükseltin. Günlük kotanızın epey altında tutun (Brevo'nun günde 300'üyle saatte 50 pay bırakır).
+   5. Tek bir kişinin kotayı atılık hesaplarla tüketmemesi için **SQL Editor**'de
+      [`server/signup-limit.sql`](../../server/signup-limit.sql) dosyasını çalıştırın, ardından **Authentication →
+      Auth Hooks → Before User Created** altında **Postgres**'i ve `public.af_before_user_created` fonksiyonunu
+      seçin. Her ağ o zaman günde en fazla 5 hesap açabilir (başka bir sayı için dosyadaki `max_per_day` değerini
+      değiştirip yeniden çalıştırın). Adres yalnızca özet olarak tutulur ve bir gün sonra silinir; IPv6'da sayım /64
+      blok başınadır, çünkü tek bir bağlantı onun içinde adres değiştirebilir. Ortak bir adresin arkasındaki
+      insanlar (bir okul, bir ofis) de 5'i paylaşır.
+5. **Authentication → Emails → Templates** (kendi göndericiniz kurulunca düzenlenebilir):
+   [`server/email/confirm-signup.html`](../../server/email/confirm-signup.html) dosyasını **Confirm signup**'a,
+   [`server/email/reset-password.html`](../../server/email/reset-password.html) dosyasını **Reset password**'e
+   yapıştırın (konu satırı her dosyanın başındaki yorumdadır). 6 haneli kodu Türkçe ve İngilizce gösterirler;
+   altında yapıştırmayı tercih edenler için bağlantı vardır. **Security** altında **Password changed**'i açın ve
+   [`server/email/password-changed.html`](../../server/email/password-changed.html) dosyasını yapıştırın: parolası
+   değiştiğinde kişiyi uyarır, böylece bunu yapan o değilse fark eder. E-postalardaki logo bu GitHub deposundan
+   yüklenir. Supabase'in varsayılan, yalnızca bağlantı içeren e-postalarıyla insanlar bağlantıyı kod kutusuna
+   yapıştırır; bu çalışır ama daha zahmetlidir.
+6. **Project Settings → API Keys**: **Project URL**'yi ve **Publishable key**'i (`sb_publishable_…` ya da eski
+   `anon` anahtarı) kopyalayın. **secret** / `service_role` anahtarını asla kullanmayın: uygulamaya gömülen her şeyi
+   herkes okuyabilir ve o anahtar tüm veritabanını açar. Kurulum komutu ve uygulama onu reddeder.
+7. Derlemeyi bağlayın:
+
+   ```
+   npm run account:setup -- https://<project>.supabase.co sb_publishable_...
+   ```
+
+   Adresi, anahtarı, kayıt ayarlarını ve SQL'in çalıştığını denetler, ardından `account.config.json` dosyasını
+   yazar. Onu commit'leyin; bundan sonraki her derleme hesap ister (`npm run dev` de).
+8. Önce uygulamada kaydolun: **ilk hesap kendiliğinden yönetici olur**. Sonradan başka birini yönetici yapmak için
+   **SQL Editor**'de:
+
+   ```sql
+   update public.af_profiles set role = 'admin' where email = 'them@example.com';
+   ```
+
+   Bir sonraki açılıştan sonra görür. **Ayarlar → Hesabım → Kullanıcılar** herkesi listeler: ne zaman katıldıkları,
+   en son ne zaman görüldükleri, sürüm, açılış sayısı, son 30 gündeki aktif günler ve en çok görüntülenen
+   sayfalar; arama ve CSV kopyalama ile. Aynı veriler Supabase → **Table Editor**'dedir (`af_profiles`,
+   `af_usage`, `af_projects`, `af_user_settings`).
+
+**Birinin erişimini kaldırın**: Supabase → **Authentication → Users** → kullanıcıyı silin. Uygulaması bir sonraki
+açılışta ya da bir saat içinde giriş ister.
+
+**Ücretsiz planda duraklatma**: Supabase, bir hafta hiç istek almayan ücretsiz bir projeyi duraklatır. İnsanlar
+AssetForge'u kullandıkça uyanık kalır. Duraklatılırsa giriş yapmış kişiler 14 gün çevrim dışı çalışmaya devam eder;
+projeyi Supabase panosundan geri yükleyin.
+
+**Hesapları kapatın**: `npm run account:setup -- --off`, ardından derleyin.
+
+## Web sürümünü yayınlayın (geliştiriciler) {#host-the-web-version-maintainers}
+
+Web sürümü aynı Supabase projesiyle doğrudan konuşan statik bir sitedir; çalıştırılacak bir sunucu yoktur.
+
+1. Projelerin saklanabilmesi için `server/cloud.sql` dosyasını çalıştırın (yukarıya bakın).
+2. Derleyin: `npm run build:cloud`. Site `out/cloud` klasörüne yazılır (bir `index.html` ve bir `assets` klasörü;
+   bağlantılar görelidir, böylece her yoldan çalışır). `account.config.json` dosyasındaki adresi ve publishable
+   anahtarı kullanır; içerik güvenlik politikası da yalnızca o adrese bağlantıya izin verir.
+3. `out/cloud` klasörünü herhangi bir statik sunucuya koyun (Cloudflare Pages, Netlify, Vercel, GitHub Pages, kendi
+   web sunucunuz).
+4. E-postalardaki bağlantılar oraya gitsin diye Supabase → **Authentication → URL Configuration**'da **Site URL**'yi
+   sitenin adresine ayarlayın.
+
+`npm run dev:cloud` üzerinde çalışırken onu yerelde `http://localhost:5190` adresinde sunar.
