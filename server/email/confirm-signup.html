@@ -1,28 +1,26 @@
 <!-- Supabase → Authentication → Emails → Templates → Confirm signup
      Subject: AssetForge kayıt kodunuz / Your AssetForge sign-up code -->
-<div style="margin:0;padding:32px 16px;background:#f4f4f6;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1d1d24">
-  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;padding:32px 28px;border:1px solid #e4e4ea">
-    <div style="font-size:18px;font-weight:700;color:#e8572e;margin-bottom:20px">AssetForge</div>
-    <p style="margin:0 0 6px;font-size:15px">Merhaba{{ if .Data.name }} {{ .Data.name }}{{ end }},</p>
-    <p style="margin:0 0 20px;font-size:15px;line-height:1.5">
-      Hesabınızı açmak için bu kodu AssetForge'daki kod kutusuna yazın:
-    </p>
-    <div style="font-size:34px;font-weight:700;letter-spacing:10px;text-align:center;padding:16px 0;background:#fff4ef;border:1px solid #f6c7b4;border-radius:10px;color:#1d1d24">
-      {{ .Token }}
-    </div>
-    <p style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#5b5b66">
-      Kod bir saat geçerlidir. Kayıt olmadıysanız bu e-postayı yok sayın.
-    </p>
-    <hr style="border:none;border-top:1px solid #ececf0;margin:24px 0" />
-    <p style="margin:0 0 6px;font-size:15px">Hi{{ if .Data.name }} {{ .Data.name }}{{ end }},</p>
-    <p style="margin:0;font-size:15px;line-height:1.5">
-      Enter the code above in AssetForge's code box to open your account. It is valid for one hour. If you did
-      not sign up, ignore this email.
-    </p>
-    <p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#8a8a94">
-      Kod çalışmazsa bu bağlantıyı kod kutusuna yapıştırın / If the code does not work, paste this link into the
-      code box:<br />
-      <a href="{{ .ConfirmationURL }}" style="color:#e8572e;word-break:break-all">{{ .ConfirmationURL }}</a>
-    </p>
-  </div>
+<div style="margin:0;padding:32px 16px;background:#0c0d12;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#f2f2f5">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;margin:0 auto;background:#14151c;border:1px solid #262733;border-radius:16px">
+    <tr><td style="padding:32px 28px 8px">
+      <img src="https://raw.githubusercontent.com/HErkanuzun/AssetForge/main/build/icon.png" width="56" height="56" alt="AssetForge" style="display:block;border:0;width:56px;height:56px" />
+      <div style="margin:18px 0 0;font-size:26px;font-weight:800;color:#ffffff;letter-spacing:-0.3px">AssetForge</div>
+      <div style="width:64px;height:4px;margin:10px 0 14px;border-radius:4px;background:#f2733d;background-image:linear-gradient(90deg,#ff9d3a,#ef4a45)"></div>
+      <div style="font-size:14px;line-height:1.5;color:#a9aab6">Oyun asset'leri ve animasyonları için yapay zekâ atölyesi.</div>
+    </td></tr>
+    <tr><td style="padding:20px 28px 0">
+      <p style="margin:0 0 6px;font-size:15px;line-height:1.55;color:#f2f2f5">Merhaba{{ if .Data.name }} {{ .Data.name }}{{ end }},</p><p style="margin:0 0 0px;font-size:15px;line-height:1.55;color:#f2f2f5">Hesabınızı açmak için bu kodu AssetForge'daki kod kutusuna yazın:</p>
+      <div style="margin:18px 0 0;padding:2px;border-radius:12px;background:#f2733d;background-image:linear-gradient(90deg,#ff9d3a,#ef4a45)"><div style="padding:16px 0;border-radius:10px;background:#0f1016;text-align:center;font-size:34px;font-weight:800;letter-spacing:10px;color:#ffffff">{{ .Token }}</div></div>
+      <p style="margin:16px 0 0;font-size:13px;line-height:1.55;color:#a9aab6">Kod bir saat geçerlidir. Kayıt olmadıysanız bu e-postayı yok sayın.</p>
+    </td></tr>
+    <tr><td style="padding:0 28px">
+      <div style="border-top:1px solid #262733;margin:24px 0"></div>
+      <p style="margin:0 0 6px;font-size:15px;line-height:1.55;color:#f2f2f5">Hi{{ if .Data.name }} {{ .Data.name }}{{ end }},</p><p style="margin:0 0 0px;font-size:15px;line-height:1.55;color:#f2f2f5">Enter the code above in AssetForge's code box to open your account. It is valid for one hour. If you did not sign up, ignore this email.</p>
+      <p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#6f707c">Kod çalışmazsa bu bağlantıyı kod kutusuna yapıştırın / If the code does not work, paste this link into the code box:<br /><a href="{{ .ConfirmationURL }}" style="color:#ff9d3a;word-break:break-all">{{ .ConfirmationURL }}</a></p>
+    </td></tr>
+    <tr><td style="padding:22px 28px 26px">
+      <div style="margin-bottom:12px"><span style="display:inline-block;margin:0 4px 6px 0;padding:4px 10px;border:1px solid #262733;border-radius:999px;background:#1c1d26;font-size:12px;color:#d6d6de">3D</span><span style="display:inline-block;margin:0 4px 6px 0;padding:4px 10px;border:1px solid #262733;border-radius:999px;background:#1c1d26;font-size:12px;color:#d6d6de">Doku</span><span style="display:inline-block;margin:0 4px 6px 0;padding:4px 10px;border:1px solid #262733;border-radius:999px;background:#1c1d26;font-size:12px;color:#d6d6de">Ses</span><span style="display:inline-block;margin:0 4px 6px 0;padding:4px 10px;border:1px solid #262733;border-radius:999px;background:#1c1d26;font-size:12px;color:#d6d6de">Animasyon</span><span style="display:inline-block;margin:0 4px 6px 0;padding:4px 10px;border:1px solid #262733;border-radius:999px;background:#1c1d26;font-size:12px;color:#d6d6de">Unreal</span></div>
+      <div style="font-size:12px;color:#6f707c">Açık kaynak · AGPL-3.0 · Open source</div>
+    </td></tr>
+  </table>
 </div>

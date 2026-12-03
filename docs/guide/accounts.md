@@ -125,7 +125,10 @@ app talks to it directly, so there is no server of your own to run.
    [`server/email/confirm-signup.html`](../../server/email/confirm-signup.html) into **Confirm signup** and
    [`server/email/reset-password.html`](../../server/email/reset-password.html) into **Reset password**
    (the subject line is in the comment at the top of each file). They show the 6-digit code in Turkish and
-   English, with the link underneath for anyone who prefers to paste it. With Supabase's default link-only
+   English, with the link underneath for anyone who prefers to paste it. Under **Security** turn on
+   **Password changed** and paste [`server/email/password-changed.html`](../../server/email/password-changed.html):
+   it warns people when their password changes, so they notice if it wasn't them. The logo in the emails
+   loads from this repository on GitHub. With Supabase's default link-only
    emails people paste the link into the code box instead, which works but is clumsier.
 6. **Project Settings → API Keys**: copy the **Project URL** and the **Publishable key** (`sb_publishable_…`,
    or the legacy `anon` key). Never use the **secret** / `service_role` key: anything built into the app can be
