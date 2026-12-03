@@ -13,8 +13,11 @@ import { StoreProvider } from './store'
 import { installWebBridge } from './webBridge'
 import { installCloudBridge } from './cloud/cloudBridge'
 import { getLang } from '../../shared/i18n'
+import { setDocsVersion } from '../../shared/docs'
 
 document.documentElement.lang = getLang()
+// Yardım düğmeleri kurulu sürümün belgesini açar
+setDocsVersion(__APP_VERSION__)
 
 // Herkese açık web sürümü (build:cloud): doğrudan Supabase. Masaüstünün web sunucusundan açıldıysa HTTP köprüsü.
 if (import.meta.env.VITE_FORGE_CLOUD) installCloudBridge()

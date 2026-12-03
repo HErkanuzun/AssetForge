@@ -373,7 +373,13 @@ export default function App() {
               <kbd>Ctrl K</kbd>
             </button>
             <span className="spacer" />
-            <a className="btn ghost small" href={docsUrl(page)} target="_blank" rel="noreferrer" title={L('Bu sayfanın belgesi (İngilizce)', 'Documentation for this page')}>
+            <a
+              className="btn ghost small"
+              href={docsUrl(page)}
+              target="_blank"
+              rel="noreferrer"
+              title={L('Bu sayfanın yardımı (kurulu sürümün belgesi)', 'Help for this page (docs for your version)')}
+            >
               <Icon name="book" size={14} />
               {L('Yardım', 'Help')}
             </a>

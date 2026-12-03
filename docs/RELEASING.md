@@ -90,12 +90,39 @@ cache (`assetforge-updater`) off the system drive.
 
 ## Documentation site
 
-The guides in `docs/guide/`, the generated reference in `docs/reference/` and `docs/FORMAT.md` / this page
-are published to <https://herkanuzun.github.io/AssetForge/> by `.github/workflows/docs.yml` on every push to
-`main` that touches `docs/`. Enable it once under **Settings → Pages → Source: GitHub Actions**.
+The guides in `docs/guide/`, the generated reference in `docs/reference/`, `docs/FORMAT.md`, this page and the
+release notes are published to <https://herkanuzun.github.io/AssetForge/> by `.github/workflows/docs.yml` on
+every push to `main` that touches `docs/`, `CHANGELOG.md` or `package.json`. Enable it once under
+**Settings → Pages → Source: GitHub Actions**.
 
-- `npm run docs:site` builds the same site into `site/` with no dependencies; it fails on broken links or
-  missing anchors.
+**Addresses.** Pages have clean addresses: `en/guide/install/#connect-services`. The latest docs live at
+`<lang>/…` and are also copied to `v/<minor>/<lang>/…` with a canonical link to the latest address. Every
+earlier minor version has its own docs under `v/<minor>/`, read from the newest `Release vX.Y.Z` commit of that
+minor in the git history (from 0.19, the first version with `docs/guide/`); those pages carry a banner that
+links to the same page in the latest docs and to the release notes. The old `guide/install.html` addresses
+(opened by 0.36 and earlier) redirect to the new ones, and `404.html` sends an unknown version, language or page
+to the nearest page that exists.
+
+**The Help button** opens `v/<installed minor>/<interface language>/<page>` (`src/shared/docs.ts`); a test
+checks that every page and heading it links to exists in every language.
+
+**Languages.** English is the source. Translations live in `docs/i18n/<lang>/` with the same file names
+(`tr`, `es`, `zh-CN`; the list is `LANGS` in `scripts/docs-site.mjs` and `DOCS_LANGS` in `src/shared/docs.ts`).
+
+- A translation starts with `<!-- source: <hash> -->`, the hash of the English file it was translated from.
+  `node scripts/docs-site.mjs --i18n-status` lists every page per language as translated, outdated or missing,
+  with the hash to use.
+- Keep the English anchors: end every translated `##` / `###` heading with `{#english-anchor}`. A test checks
+  that a translation has the same headings and anchors as its English page.
+- A page with no translation is shown in English with a note and marked **EN** in the menu; an outdated
+  translation is shown with a note and a link to the English page. Neither breaks the build.
+- Button and menu names stay as the app shows them: Turkish in `tr`, English in the other languages.
+
+**Building.**
+
+- `npm run docs:site` builds the latest docs into `site/` with no dependencies; it fails on broken links or
+  missing anchors in any language. `node scripts/docs-site.mjs site --versions` adds every earlier version
+  from the git history (as the workflow does); broken links in old versions are only warnings.
 - The node and MCP reference pages are generated from the code. `npm test` fails when they are out of date;
   `npm run docs:ref` rewrites them.
 - A new guide page must be added to `NAV` in `scripts/docs-site.mjs` (a test checks that no page is left out).

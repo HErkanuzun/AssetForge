@@ -1,11 +1,12 @@
 name: Docs
 
 # docs/ → statik site (scripts/docs-site.mjs, bağımlılık yok) → GitHub Pages
+# Güncel belge + git geçmişindeki her "Release vX.Y.Z" sürümünün belgesi (/v/X.Y/), dört dilde (docs/i18n/)
 # Bir kez: Settings → Pages → Source: GitHub Actions
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'scripts/docs-site.mjs', 'build/icon.png', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'CHANGELOG.md', 'package.json', 'scripts/docs-site.mjs', 'build/icon.png', '.github/workflows/docs.yml']
   workflow_dispatch:
 
 permissions:
@@ -22,11 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # eski sürümlerin belgesi git geçmişinden okunur
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Build the site (fails on broken links)
-        run: node scripts/docs-site.mjs site
+      - name: Build the site (fails on broken links in the latest docs)
+        run: node scripts/docs-site.mjs site --versions
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

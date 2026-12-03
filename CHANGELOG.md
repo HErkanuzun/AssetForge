@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Docs for every version** ([about the docs](docs/guide/index.md#about-these-docs)): the help site now keeps the documentation of each version, from 0.19 on, at its own address (`…/v/0.30/en/guide/install/`). A list at the top of every page switches version; a page of an older version says so and links to the same page in the latest docs and to the release notes, which are now part of the site.
+- **Docs in four languages**: English, Türkçe, Español and 简体中文, switched from the top of every page. The start page, Install and set up, Make your first asset, Keyboard shortcuts and Troubleshooting are translated; other pages are shown in English with a note and marked EN in the menu until they are translated. Search, menus and buttons of the site are in the chosen language.
+- **Keyboard shortcuts** page ([guide](docs/guide/shortcuts.md)): every shortcut in one place: the command palette, the menu, the Workshop, Pipelines, the Sound Studio (Mix, Beat Maker, SFX Lab, Ambience, knobs), Pixel Studio and the Story Room.
+
+### Changed
+- **Help opens the docs for your version, in your language**: the Help button and the command palette open the page for the installed version in the interface language (Turkish or English), so what you read matches what you see.
+- **Cleaner docs addresses**, without `.html`: `herkanuzun.github.io/AssetForge/en/guide/install/`. Old addresses, including those opened by earlier versions of the app, still work and lead to the same page in the browser's language. Each page has a "On this page" list that follows the scroll, and search ignores accents.
+
+### Tests
+- `tests/docsSite.test.ts`: clean addresses and relative links, fixed heading anchors (`{#id}`), Chinese line joining, every page in every language and in the versioned copy, the "not translated yet" note, per-language search, redirects from the old addresses, an older version with its banner and links (from a fixture), translations carrying a source mark and the same anchors as the English page, and every page and heading the app links to existing in every language.
+
 ## [0.36.0] - 2026-12-03
 
 ### Added

@@ -33,7 +33,7 @@ Press **Ctrl+K**, or click the search box in the middle of the top bar, and type
 "mcp") or the name of an asset (the Library opens filtered to it). It also runs a few actions: start a new
 brief, toggle the Producer, collapse the menu, open help for the current page and open the project folder.
 Accents and Turkish letters do not matter, words can be typed in any order, and abbreviations work: "sst"
-finds Ses Stüdyosu. Use the arrow keys and Enter; the commands you used last are listed first.
+finds Sound Studio. Use the arrow keys and Enter; the commands you used last are listed first.
 
 Long forms such as the Project Bible and Game Design are split into cards. Click a card's title to close or
 open it: a closed card shows a one-line preview, and the ring next to the title shows how many of its fields
@@ -43,13 +43,19 @@ are filled. Each card remembers whether you left it open.
 
 1. [Install and set up](install.md): requirements, API keys, Blender, Unreal, updates.
 2. [Make your first asset](workshop.md): the Workshop brief chat, the Library and the production queue.
-3. [Pipelines and quality checks](pipelines.md): how production works and how to change it.
+3. [Keyboard shortcuts](shortcuts.md): the command palette, the menu and every studio's keys.
+4. [Pipelines and quality checks](pipelines.md): how production works and how to change it.
 
 ## Build a game
 
 - [Animation](animation.md): text-to-motion clips and complete animation systems (Blend Spaces, Motion Matching).
+- [Sound Studio](sound.md): multitrack mixer, Beat Maker, SFX Lab and Ambience, written as WAV for Unreal.
+- [Texture Lab](texture-lab.md): seamless PBR textures made from settings, with a 3D preview.
+- [Pixel Studio](pixel-studio.md): pixel-art sprites and animation, palettes, sprite sheets and GIFs.
+- [Blender and other tools](external-tools.md): edit a model in Blender and get it back on save; open files in Krita, GIMP, Aseprite, Audacity or Inkscape.
 - [World](world.md): factions and regions, terrain, scattering rocks and plants, sky and light.
 - [Game design and game data](game.md): GDD, genre starter templates, items, enemies, quests, dialogue, gameplay Blueprints and UMG screens.
+- [Story Room](story.md): chapters written with AI, a cork board and story loops.
 - [Release](release.md): license ledger, commercial mode, Steam AI disclosure, sales packs, store art, trailer and game build.
 
 ## Connect tools
@@ -58,6 +64,7 @@ are filled. Each card remembers whether you left it open.
 - [ComfyUI and other backends](comfyui.md): local models, several servers, workflow library, custom backends.
 - [AI agents and MCP](agents.md): the Producer assistant, Claude Code / Desktop over MCP, LLM providers.
 - [Working as a team](team.md): open the app in a browser and invite editors or viewers.
+- [Accounts and privacy](accounts.md): the free account, what is stored and how to delete it.
 
 ## Reference
 
@@ -65,6 +72,16 @@ are filled. Each card remembers whether you left it open.
 - [MCP tools](../reference/mcp.md): the tools AssetForge exposes to MCP clients.
 - [Project file format and API stability](../FORMAT.md)
 - [Troubleshooting](troubleshooting.md)
+- [Release notes](../../CHANGELOG.md): what changed in each version.
 - [Releasing AssetForge](../RELEASING.md) (for maintainers)
 
-The interface is available in English and Turkish (Settings → General and project → Interface language).
+## About these docs
+
+The **Help** button in AssetForge opens the page for the version you have installed, in your interface
+language. The list at the top of every page switches to the docs of another version: pages of an older
+version say so and link to the latest docs and to the [release notes](../../CHANGELOG.md), which list what
+changed in each version.
+
+The docs are in English, Türkçe, Español and 简体中文. A page that has not been translated yet is shown in
+English and marked **EN** in the menu. The interface itself is in English and Turkish (Settings → General and
+project → Interface language).
