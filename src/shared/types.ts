@@ -220,6 +220,8 @@ export interface Project {
   soundStudio?: SoundStudio
   /** Doku Laboratuvarı: kayıtlı prosedürel dokular (ayarlar; PNG'ler textures/ altında) */
   textureLab?: TexDesign[]
+  /** VFX Laboratuvarı: kayıtlı parçacık efektleri (ayarlar; flipbook PNG'leri vfx/ altında) */
+  vfxLab?: VfxDesign[]
 }
 
 // ---------------------------------------------------------------------------
@@ -275,6 +277,59 @@ export interface TexDesign {
   id: string
   name: string
   params: TexParams
+  at: number
+}
+
+// ---------------------------------------------------------------------------
+// VFX Laboratuvarı
+
+/** burst: hepsi başta doğar (tek seferlik); stream: sürekli doğar, klip kesintisiz döner */
+export type VfxEmit = 'burst' | 'stream'
+export interface VfxStop {
+  /** 0…1 parçacık yaşı */
+  at: number
+  /** #rrggbb */
+  color: string
+  /** 0…1 */
+  alpha: number
+}
+/** Birimler ve aralıklar shared/vfxLab.ts VFX_PARAMS'ta */
+export interface VfxParams {
+  emit: VfxEmit
+  seed: number
+  blend: 'additive' | 'translucent'
+  behavior: VfxBehavior
+  cols: number
+  rows: number
+  duration: number
+  count: number
+  life: number
+  lifeVar: number
+  angle: number
+  spread: number
+  speed: number
+  speedVar: number
+  origin: number
+  originY: number
+  gravity: number
+  drag: number
+  turbulence: number
+  swirl: number
+  sizeStart: number
+  sizeEnd: number
+  sizeVar: number
+  softness: number
+  grain: number
+  stretch: number
+  glow: number
+  flash: number
+  ring: number
+  ramp: VfxStop[]
+}
+export interface VfxDesign {
+  id: string
+  name: string
+  params: VfxParams
   at: number
 }
 

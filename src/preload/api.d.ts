@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
   PixelDoc,
+  FlipbookMeta,
   AccountResult,
   AccountSignUp,
   AccountState,
@@ -62,6 +63,7 @@ import type { LoopAiRequest, LoopAiResult } from '../shared/loops'
 import type { SfxAiRequest, SfxAiResult } from '../shared/sfx'
 import type { AmbAiRequest, AmbAiResult } from '../shared/ambience'
 import type { TexAiRequest, TexAiResult, TexMap } from '../shared/texture'
+import type { VfxAiRequest, VfxAiResult, VfxSaved, VfxUeResult } from '../shared/vfxLab'
 import type { PaletteAiRequest, PaletteAiResult } from '../shared/pixel'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
@@ -123,6 +125,14 @@ export interface ForgeApi {
     ai(input: TexAiRequest): Promise<TexAiResult>
     /** Klasörü dosya gezgininde gösterir (yalnız proje içi) */
     show(folder: string): Promise<void>
+  }
+  vfx: {
+    /** VFX Laboratuvarı atlasını vfx/<ad>/T_<ad>_Flipbook.png olarak yazar (yanına ızgara bilgisi JSON'u) */
+    save(name: string, png: Uint8Array, meta: FlipbookMeta): Promise<VfxSaved>
+    /** Yazılmış atlası açık Unreal editörüne aktarır: doku, flipbook malzemesi, Niagara sistemi */
+    ue(file: string, meta: FlipbookMeta): Promise<VfxUeResult>
+    /** Tarif edilen efekti parçacık ayarlarına çevirir (kaydetmez) */
+    ai(input: VfxAiRequest): Promise<VfxAiResult>
   }
   sound: {
     list(): Promise<SoundFile[]>

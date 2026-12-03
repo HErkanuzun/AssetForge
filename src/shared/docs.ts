@@ -16,6 +16,7 @@ export const DOCS_PAGE: Record<string, string> = {
   anim: 'guide/animation/',
   sound: 'guide/sound/',
   texture: 'guide/texture-lab/',
+  vfx: 'guide/vfx-lab/',
   pixel: 'guide/pixel-studio/',
   pipeline: 'guide/pipelines/',
   jobs: 'guide/workshop/#2-follow-production',

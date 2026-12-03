@@ -1,0 +1,105 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* VFX Laboratuvarı (Doku Laboratuvarı'nın tx- ve Efekt Laboratuvarı'nın fx- düzenini paylaşır) */
+.vx-stage {
+  height: 380px;
+}
+.vx-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vx-bgs {
+  position: absolute;
+  top: 10px;
+  right: 46px;
+  z-index: 2;
+  backdrop-filter: blur(8px);
+}
+.vx-transport {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(10, 12, 16, 0.55);
+  backdrop-filter: blur(8px);
+}
+.vx-transport input[type='range'] {
+  flex: 1;
+  accent-color: var(--accent, #ffb547);
+}
+.vx-transport small {
+  min-width: 52px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.vx-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 4px;
+}
+.vx-alpha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.vx-alpha input {
+  width: 90px;
+  accent-color: var(--accent, #ffb547);
+}
+.vx-alpha code {
+  min-width: 34px;
+  font-size: 11px;
+}
+.vx-ramp-bar {
+  background-size:
+    100% 100%,
+    14px 14px;
+}
+.vx-note {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.vx-ue {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(110, 220, 140, 0.25);
+  background: rgba(110, 220, 140, 0.06);
+  font-size: 12px;
+}
+.vx-ue b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+}
+.vx-ue small {
+  color: var(--muted);
+  font-family: var(--mono, monospace);
+  word-break: break-all;
+}
+.vx-ue small.warn {
+  color: #ffb547;
+}
+/* Yayım tam satır; altta hareket (4 düğme) dar, görünüm (9 düğme) geniş: kutular aynı boyda */
+.vfxlab .fx-params {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.vfxlab .fx-group.g-emit {
+  grid-column: 1 / -1;
+}

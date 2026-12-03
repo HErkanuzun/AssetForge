@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **VFX Lab** (Studios → VFX Lab): particle effects made in the app and written as flipbook atlases for Niagara. Twelve starters (sparks, explosion, flame, smoke puff, magic sparkle, heal aura, shockwave, hit impact, blood splash, poison bubbles, portal, dust motes), Random and New seed, and **Describe it to Claude** (Claude picks the emission, motion, colors and Niagara template; it can also change the open effect).
+  - **One-shot** effects spawn at the start and fade out; **Loop** effects spawn all the time and run from the last frame into the first without a seam.
+  - **Light (additive)** or **Matter (translucent)**, the Niagara emitter template, and a 4 × 4 to 8 × 8 frame grid.
+  - **Color over life** with opacity per stop, and 23 knobs for emission (count, life, angle, spread, speed, source, height, length), motion (gravity, drag, turbulence, swirl) and look (sizes, softness, grain, stretch, glow, flash, shock ring).
+  - Live preview with play, pause and frame stepping, an atlas view and dark, checker or scene backgrounds.
+  - **Write flipbook PNG** writes `vfx/<Name>/T_<Name>_Flipbook.png` (64 to 512 px frames, at most 4096 px) and a grid file for other engines. Names become Unreal-safe (`Büyü pırıltısı` → `BuyuPiriltisi`).
+  - **Send to Unreal** sets up the texture, a flipbook material instance and a Niagara system with its sprite material in the open editor.
+  - An effect bank in the project file.
+- Guide page [VFX Lab](docs/guide/vfx-lab.md), in English and Turkish.
+
+### Tests
+- `tests/vfxLab.test.ts`: every starter draws visible frames and keeps light inside its frame; one-shots fade out; loops are seamless; rendering is repeatable per seed; frames are laid out row by row; additive alpha and translucent coverage; atlas size limit; settings repair; random effects; writing the atlas and grid file; only atlases under `vfx/` can be sent to Unreal.
+
 ## [0.37.1] - 2026-12-03
 
 ### Changed

@@ -1,4 +1,4 @@
-<!-- source: 48a21c0fde (guide/index.md) -->
+<!-- source: f9d39634df (guide/index.md) -->
 # Documentación de AssetForge
 
 AssetForge es una aplicación gratuita y de código abierto para Windows que convierte una breve descripción en
@@ -57,6 +57,7 @@ junto al título indica cuántos de sus campos están rellenos. Cada tarjeta rec
 - [Animation](animation.md): clips de texto a movimiento y sistemas de animación completos (Blend Spaces, Motion Matching).
 - [Sound Studio](sound.md): mezclador multipista, Beat Maker, SFX Lab y Ambience, exportados como WAV para Unreal.
 - [Texture Lab](texture-lab.md): texturas PBR sin costuras creadas a partir de ajustes, con vista previa 3D.
+- [VFX Lab](vfx-lab.md): efectos de partículas dibujados como atlas de flipbook y enviados a Unreal como un sistema Niagara.
 - [Pixel Studio](pixel-studio.md): sprites y animaciones de pixel art, paletas, sprite sheets y GIF.
 - [Blender y otras herramientas](external-tools.md): edita un modelo en Blender y recupéralo al guardar; abre archivos en Krita, GIMP, Aseprite, Audacity o Inkscape.
 - [World](world.md): facciones y regiones, terreno, dispersión de rocas y plantas, cielo y luz.

@@ -74,6 +74,8 @@ import { sfxAi, type SfxAiRequest } from './ai/sfx'
 import { ambAi, type AmbAiRequest } from './ai/ambience'
 import { texAi, type TexAiRequest } from './ai/texture'
 import { saveTexture, type TexFile } from './texture'
+import { vfxAi, type VfxAiRequest } from './ai/vfxLab'
+import { saveVfx, sendVfxToUe } from './vfxLab'
 import { exportPixel, listPixel, readImage, removePixel, savePixel, type PixelExportFile } from './pixel'
 import { paletteAi, type PaletteAiRequest } from './ai/pixel'
 import { storyMarkdown } from '../shared/story'
@@ -361,6 +363,9 @@ function registerIpc(): void {
   handle('texture:save', (name: string, files: TexFile[]) => saveTexture(dir(), String(name ?? ''), files))
   handle('texture:ai', (input: TexAiRequest) => texAi(input))
   handle('texture:show', (folder: string) => showInsideProject(String(folder ?? ''), dir()))
+  handle('vfx:save', (name: string, png: Uint8Array, meta: unknown) => saveVfx(dir(), String(name ?? ''), png, meta))
+  handle('vfx:ue', (file: string, meta: unknown) => sendVfxToUe(dir(), loadProject(dir()), String(file ?? ''), meta))
+  handle('vfx:ai', (input: VfxAiRequest) => vfxAi(input))
   handle('pixel:list', () => listPixel(dir()))
   handle('pixel:save', (doc: unknown) => savePixel(dir(), doc))
   handle('pixel:remove', (id: string) => removePixel(dir(), id))

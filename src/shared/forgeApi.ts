@@ -59,6 +59,11 @@ export function createApi(b: ForgeBridge): ForgeApi {
       ai: (input) => call('texture:ai', input),
       show: (folder) => call('texture:show', folder)
     },
+    vfx: {
+      save: (name, png, meta) => call('vfx:save', name, png, meta),
+      ue: (file, meta) => call('vfx:ue', file, meta),
+      ai: (input) => call('vfx:ai', input)
+    },
     external: {
       tools: () => call('external:tools'),
       open: (toolId, file, jobId) => call('external:open', toolId, file, jobId),

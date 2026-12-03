@@ -27,7 +27,18 @@ export const NAV = [
   {
     id: 'build',
     title: 'Build a game',
-    pages: ['guide/animation.md', 'guide/sound.md', 'guide/texture-lab.md', 'guide/pixel-studio.md', 'guide/external-tools.md', 'guide/world.md', 'guide/game.md', 'guide/story.md', 'guide/release.md']
+    pages: [
+      'guide/animation.md',
+      'guide/sound.md',
+      'guide/texture-lab.md',
+      'guide/vfx-lab.md',
+      'guide/pixel-studio.md',
+      'guide/external-tools.md',
+      'guide/world.md',
+      'guide/game.md',
+      'guide/story.md',
+      'guide/release.md'
+    ]
   },
   { id: 'tools', title: 'Connect tools', pages: ['guide/unreal.md', 'guide/comfyui.md', 'guide/agents.md', 'guide/team.md', 'guide/accounts.md'] },
   { id: 'reference', title: 'Reference', pages: ['reference/nodes.md', 'reference/mcp.md', 'FORMAT.md', 'guide/troubleshooting.md', 'RELEASING.md', 'CHANGELOG.md'] }
