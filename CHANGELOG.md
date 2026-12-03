@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-03
+
 ### Added
 - **🥁 Beat Maker** in the Sound Studio ([guide](docs/guide/sound.md#beat-maker)): a step sequencer with drums and synths made in the app, no samples or services needed.
   - Drum rows (kick, snare, clap, hi-hat, open hat, tom, rim, shaker) with accents, velocity, paint-by-dragging, mute, level, tune and decay.
