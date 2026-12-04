@@ -64,6 +64,11 @@ export function createApi(b: ForgeBridge): ForgeApi {
       ue: (file, meta) => call('vfx:ue', file, meta),
       ai: (input) => call('vfx:ai', input)
     },
+    music: {
+      save: (name, wav, meta) => call('music:save', name, wav, meta),
+      ue: (items) => call('music:ue', items),
+      ai: (input) => call('music:ai', input)
+    },
     external: {
       tools: () => call('external:tools'),
       open: (toolId, file, jobId) => call('external:open', toolId, file, jobId),

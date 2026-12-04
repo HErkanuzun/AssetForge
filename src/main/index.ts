@@ -76,6 +76,8 @@ import { texAi, type TexAiRequest } from './ai/texture'
 import { saveTexture, type TexFile } from './texture'
 import { vfxAi, type VfxAiRequest } from './ai/vfxLab'
 import { saveVfx, sendVfxToUe } from './vfxLab'
+import { musicAi, type MusicAiRequest } from './ai/music'
+import { saveMusic, sendMusicToUe } from './music'
 import { exportPixel, listPixel, readImage, removePixel, savePixel, type PixelExportFile } from './pixel'
 import { paletteAi, type PaletteAiRequest } from './ai/pixel'
 import { storyMarkdown } from '../shared/story'
@@ -366,6 +368,9 @@ function registerIpc(): void {
   handle('vfx:save', (name: string, png: Uint8Array, meta: unknown) => saveVfx(dir(), String(name ?? ''), png, meta))
   handle('vfx:ue', (file: string, meta: unknown) => sendVfxToUe(dir(), loadProject(dir()), String(file ?? ''), meta))
   handle('vfx:ai', (input: VfxAiRequest) => vfxAi(input))
+  handle('music:save', (name: string, wav: Uint8Array, meta: unknown) => saveMusic(dir(), String(name ?? ''), wav, meta))
+  handle('music:ue', (items: unknown) => sendMusicToUe(dir(), loadProject(dir()), items))
+  handle('music:ai', (input: MusicAiRequest) => musicAi(input))
   handle('pixel:list', () => listPixel(dir()))
   handle('pixel:save', (doc: unknown) => savePixel(dir(), doc))
   handle('pixel:remove', (id: string) => removePixel(dir(), id))

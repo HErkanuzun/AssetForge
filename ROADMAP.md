@@ -32,6 +32,7 @@ About **88 %** of the way to 1.0. The core pipeline and every content type (soun
 | Docs for every version in four languages (English, Turkish, Spanish, Chinese), clean addresses, Help opens your version's docs | ✅ Done in 0.37 |
 | VFX Lab (particle effects from settings, seamless loops, flipbook atlas, Claude descriptions, one click into Unreal as texture, flipbook material and Niagara system) | ✅ Done in 0.38 |
 | Dialogue map (branching dialogue as cards and arrows: drag to link or add lines, side panel, tidy up, play-through) | ✅ Done in 0.39 |
+| Music Room (intro, menu, exploration, battle, boss, tension, victory and defeat music composed in the app, orchestral sounds, seamless loops, Claude descriptions, adaptive layers sent to Unreal as one MetaSound) | ✅ Done in 0.40 |
 | Brief chat, production kits, project bible, spreadsheet import | ✅ Done |
 | Producer agent, multi-LLM providers, MCP server and client | ✅ Done |
 | No-key language model | ✅ Done in 0.22: a signed-in Claude Code or Codex on the computer runs the prompt engine, brief chat, quality checks, Project Bible, Producer and agent tasks with the user's subscription |

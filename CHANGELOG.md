@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Music Room** (Music Room in the left menu): game music composed and played in the app, with no files, services or costs.
+  - Eight roles to start from: Intro (builds to a big hit), Main menu, Exploration, Battle, Boss fight, Tension, Victory and Defeat (short stingers). Each starts a new cue with its own tempo, key, mode, arrangement and drums.
+  - The app writes the chords, tune, ostinatos, bass line and drums, and plays them with synthesized strings, staccato strings, brass, choir, piano, harp, flute, bass, epic drums (taiko, toms, snare, timpani, cymbals) and cinematic effects (braams, risers, impacts, drones) in a concert hall. The same settings always give the same music.
+  - Settings: key, mode (minor, harmonic minor, Dorian, Phrygian, major, Lydian, Mixolydian), chord progression written out in the key, chord speed, length (4–32 bars), tune instrument, loop or one-shot, BPM, intensity, tune density and hall, plus a ten-layer mixer with mute and solo. **Random**, **New tune** and **Describe it to Claude**.
+  - The score shows chords, sections, energy, every note in its layer's color, the drums and the waveform; click to play from a spot, Space plays and stops, and changes take over at the same spot while it plays.
+  - Loops run from the end back to the start without a seam (the hall's tail is carried over); one-shots end on the home chord. Every cue is set to −18 LUFS with peaks below −1 dBFS.
+  - A music bank in the project file. **Layers from this theme** makes Exploration, Tension and Battle loops with the same key, tempo, chords and tune.
+  - **Write WAV** writes `audio/music/<Name>/<Name>.wav` (44.1 kHz) with a small info file; **Send to Unreal** imports a looping SoundWave in the SC_Music class, and **Send to Unreal as a set** turns 2–4 matching loops into one MetaSound whose **State** input cross-fades between them.
+- Music Room files show up in the Sound Studio under their own group.
+
+### Tests
+- `tests/musicRoom.test.ts`: settings and presets, chord names, composition (in key, bass on the chord root, cadence, energy, theme layers, determinism), sound (seamless loop, peak, loudness, stinger fade, solo, cached remix) and writing and sending to Unreal.
+
 ## [0.39.0] - 2026-12-03
 
 ### Added

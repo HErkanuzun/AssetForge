@@ -52,6 +52,7 @@ are filled. Each card remembers whether you left it open.
 - [Sound Studio](sound.md): multitrack mixer, Beat Maker, SFX Lab and Ambience, written as WAV for Unreal.
 - [Texture Lab](texture-lab.md): seamless PBR textures made from settings, with a 3D preview.
 - [VFX Lab](vfx-lab.md): particle effects drawn as flipbook atlases and sent to Unreal as a Niagara system.
+- [Music Room](music-room.md): intro, menu, exploration, battle and boss music composed in the app, with adaptive layers for Unreal.
 - [Pixel Studio](pixel-studio.md): pixel-art sprites and animation, palettes, sprite sheets and GIFs.
 - [Blender and other tools](external-tools.md): edit a model in Blender and get it back on save; open files in Krita, GIMP, Aseprite, Audacity or Inkscape.
 - [World](world.md): factions and regions, terrain, scattering rocks and plants, sky and light.

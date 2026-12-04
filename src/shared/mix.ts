@@ -18,7 +18,7 @@ export const SOUND_EXTS = ['.wav', '.mp3', '.ogg', '.flac', '.m4a', '.aac', '.we
 export interface SoundFile {
   file: string
   name: string
-  group: 'generated' | 'sfx' | 'loop' | 'ambience' | 'imported' | 'mix'
+  group: 'generated' | 'sfx' | 'loop' | 'ambience' | 'music' | 'imported' | 'mix'
   /** Üretildiyse asset adı ve amacı */
   asset?: string
   purpose?: string

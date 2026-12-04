@@ -222,6 +222,8 @@ export interface Project {
   textureLab?: TexDesign[]
   /** VFX Laboratuvarı: kayıtlı parçacık efektleri (ayarlar; flipbook PNG'leri vfx/ altında) */
   vfxLab?: VfxDesign[]
+  /** Müzik Odası bankası: yerelde bestelenen oyun müziği parçaları */
+  musicRoom?: MusicCue[]
 }
 
 // ---------------------------------------------------------------------------
@@ -330,6 +332,44 @@ export interface VfxDesign {
   id: string
   name: string
   params: VfxParams
+  at: number
+}
+
+/** Müzik Odası: parçanın oyundaki yeri (düzeni, temposu ve vurmalıları buna göre seçilir) */
+export type MusicRole = 'intro' | 'menu' | 'explore' | 'battle' | 'boss' | 'tension' | 'victory' | 'defeat'
+export type MusicMode = 'minor' | 'harmonic' | 'dorian' | 'phrygian' | 'major' | 'lydian' | 'mixolydian'
+/** Enstrüman katmanları; her birinin seviyesi 0 (kapalı) ile 1 arası */
+export type MusicLayer = 'strings' | 'ostinato' | 'brass' | 'choir' | 'keys' | 'harp' | 'winds' | 'bass' | 'drums' | 'fx'
+/** Melodiyi çalan katman */
+export type MusicLead = 'brass' | 'strings' | 'choir' | 'winds' | 'keys'
+
+export interface MusicParams {
+  role: MusicRole
+  seed: number
+  /** Ton: 0 = C … 11 = B */
+  root: number
+  mode: MusicMode
+  bpm: number
+  bars: number
+  loop: boolean
+  /** 0..1: katmanların ne kadar erken girdiği, vurmalı yoğunluğu */
+  intensity: number
+  /** Gamaya göre akor yürüyüşü sırası */
+  progression: number
+  /** Her akorun süresi (ölçü): aynı temanın katmanlarında akorlar böylece aynı yerde değişir */
+  chordBars: 1 | 2
+  lead: MusicLead
+  /** 0..1: melodi yoğunluğu (0 = melodi yok) */
+  melody: number
+  /** 0..1: salon yankısı */
+  reverb: number
+  levels: Record<MusicLayer, number>
+}
+
+export interface MusicCue {
+  id: string
+  name: string
+  params: MusicParams
   at: number
 }
 

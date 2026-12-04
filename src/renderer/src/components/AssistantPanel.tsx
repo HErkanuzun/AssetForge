@@ -174,6 +174,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
       sound: L('Ses Stüdyosu', 'Sound Studio'),
       texture: L('Doku Laboratuvarı', 'Texture Lab'),
       vfx: L('VFX Laboratuvarı', 'VFX Lab'),
+      music: L('Müzik Odası', 'Music Room'),
       pixel: L('Piksel Atölyesi', 'Pixel Studio'),
       pipeline: L('Hatlar', 'Pipelines'),
       jobs: L('Üretim', 'Production'),

@@ -74,7 +74,7 @@ export function listSounds(dir: string): SoundFile[] {
       continue
     }
     const top = path.relative(audioDir, f).split(path.sep)[0]
-    const group = top === 'mixes' ? 'mix' : top === 'loops' ? 'loop' : top === 'sfx' ? 'sfx' : top === 'ambience' ? 'ambience' : 'imported'
+    const group = top === 'mixes' ? 'mix' : top === 'loops' ? 'loop' : top === 'sfx' ? 'sfx' : top === 'ambience' ? 'ambience' : top === 'music' ? 'music' : 'imported'
     add({ file: f, name: baseName(f), group, at })
   }
   return [...seen.values()].sort((a, b) => b.at - a.at)

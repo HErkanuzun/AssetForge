@@ -16,6 +16,7 @@ import StoryPage from './pages/StoryPage'
 import SoundPage from './pages/SoundPage'
 import TexturePage from './pages/TexturePage'
 import VfxPage from './pages/VfxPage'
+import MusicPage from './pages/MusicPage'
 import PixelPage from './pages/PixelPage'
 import WorldPage from './pages/WorldPage'
 import GameDataPage from './pages/GameDataPage'
@@ -33,7 +34,7 @@ import { L } from '../../shared/i18n'
 import { docsUrl } from '../../shared/docs'
 const ROLE_LABEL: Record<WebRole, string> = { owner: L('Sahip', 'Owner'), editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
 
-export type Page = 'home' | 'library' | 'anim' | 'sound' | 'texture' | 'vfx' | 'pixel' | 'pipeline' | 'jobs' | 'design' | 'story' | 'world' | 'gamedata' | 'release' | 'bible' | 'settings'
+export type Page = 'home' | 'library' | 'anim' | 'sound' | 'texture' | 'vfx' | 'music' | 'pixel' | 'pipeline' | 'jobs' | 'design' | 'story' | 'world' | 'gamedata' | 'release' | 'bible' | 'settings'
 
 interface Nav {
   page: Page
@@ -54,6 +55,7 @@ const TITLES: Record<Page, string> = {
   sound: L('Ses Stüdyosu', 'Sound Studio'),
   texture: L('Doku Laboratuvarı', 'Texture Lab'),
   vfx: L('VFX Laboratuvarı', 'VFX Lab'),
+  music: L('Müzik Odası', 'Music Room'),
   pixel: L('Piksel Atölyesi', 'Pixel Studio'),
   pipeline: L('Üretim Hatları', 'Production Pipelines'),
   jobs: L('Üretim Kuyruğu', 'Production Queue'),
@@ -296,6 +298,12 @@ export default function App() {
     body = (
       <div className="legacy">
         <VfxPage />
+      </div>
+    )
+  else if (page === 'music')
+    body = (
+      <div className="legacy">
+        <MusicPage />
       </div>
     )
   else if (page === 'pixel')

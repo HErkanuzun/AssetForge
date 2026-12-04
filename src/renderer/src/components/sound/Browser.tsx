@@ -11,6 +11,7 @@ const GROUPS: { id: SoundFile['group']; label: string }[] = [
   { id: 'sfx', label: L('Efektler', 'Effects') },
   { id: 'loop', label: L('Döngüler', 'Loops') },
   { id: 'ambience', label: L('Ortam sesleri', 'Ambience') },
+  { id: 'music', label: L('Müzik Odası', 'Music Room') },
   { id: 'imported', label: L('Dışarıdan', 'Imported') },
   { id: 'mix', label: L('Miksler', 'Mixes') }
 ]

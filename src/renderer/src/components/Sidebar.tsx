@@ -32,6 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       it('anim', L('Animasyon', 'Animation'), 'anim'),
       it('sound', L('Ses Stüdyosu', 'Sound Studio'), 'sliders'),
+      it('music', L('Müzik Odası', 'Music Room'), 'music'),
       it('texture', L('Doku Lab', 'Texture Lab'), 'texture'),
       it('vfx', L('VFX Lab', 'VFX Lab'), 'fire'),
       it('pixel', L('Piksel', 'Pixel'), 'pixel')

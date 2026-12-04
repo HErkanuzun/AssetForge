@@ -64,6 +64,7 @@ import type { SfxAiRequest, SfxAiResult } from '../shared/sfx'
 import type { AmbAiRequest, AmbAiResult } from '../shared/ambience'
 import type { TexAiRequest, TexAiResult, TexMap } from '../shared/texture'
 import type { VfxAiRequest, VfxAiResult, VfxSaved, VfxUeResult } from '../shared/vfxLab'
+import type { MusicAiRequest, MusicAiResult, MusicSaved, MusicUeItem, MusicUeResult } from '../shared/music'
 import type { PaletteAiRequest, PaletteAiResult } from '../shared/pixel'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
@@ -133,6 +134,14 @@ export interface ForgeApi {
     ue(file: string, meta: FlipbookMeta): Promise<VfxUeResult>
     /** Tarif edilen efekti parçacık ayarlarına çevirir (kaydetmez) */
     ai(input: VfxAiRequest): Promise<VfxAiResult>
+  }
+  music: {
+    /** Müzik Odası parçasını audio/music/<ad>/<ad>.wav olarak yazar (yanına tempo / ölçü / ton bilgisi) */
+    save(name: string, wav: Uint8Array, meta: { role: string; bpm: number; bars: number; loop: boolean; key: string; seconds: number }): Promise<MusicSaved>
+    /** Yazılmış parçaları açık Unreal editörüne aktarır: döngülü SoundWave'ler ya da (aynı tempo ve uzunlukta 2-4 döngü) uyarlanabilir müzik MetaSound'u */
+    ue(items: MusicUeItem[]): Promise<MusicUeResult>
+    /** Tarif edilen müziği besteci ayarlarına çevirir (kaydetmez) */
+    ai(input: MusicAiRequest): Promise<MusicAiResult>
   }
   sound: {
     list(): Promise<SoundFile[]>
