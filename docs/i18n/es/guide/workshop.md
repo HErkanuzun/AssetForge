@@ -1,10 +1,13 @@
-<!-- source: 06bceb7225 (guide/workshop.md) -->
+<!-- source: c2cb886925 (guide/workshop.md) -->
 # Crea tu primer asset
 
 ## 1. Descríbelo en el Workshop {#1-describe-it-in-the-workshop}
 
 El **Workshop** pregunta "What shall we make?". Escribe una idea ("una camioneta oxidada cruzando el desierto"),
 suelta una imagen de referencia o haz clic en una casilla de **What kind of thing?**.
+
+El director necesita un modelo de lenguaje. Si todavía no hay ninguno conectado, el botón dice **Connect a
+language model first** y abre **Settings → Accounts and API**; consulta [Conecta los servicios](install.md#connect-services).
 
 El director de IA responde con unas cuantas preguntas en las que puedes hacer clic: estilo, colores,
 presupuesto de polígonos, tamaño, mundo del juego. Elige respuestas o escribe las tuyas. Mientras habláis, la

@@ -2,13 +2,35 @@
 // Arayüz dili: dil seçimi, L() / locale / durum etiketleri ve İngilizce açılışta paylaşılan modüllerin
 // İngilizce oluşup Türkçe yazılmış verileri yine tanıması.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { aiLang, getLang, L, langFromSetting, locale, resolveLang, setLang, statusLabel, systemLang } from '../src/shared/i18n'
+import { aiLang, getLang, L, langFromSetting, locale, resolveLang, setLang, setSystemLocale, statusLabel, systemLang, systemLocale } from '../src/shared/i18n'
 
 const TR_CHARS = /[çğıöşüÇĞİÖŞÜ]/
 
 afterEach(() => setLang('tr'))
 
 describe('dil seçimi', () => {
+  it('sistem dili tek kaynaktan: ana sürecin verdiği dil, arayüzde preload’un aktardığı dil, en son tarayıcı dili', () => {
+    const g = globalThis as { forgeSystemLocale?: string }
+    const forced = process.env.FORGE_LANG
+    try {
+      delete process.env.FORGE_LANG
+      // v0.39 raporu: ekran dili İngilizce, bölge Türkiye → arayüz İngilizce, hata mesajları Türkçe çıkıyordu
+      g.forgeSystemLocale = 'en-US'
+      expect(systemLocale()).toBe('en-US')
+      expect(langFromSetting('auto')).toBe('en')
+      setSystemLocale('tr-TR')
+      expect(systemLocale()).toBe('tr-TR')
+      expect(langFromSetting('auto')).toBe('tr')
+      process.env.FORGE_LANG = 'en'
+      expect(langFromSetting('auto')).toBe('en')
+    } finally {
+      setSystemLocale('')
+      delete g.forgeSystemLocale
+      if (forced === undefined) delete process.env.FORGE_LANG
+      else process.env.FORGE_LANG = forced
+    }
+  })
+
   it('sistem yereli Türkçe ise Türkçe, değilse İngilizce', () => {
     expect(systemLang('tr-TR')).toBe('tr')
     expect(systemLang('tr')).toBe('tr')

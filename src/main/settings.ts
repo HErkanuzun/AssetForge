@@ -79,6 +79,13 @@ function detectBlender(): string {
   return ''
 }
 
+/** İlk projenin klasörü; adı arayüz dilinde ("Projem" / "My project"). Eski sürümün "Projem" klasörü varsa o kalır */
+function defaultProjectDir(): string {
+  const root = path.join(app.getPath('documents'), 'AssetForge')
+  const legacy = path.join(root, 'Projem')
+  return fs.existsSync(legacy) ? legacy : path.join(root, L('Projem', 'My project'))
+}
+
 function defaults(): SettingsFile {
   return {
     claudeModel: 'claude-opus-5-5',
@@ -93,7 +100,7 @@ function defaults(): SettingsFile {
     blenderPath: detectBlender(),
     ueMcpUrl: 'http://127.0.0.1:8000/mcp',
     ueProject: '',
-    projectDir: path.join(app.getPath('documents'), 'AssetForge', 'Projem'),
+    projectDir: defaultProjectDir(),
     // 44.1 kHz PCM ElevenLabs Pro plan ister; 24 kHz tüm planlarda çalışır
     audioFormat: 'pcm_24000',
     concurrency: 2,

@@ -11,10 +11,11 @@ import { useStore } from '../store'
 import { Icon } from './icons'
 import { Modal } from './overlay'
 
+/** Metin üreten motor seçimi (Oyun Tasarımı, Oyun Verisi, Yapay zekâyla doldur). Adlar kısa: dar seçicide kesilmesin */
 export const AI_ENGINES: { value: AiEngine; label: string }[] = [
-  { value: 'claude-code', label: L('Claude Code (aboneliğinle)', 'Claude Code (your subscription)') },
-  { value: 'codex', label: L('Codex CLI (aboneliğinle)', 'Codex CLI (your subscription)') },
-  { value: 'api', label: L('API (Ayarlar’daki LLM)', 'API (the LLM in Settings)') }
+  { value: 'claude-code', label: L('Claude Code (abonelik)', 'Claude Code (subscription)') },
+  { value: 'codex', label: L('Codex (abonelik)', 'Codex (subscription)') },
+  { value: 'api', label: L('API (Ayarlar’daki model)', 'API (model in Settings)') }
 ]
 
 const ENGINE_KEY = 'forge.ai.engine'

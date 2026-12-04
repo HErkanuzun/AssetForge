@@ -6,6 +6,8 @@ import { Icon, ForgeMark } from '../components/icons'
 import KindArt, { KIND_THEME } from '../components/KindArt'
 import { AssetThumb, hashSeed } from '../components/Thumb'
 import { forgeUrl, useStore } from '../store'
+import { useNav } from '../App'
+import { settingsSectionOf } from '../settingsLink'
 
 import { L, locale } from '../../../shared/i18n'
 const GROUPS: { id: KitItem['group']; label: string; icon: 'cube' | 'texture' | 'sound' | 'fire' | 'anim' }[] = [
@@ -34,7 +36,8 @@ function parseOption(o: BriefOption): { label: string; rec: boolean } {
 }
 
 export default function BriefPage({ id, firstMessage, onBack }: { id: string; firstMessage?: string; onBack: () => void }) {
-  const { project, toast, update, saveNow, startRun } = useStore()
+  const { project, toast, update, saveNow, startRun, me } = useStore()
+  const nav = useNav()
   const [brief, setBrief] = useState<Brief | null>(null)
   const [stream, setStream] = useState('')
   const [thinking, setThinking] = useState(false)
@@ -57,8 +60,12 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
       const b = await window.forge.brief.send(id, input)
       setBrief(b)
     } catch (e) {
-      toast(L('Yönetmen yanıt veremedi: ', 'The director could not reply: ') + (e as Error).message, 'error')
-      window.forge.brief.get(id).then((b) => b && setBrief(b))
+      // Ana süreç hatayı sohbete yazar; bildirim yalnız hata sohbete düşmediyse (ör. bağlantı kesildi) çıkar
+      const msg = (e as Error).message
+      const b = await window.forge.brief.get(id).catch(() => null)
+      if (b) setBrief(b)
+      const last = b?.view[b.view.length - 1]
+      if (!(last?.kind === 'event' && last.text.includes(msg))) toast(L('Yönetmen yanıt veremedi: ', 'The director could not reply: ') + msg, 'error')
     } finally {
       setBusy(false)
       setThinking(false)
@@ -83,7 +90,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
       if (e.briefId !== id) return
       if (e.type === 'delta') setStream((s) => s + e.text)
       else if (e.type === 'thinking') setThinking(e.on)
-      else if (e.type === 'error') toast(e.error, 'error')
+      // 'error' olayı: hata zaten sohbete yazıldı (aynı hata üç kez görünmesin)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
@@ -226,12 +233,19 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
             </div>
           )}
           {brief.view.map((v, i) => {
-            if (v.kind === 'event')
+            if (v.kind === 'event') {
+              const section = settingsSectionOf(v.text)
               return (
-                <div key={i} className="event">
-                  {v.text}
+                <div key={i} className={`event ${section ? 'has-action' : ''}`}>
+                  <span>{v.text}</span>
+                  {section && (!me || me.role === 'owner') && (
+                    <button className="btn ghost sm" onClick={() => nav.openSettings(section)}>
+                      {L('Ayarları aç', 'Open settings')}
+                    </button>
+                  )}
                 </div>
               )
+            }
             if (v.kind === 'assistant')
               return (
                 <div key={i} className="msg ai">
@@ -246,7 +260,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                 <div key={i} className="msg user">
                   <div>
                     {v.text && <div className="bubble">{v.text}</div>}
-                    {(v.images?.length || v.links?.length) && (
+                    {!!(v.images?.length || v.links?.length) && (
                       <div className="msg-attach">
                         {v.images?.map((f) => (
                           <img key={f} src={forgeUrl(f)} alt="" />

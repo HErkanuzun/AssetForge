@@ -19,11 +19,24 @@ export function resolveLang(setting: LangSetting | undefined, locale: string | u
   return setting === 'tr' || setting === 'en' ? setting : systemLang(locale)
 }
 
-function systemLocale(): string {
+/**
+ * Sistem dili tek kaynaktan gelir: masaüstünde ana süreç bunu Windows'un tercih edilen (ekran) dilinden bir kez
+ * belirler (setSystemLocale) ve pencereye aktarır (preload → window.forgeSystemLocale). Böylece arayüz ile ana
+ * sürecin hata mesajları aynı dilde olur; eskiden arayüz ekran dilini, ana süreç bölge ayarını okuyordu.
+ */
+let systemOverride = ''
+export function setSystemLocale(locale: string | undefined): void {
+  systemOverride = locale ?? ''
+}
+
+export function systemLocale(): string {
   try {
     // FORGE_LANG=tr|en: testler ve otomatik denemeler için sistem dilini ezer
     const forced = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.FORGE_LANG
     if (forced) return forced
+    if (systemOverride) return systemOverride
+    const fromMain = (globalThis as { forgeSystemLocale?: unknown }).forgeSystemLocale
+    if (typeof fromMain === 'string' && fromMain) return fromMain
     const nav = (globalThis as { navigator?: { language?: string } }).navigator
     return nav?.language || Intl.DateTimeFormat().resolvedOptions().locale
   } catch {

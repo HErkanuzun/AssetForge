@@ -5,6 +5,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Fixes from the v0.39.0 pre-release test report.
+
+### Fixed
+- **3D previews on computers without WebGL** (Texture Lab, model viewer, animation preview): the page no longer goes blank. The preview says that 3D can't open on this computer, and the rest of the page keeps working.
+- **A page that fails no longer blanks the whole window.** It shows what went wrong with **Retry**, **Copy details** and **Open log**; other pages keep working.
+- The brief card could show a stray "0" when a brief had no images or links.
+- **Settings paths in messages** pointed to sections that no longer exist (for example "Settings → Claude", "Settings → Blender"). Every message now names the real section ("Settings → Local tools → Blender"), and a message that names one has an **Open settings** button that goes there. A test checks every path in the code.
+- **Documentation site:** `/en/`, `/tr/`, `/v/0.39/` and `/v/0.39/tr/` returned "not found"; they now open the guide. The Settings link reads **Documentation** (it opens the guide in your language when there is one).
+- With the language on **Automatic**, AssetForge follows the Windows display language, in the main window and in messages from the background.
+- **Workshop:** the floating vehicle card no longer covers the title.
+- **Start without a language model:** instead of the same error three times, the button reads **Connect a language model first** and opens Settings → Accounts and API, with a line saying what to connect. A director error shows once, in the chat, with **Open settings** when it names a setting.
+- **Animation Studio** has the same page header as the other studios, in every state.
+- **Texture Lab and VFX Lab:** the view tabs over the preview have a dark backdrop, so they stay readable over light textures and backgrounds.
+- **Engine selector** (Game Design, Game Data, Fill with AI): shorter names ("Claude Code (subscription)") that are no longer cut off.
+- **Quick connect** cards are the same height, and the Llama-3 licence link sits under the Connect button.
+- The first project's folder is named in the interface language ("My project" in English). An existing "Projem" folder is kept.
+
+### Tests
+- `tests/settingsPaths.test.ts`: every "Settings → …" path in the code starts with a real section, and messages map to the right section.
+- `tests/llmReady.test.ts`: when a language model counts as connected (Claude key, a CLI on this computer, or an added provider with a key).
+- `tests/docsSite.test.ts`: the language and version roots of the documentation site redirect to the guide.
+- `tests/i18n.test.ts`: the system language order (FORGE_LANG, the Windows language from the main process, the browser).
+
 ## [0.41.1] - 2026-12-04
 
 ### Added

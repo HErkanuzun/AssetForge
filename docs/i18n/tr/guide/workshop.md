@@ -1,10 +1,13 @@
-<!-- source: 06bceb7225 (guide/workshop.md) -->
+<!-- source: c2cb886925 (guide/workshop.md) -->
 # İlk asset'inizi üretin
 
 ## 1. Atölye'de tarif edin {#1-describe-it-in-the-workshop}
 
 **Atölye** "Ne üretelim?" diye sorar. Bir fikir yazın ("çölde ilerleyen paslı bir kamyonet"), bir referans
 görsel bırakın ya da **Ne tür bir şey?** altındaki bir kutucuğa tıklayın.
+
+Yönetmenin bir dil modeline ihtiyacı vardır. Henüz bağlı değilse düğmede **Önce bir dil modeli bağla** yazar ve
+düğme **Ayarlar → Hesaplar ve API** bölümünü açar; bkz. [Hizmetleri bağlayın](install.md#connect-services).
 
 Yapay zekâ yönetmeni tıklanabilir birkaç soruyla yanıt verir: tarz, renkler, poligon bütçesi, boyut, oyun
 dünyası. Yanıtları seçin ya da kendiniz yazın. Siz konuşurken sağdaki **Brief kartı** dolar (tarz, kategori,

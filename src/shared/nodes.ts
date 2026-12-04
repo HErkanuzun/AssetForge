@@ -756,8 +756,8 @@ export const NODE_DEFS: NodeDef[] = [
         type: 'text',
         default: '',
         help: L(
-          'Boş = ilki. Ayarlar → Özel arka uçlar → “Uç noktaları göster” ile görün (ör. /predict)',
-          'Empty = the first one. See them under Settings → Custom backends → “Show endpoints” (e.g. /predict)'
+          'Boş = ilki. Ayarlar → Yerel araçlar → Özel arka uçlar → “Uç noktaları göster” ile görün (ör. /predict)',
+          'Empty = the first one. See them under Settings → Local tools → Custom backends → “Show endpoints” (e.g. /predict)'
         )
       },
       { id: 'text', label: L('Metin (prompt bağlı değilse)', 'Text (if no prompt is connected)'), type: 'textarea', default: '' },
@@ -811,8 +811,8 @@ export const NODE_DEFS: NodeDef[] = [
           ['codex', L('Codex CLI (aboneliğinle)', 'Codex CLI (your subscription)')]
         ),
         help: L(
-          'API: Ayarlar → Yapay zekâ’daki sağlayıcı. Claude Code / Codex: bilgisayarında kurulu, giriş yapılmış CLI',
-          'API: the provider in Settings → AI. Claude Code / Codex: the CLI installed and signed in on your computer'
+          'API: Ayarlar → Yapay zeka modelleri’ndeki sağlayıcı. Claude Code / Codex: bilgisayarında kurulu, giriş yapılmış CLI',
+          'API: the provider in Settings → AI models. Claude Code / Codex: the CLI installed and signed in on your computer'
         )
       },
       {
@@ -829,7 +829,10 @@ export const NODE_DEFS: NodeDef[] = [
         type: 'select',
         default: '',
         source: 'mcp',
-        help: L('Ayarlar → MCP’de eklediğin sunucular. Bu düğümde onay sormadan çalışırlar', 'Servers you added under Settings → MCP. In this node they run without asking for approval')
+        help: L(
+          'Ayarlar → MCP ve dış araçlar’da eklediğin sunucular. Bu düğümde onay sormadan çalışırlar',
+          'Servers you added under Settings → MCP and external tools. In this node they run without asking for approval'
+        )
       },
       {
         id: 'shell',

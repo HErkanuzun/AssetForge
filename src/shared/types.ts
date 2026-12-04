@@ -1624,7 +1624,7 @@ export type LlmKind = 'anthropic' | 'openai' | 'cli'
 /** Bu bilgisayarda kurulu, dil modeli olarak kullanılabilen CLI */
 export type CliEngine = 'claude' | 'codex'
 
-/** Claude Code / Codex CLI'nın durumu (Ayarlar → Bağlantılar) */
+/** Claude Code / Codex CLI'nın durumu (Ayarlar → Hesaplar ve API) */
 export interface CliStatus {
   engine: CliEngine
   name: string

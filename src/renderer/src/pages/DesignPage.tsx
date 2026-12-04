@@ -29,6 +29,7 @@ import { useStore } from '../store'
 import { umgPlan, type UmgAction, type UmgPlan, type UmgResult } from '../../../shared/umg'
 import { GENRES, applyGenre, genreById, type GenreId } from '../../../shared/genres'
 import { Fold, filled } from '../components/Fold'
+import { AI_ENGINES } from '../components/AiFill'
 import '../design.css'
 
 import { L } from '../../../shared/i18n'
@@ -229,12 +230,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'unreal', label: 'Unreal' }
 ]
 
-const ENGINES: { value: Engine; label: string }[] = [
-  { value: 'claude-code', label: L('Claude Code (aboneliğinle)', 'Claude Code (your subscription)') },
-  { value: 'codex', label: L('Codex CLI (aboneliğinle)', 'Codex CLI (your subscription)') },
-  { value: 'api', label: L('API (Ayarlar’daki LLM)', 'API (the LLM in Settings)') }
-]
-
 const WIDGETS: { value: UiWidgetType; label: string }[] = [
   { value: 'text', label: L('Metin', 'Text') },
   { value: 'button', label: L('Düğme', 'Button') },
@@ -376,7 +371,7 @@ function AiBar({ section, design, onResult }: { section: DesignSection; design: 
                 setEngine(v as Engine)
                 writePref('forge.design.engine', v)
               }}
-              options={ENGINES}
+              options={AI_ENGINES}
             />
           </Field>
         </div>

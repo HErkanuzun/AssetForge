@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Doku Laboratuvarı 3B önizleme: küre, küp ya da zemin üzerinde PBR malzeme (renk, normal, ORM, yükseklik)
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { TexMap } from '../../../../shared/texture'
+import { makeRenderer, NoWebGL } from '../webgl'
 
 export type TexShape = 'sphere' | 'cube' | 'plane'
 
@@ -12,10 +13,15 @@ export function TexPreview3D(props: { canvases: Record<TexMap, HTMLCanvasElement
   const host = useRef<HTMLDivElement>(null)
   const api = useRef<{ refresh: () => void; shape: (s: TexShape) => void; flip: (gl: boolean) => void } | null>(null)
   const h = props.height ?? 340
+  const [noGl, setNoGl] = useState(false)
 
   useEffect(() => {
     const el = host.current!
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    const renderer = makeRenderer({ antialias: true, alpha: true })
+    if (!renderer) {
+      setNoGl(true)
+      return
+    }
     renderer.setPixelRatio(window.devicePixelRatio)
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -144,5 +150,9 @@ export function TexPreview3D(props: { canvases: Record<TexMap, HTMLCanvasElement
     api.current?.refresh()
   }, [props.version])
 
-  return <div ref={host} className="tx-3d" style={{ height: h }} />
+  return (
+    <div ref={host} className="tx-3d" style={{ height: h }}>
+      {noGl && <NoWebGL height={h} />}
+    </div>
+  )
 }

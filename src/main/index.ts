@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import './langBoot'
+import { SYSTEM_LOCALE } from './langBoot'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, Notification, protocol, shell, Tray } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -348,7 +348,9 @@ function createWindow(): void {
       nodeIntegration: false,
       sandbox: true,
       webviewTag: false,
-      spellcheck: false
+      spellcheck: false,
+      // Arayüzün "otomatik" dili ana süreçle aynı kaynaktan (langBoot)
+      additionalArguments: [`--forge-sys-locale=${SYSTEM_LOCALE}`]
     }
   })
   // Arayüz hatalarını da günlüğe yaz (yakalanmamış istisnalar konsola "error" olarak düşer)
@@ -1000,7 +1002,7 @@ app.whenReady().then(() => {
     if (now && !signedIn) void cloudOnSignIn()
     signedIn = now
   })
-  // Pencereli ya da yalnızca sunucu (--headless ya da Ayarlar → Web → "Pencere açılmasın"); giriş gerekiyorsa pencere
+  // Pencereli ya da yalnızca sunucu (--headless ya da Ayarlar → Web ve paylaşım → "Pencere açılmasın"); giriş gerekiyorsa pencere
   const cfg = getSettings().web
   const headless = !devHook && accountActive() && (process.argv.includes('--headless') || (cfg.enabled && cfg.headless))
   if (headless) {

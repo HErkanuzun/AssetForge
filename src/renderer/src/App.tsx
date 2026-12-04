@@ -3,6 +3,8 @@ import { createContext, Fragment, useContext, useEffect, useMemo, useState } fro
 import AssistantPanel from './components/AssistantPanel'
 import { useAccount } from './components/AccountGate'
 import { ConfirmHost, Tip } from './components/overlay'
+import { PageBoundary } from './components/ErrorBoundary'
+import { settingsSectionOf } from './settingsLink'
 import { CloudProjectsModal } from './components/CloudCard'
 import { CLOUD_PAGES, desktopOnlyMessage } from './cloud/desktopOnly'
 import { Icon } from './components/icons'
@@ -46,6 +48,8 @@ interface Nav {
   briefId?: string
   /** Yapımcı panelini aç */
   openAssistant: () => void
+  /** Ayarları belirli bir bölümde aç (ör. 'connect' = Hesaplar ve API) */
+  openSettings: (section: string) => void
 }
 const NavCtx = createContext<Nav | null>(null)
 export const useNav = (): Nav => useContext(NavCtx)!
@@ -171,6 +175,17 @@ export default function App() {
     setPage('settings')
   }
 
+  /** Bildirimdeki "Ayarlar → …" yönlendirmesinin bölümünü açar */
+  const openSettingsSection = (section: string) => {
+    try {
+      sessionStorage.setItem('forge.settingsJump', section)
+    } catch {
+      /* depolama kapalı */
+    }
+    window.dispatchEvent(new CustomEvent('forge:settings-section', { detail: section }))
+    setPage('settings')
+  }
+
   const nav: Nav = {
     page,
     go: (p) => {
@@ -183,7 +198,8 @@ export default function App() {
       setPage('home')
     },
     briefId: page === 'home' ? brief?.id : undefined,
-    openAssistant: () => setAssistant(true)
+    openAssistant: () => setAssistant(true),
+    openSettings: (section) => openSettingsSection(section)
   }
 
   const commands = useMemo(() => {
@@ -472,7 +488,9 @@ export default function App() {
           <div className="content">
             {/* Sayfa değişince yumuşak geçiş (anahtar değişir → giriş animasyonu yeniden oynar) */}
             <div key={page + (page === 'home' && brief ? ':' + brief.id : '')} className="page-anim">
-              <Fragment key={remount}>{body}</Fragment>
+              <PageBoundary resetKey={page + (page === 'home' && brief ? ':' + brief.id : '')}>
+                <Fragment key={remount}>{body}</Fragment>
+              </PageBoundary>
             </div>
             {assistant && !cloud && <AssistantPanel onClose={() => setAssistant(false)} />}
           </div>
@@ -489,11 +507,19 @@ export default function App() {
               </button>
             </div>
           )}
-          {toasts.map((t) => (
-            <div key={t.id} className={`toast ${t.kind}`}>
-              {t.text}
-            </div>
-          ))}
+          {toasts.map((t) => {
+            const section = canSettings ? settingsSectionOf(t.text) : null
+            return (
+              <div key={t.id} className={`toast ${t.kind} ${section ? 'has-action' : ''}`}>
+                <span>{t.text}</span>
+                {section && (
+                  <button className="btn ghost sm" onClick={() => openSettingsSection(section)}>
+                    {L('Ayarları aç', 'Open settings')}
+                  </button>
+                )}
+              </div>
+            )
+          })}
         </div>
       </div>
     </NavCtx.Provider>

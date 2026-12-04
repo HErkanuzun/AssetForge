@@ -26,7 +26,7 @@ const HINT: Record<string, string> = {
 }
 
 const MISSING: Record<string, string> = {
-  model: L('Blender bulunamadı: Ayarlar → Blender yolu', 'Blender not found: Settings → Blender path'),
+  model: L('Blender bulunamadı: Ayarlar → Yerel araçlar → Blender', 'Blender not found: Settings → Local tools → Blender'),
   image: L('Krita, GIMP ya da Aseprite kurulursa burada görünür', 'Krita, GIMP or Aseprite show up here once installed'),
   audio: L('Audacity kurulursa burada görünür', 'Audacity shows up here once installed'),
   vector: L('Inkscape kurulursa burada görünür', 'Inkscape shows up here once installed')

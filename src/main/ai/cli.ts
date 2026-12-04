@@ -31,12 +31,12 @@ export function findCli(name: CliEngine): string {
   throw new Error(
     name === 'claude'
       ? L(
-          'Claude Code bulunamadı. Kurulum: https://claude.com/claude-code (sonra Ayarlar → Bağlantılar’dan giriş yapın)',
-          'Claude Code not found. Install: https://claude.com/claude-code (then sign in from Settings → Connections)'
+          'Claude Code bulunamadı. Kurulum: https://claude.com/claude-code (sonra Ayarlar → Hesaplar ve API’den giriş yapın)',
+          'Claude Code not found. Install: https://claude.com/claude-code (then sign in from Settings → Accounts and API)'
         )
       : L(
-          'Codex CLI bulunamadı. Kurulum: https://developers.openai.com/codex (sonra Ayarlar → Bağlantılar’dan giriş yapın)',
-          'Codex CLI not found. Install: https://developers.openai.com/codex (then sign in from Settings → Connections)'
+          'Codex CLI bulunamadı. Kurulum: https://developers.openai.com/codex (sonra Ayarlar → Hesaplar ve API’den giriş yapın)',
+          'Codex CLI not found. Install: https://developers.openai.com/codex (then sign in from Settings → Accounts and API)'
         )
   )
 }
@@ -117,8 +117,8 @@ export function cliError(engine: CliEngine, text: string, code: number): Error {
   if (/not logged in|please (run|use) .{0,20}login|\/login|invalid api key|invalid x-api-key|oauth token|authentication[_ ]?(error|failed)|unauthori[sz]ed|\b401\b/i.test(t))
     return new Error(
       L(
-        `${name} bu bilgisayarda giriş yapılmamış ya da girişin süresi dolmuş. Ayarlar → Bağlantılar → “Bu bilgisayardaki yapay zekâ” → Giriş yap`,
-        `${name} is not signed in on this computer, or the sign-in has expired. Settings → Connections → “AI on this computer” → Sign in`
+        `${name} bu bilgisayarda giriş yapılmamış ya da girişin süresi dolmuş. Ayarlar → Hesaplar ve API → “Bu bilgisayardaki yapay zekâ” → Giriş yap`,
+        `${name} is not signed in on this computer, or the sign-in has expired. Settings → Accounts and API → “AI on this computer” → Sign in`
       )
     )
   if (/usage limit|rate[_ ]limit|limit reached|quota|too many requests|\b429\b/i.test(t))

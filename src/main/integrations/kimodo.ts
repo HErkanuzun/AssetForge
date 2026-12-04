@@ -84,7 +84,7 @@ export async function kimodoStatus(): Promise<KimodoStatus> {
         id: 'token',
         label: L('Hugging Face erişimi (Llama-3-8B)', 'Hugging Face access (Llama-3-8B)'),
         done: !!st.token && hasToken,
-        hint: hasToken ? undefined : L('Ayarlar → Hugging Face anahtarı', 'Settings → Hugging Face key')
+        hint: hasToken ? undefined : L('Ayarlar → Hesaplar ve API → Hugging Face', 'Settings → Accounts and API → Hugging Face')
       },
       { id: 'start', label: L('Üretim servisi', 'Generation service'), done: h.ok || !!st.running, hint: st.running && !h.ok ? 'yükleniyor… (ilk açılışta modeller iner)' : undefined }
     ]
@@ -108,7 +108,7 @@ export async function kimodoStatus(): Promise<KimodoStatus> {
       id: 'token',
       label: L('Hugging Face erişimi (Llama-3-8B)', 'Hugging Face access (Llama-3-8B)'),
       done: !!st.token && hasToken,
-      hint: hasToken ? undefined : L('Ayarlar → Hugging Face anahtarı', 'Settings → Hugging Face key')
+      hint: hasToken ? undefined : L('Ayarlar → Hesaplar ve API → Hugging Face', 'Settings → Accounts and API → Hugging Face')
     },
     { id: 'build', label: L('Docker imajı (~15 GB)', 'Docker image (~15 GB)'), done: !!st.image },
     { id: 'start', label: L('Üretim servisi', 'Generation service'), done: h.ok || !!st.running }

@@ -72,9 +72,9 @@ AssetForge pipelines are built from 33 node types. Connect outputs to inputs of 
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| Engine | select | API (the LLM in Settings) | API: the provider in Settings → AI. Claude Code / Codex: the CLI installed and signed in on your computer · Options: API (the LLM in Settings), Claude Code (your subscription), Codex CLI (your subscription) |
+| Engine | select | API (the LLM in Settings) | API: the provider in Settings → AI models. Claude Code / Codex: the CLI installed and signed in on your computer · Options: API (the LLM in Settings), Claude Code (your subscription), Codex CLI (your subscription) |
 | LLM (API engine) | select | — | Empty = the Producer assistant’s model · Options come from Settings (llm) |
-| Tools (MCP) | select | — | Servers you added under Settings → MCP. In this node they run without asking for approval · Options come from Settings (mcp) |
+| Tools (MCP) | select | — | Servers you added under Settings → MCP and external tools. In this node they run without asking for approval · Options come from Settings (mcp) |
 | Allow terminal | bool | false | Can run commands (blender --background, ffmpeg, python…). Only turn on for tasks you trust |
 | Task | textarea | — | What should it do? E.g. "Build a low-poly model of the asset in Blender, make the wheels separate objects, save as GLB". {asset} = asset name |
 | Expected output | select | 3D model | Options: 3D model, Image, Audio, Whatever it makes |
@@ -137,7 +137,7 @@ AssetForge pipelines are built from 33 node types. Connect outputs to inputs of 
 |---|---|---|---|
 | App | select | — | If a custom backend is selected, it starts by itself when needed. Empty = the address below · Options come from Settings (backend) |
 | Address (if no backend is selected) | text | — | e.g. http://127.0.0.1:7860 or https://user-app.hf.space |
-| Endpoint | text | — | Empty = the first one. See them under Settings → Custom backends → “Show endpoints” (e.g. /predict) |
+| Endpoint | text | — | Empty = the first one. See them under Settings → Local tools → Custom backends → “Show endpoints” (e.g. /predict) |
 | Text (if no prompt is connected) | textarea | — | — |
 | Fixed values (JSON) | textarea | — | Parameter name or label → value, e.g. {"steps": 30, "guidance_scale": 7} |
 | Seed | number | -1 | -1 = random |

@@ -48,8 +48,8 @@ export async function downloadPack(id: string, log: (m: string) => void, progres
   if (!fs.existsSync(path.join(getSettings().comfyHome, 'ComfyUI', 'main.py')))
     throw new Error(
       L(
-        'Bu bilgisayarda AssetForge’un kurduğu ComfyUI yok (Ayarlar → ComfyUI → Kur). Başka bir sunucu için modelleri o bilgisayara indirin.',
-        'There is no AssetForge-installed ComfyUI on this computer (Settings → ComfyUI → Install). For another server, download the models on that computer.'
+        'Bu bilgisayarda AssetForge’un kurduğu ComfyUI yok (Ayarlar → Yerel araçlar → ComfyUI → Kur). Başka bir sunucu için modelleri o bilgisayara indirin.',
+        'There is no AssetForge-installed ComfyUI on this computer (Settings → Local tools → ComfyUI → Install). For another server, download the models on that computer.'
       )
     )
   const token = getSecret('huggingface')
@@ -64,7 +64,13 @@ export async function downloadPack(id: string, log: (m: string) => void, progres
     log(`↓ ${m.name} → models/${m.dir}`)
     const res = await fetch(m.url, { signal, redirect: 'follow', headers: token ? { Authorization: `Bearer ${token}` } : {} })
     if (!res.ok || !res.body) {
-      const hint = res.status === 401 || res.status === 403 ? ' (bu model için Hugging Face hesabı ve lisans onayı gerekebilir: Ayarlar → Hugging Face anahtarı)' : ''
+      const hint =
+        res.status === 401 || res.status === 403
+          ? L(
+              ' (bu model için Hugging Face hesabı ve lisans onayı gerekebilir: Ayarlar → Hesaplar ve API → Hugging Face)',
+              ' (this model may need a Hugging Face account and licence approval: Settings → Accounts and API → Hugging Face)'
+            )
+          : ''
       throw new Error(`${m.name} indirilemedi: HTTP ${res.status}${hint}`)
     }
     const total = Number(res.headers.get('content-length') ?? 0)

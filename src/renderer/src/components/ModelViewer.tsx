@@ -8,6 +8,7 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
 import { L, locale } from '../../../shared/i18n'
+import { makeRenderer, NoWebGL } from './webgl'
 type View = 'lit' | 'wire' | 'normals'
 
 export interface ModelInfo {
@@ -30,10 +31,15 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
   const [showUcx, setShowUcx] = useState(true)
   const [info, setInfo] = useState<ModelInfo | null>(null)
   const [err, setErr] = useState('')
+  const [noGl, setNoGl] = useState(false)
 
   useEffect(() => {
     const el = host.current!
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    const renderer = makeRenderer({ antialias: true, alpha: true })
+    if (!renderer) {
+      setNoGl(true)
+      return
+    }
     renderer.setPixelRatio(window.devicePixelRatio)
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -129,7 +135,9 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
 
   return (
     <div className="model-viewer">
-      <div ref={host} style={{ height, borderRadius: 10, overflow: 'hidden', background: 'radial-gradient(circle at 50% 40%, #1d2130, #0b0d13)' }} />
+      <div ref={host} style={{ height, borderRadius: 10, overflow: 'hidden', background: 'radial-gradient(circle at 50% 40%, #1d2130, #0b0d13)' }}>
+        {noGl && <NoWebGL height={height} compact />}
+      </div>
       <div className="row wrap small" style={{ gap: 8, marginTop: 6, alignItems: 'center' }}>
         <div className="seg">
           {(['lit', 'wire', 'normals'] as View[]).map((v) => (

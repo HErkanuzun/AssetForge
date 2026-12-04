@@ -718,6 +718,16 @@ export function buildSite(out = path.join(ROOT, 'site'), opts = {}) {
       `<script>${pickLangJs(latest.langs)}location.replace(${toJs}+location.hash)</script>` +
       `<noscript><meta http-equiv="refresh" content="0; url=${fallbackHref}"></noscript><a href="${fallbackHref}">AssetForge documentation</a></html>`
     fs.writeFileSync(path.join(out, 'index.html'), redirect(`pick+'/guide/'`, 'en/guide/'))
+    // Dil ve sürüm kökleri (…/tr/, …/v/0.39/, …/v/0.39/tr/) rehberin girişine gider; yoksa 404 olurlardı
+    for (const s of sources) {
+      for (const prefix of s.prefixes) {
+        if (prefix) {
+          fs.mkdirSync(path.join(out, prefix), { recursive: true })
+          fs.writeFileSync(path.join(out, prefix, 'index.html'), redirect(`(${JSON.stringify(s.langs)}.indexOf(pick)>=0?pick:'en')+'/guide/'`, 'en/guide/'))
+        }
+        for (const lang of s.langs) fs.writeFileSync(path.join(out, prefix, lang, 'index.html'), redirect(`'guide/'`, 'guide/'))
+      }
+    }
     // Eski adresler (guide/install.html …; uygulamanın 0.36 ve öncesi bunları açar) → aynı sayfanın yeni adresi
     for (const p of latest.pages) {
       if (p === CHANGELOG) continue

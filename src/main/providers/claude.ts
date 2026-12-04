@@ -58,14 +58,14 @@ export function isSubscriptionToken(key: string | undefined): boolean {
 
 export const SUBSCRIPTION_TOKEN_MSG = () =>
   L(
-    'Girilen değer bir Claude abonelik token’ı (sk-ant-oat…), API anahtarı değil; Claude API bunu kabul etmez. Aboneliğinizi kullanmak için Ayarlar → Bağlantılar → “Bu bilgisayardaki yapay zekâ” → Claude Code’u kullanın. API anahtarı (sk-ant-api…) platform.claude.com → API Keys’ten alınır.',
-    'This is a Claude subscription token (sk-ant-oat…), not an API key, and the Claude API does not accept it. To use your subscription: Settings → Connections → “AI on this computer” → use Claude Code. API keys (sk-ant-api…) come from platform.claude.com → API Keys.'
+    'Girilen değer bir Claude abonelik token’ı (sk-ant-oat…), API anahtarı değil; Claude API bunu kabul etmez. Aboneliğinizi kullanmak için Ayarlar → Hesaplar ve API → “Bu bilgisayardaki yapay zekâ” → Claude Code’u kullanın. API anahtarı (sk-ant-api…) platform.claude.com → API Keys’ten alınır.',
+    'This is a Claude subscription token (sk-ant-oat…), not an API key, and the Claude API does not accept it. To use your subscription: Settings → Accounts and API → “AI on this computer” → use Claude Code. API keys (sk-ant-api…) come from platform.claude.com → API Keys.'
   )
 
 const INVALID_KEY_MSG = () =>
   L(
-    'Claude API anahtarı geçersiz (Ayarlar → Bağlantılar). Anahtarsız kullanmak için “Bu bilgisayardaki yapay zekâ” bölümünden Claude Code ya da Codex’i seçebilirsiniz.',
-    'The Claude API key is invalid (Settings → Connections). To work without a key, pick Claude Code or Codex under “AI on this computer”.'
+    'Claude API anahtarı geçersiz (Ayarlar → Hesaplar ve API). Anahtarsız kullanmak için “Bu bilgisayardaki yapay zekâ” bölümünden Claude Code ya da Codex’i seçebilirsiniz.',
+    'The Claude API key is invalid (Settings → Accounts and API). To work without a key, pick Claude Code or Codex under “AI on this computer”.'
   )
 
 /** SDK hatalarını kullanıcıya anlaşılır Türkçe mesajlara çevirir. */
@@ -88,8 +88,8 @@ export async function callClaude<T>(fn: () => Promise<T>): Promise<T> {
     if (/authentication method/i.test(msg))
       throw new Error(
         L(
-          'Claude API anahtarı girilmemiş. Anahtarsız kullanmak için: Ayarlar → Bağlantılar → “Bu bilgisayardaki yapay zekâ” (Claude Code ya da Codex)',
-          'No Claude API key entered. To work without a key: Settings → Connections → “AI on this computer” (Claude Code or Codex)'
+          'Claude API anahtarı girilmemiş. Anahtarsız kullanmak için: Ayarlar → Hesaplar ve API → “Bu bilgisayardaki yapay zekâ” (Claude Code ya da Codex)',
+          'No Claude API key entered. To work without a key: Settings → Accounts and API → “AI on this computer” (Claude Code or Codex)'
         ),
         { cause: e }
       )

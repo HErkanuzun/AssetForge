@@ -25,12 +25,8 @@ import { useStore } from '../store'
 import { L } from '../../../shared/i18n'
 import { sliceMapPath, type SliceResult } from '../../../shared/slice'
 import { DialogueMap } from '../components/gamedata/DialogueMap'
+import { AI_ENGINES } from '../components/AiFill'
 type Engine = 'api' | 'claude-code' | 'codex'
-const ENGINES: { value: Engine; label: string }[] = [
-  { value: 'claude-code', label: L('Claude Code (aboneliğinle)', 'Claude Code (your subscription)') },
-  { value: 'codex', label: L('Codex CLI (aboneliğinle)', 'Codex CLI (your subscription)') },
-  { value: 'api', label: L('API (Ayarlar’daki LLM)', 'API (the LLM in Settings)') }
-]
 const TABLES: GameDataTable[] = ['items', 'enemies', 'quests', 'dialogue']
 const opts = <T extends string>(m: Record<T, string>) => (Object.keys(m) as T[]).map((k) => ({ value: k, label: m[k] }))
 const RARITY: Record<Rarity, string> = {
@@ -236,7 +232,7 @@ export default function GameDataPage() {
                     /* tercih saklanamadı */
                   }
                 }}
-                options={ENGINES}
+                options={AI_ENGINES}
               />
             </Field>
           </div>

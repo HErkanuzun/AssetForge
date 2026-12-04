@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useNav } from '../App'
 import { useStore } from '../store'
 import { Tip } from './overlay'
+import { llmReady } from '../../../shared/llmReady'
 
 import { L } from '../../../shared/i18n'
 interface Step {
@@ -48,7 +49,7 @@ export default function SetupCard() {
   }, [dismissed])
 
   if (dismissed || !settings || !extra) return null
-  const llm = settings.hasKeys.anthropic || settings.llmProviders.some((p) => p.kind === 'cli' || (!p.builtin && p.hasKey))
+  const llm = llmReady(settings)
   const steps: Step[] = [
     {
       id: 'llm',

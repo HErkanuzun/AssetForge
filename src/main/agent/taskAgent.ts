@@ -194,7 +194,7 @@ async function callTool(tools: AgentTool[], o: TaskAgentOptions, name: string, i
 async function apiAgent(o: TaskAgentOptions): Promise<string> {
   const providers = allProviders()
   const p: LlmProvider | undefined = o.providerId ? providers.find((x) => x.id === o.providerId) : (providers.find((x) => x.id === getSettings().llmRoles.assistant) ?? providers[0])
-  if (!p) throw new Error(L('Seçilen LLM sağlayıcısı bulunamadı (Ayarlar → Yapay zekâ)', 'The selected LLM provider was not found (Settings → AI)'))
+  if (!p) throw new Error(L('Seçilen LLM sağlayıcısı bulunamadı (Ayarlar → Yapay zeka modelleri)', 'The selected LLM provider was not found (Settings → AI models)'))
   // Bu bilgisayardaki CLI seçiliyse görevi doğrudan o CLI yapar (kendi araçları ve MCP sunucularıyla)
   if (p.kind === 'cli') return p.cli === 'codex' ? codexAgent({ ...o, cliModel: o.cliModel || p.model }) : claudeCodeAgent({ ...o, cliModel: o.cliModel || p.model })
   const errors: string[] = []

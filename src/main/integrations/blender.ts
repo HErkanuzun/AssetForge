@@ -33,7 +33,7 @@ export function runBlender(opts: {
   signal?: AbortSignal
 }): Promise<BlenderResult> {
   if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) {
-    return Promise.reject(new Error(L('Blender bulunamadı. Ayarlar → Blender yolu', 'Blender not found. Settings → Blender path')))
+    return Promise.reject(new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender')))
   }
   ensureDir(opts.outDir)
   const out = path.join(opts.outDir, `${opts.name}.${opts.format}`)
@@ -105,7 +105,7 @@ export interface AnimResult {
 /** Kimodo BVH → Manny adlı iskelet + root motion → FBX animasyon */
 export function runBlenderAnim(opts: { blenderPath: string; bvh: string; out: string; rootMotion: string; log: (m: string) => void; signal?: AbortSignal }): Promise<AnimResult> {
   if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) {
-    return Promise.reject(new Error(L('Blender bulunamadı. Ayarlar → Blender yolu', 'Blender not found. Settings → Blender path')))
+    return Promise.reject(new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender')))
   }
   ensureDir(path.dirname(opts.out))
   const statsFile = opts.out.replace(/\.fbx$/i, '') + '_stats.json'
@@ -143,7 +143,7 @@ export async function runAssembly(opts: {
   log: (m: string) => void
   signal?: AbortSignal
 }): Promise<Record<string, unknown>> {
-  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Blender yolu', 'Blender not found. Settings → Blender path'))
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender'))
   ensureDir(opts.outDir)
   const args = ['-b', '--factory-startup', '-P', resourcePath('python', 'forge_assembly.py'), '--', opts.cmd, '--in', opts.input, '--out', opts.outDir, '--name', opts.name]
   if (opts.front) args.push(`--front=${opts.front}`)
@@ -191,7 +191,7 @@ export async function runBlenderScript<T>(opts: {
   signal?: AbortSignal
   timeoutMs?: number
 }): Promise<T> {
-  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Blender yolu', 'Blender not found. Settings → Blender path'))
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender'))
   ensureDir(path.dirname(opts.stats))
   fs.rmSync(opts.stats, { force: true })
   const r = await run(opts.blenderPath, ['-b', '--factory-startup', '-P', resourcePath('python', opts.script), '--', ...opts.args, '--stats', opts.stats], {
@@ -218,7 +218,7 @@ export async function runBlenderPbr(opts: {
   log: (m: string) => void
   signal?: AbortSignal
 }): Promise<PbrResult> {
-  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Blender yolu', 'Blender not found. Settings → Blender path'))
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender'))
   ensureDir(opts.outDir)
   const statsFile = path.join(opts.outDir, `${opts.name}_pbr.json`)
   const args = [
@@ -264,8 +264,8 @@ export async function toWav(opts: { blenderPath: string; input: string; outDir: 
   if (!opts.blenderPath || !fs.existsSync(opts.blenderPath))
     throw new Error(
       L(
-        'MP3 / OGG / FLAC sesi işlemek için Blender gerekiyor (Ayarlar → Blender yolu) ya da sesi WAV olarak üretin',
-        'Processing MP3 / OGG / FLAC audio needs Blender (Settings → Blender path), or generate the audio as WAV'
+        'MP3 / OGG / FLAC sesi işlemek için Blender gerekiyor (Ayarlar → Yerel araçlar → Blender) ya da sesi WAV olarak üretin',
+        'Processing MP3 / OGG / FLAC audio needs Blender (Settings → Local tools → Blender), or generate the audio as WAV'
       )
     )
   ensureDir(opts.outDir)

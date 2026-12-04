@@ -362,8 +362,8 @@ function reviewAudio(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'audio' | 
   if (skipped)
     technical.push(
       L(
-        `${skipped} dosya WAV değil (ör. MP3); ölçülmedi. Ayarlar → Proje'den PCM biçimini seçersen hepsi incelenir.`,
-        `${skipped} files are not WAV (e.g. MP3) and were not measured. Pick the PCM format under Settings → Project to check them all.`
+        `${skipped} dosya WAV değil (ör. MP3); ölçülmedi. Ayarlar → Genel ve proje’den PCM biçimini seçersen hepsi incelenir.`,
+        `${skipped} files are not WAV (e.g. MP3) and were not measured. Pick the PCM format under Settings → General and project to check them all.`
       )
     )
   // Varyasyonlu SFX'te en iyi dosya, motor katmanlarında en kötü katman belirleyicidir (hepsi kullanılır)
@@ -866,7 +866,7 @@ const executors: Record<string, Executor> = {
 
     const providerId = str(p.provider)
     const provider = providerId ? allProviders().find((x) => x.id === providerId) : undefined
-    if (providerId && !provider) throw new Error(L('Seçilen LLM sağlayıcısı bulunamadı (Ayarlar → Yapay zekâ)', 'The selected LLM provider was not found (Settings → AI)'))
+    if (providerId && !provider) throw new Error(L('Seçilen LLM sağlayıcısı bulunamadı (Ayarlar → Yapay zeka modelleri)', 'The selected LLM provider was not found (Settings → AI models)'))
     const kitRoles = loadProject(ctx.projectDir)
       .assets.filter((a) => a.parentId === ctx.asset.id && a.role)
       .map((a) => a.role!)

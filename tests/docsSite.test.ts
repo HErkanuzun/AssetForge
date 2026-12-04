@@ -131,6 +131,13 @@ describe('site', () => {
     expect(stub).toContain('location.replace("../"+pick+"/guide/install/"+location.hash)')
     expect(stub).toContain('url=../en/guide/install/')
     expect(read(tmp, 'index.html')).toContain("location.replace(pick+'/guide/'+location.hash)")
+    // dil ve sürüm kökleri (…/tr/, …/v/<sürüm>/, …/v/<sürüm>/tr/) rehberin girişine gider (v0.39 raporu: 404'tü)
+    const minor = result.versions[0]
+    for (const lang of langs) {
+      expect(read(tmp, lang, 'index.html')).toContain("location.replace('guide/'+location.hash)")
+      expect(read(tmp, 'v', minor, lang, 'index.html')).toContain("location.replace('guide/'+location.hash)")
+    }
+    expect(read(tmp, 'v', minor, 'index.html')).toContain("pick:'en')+'/guide/'+location.hash)")
   })
 
   it('eski sürüm: kendi sayfaları, uyarı şeridi, güncele ve sürüm notlarına bağlantı; sürüm listesinde görünür', () => {
@@ -153,6 +160,8 @@ describe('site', () => {
       expect(old).not.toContain('rel="canonical"')
       // Eski sürümde yalnız İngilizce var; diğer diller oradan İngilizceye düşer
       expect(fs.existsSync(path.join(out, 'v', '0.1', 'tr'))).toBe(false)
+      expect(read(out, 'v', '0.1', 'index.html')).toContain(`["en"].indexOf(pick)>=0?pick:'en'`)
+      expect(read(out, 'v', '0.1', 'en', 'index.html')).toContain("location.replace('guide/'")
       expect(read(out, 'tr', 'guide', 'install', 'index.html')).toContain('value="../../../v/0.1/en/guide/install/"')
       expect(read(out, '404.html')).toContain('"0.1":{"langs":["en"]')
     } finally {

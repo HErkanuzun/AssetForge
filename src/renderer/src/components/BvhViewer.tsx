@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { Icon } from './icons'
 
 import { L } from '../../../shared/i18n'
+import { makeRenderer, NoWebGL } from './webgl'
 export default function BvhViewer({ url }: { url: string }) {
   const host = useRef<HTMLDivElement>(null)
   const ctl = useRef<{ action?: THREE.AnimationAction; duration: number }>({ duration: 0 })
@@ -14,10 +15,15 @@ export default function BvhViewer({ url }: { url: string }) {
   const [t, setT] = useState(0)
   const [dur, setDur] = useState(0)
   const [err, setErr] = useState('')
+  const [noGl, setNoGl] = useState(false)
 
   useEffect(() => {
     const el = host.current!
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    const renderer = makeRenderer({ antialias: true, alpha: true })
+    if (!renderer) {
+      setNoGl(true)
+      return
+    }
     renderer.setPixelRatio(window.devicePixelRatio)
     renderer.outputColorSpace = THREE.SRGBColorSpace
     el.appendChild(renderer.domElement)
@@ -159,6 +165,7 @@ export default function BvhViewer({ url }: { url: string }) {
 
   return (
     <div className="stage" ref={host}>
+      {noGl && <NoWebGL height="100%" compact />}
       {err && <div className="stage-empty">{err}</div>}
       <div className="stage-bar">
         <button className="btn ghost" onClick={toggle} style={{ height: 28, padding: '0 8px' }}>

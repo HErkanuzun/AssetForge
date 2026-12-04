@@ -120,8 +120,11 @@ export default function QuickConnect() {
                     {on ? L('Yeniden bağla', 'Reconnect') : t.id === 'openrouter' ? L('Giriş yap ve bağlan', 'Sign in and connect') : L('Bağlan', 'Connect')}
                   </button>
                 )}
+              </div>
+              {/* ek bağlantı (ör. Llama-3 lisansı) düğmenin altında; satır her kartta ayrılır ki düğmeler hizalı kalsın */}
+              <div className="qc-extra small">
                 {t.extra && (
-                  <a className="small" href={t.extra.url} target="_blank" rel="noreferrer">
+                  <a href={t.extra.url} target="_blank" rel="noreferrer">
                     {t.extra.label}
                   </a>
                 )}

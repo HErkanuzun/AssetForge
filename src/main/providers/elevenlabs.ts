@@ -46,7 +46,12 @@ export async function soundEffect(req: SfxRequest, signal?: AbortSignal): Promis
       continue
     }
     const detail = await res.text().catch(() => '')
-    const hint = res.status === 401 ? 'API anahtarı geçersiz' : res.status === 403 ? 'Bu çıktı formatı planınızda yok olabilir (Ayarlar → ses formatı)' : L('ElevenLabs hatası', 'ElevenLabs error')
+    const hint =
+      res.status === 401
+        ? L('ElevenLabs API anahtarı geçersiz (Ayarlar → Hesaplar ve API)', 'The ElevenLabs API key is invalid (Settings → Accounts and API)')
+        : res.status === 403
+          ? L('Bu çıktı biçimi planınızda olmayabilir (Ayarlar → Genel ve proje → ses biçimi)', 'This output format may not be in your plan (Settings → General and project → audio format)')
+          : L('ElevenLabs hatası', 'ElevenLabs error')
     throw new Error(`${hint} (${res.status}) ${detail.slice(0, 300)}`)
   }
 }

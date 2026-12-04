@@ -449,7 +449,7 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
     return out
   } catch (e) {
     const err = (e as Error).message
-    b.view.push({ kind: 'event', text: `Hata: ${err}` })
+    b.view.push({ kind: 'event', text: L('Hata: ', 'Error: ') + err })
     // Başarısız turu geçmişten geri al ki tekrar denenebilsin
     while (history.length && history[history.length - 1].role === 'user') history.pop()
     saveBrief(dir, b)

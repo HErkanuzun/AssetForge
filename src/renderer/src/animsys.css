@@ -329,3 +329,8 @@
 .sys-stage .stage {
   min-height: 0;
 }
+/* Sayfa başlığı: paneller gibi sol kenarda, üstte nefes payı */
+.anim-wrap > .page-head.ph {
+  padding: 10px 12px 0 0;
+  margin-bottom: 16px;
+}

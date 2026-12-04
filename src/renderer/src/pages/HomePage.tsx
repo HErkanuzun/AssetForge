@@ -7,6 +7,7 @@ import KindArt, { KIND_THEME } from '../components/KindArt'
 import { ago, jobProgress } from '../components/Thumb'
 import { useStore } from '../store'
 import SetupCard from '../components/SetupCard'
+import { llmReady } from '../../../shared/llmReady'
 
 import { L } from '../../../shared/i18n'
 const TILES: { kind: AssetKind; hint: string; start: string }[] = [
@@ -81,9 +82,10 @@ function HeroArt() {
           </circle>
         )
       })}
-      {/* yörüngedeki küçük asset kartları */}
+      {/* yörüngedeki küçük asset kartları: hepsi altıgenin sağında, başlık metnine binmesin (geniş ekranda araba kartı
+          eskiden başlığın son kelimesini kapatıyordu) */}
       {(['vehicle', 'character', 'sfx'] as const).map((k, i) => (
-        <g key={k} transform={`translate(${[150, 520, 470][i]} ${[90, 70, 300][i]}) rotate(${[-8, 6, -4][i]})`} opacity=".9">
+        <g key={k} transform={`translate(${[536, 520, 470][i]} ${[200, 70, 300][i]}) rotate(${[-8, 6, -4][i]})`} opacity=".9">
           <rect x="-34" y="-40" width="68" height="80" rx="12" fill="#0c0d13" stroke="#fff" strokeOpacity=".15" />
           <foreignObject x="-34" y="-40" width="68" height="80">
             <div style={{ width: 68, height: 80, borderRadius: 12, overflow: 'hidden' }}>
@@ -97,7 +99,7 @@ function HeroArt() {
 }
 
 export default function HomePage() {
-  const { jobs, toast, project } = useStore()
+  const { jobs, toast, project, settings, me } = useStore()
   const nav = useNav()
   const [text, setText] = useState('')
   const [briefs, setBriefs] = useState<Brief[]>([])
@@ -108,9 +110,19 @@ export default function HomePage() {
     window.forge.brief.list().then(setBriefs, (e: Error) => toast(e.message, 'error'))
   }, [toast])
 
+  // Dil modeli yoksa fikir gönderilmez: aynı hata sohbette ve bildirimlerde tekrar etmesin, kullanıcı doğrudan bağlasın
+  const noLlm = !import.meta.env.VITE_FORGE_CLOUD && !!settings && !llmReady(settings)
+  const canSettings = !me || me.role === 'owner'
+  const connectLlm = () => nav.openSettings('connect')
+
   const start = async (msg: string, kind?: AssetKind) => {
     const m = msg.trim()
     if (!m || busy) return
+    if (noLlm) {
+      if (canSettings) connectLlm()
+      else toast(L('Bu projede dil modeli bağlı değil; proje sahibinin bağlaması gerekiyor.', 'No language model is connected in this project; the project owner needs to connect one.'), 'info')
+      return
+    }
     setBusy(true)
     try {
       const b = await window.forge.brief.create({ title: m.length > 48 ? m.slice(0, 46) + '…' : m, kind })
@@ -161,11 +173,27 @@ export default function HomePage() {
                 }
               }}
             />
-            <button className="btn primary big" disabled={!text.trim() || busy} onClick={() => start(text)}>
-              {busy ? <span className="spinner" /> : <Icon name="send" size={17} />}
-              {L('Başla', 'Start')}
-            </button>
+            {noLlm && canSettings ? (
+              <button className="btn primary big" onClick={connectLlm} title={L('Ayarlar → Hesaplar ve API', 'Settings → Accounts and API')}>
+                <Icon name="link" size={17} />
+                {L('Önce bir dil modeli bağla', 'Connect a language model first')}
+              </button>
+            ) : (
+              <button className="btn primary big" disabled={!text.trim() || busy} onClick={() => start(text)}>
+                {busy ? <span className="spinner" /> : <Icon name="send" size={17} />}
+                {L('Başla', 'Start')}
+              </button>
+            )}
           </div>
+          {noLlm && (
+            <p className="hero-need">
+              <Icon name="info" size={14} />
+              {L(
+                'Fikirleri yönetmenin anlaması için bir dil modeli gerekiyor. En kolayı bu bilgisayardaki Claude Code ya da Codex (anahtarsız, aboneliğinizle); ya da bir API anahtarı.',
+                'The director needs a language model to understand your idea. Easiest: Claude Code or Codex on this computer (no key, your subscription); or an API key.'
+              )}
+            </p>
+          )}
           <div className="quick">
             {QUICK.map((q) => (
               <button key={q} onClick={() => start(q)}>

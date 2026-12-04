@@ -315,8 +315,8 @@ export const PIPELINE_TEMPLATES: Pipeline[] = [
     'tpl_agent_blender',
     L('Ajan — Blender MCP ile Model (QA)', 'Agent — Model with Blender MCP (QA)'),
     L(
-      'Seçtiğin yapay zekâ Blender MCP üzerinden modeli Blender’da kendisi kurar (parçalar ayrı objeler), GLB kaydeder → Blender temizlik → kalite kontrol → Unreal. Kalite kontrol beğenmezse geri bildirim ajana gider. Blender açık ve BlenderMCP eklentisi bağlı olmalı (Ayarlar → MCP).',
-      'The AI you pick builds the model in Blender itself through Blender MCP (parts as separate objects) and saves a GLB → Blender cleanup → quality check → Unreal. If the quality check is not happy, feedback goes back to the agent. Blender must be open with the BlenderMCP add-on connected (Settings → MCP).'
+      'Seçtiğin yapay zekâ Blender MCP üzerinden modeli Blender’da kendisi kurar (parçalar ayrı objeler), GLB kaydeder → Blender temizlik → kalite kontrol → Unreal. Kalite kontrol beğenmezse geri bildirim ajana gider. Blender açık ve BlenderMCP eklentisi bağlı olmalı (Ayarlar → MCP ve dış araçlar).',
+      'The AI you pick builds the model in Blender itself through Blender MCP (parts as separate objects) and saves a GLB → Blender cleanup → quality check → Unreal. If the quality check is not happy, feedback goes back to the agent. Blender must be open with the BlenderMCP add-on connected (Settings → MCP and external tools).'
     ),
     [
       ['asset', 'asset.input'],

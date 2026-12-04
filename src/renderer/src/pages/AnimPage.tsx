@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Empty } from '../components/overlay'
+import { Empty, PageHead } from '../components/overlay'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { AnimSegment, AssetSpec, KimodoStatus } from '../../../shared/types'
 import { useNav } from '../App'
@@ -276,18 +276,37 @@ export default function AnimPage() {
       segments: d.segments.map((s, j) => (j === i ? { ...s, ...patch } : s))
     })
 
+  // Diğer stüdyolarla aynı başlık (simge, başlık, açıklama); boş durumda da görünür
+  const head = (
+    <PageHead
+      icon={<Icon name="anim" size={22} />}
+      title={L('Animasyon Stüdyosu', 'Animation Studio')}
+      lead={L(
+        'Karakterlere NVIDIA Kimodo ile animasyon: tek klipler ya da oyun için hazır animasyon sistemleri',
+        'Animate characters with NVIDIA Kimodo: single clips or game-ready animation systems'
+      )}
+      info={L(
+        'Kimodo yazdığın tarifi insan iskeletinde (SOMA) harekete çevirir; sonuç Unreal’ın Manny iskeletine aktarılır. Sistemler: Blend Space, Montage, Aim Offset, durum makinesi ve Motion Matching için birbirine uyan klip setleri. Kimodo kurulumu Ayarlar → Animasyon’dadır.',
+        'Kimodo turns your description into motion on a human skeleton (SOMA); the result is retargeted to Unreal’s Manny skeleton. Systems: matching clip sets for Blend Space, Montage, Aim Offset, state machine and Motion Matching. Kimodo setup is in Settings → Animation.'
+      )}
+    />
+  )
+
   if (!characters.length)
     return (
-      <div className="stage-empty" style={{ position: 'relative', flex: 1 }}>
-        <Empty
-          icon={<Icon name="anim" size={26} />}
-          title={L('Henüz karakter yok', 'No characters yet')}
-          text={L('Kimodo insan iskeletiyle (SOMA → Manny) çalışır. Önce Atölye’de bir karakter üret.', 'Kimodo works with a human skeleton (SOMA → Manny). Make a character in the Workshop first.')}
-        >
-          <button className="btn primary" onClick={() => nav.go('home')}>
-            <Icon name="spark" size={15} /> {L('Karakter üret', 'Make a character')}
-          </button>
-        </Empty>
+      <div className="anim-wrap">
+        {head}
+        <div className="stage-empty" style={{ position: 'relative', flex: 1 }}>
+          <Empty
+            icon={<Icon name="anim" size={26} />}
+            title={L('Henüz karakter yok', 'No characters yet')}
+            text={L('Kimodo insan iskeletiyle (SOMA → Manny) çalışır. Önce Atölye’de bir karakter üret.', 'Kimodo works with a human skeleton (SOMA → Manny). Make a character in the Workshop first.')}
+          >
+            <button className="btn primary" onClick={() => nav.go('home')}>
+              <Icon name="spark" size={15} /> {L('Karakter üret', 'Make a character')}
+            </button>
+          </Empty>
+        </div>
       </div>
     )
 
@@ -312,6 +331,7 @@ export default function AnimPage() {
   if (mode === 'systems')
     return (
       <div className="anim-wrap">
+        {head}
         {tabs}
         <SystemsView characters={characters} charId={char?.id ?? ''} setCharId={setCharId} />
       </div>
@@ -319,6 +339,7 @@ export default function AnimPage() {
 
   return (
     <div className="anim-wrap">
+      {head}
       {tabs}
       <div className="anim">
         <section className="panel">

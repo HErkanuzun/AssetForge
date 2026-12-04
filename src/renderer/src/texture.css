@@ -70,6 +70,21 @@
   z-index: 2;
   backdrop-filter: blur(8px);
 }
+/* Önizlemenin üstünde yüzen sekmeler (Doku Lab, VFX Lab): açık renkli doku ya da zemin üstünde de okunsun */
+.tx-views,
+.vx-bgs {
+  background: rgba(8, 10, 14, 0.78);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+.tx-views button:not(.on),
+.vx-bgs button:not(.on) {
+  color: rgba(255, 255, 255, 0.72);
+}
+.tx-views button.on,
+.vx-bgs button.on {
+  background: rgba(255, 255, 255, 0.16);
+}
 .tx-busy {
   position: absolute;
   top: 16px;

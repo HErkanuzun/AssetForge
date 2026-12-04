@@ -5,6 +5,9 @@
 The **Workshop** asks "What shall we make?". Type an idea ("a rusty pickup driving through the desert"),
 drop a reference image, or click a tile under **What kind of thing?**.
 
+The director needs a language model. If none is connected yet, the button reads **Connect a language model
+first** and opens **Settings → Accounts and API**; see [Connect services](install.md#connect-services).
+
 The AI director replies with a few clickable questions: style, colours, polygon budget, size, game world.
 Pick answers or type your own. While you talk, the **Brief card** on the right fills in (style, category,
 size, material, polygon budget, colour palette) and a **Production kit** appears: the model plus everything

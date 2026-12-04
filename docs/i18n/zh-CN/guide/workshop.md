@@ -1,10 +1,13 @@
-<!-- source: 06bceb7225 (guide/workshop.md) -->
+<!-- source: c2cb886925 (guide/workshop.md) -->
 # 制作第一个资产
 
 ## 1. 在 Workshop 中描述 {#1-describe-it-in-the-workshop}
 
 **Workshop** 会问 "What shall we make?"。输入一个想法（“一辆在沙漠中行驶的生锈皮卡”），拖入一张参考图，或点击
 **What kind of thing?** 下的一个格子。
+
+导演需要一个语言模型。如果还没有连接，按钮会显示 **Connect a language model first**，并打开
+**Settings → Accounts and API**；参见[连接服务](install.md#connect-services)。
 
 AI 导演会用几个可点击的问题回应：风格、颜色、多边形预算、尺寸、游戏世界。选择答案或自己输入。随着对话进行，
 右侧的 **Brief card** 会逐步填好（风格、类别、尺寸、材质、多边形预算、调色板），并出现一个 **Production kit**：

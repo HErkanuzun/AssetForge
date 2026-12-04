@@ -10,6 +10,7 @@ import './shell.css'
 import App from './App'
 import AccountGate from './components/AccountGate'
 import CloseAskHost from './components/CloseAskHost'
+import { RootBoundary } from './components/ErrorBoundary'
 import { StoreProvider } from './store'
 import { installWebBridge } from './webBridge'
 import { installCloudBridge } from './cloud/cloudBridge'
@@ -26,11 +27,13 @@ else installWebBridge()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AccountGate>
-      <StoreProvider>
-        <App />
-      </StoreProvider>
-    </AccountGate>
+    <RootBoundary>
+      <AccountGate>
+        <StoreProvider>
+          <App />
+        </StoreProvider>
+      </AccountGate>
+    </RootBoundary>
     <CloseAskHost />
   </StrictMode>
 )

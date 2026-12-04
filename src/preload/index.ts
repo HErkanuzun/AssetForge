@@ -23,3 +23,7 @@ const api = createApi({
 })
 
 contextBridge.exposeInMainWorld('forge', api)
+
+// Ana sürecin belirlediği sistem dili: arayüzün "otomatik" dili ana süreçle aynı kaynaktan gelsin
+const sysLocale = process.argv.find((a) => a.startsWith('--forge-sys-locale='))?.slice('--forge-sys-locale='.length) ?? ''
+if (/^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/.test(sysLocale)) contextBridge.exposeInMainWorld('forgeSystemLocale', sysLocale)

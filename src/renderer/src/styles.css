@@ -2132,8 +2132,14 @@ select.input {
 .qc-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  /* kartlar eşit yükseklikte */
+  grid-auto-rows: 1fr;
   gap: 10px;
   margin-top: 8px;
+}
+.qc-extra {
+  min-height: 18px;
+  line-height: 18px;
 }
 .qc-tile {
   display: flex;
@@ -2732,4 +2738,46 @@ a.btn {
   align-items: center;
   gap: 12px;
   pointer-events: auto;
+}
+
+/* Ayar bölümüne yönlendiren bildirim: "Ayarları aç" düğmesi */
+.toast.has-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
+}
+.toast.has-action > span {
+  flex: 1;
+  min-width: 0;
+}
+.toast.has-action .btn {
+  flex: none;
+}
+
+/* Atölye: dil modeli bağlı değilken giriş kutusunun altındaki açıklama */
+.hero-need {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 660px;
+  margin: 12px 0 0;
+  color: var(--accent2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.hero-need svg {
+  flex: none;
+  margin-top: 2px;
+}
+/* Sohbetteki hata satırı ayar bölümüne yönlendiriyorsa "Ayarları aç" düğmesi */
+.event.has-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 760px;
+  font-size: 12px;
+}
+.event.has-action .btn {
+  flex: none;
 }

@@ -18,6 +18,7 @@ import UpdateCard from '../components/UpdateCard'
 import AccountSettings from '../components/AccountSettings'
 import { useAccount } from '../components/AccountGate'
 import { syncLanguage } from '../lang'
+import { llmReady } from '../../../shared/llmReady'
 import { L, type LangSetting } from '../../../shared/i18n'
 import { docsUrl } from '../../../shared/docs'
 
@@ -194,9 +195,9 @@ export default function SettingsPage() {
   const s = settings!
   const patch = async (p: Parameters<typeof window.forge.settings.set>[0]) => setSettings(await window.forge.settings.set(p))
   // Dil modeli: Claude anahtarı, anahtarlı bir sağlayıcı ya da bu bilgisayardaki CLI
-  const llmReady = s.hasKeys.anthropic || s.llmProviders.some((p) => p.kind === 'cli' || (!p.builtin && p.hasKey))
-  const missingCore = !llmReady || !s.hasKeys.meshy || !s.hasKeys.elevenlabs
-  const keyCount = [llmReady, s.hasKeys.meshy, s.hasKeys.elevenlabs, s.hasKeys.huggingface].filter(Boolean).length
+  const llmOk = llmReady(s)
+  const missingCore = !llmOk || !s.hasKeys.meshy || !s.hasKeys.elevenlabs
+  const keyCount = [llmOk, s.hasKeys.meshy, s.hasKeys.elevenlabs, s.hasKeys.huggingface].filter(Boolean).length
 
   // Eksik anahtar varsa doğrudan bağlantılar açılır; yoksa son bakılan bölüm
   const [section, setSection] = useState<Section>(() => {
@@ -662,7 +663,7 @@ export default function SettingsPage() {
           </div>
           <div className="row" style={{ marginTop: 12, flexWrap: 'wrap' }}>
             <a className="btn" href={docsUrl()} target="_blank" rel="noreferrer">
-              {L('Belgeler (İngilizce)', 'Documentation')}
+              {L('Belgeler', 'Documentation')}
             </a>
             <a className="btn" href="https://github.com/HErkanuzun/AssetForge" target="_blank" rel="noreferrer">
               GitHub
