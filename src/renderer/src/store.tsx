@@ -30,6 +30,8 @@ interface Store {
   /** Hat başlat; parentId verilirse ana asset'in işi bitene kadar bekletir */
   startRun: (pipelineId: string, assetIds: string[], waitFor?: string) => Promise<void>
   deferredCount: number
+  /** \"İşler bitince kapat\" seçildi: son iş bitince uygulama kapanacak */
+  closePending: boolean
   /** Kim bağlı: masaüstünde sahip; tarayıcıda giriş yapan kişi ve rolü */
   me: WebMe | null
   /** İzleyici: değişiklik yapamaz */
@@ -122,6 +124,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [toast, persist]
   )
+
+  // Kapanış: ana süreç kapanmadan önce bunu çağırır; bekleyen kayıt hemen yazılır, başka işi bekleyen işler bildirilir
+  useEffect(() => {
+    const w = window as unknown as { __forgeBeforeClose?: () => Promise<{ deferred: number; saved: boolean }> }
+    w.__forgeBeforeClose = async () => {
+      let saved = true
+      if (pending.current && latest.current && !readOnlyRef.current) {
+        try {
+          await saveNow()
+        } catch {
+          saved = false
+        }
+      }
+      const deferredJobs = [...deferred.current.values()].reduce((n, l) => n + l.reduce((m, x) => m + x.assetIds.length, 0), 0)
+      return { deferred: deferredJobs, saved }
+    }
+    return () => {
+      delete w.__forgeBeforeClose
+    }
+  }, [saveNow])
+  const [closePending, setClosePending] = useState(false)
+  useEffect(() => window.forge.closing?.on((s) => setClosePending(s.waiting)), [])
 
   /** İşlerin son bilinen durumu: "hazır" bildirimi yalnızca gerçekten yeni biten işte çıksın */
   const lastStatus = useRef(new Map<string, string>())
@@ -254,6 +278,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         refreshThumbs,
         startRun,
         deferredCount,
+        closePending,
         me,
         readOnly,
         loadError,

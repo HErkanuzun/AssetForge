@@ -1,4 +1,4 @@
-<!-- source: 56dcda4359 (guide/pipelines.md) -->
+<!-- source: d9cd1e57e0 (guide/pipelines.md) -->
 # Hatlar ve kalite denetimleri
 
 Her asset bir **hat** tarafından üretilir: *Asset → Prompt Motoru → Meshy Text→3D → Blender Temizlik → Kalite
@@ -40,6 +40,23 @@ Her düğüm türü, girdileri, çıktıları ve ayarlarıyla [düğüm başvuru
 
 Her adım hangi hizmeti, modeli, iş akışını ve tohumu kullandığını kaydeder. Bu,
 [lisans defterini](release.md#license-ledger-and-commercial-mode) besler.
+
+## Üretim sürerken kapatma {#closing-while-work-runs}
+
+AssetForge kapanırken önce son değişikliğinizi kaydeder. Çalışan bir şey yoksa hemen kapanır. Çalışan ya da sırada
+bekleyen işler varsa, derleme ya da fragman hazırlanıyorsa veya süren bir yapay zekâ, Unreal ya da ComfyUI işlemi
+varsa önce sorar ve neyin yarıda kalacağını listeler:
+
+- **Vazgeç**: AssetForge açık kalır.
+- **İşler bitince kapat**: son iş bitince AssetForge kendisi kapanır. Köşedeki not beklediğini gösterir; nottaki
+  **Vazgeç** AssetForge'u açık tutar.
+- **Yine de kapat**: hemen kapanır. Çalışan işler yarıda kalır.
+
+AssetForge kapandığı için yarıda kalan iş, uygulamayı bir sonraki açışınızda iptal edilmiş görünür ("AssetForge
+kapandığı için yarıda kaldı"). **İşler**'den yeniden çalıştırın; biten adımlar önbellekten gelir.
+
+Web sunucusu açıkken pencereyi kapatmak hiçbir şeyi durdurmaz: AssetForge bildirim alanında çalışmayı sürdürür.
+Oradaki menüden **Çık** aynı soruyu sorar.
 
 ## Ticari mod {#commercial-mode}
 

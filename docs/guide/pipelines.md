@@ -41,6 +41,23 @@ Every node type, with its inputs, outputs and settings, is listed in the [node r
 Each step records which service, model, workflow and seed it used. That feeds the
 [license ledger](release.md#license-ledger-and-commercial-mode).
 
+## Closing while work runs
+
+Closing AssetForge first saves your last change. If nothing is running, it closes at once. If jobs are running
+or queued, a build or trailer is being made, or an AI, Unreal or ComfyUI task is still going, it asks first and
+lists what would stop halfway:
+
+- **Cancel** keeps AssetForge open.
+- **Close when done** closes AssetForge by itself when the last job finishes. A note in the corner shows it is
+  waiting; its **Cancel** button keeps AssetForge open.
+- **Close anyway** closes now. The running jobs stop halfway.
+
+A job that stopped because AssetForge closed shows as cancelled the next time you open it ("Stopped halfway
+because AssetForge was closed"). Run it again from **Jobs**; finished steps come from the cache.
+
+While the web server is on, closing the window does not stop anything: AssetForge keeps running in the
+notification area. **Quit** in its menu asks the same question.
+
 ## Commercial mode
 
 With **commercial mode** on (on the Release page), a pipeline that would use a service or model

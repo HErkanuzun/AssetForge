@@ -143,6 +143,10 @@ export function createApi(b: ForgeBridge): ForgeApi {
     },
     jobs: () => call('jobs:list'),
     onNavigate: (cb) => b.on('nav:page', cb),
+    closing: {
+      on: (cb) => b.on('app:closing', cb),
+      cancel: () => call('app:cancelClose')
+    },
     onJobUpdate: (cb) => b.on('job:update', cb),
     ueDiscover: () => call('ue:discover'),
     ueStatus: () => call('ue:status'),

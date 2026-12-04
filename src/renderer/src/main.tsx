@@ -9,6 +9,7 @@ import './polish.css'
 import './shell.css'
 import App from './App'
 import AccountGate from './components/AccountGate'
+import CloseAskHost from './components/CloseAskHost'
 import { StoreProvider } from './store'
 import { installWebBridge } from './webBridge'
 import { installCloudBridge } from './cloud/cloudBridge'
@@ -30,5 +31,6 @@ createRoot(document.getElementById('root')!).render(
         <App />
       </StoreProvider>
     </AccountGate>
+    <CloseAskHost />
   </StrictMode>
 )

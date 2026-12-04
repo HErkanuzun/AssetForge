@@ -62,7 +62,7 @@ import { discoverUe, ueStatus } from './integrations/ue'
 import { gameDataCsv, normalizeGameData } from '../shared/gamedata'
 import { generateGameData } from './providers/gamedata'
 import type { GameDataTable } from '../shared/types'
-import { deleteBrief, listBriefs, listJobs, loadBrief, loadProject, saveBrief } from './project'
+import { deleteBrief, listBriefs, listJobs, loadBrief, loadProject, saveBrief, setLiveJobCheck } from './project'
 import { clientFor, extractBible, planAnimSystem, suggestMotion, testClaude } from './providers/claude'
 import { cliLogin, cliStatus, cliTest } from './ai/cli'
 import { cliProvider } from './settings'
@@ -113,6 +113,7 @@ import {
 } from './account/cloud'
 import { currentCaller } from './web/caller'
 import { dropUser, emit, onlineClients, setDesktopSink } from './web/hub'
+import { beginCall, canWaitFor, describeBusy, longCalls, type BusyItem, type BusyState, type CloseAsk, type CloseChoice } from './closeGuard'
 import {
   accountActive,
   accountAllows,
@@ -168,6 +169,134 @@ let win: BrowserWindow | null = null
 
 const taskbarJob = createJobTaskbar(() => win)
 
+// ---- Kapanış koruması
+/** Kapanmaya izin var (soruldu ya da sorulacak bir şey yoktu). Geliştirme kancaları sormadan kapanır. */
+let closeOk = !!devHook
+/** Pencere kapandı ama uygulama tepside sürüyor: izin yalnız bu kapanış için */
+let closeOnce = false
+let closeAsk: Promise<void> | null = null
+let idleTimer: ReturnType<typeof setInterval> | null = null
+
+/** Arayüzdeki bekleyen kaydı yazdırır; başka işi bekleyen iş sayısını ve kaydın başarısını döndürür */
+async function flushRenderer(): Promise<{ deferred: number; saved: boolean }> {
+  const w = win
+  if (!w || w.isDestroyed() || w.webContents.isCrashed()) return { deferred: 0, saved: true }
+  try {
+    const r = (await Promise.race([
+      w.webContents.executeJavaScript('window.__forgeBeforeClose ? window.__forgeBeforeClose() : null', true),
+      new Promise((res) => setTimeout(() => res(null), 2500))
+    ])) as { deferred?: unknown; saved?: unknown } | null
+    return { deferred: typeof r?.deferred === 'number' ? r.deferred : 0, saved: r?.saved !== false }
+  } catch {
+    return { deferred: 0, saved: true }
+  }
+}
+
+function busyState(r: { deferred: number; saved: boolean }): BusyState {
+  return { ...runner.counts(), build: buildRunning(), trailer: trailerRunning(), calls: longCalls(1000), deferred: r.deferred, unsaved: !r.saved }
+}
+
+function finishClose(kind: 'window' | 'quit'): void {
+  stopWaiting(false)
+  closeOk = true
+  if (kind === 'quit') return app.quit()
+  if (!win || win.isDestroyed()) return app.quit()
+  closeOnce = webRunning()
+  win.close()
+}
+
+function stopWaiting(tell = true): void {
+  if (idleTimer) clearInterval(idleTimer)
+  idleTimer = null
+  if (tell) emit('app:closing', { waiting: false })
+}
+
+/** "İşler bitince kapat": her şey bitince (başka işi bekleyen iş kalmayınca) kendisi kapanır */
+function closeWhenIdle(kind: 'window' | 'quit'): void {
+  stopWaiting(false)
+  emit('app:closing', { waiting: true })
+  writeLog('info', '[app] işler bitince kapanacak')
+  let quietTicks = 0
+  idleTimer = setInterval(() => {
+    void flushRenderer().then((r) => {
+      if (!idleTimer) return
+      // biten işin ardından sıradaki iş başlayabilsin diye iki ölçüm boyunca boş kalması beklenir
+      quietTicks = describeBusy(busyState(r)).length ? 0 : quietTicks + 1
+      if (quietTicks >= 2) {
+        writeLog('info', '[app] işler bitti, kapanıyor')
+        finishClose(kind)
+      }
+    })
+  }, 1500)
+}
+
+/**
+ * Soruyu uygulamanın kendi tasarımındaki pencerede sorar (CloseAskHost). Pencere yoksa (web sunucusu açıkken tepsiden
+ * çıkış) ya da arayüz yanıt veremiyorsa Windows ileti kutusuna düşer. Arayüz soru açıkken yenilenirse vazgeçilmiş sayılır.
+ */
+async function askClose(items: BusyItem[], canWait: boolean): Promise<CloseChoice> {
+  const w = win
+  if (w && !w.isDestroyed() && !w.webContents.isCrashed()) {
+    const ask: CloseAsk = { items, canWait }
+    let off = (): void => undefined
+    const gone = new Promise<'gone'>((res) => {
+      const f = (): void => res('gone')
+      w.webContents.once('did-start-loading', f)
+      w.webContents.once('render-process-gone', f)
+      w.once('closed', f)
+      off = () => {
+        if (w.isDestroyed()) return
+        w.webContents.removeListener('did-start-loading', f)
+        w.webContents.removeListener('render-process-gone', f)
+        w.removeListener('closed', f)
+      }
+    })
+    const r = await Promise.race([w.webContents.executeJavaScript(`window.__forgeCloseAsk ? window.__forgeCloseAsk(${JSON.stringify(ask)}) : null`, true).catch(() => null) as Promise<unknown>, gone])
+    off()
+    if (r === 'cancel' || r === 'wait' || r === 'close') return r
+    if (r === 'gone') return 'cancel'
+  }
+  const buttons = canWait ? [L('Vazgeç', 'Cancel'), L('İşler bitince kapat', 'Close when done'), L('Yine de kapat', 'Close anyway')] : [L('Vazgeç', 'Cancel'), L('Yine de kapat', 'Close anyway')]
+  const opts = {
+    type: 'warning' as const,
+    title: 'AssetForge',
+    message: L('Üretim sürüyor. AssetForge kapatılsın mı?', 'Work is still running. Close AssetForge?'),
+    detail: items.map((l) => `• ${l.text}`).join('\n') + '\n\n' + L('Kapatırsanız süren işler yarıda kalır.', 'If you close now, running work stops halfway.'),
+    buttons,
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true
+  }
+  const res = w && !w.isDestroyed() ? await dialog.showMessageBox(w, opts) : await dialog.showMessageBox(opts)
+  return res.response === 0 ? 'cancel' : canWait && res.response === 1 ? 'wait' : 'close'
+}
+
+/** kind: 'window' pencere kapatılıyor, 'quit' uygulamadan çıkılıyor (tepsi menüsü, güncelleme, dil değişimi) */
+function guardClose(kind: 'window' | 'quit'): Promise<void> {
+  if (closeAsk) return closeAsk
+  closeAsk = (async () => {
+    const r = await flushRenderer()
+    // Web sunucusu açıkken pencereyi kapatmak işleri durdurmaz: uygulama tepside çalışmayı sürdürür
+    const keepsRunning = kind === 'window' && webRunning()
+    const state = busyState(r)
+    const lines = keepsRunning ? [] : describeBusy(state)
+    if (!lines.length) return finishClose(kind)
+    if (win && !win.isDestroyed()) {
+      if (win.isMinimized()) win.restore()
+      win.show()
+      win.focus()
+    }
+    const pick = await askClose(lines, canWaitFor(state))
+    if (pick === 'close') {
+      writeLog('warn', `[app] üretim sürerken kapatıldı: ${lines.map((l) => l.text).join('; ')}`)
+      finishClose(kind)
+    } else if (pick === 'wait') closeWhenIdle(kind)
+  })().finally(() => {
+    closeAsk = null
+  })
+  return closeAsk
+}
+
 /** Açılıştaki arayüz dili (sabit metinler bu dille oluştu) */
 const BOOT_LANG = getLang()
 
@@ -188,6 +317,9 @@ const runner = new Runner(
     licenseGate: (pl) => (getSettings().commercialMode ? checkPipelineLicenses(pl, { paidPlans: getSettings().paidPlans ?? [] }) : { blocked: [], warnings: [] })
   }
 )
+
+// Bu oturumda sürmeyen "çalışıyor" kayıtları (uygulama iş ortasında kapandı) iptal edilmiş olarak düzeltilir
+setLiveJobCheck((id) => runner.has(id))
 
 const batches = new BatchManager(
   runner,
@@ -224,8 +356,26 @@ function createWindow(): void {
     if (e.level === 'error' || e.level === 'warning') writeLog(`renderer:${e.level === 'error' ? 'error' : 'warn'}`, `${e.message} (${e.sourceId.split('/').pop()}:${e.lineNumber})`)
   })
   win.webContents.on('render-process-gone', (_e, d) => console.error('[renderer] süreç kapandı:', d.reason, d.exitCode))
+  // Kapatma: önce arayüzdeki kaydedilmemiş değişiklik yazılır; üretim sürüyorsa sorulur (closeGuard)
+  // Windows oturumu kapanıyor ya da bilgisayar kapanıyor: soru penceresi kapanmayı engellemesin
+  win.on('query-session-end', () => {
+    closeOk = true
+  })
+  win.on('session-end', () => {
+    closeOk = true
+  })
+  win.on('close', (e) => {
+    if (closeOk) return
+    e.preventDefault()
+    void guardClose('window')
+  })
   win.on('closed', () => {
     win = null
+    // Web sunucusu açıkken pencere kapandı, uygulama tepside sürüyor: sonraki çıkışta yine sorulsun
+    if (closeOnce) {
+      closeOnce = false
+      closeOk = !!devHook
+    }
   })
   win.on('unresponsive', () => console.warn('[renderer] pencere yanıt vermiyor'))
   win.on('responsive', () => console.info('[renderer] pencere yeniden yanıt veriyor'))
@@ -284,10 +434,14 @@ function handle<T extends unknown[], R>(channel: string, fn: (...args: T) => R |
   ipcMain.handle(channel, async (_e, ...args) => {
     // Üyelik açıksa girişten önce yalnızca hesap, güncelleme ve tanılama işlemleri
     if (!accountAllows(channel)) return { ok: false, error: L('Önce AssetForge hesabınızla giriş yapın', 'Sign in with your AssetForge account first') }
+    // Süren istekler kapanış sorusunda listelenir (yapay zekâ, Unreal, ComfyUI…)
+    const done = beginCall(channel)
     try {
       return { ok: true, value: await fn(...(args as T)) }
     } catch (e) {
       return { ok: false, error: (e as Error).message }
+    } finally {
+      done()
     }
   })
 }
@@ -376,6 +530,7 @@ function registerIpc(): void {
   handle('uistudio:save', (name: string, theme: unknown, textures: unknown, sounds: unknown) => saveUi(dir(), String(name ?? ''), theme, textures, sounds))
   handle('uistudio:ue', (name: string) => sendUiToUe(dir(), loadProject(dir()), String(name ?? '')))
   handle('uistudio:ai', (input: UiAiRequest) => uiAi(input))
+  handle('app:cancelClose', () => stopWaiting())
   handle('pixel:list', () => listPixel(dir()))
   handle('pixel:save', (doc: unknown) => savePixel(dir(), doc))
   handle('pixel:remove', (id: string) => removePixel(dir(), id))
@@ -482,7 +637,7 @@ function registerIpc(): void {
     batches.plan(loadProject(dir()), dir(), assetIds, { ...o, concurrency: getSettings().concurrency })
   )
   handle('batch:start', (assetIds: string[], o: Omit<StartOptions, 'concurrency'>) => batches.start(loadProject(dir()), dir(), assetIds, { ...o, concurrency: getSettings().concurrency }))
-  handle('batch:list', () => listBatches(dir()))
+  handle('batch:list', () => listBatches(dir(), (id) => batches.isLive(id)))
   handle('batch:stop', (id: string) => batches.stop(id))
   handle('batch:retry', (id: string) => batches.retry(loadProject(dir()), dir(), id))
   handle('batch:report', (id: string) => readReport(dir(), id))
@@ -895,6 +1050,11 @@ app.whenReady().then(() => {
 // Kapanırken son kayıt henüz buluta gitmediyse kısa süre beklenir (en çok 4 sn)
 let cloudFlushed = false
 app.on('before-quit', (e) => {
+  if (!closeOk) {
+    e.preventDefault()
+    void guardClose('quit')
+    return
+  }
   if (cloudFlushed || !cloudPending()) return
   e.preventDefault()
   cloudFlushed = true

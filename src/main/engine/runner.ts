@@ -47,6 +47,16 @@ export class Runner {
     return this.running > 0 || this.queue.length > 0 || this.active.size > 0
   }
 
+  /** İş bu oturumda sırada ya da çalışıyor mu (kapanışta yarıda kalmış eski kayıtları ayırmak için) */
+  has(jobId: string): boolean {
+    return this.active.has(jobId) || this.queue.some((q) => q.job.id === jobId)
+  }
+
+  /** Çalışan ve sırada bekleyen iş sayısı (kapanış sorusu için) */
+  counts(): { running: number; queued: number } {
+    return { running: Math.max(this.running, this.active.size), queued: this.queue.length }
+  }
+
   constructor(
     private emit: (job: Job) => void,
     cfg: RunnerConfig | (() => number)

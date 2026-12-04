@@ -285,6 +285,12 @@ export interface ForgeApi {
   jobs(): Promise<Job[]>
   /** Görev çubuğu kısayolundan sayfa açma isteği */
   onNavigate(cb: (page: string) => void): () => void
+  /** Kapanış: "İşler bitince kapat" seçildi (waiting: true) ya da bekleme bitti / iptal edildi */
+  closing: {
+    on(cb: (s: { waiting: boolean }) => void): () => void
+    /** Bitince kapanmayı iptal eder */
+    cancel(): Promise<void>
+  }
   onJobUpdate(cb: (job: Job) => void): () => void
   ueDiscover(): Promise<UeNode[]>
   ueStatus(): Promise<{ remote: UeNode[]; mcp: boolean; python: string }>

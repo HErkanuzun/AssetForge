@@ -74,14 +74,22 @@ export function planBatch(project: Project, assetIds: string[], o: PlanOptions, 
 
 const batchesDir = (dir: string) => ensureDir(path.join(dir, 'batches'))
 
-export function listBatches(dir: string): BatchRecord[] {
+/** isLive: toplu üretim bu oturumda sürüyor mu; değilse "sürüyor" kalmış kayıt (uygulama kapandı) durdurulmuş sayılır */
+export function listBatches(dir: string, isLive?: (id: string) => boolean): BatchRecord[] {
   const d = batchesDir(dir)
   return fs
     .readdirSync(d)
     .filter((f) => f.endsWith('.json'))
     .map((f) => {
       try {
-        return JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')) as BatchRecord
+        const r = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')) as BatchRecord
+        if (isLive && r.status === 'running' && !isLive(r.id)) {
+          r.status = 'stopped'
+          r.stoppedReason = L('AssetForge kapandığı için yarıda kaldı', 'Stopped halfway because AssetForge was closed')
+          r.finishedAt = Math.round(fs.statSync(path.join(d, f)).mtimeMs)
+          fs.writeFileSync(path.join(d, f), JSON.stringify(r, null, 2))
+        }
+        return r
       } catch {
         return null
       }
@@ -313,6 +321,11 @@ export class BatchManager {
       this.live.delete(r.id)
     }
     this.save(b)
+  }
+
+  /** Toplu üretim bu oturumda sürüyor mu */
+  isLive(id: string): boolean {
+    return this.live.has(id)
   }
 
   private save(b: { record: BatchRecord; dir: string }): void {

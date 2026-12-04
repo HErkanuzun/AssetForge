@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Closing while work runs:** closing AssetForge saves the last change first. If jobs, a build, a trailer or an AI, Unreal or ComfyUI task are still running, an AssetForge dialog asks first and lists what would stop: **Cancel**, **Close when done** (closes by itself after the last job, with a note that can cancel it) or **Close anyway**. Quitting from the notification area menu asks too.
+
+### Fixed
+- Closing the window within half a second of a change could lose that change. It is now saved before closing.
+- A job or batch left running when AssetForge closed showed as running forever. It now shows as cancelled ("Stopped halfway because AssetForge was closed").
+
+### Tests
+- `tests/closeGuard.test.ts`: what the close dialog lists, which running tasks count, when **Close when done** is offered.
+- `tests/staleJobs.test.ts`: jobs and batches left running by a close are settled on disk; jobs running in this session are left alone.
+
 ## [0.41.0] - 2026-12-04
 
 ### Added

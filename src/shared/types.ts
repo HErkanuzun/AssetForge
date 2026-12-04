@@ -1899,3 +1899,19 @@ export interface CloudProject {
   /** Bu bilgisayarda bağlı olduğu klasör */
   localDir?: string
 }
+
+// ---------------------------------------------------------------------------
+// Kapanış koruması: üretim sürerken kapatılınca arayüzdeki pencerede sorulur
+
+/** Kapanışta yarıda kalacak bir şey; kind arayüzde simgeyi seçer */
+export interface BusyItem {
+  kind: 'running' | 'queued' | 'deferred' | 'build' | 'trailer' | 'task' | 'unsaved'
+  text: string
+}
+/** Arayüzdeki kapanış penceresine giden soru */
+export interface CloseAsk {
+  items: BusyItem[]
+  /** "İşler bitince kapat" sunulur (kendiliğinden biten işler var) */
+  canWait: boolean
+}
+export type CloseChoice = 'cancel' | 'wait' | 'close'

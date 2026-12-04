@@ -76,7 +76,7 @@ const cloud = !!import.meta.env.VITE_FORGE_CLOUD
 const allowed = (p: Page) => !cloud || (CLOUD_PAGES as readonly string[]).includes(p)
 
 export default function App() {
-  const { project, settings, jobs, toasts, deferredCount, me, readOnly, loadError, reload, toast } = useStore()
+  const { project, settings, jobs, toasts, deferredCount, closePending, me, readOnly, loadError, reload, toast } = useStore()
   const [projectsOpen, setProjectsOpen] = useState(false)
   // Tarayıcıdan bağlanan editör/izleyici Ayarlar'ı görmez
   const canSettings = !me || me.role === 'owner'
@@ -481,6 +481,14 @@ export default function App() {
         <CommandPalette open={cmdk} onClose={() => setCmdk(false)} commands={commands} />
         <ConfirmHost />
         <div className="toasts">
+          {closePending && (
+            <div className="toast info close-pending">
+              <span>{L('İşler bitince AssetForge kapanacak', 'AssetForge will close when the work is done')}</span>
+              <button className="btn ghost sm" onClick={() => void window.forge.closing.cancel()}>
+                {L('Vazgeç', 'Cancel')}
+              </button>
+            </div>
+          )}
           {toasts.map((t) => (
             <div key={t.id} className={`toast ${t.kind}`}>
               {t.text}

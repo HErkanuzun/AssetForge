@@ -2725,3 +2725,11 @@ a.btn {
 .admin-table td {
   vertical-align: top;
 }
+
+/* "İşler bitince kapat" seçildi: iptal düğmeli kalıcı uyarı */
+.toast.close-pending {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
+}

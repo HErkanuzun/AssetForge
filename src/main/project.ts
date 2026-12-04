@@ -5,6 +5,7 @@ import type { Brief, Job, Project } from '../shared/types'
 import { defaultProject } from '../shared/templates'
 import { formatOf, headFormat, PROJECT_FILE, PROJECT_FORMAT, ProjectTooNewError, serializeProject, upgradeProject } from '../shared/projectFormat'
 import { ensureDir } from './util'
+import { L } from '../shared/i18n'
 
 export function loadProject(dir: string): Project {
   ensureDir(dir)
@@ -71,6 +72,34 @@ export function saveJob(dir: string, job: Job): void {
   fs.writeFileSync(path.join(jobsDir(dir), `${job.id}.json`), JSON.stringify(job, null, 2))
 }
 
+/** Bu oturumda gerçekten süren işler (Runner kaydeder); yoksa eski kayıtlara dokunulmaz */
+let liveJob: ((id: string) => boolean) | null = null
+export function setLiveJobCheck(fn: ((id: string) => boolean) | null): void {
+  liveJob = fn
+}
+
+/**
+ * AssetForge iş sürerken kapandıysa kayıt "sırada / çalışıyor" kalır ve sonsuza dek sürüyor görünür.
+ * Bu oturumda süren bir iş değilse iptal edilmiş olarak düzeltilip yazılır.
+ */
+function settleStale(file: string, job: Job): Job {
+  if (!liveJob || (job.status !== 'running' && job.status !== 'queued') || liveJob(job.id)) return job
+  job.status = 'canceled'
+  job.error = L('AssetForge kapandığı için yarıda kaldı', 'Stopped halfway because AssetForge was closed')
+  try {
+    job.finishedAt = Math.round(fs.statSync(file).mtimeMs)
+  } catch {
+    job.finishedAt = Date.now()
+  }
+  for (const s of Object.values(job.nodes ?? {})) if (s.status === 'running' || s.status === 'retrying' || s.status === 'idle') s.status = 'skipped'
+  try {
+    fs.writeFileSync(file, JSON.stringify(job, null, 2))
+  } catch {
+    /* salt okunur klasör: yalnız listede düzeltilir */
+  }
+  return job
+}
+
 export function listJobs(dir: string, limit = 200): Job[] {
   const jd = jobsDir(dir)
   return fs
@@ -78,7 +107,7 @@ export function listJobs(dir: string, limit = 200): Job[] {
     .filter((f) => f.endsWith('.json'))
     .map((f) => {
       try {
-        return JSON.parse(fs.readFileSync(path.join(jd, f), 'utf8')) as Job
+        return settleStale(path.join(jd, f), JSON.parse(fs.readFileSync(path.join(jd, f), 'utf8')) as Job)
       } catch {
         return null
       }
