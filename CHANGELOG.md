@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-04
+
 ### Added
 - **Music Room** (Music Room in the left menu): game music composed and played in the app, with no files, services or costs.
   - Eight roles to start from: Intro (builds to a big hit), Main menu, Exploration, Battle, Boss fight, Tension, Victory and Defeat (short stingers). Each starts a new cue with its own tempo, key, mode, arrangement and drums.
