@@ -139,7 +139,8 @@ describe('roller', () => {
     expect(foreignPath({ images: [path.join(root, 'uploads', 'a.png')] }, inside, none)).toBeNull()
     expect(foreignPath({ images: [path.join(os.tmpdir(), 'baska', 'gizli.png')] }, inside, none)).toContain('gizli.png')
     expect(foreignPath(['..\\..\\gizli.txt'], inside, none, false)).toBe('..\\..\\gizli.txt')
-    expect(foreignPath(['C:\\Windows\\win.ini'], inside, none, false)).toBe('C:\\Windows\\win.ini')
+    if (process.platform === 'win32') expect(foreignPath(['C:\\Windows\\win.ini'], inside, none, false)).toBe('C:\\Windows\\win.ini')
+    else expect(foreignPath(['/etc/passwd'], inside, none, false)).toBe('/etc/passwd')
     expect(foreignPath(['file:///etc/passwd'], inside, none, true)).toBe('file:///etc/passwd')
     // Sohbet metni, Unreal içerik yolu ve projede zaten kayıtlı yol serbest
     expect(foreignPath(['Şu klasöre bak: C:\\x', '/Game/Characters/Hero'], inside, none, true)).toBeNull()

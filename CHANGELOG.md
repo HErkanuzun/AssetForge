@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Found by running the tests the v0.39.0 report could not run, on this computer (Unreal Engine 5.8, Blender 5.2, local web server, update feed, account emails).
+
+### Fixed
+- **UI Studio → Send to Unreal** (since 0.41.0): on Unreal 5.8 the button, check box and slider styles were not made, only reported as warnings. Unreal's Python does not list the style asset classes by name. The button and check box styles (`WS_UI_<Name>_Button` with hover and click sounds, `WS_UI_<Name>_CheckBox` with toggle sounds) are now made. Unreal has no style asset for sliders, so instead of a warning the result says which brushes to use in the Slider widget.
+- **Account emails:** when the mail app blocks images, the logo no longer shows a cut-off "AssetFo" label. Paste the updated templates from `server/email/` into Supabase.
+
+### Tests
+- `tests/uiStudio.live.test.ts` (`AF_UISTUDIO_LIVE=1`): two starter themes are written with real PNG and WAV files and sent to a temporary, empty Unreal 5.8 project with Common UI on; the textures, 9-slice brushes, SC_UI sounds, button and check box styles with their sounds, the slider note and the Common UI button style are checked in the editor.
+- `tests/security.test.ts`, `tests/web.test.ts`: the path rules are also checked with this computer's own paths, so they pass on Linux and macOS too.
+
 ## [0.41.2] - 2026-12-04
 
 Fixes from the v0.39.0 pre-release test report.

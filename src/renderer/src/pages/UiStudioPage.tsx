@@ -561,8 +561,8 @@ export default function UiStudioPage() {
               disabled={!!work}
               onClick={() => void sendUe()}
               title={L(
-                'Açık Unreal editörüne: UI dokuları ve fırçaları, UI sesleri, düğme / onay kutusu / kaydırıcı stilleri',
-                'Into the open Unreal editor: UI textures and brushes, UI sounds, button / check box / slider styles'
+                'Açık Unreal editörüne: UI dokuları ve fırçaları, UI sesleri, düğme ve onay kutusu stilleri',
+                'Into the open Unreal editor: UI textures and brushes, UI sounds, button and check box styles'
               )}
             >
               {work === 'ue' ? <span className="spinner" /> : <Icon name="send" size={14} />} {L('Unreal’a gönder', 'Send to Unreal')}

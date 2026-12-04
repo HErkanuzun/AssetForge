@@ -1,4 +1,4 @@
-<!-- source: 961d4445a8 (guide/ui-studio.md) -->
+<!-- source: bc9033a9ba (guide/ui-studio.md) -->
 # Arayüz Stüdyosu
 
 **Arayüz Stüdyosu** (sol menüde Arayüz Stüdyosu) oyununuzun arayüzünün nasıl göründüğünü, nasıl hareket ettiğini ve
@@ -76,8 +76,10 @@ olmaz ve dışa aktarılmaz.
 
 - Dokular UI dokusu olarak (mip yok, UI sıkıştırması); gerilebilen her parça için 9 dilimli bir Slate fırçası.
 - Sesler **SC_UI** ses sınıfında.
-- Slate Widget Style varlıkları: üzerine gelme ve tıklama sesleri bağlı `WS_UI_<Ad>_Button`, aç / kapat sesleri bağlı
-  `WS_UI_<Ad>_CheckBox` ve `WS_UI_<Ad>_Slider`.
+- Slate Widget Style varlıkları: üzerine gelme ve tıklama sesleri bağlı `WS_UI_<Ad>_Button` ve aç / kapat sesleri
+  bağlı `WS_UI_<Ad>_CheckBox`.
+- Unreal'da kaydırıcı için stil varlığı yoktur. Kaydırıcı fırçalarını (`SB_UI_<Ad>_Slider_Bar`, `SB_UI_<Ad>_Slider_Fill`)
+  ve tutamaç dokusunu bir Slider bileşeninin **Style** ayarında kullanın.
 - Common UI eklentisi açıksa bir Common UI düğme stili: `BP_UI_<Ad>_ButtonStyle`.
 
 Sonuç, nelerin oluşturulduğunu listeler. Bu Unreal sürümünün kabul etmediği bir ayar uyarı olarak bildirilir, geri

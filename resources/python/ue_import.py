@@ -1029,9 +1029,52 @@ def _ui_set(obj, props, notes, what):
             notes.append("! %s.%s ayarlanamadı: %s" % (what, k, e))
 
 
+def _ue_class(name, modules):
+    """Python'a tür olarak açılmamış sınıflar da (UE 5.8: SlateWidgetStyleAsset, CheckBoxWidgetStyle, SliderWidgetStyle)
+    yolundan yüklenebilir: /Script/<Modül>.<Sınıf>"""
+    c = getattr(unreal, name, None)
+    if c is not None:
+        return c
+    for m in modules:
+        try:
+            c = unreal.load_class(None, "/Script/%s.%s" % (m, name))
+        except Exception:  # noqa: BLE001
+            c = None
+        if c is not None:
+            return c
+    return None
+
+
+def _prop_names(name):
+    """Python adı ve C++ adı: Python'a tür olarak açılmamış sınıflarda alanlar yalnız C++ adıyla bulunur
+    (UE 5.8: SlateWidgetStyleAsset.CustomStyle, CheckBoxWidgetStyle.CheckBoxStyle)"""
+    return [name, "".join(w[:1].upper() + w[1:] for w in name.split("_"))]
+
+
+def _get_prop(obj, name):
+    err = None
+    for n in _prop_names(name):
+        try:
+            return obj.get_editor_property(n)
+        except Exception as e:  # noqa: BLE001
+            err = e
+    raise err
+
+
+def _set_prop(obj, name, value):
+    err = None
+    for n in _prop_names(name):
+        try:
+            obj.set_editor_property(n, value)
+            return
+        except Exception as e:  # noqa: BLE001
+            err = e
+    raise err
+
+
 def _ui_widget_style(dest, name, cls_name, prop, style):
     """Slate Widget Style varlığı (ör. ButtonWidgetStyle): içindeki stil yapısını yazar"""
-    style_cls = getattr(unreal, cls_name, None)
+    style_cls = _ue_class(cls_name, ["Slate", "UMG", "SlateCore"])
     if style_cls is None:
         raise RuntimeError(cls_name + " bu sürümde yok")
     factory = unreal.SlateWidgetStyleAssetFactory()
@@ -1039,10 +1082,10 @@ def _ui_widget_style(dest, name, cls_name, prop, style):
     path = dest + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         unreal.EditorAssetLibrary.delete_asset(path)
-    asset = asset_tools.create_asset(name, dest, unreal.SlateWidgetStyleAsset, factory)
+    asset = asset_tools.create_asset(name, dest, _ue_class("SlateWidgetStyleAsset", ["SlateCore"]), factory)
     if asset is None:
         raise RuntimeError("Slate Widget Style oluşturulamadı: " + name)
-    asset.get_editor_property("custom_style").set_editor_property(prop, style)
+    _set_prop(_get_prop(asset, "custom_style"), prop, style)
     unreal.EditorAssetLibrary.save_loaded_asset(asset)
     return asset
 
@@ -1096,7 +1139,10 @@ def build_ui_styles(item, entry):
         except Exception as e:  # noqa: BLE001
             notes.append("! onay kutusu stili kurulamadı: %s" % e)
 
-    if T.get("sliderBar") and T.get("sliderThumb"):
+    if T.get("sliderBar") and T.get("sliderThumb") and _ue_class("SliderWidgetStyle", ["Slate", "UMG", "SlateCore"]) is None:
+        # Unreal'da kaydırıcı için Slate Widget Style türü yok (UE 5.8): fırçalar Slider bileşeninde doğrudan kullanılır
+        notes.append("kaydırıcı: Unreal'da kaydırıcı stili varlığı yok; SB_UI_%s_Slider_* fırçalarını ve kaydırıcı dokularını Slider bileşeninin Style ayarında kullanın" % item["name"][len("WS_UI_"):])
+    elif T.get("sliderBar") and T.get("sliderThumb"):
         try:
             sld = unreal.SliderStyle()
             bar, thumb = br("sliderBar"), br("sliderThumb")

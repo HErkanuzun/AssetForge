@@ -75,8 +75,10 @@ sound and is not exported.
 
 - The textures as UI textures (no mips, UI compression), with a 9-slice Slate brush for each stretchable part.
 - The sounds in the **SC_UI** sound class.
-- Slate Widget Style assets: `WS_UI_<Name>_Button` with the hover and click sounds linked,
-  `WS_UI_<Name>_CheckBox` with the toggle sounds, and `WS_UI_<Name>_Slider`.
+- Slate Widget Style assets: `WS_UI_<Name>_Button` with the hover and click sounds linked, and
+  `WS_UI_<Name>_CheckBox` with the toggle sounds.
+- Unreal has no style asset for sliders. Use the slider brushes (`SB_UI_<Name>_Slider_Bar`, `SB_UI_<Name>_Slider_Fill`)
+  and the thumb texture in the **Style** of a Slider widget.
 - A Common UI button style, `BP_UI_<Name>_ButtonStyle`, when the Common UI plugin is on.
 
 The result lists what was made. A setting that this Unreal version does not accept is reported as a warning, and the

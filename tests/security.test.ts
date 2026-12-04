@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import os from 'node:os'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { tokenMatches } from '../src/main/agent/mcpServer'
 import { redact } from '../src/main/log'
 import { externalUrl, isInside, isRunnable } from '../src/main/security'
 
-describe('isInside', () => {
+// Sürücü harfli yollar yalnız Windows'ta anlamlı; aynı kurallar her işletim sisteminde aşağıda da denenir
+describe.runIf(process.platform === 'win32')('isInside (Windows yolları)', () => {
   const root = 'C:\\Oyun\\Proje'
   it('içerideki dosyalar', () => {
     expect(isInside(root, 'C:\\Oyun\\Proje\\out\\a.glb')).toBe(true)
@@ -20,6 +22,19 @@ describe('isInside', () => {
     expect(isInside(root, 'C:\\Oyun\\Proje\\..\\gizli.txt')).toBe(false)
     expect(isInside(root, 'D:\\Proje\\a.glb')).toBe(false)
     expect(isInside('', 'C:\\a')).toBe(false)
+  })
+})
+
+describe('isInside (bu işletim sistemi)', () => {
+  const root = path.join(os.tmpdir(), 'Oyun', 'Proje')
+  it('içerideki dosyalar, kök, önek hilesi ve ..', () => {
+    expect(isInside(root, path.join(root, 'out', 'a.glb'))).toBe(true)
+    expect(isInside(root, root)).toBe(false)
+    expect(isInside(root, root + path.sep, true)).toBe(true)
+    expect(isInside(root, root + '-kopya' + path.sep + 'a.glb')).toBe(false)
+    expect(isInside(root, root + path.sep + '..' + path.sep + 'gizli.txt')).toBe(false)
+    expect(isInside(root, path.join(os.tmpdir(), 'baska', 'a.glb'))).toBe(false)
+    expect(isInside('', path.join(root, 'a'))).toBe(false)
   })
 })
 
