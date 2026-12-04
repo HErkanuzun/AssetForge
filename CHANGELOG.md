@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.41.1] - 2026-12-04
+
 ### Added
 - **Closing while work runs:** closing AssetForge saves the last change first. If jobs, a build, a trailer or an AI, Unreal or ComfyUI task are still running, an AssetForge dialog asks first and lists what would stop: **Cancel**, **Close when done** (closes by itself after the last job, with a note that can cancel it) or **Close anyway**. Quitting from the notification area menu asks too.
 
