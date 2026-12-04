@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-04
+
 ### Added
 - **UI Studio** (UI Studio in the left menu): how your game's interface looks, moves and sounds, as one theme tried in a live game menu.
   - Six starter themes (Fantasy gold, Sci-fi neon, Clean modern, Cozy pastel, Dark horror, Retro pixel), **Random**, **New sound variation** and **Describe it to Claude**.
