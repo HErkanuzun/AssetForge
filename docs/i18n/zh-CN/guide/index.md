@@ -1,4 +1,4 @@
-<!-- source: d537899df9 (guide/index.md) -->
+<!-- source: 00a4bbe1e2 (guide/index.md) -->
 # AssetForge 文档
 
 AssetForge 是一款免费、开源的 Windows 应用，可以把一段简短的描述变成可直接用于 Unreal Engine 5 的游戏资产：
@@ -51,6 +51,7 @@ Project Bible 和 Game Design 等较长的表单被拆分成卡片。点击卡�
 - [Texture Lab](texture-lab.md)：根据参数生成的无缝 PBR 纹理，带 3D 预览。
 - [VFX Lab](vfx-lab.md)：以翻页图集绘制的粒子特效，可作为 Niagara 系统发送到 Unreal。
 - [Music Room](music-room.md)：在应用内作曲的开场、菜单、探索、战斗和首领音乐，并可为 Unreal 生成自适应分层。
+- [UI Studio](ui-studio.md)：游戏界面主题（颜色、按钮、动效）与配套的界面音效，可在实时菜单中试用，并以纹理、声音和样式发送到 Unreal。
 - [Pixel Studio](pixel-studio.md)：像素画精灵与动画、调色板、精灵图集和 GIF。
 - [Blender 与其他工具](external-tools.md)：在 Blender 中编辑模型，保存后自动回到应用；在 Krita、GIMP、Aseprite、Audacity 或 Inkscape 中打开文件。
 - [World](world.md)：阵营与区域、地形、岩石和植物散布、天空与光照。

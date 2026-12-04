@@ -1,4 +1,4 @@
-<!-- source: d537899df9 (guide/index.md) -->
+<!-- source: 00a4bbe1e2 (guide/index.md) -->
 # Documentación de AssetForge
 
 AssetForge es una aplicación gratuita y de código abierto para Windows que convierte una breve descripción en
@@ -59,6 +59,7 @@ junto al título indica cuántos de sus campos están rellenos. Cada tarjeta rec
 - [Texture Lab](texture-lab.md): texturas PBR sin costuras creadas a partir de ajustes, con vista previa 3D.
 - [VFX Lab](vfx-lab.md): efectos de partículas dibujados como atlas de flipbook y enviados a Unreal como un sistema Niagara.
 - [Music Room](music-room.md): música de introducción, menú, exploración, batalla y jefe compuesta en la aplicación, con capas adaptativas para Unreal.
+- [UI Studio](ui-studio.md): un tema de interfaz de juego (colores, botones, movimiento) con un conjunto de sonidos de interfaz a juego, probado en un menú en vivo y enviado a Unreal como texturas, sonidos y estilos.
 - [Pixel Studio](pixel-studio.md): sprites y animaciones de pixel art, paletas, sprite sheets y GIF.
 - [Blender y otras herramientas](external-tools.md): edita un modelo en Blender y recupéralo al guardar; abre archivos en Krita, GIMP, Aseprite, Audacity o Inkscape.
 - [World](world.md): facciones y regiones, terreno, dispersión de rocas y plantas, cielo y luz.

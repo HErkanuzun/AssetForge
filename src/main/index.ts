@@ -78,6 +78,8 @@ import { vfxAi, type VfxAiRequest } from './ai/vfxLab'
 import { saveVfx, sendVfxToUe } from './vfxLab'
 import { musicAi, type MusicAiRequest } from './ai/music'
 import { saveMusic, sendMusicToUe } from './music'
+import { uiAi, type UiAiRequest } from './ai/uiStudio'
+import { saveUi, sendUiToUe } from './uiStudio'
 import { exportPixel, listPixel, readImage, removePixel, savePixel, type PixelExportFile } from './pixel'
 import { paletteAi, type PaletteAiRequest } from './ai/pixel'
 import { storyMarkdown } from '../shared/story'
@@ -371,6 +373,9 @@ function registerIpc(): void {
   handle('music:save', (name: string, wav: Uint8Array, meta: unknown) => saveMusic(dir(), String(name ?? ''), wav, meta))
   handle('music:ue', (items: unknown) => sendMusicToUe(dir(), loadProject(dir()), items))
   handle('music:ai', (input: MusicAiRequest) => musicAi(input))
+  handle('uistudio:save', (name: string, theme: unknown, textures: unknown, sounds: unknown) => saveUi(dir(), String(name ?? ''), theme, textures, sounds))
+  handle('uistudio:ue', (name: string) => sendUiToUe(dir(), loadProject(dir()), String(name ?? '')))
+  handle('uistudio:ai', (input: UiAiRequest) => uiAi(input))
   handle('pixel:list', () => listPixel(dir()))
   handle('pixel:save', (doc: unknown) => savePixel(dir(), doc))
   handle('pixel:remove', (id: string) => removePixel(dir(), id))

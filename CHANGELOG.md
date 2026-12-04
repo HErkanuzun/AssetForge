@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **UI Studio** (UI Studio in the left menu): how your game's interface looks, moves and sounds, as one theme tried in a live game menu.
+  - Six starter themes (Fantasy gold, Sci-fi neon, Clean modern, Cozy pastel, Dark horror, Retro pixel), **Random**, **New sound variation** and **Describe it to Claude**.
+  - Look: seven colors with a readability check, five shapes (Flat, Bevel, Glass, Outline, Pixel) with corner, border, bevel, glow and shadow, and a preview font. Button text picks the most readable color.
+  - Motion and feel: easing (Smooth, Snappy, Bouncy, Linear), duration, grow and lift on hover, press and sink on press, a focus mark for keyboard and gamepad (glow, outline, arrow, underline) and a ripple.
+  - A UI sound set made from one timbre (Glass, Wood, Digital, Soft, Metal, Retro 8-bit) with pitch, brightness, length, room and volume: hover, focus move, click, confirm, back, error, toggle on and off, slider, tab, panel open and close, each with its own switch, level and pitch.
+  - The live menu uses the exported textures: New game, Continue (unavailable: shakes with the error sound), Settings (working music and effects sliders, subtitles switch, difficulty tabs) and a Quit dialog. Arrow keys, Enter and Esc move through it like a gamepad. Menu music comes from the Music Room.
+  - A theme bank in the project file. **Write files** writes `ui/<Name>/`: 9-slice PNG textures at twice the size, one WAV per event and a JSON file with the colors, shape, motion and 9-slice edges for any engine.
+  - **Send to Unreal** imports UI textures with 9-slice Slate brushes, the sounds in the SC_UI class, Slate Widget Styles for the button (hover and click sounds), check box (toggle sounds) and slider, and a Common UI button style when that plugin is on.
+
+### Tests
+- `tests/uiStudio.test.ts`: theme repair, readable starter themes, textures (size, clear corners and edges, 9-slice edges, distinct button states, hard pixel edges), UI sounds (levels, soft end, determinism, timbre, length and pitch) and writing, safe reading and the Unreal manifest.
+
 ## [0.40.0] - 2026-12-04
 
 ### Added

@@ -33,6 +33,7 @@ export const NAV = [
       'guide/texture-lab.md',
       'guide/vfx-lab.md',
       'guide/music-room.md',
+      'guide/ui-studio.md',
       'guide/pixel-studio.md',
       'guide/external-tools.md',
       'guide/world.md',

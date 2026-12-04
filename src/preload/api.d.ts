@@ -52,7 +52,8 @@ import type {
   WebStatus,
   WebUserPublic,
   CloudProject,
-  CloudState
+  CloudState,
+  UiTheme
 } from '../shared/types'
 import type { LedgerEntry } from '../shared/licenses'
 import type { AiAnswer, AiEngine, AiFillResult, AiFormSpec, AiQuestion } from '../shared/aiFill'
@@ -65,6 +66,7 @@ import type { AmbAiRequest, AmbAiResult } from '../shared/ambience'
 import type { TexAiRequest, TexAiResult, TexMap } from '../shared/texture'
 import type { VfxAiRequest, VfxAiResult, VfxSaved, VfxUeResult } from '../shared/vfxLab'
 import type { MusicAiRequest, MusicAiResult, MusicSaved, MusicUeItem, MusicUeResult } from '../shared/music'
+import type { UiAiRequest, UiAiResult, UiSaved, UiSoundOut, UiTextureOut, UiUeResult } from '../shared/uiStudio'
 import type { PaletteAiRequest, PaletteAiResult } from '../shared/pixel'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
@@ -142,6 +144,14 @@ export interface ForgeApi {
     ue(items: MusicUeItem[]): Promise<MusicUeResult>
     /** Tarif edilen müziği besteci ayarlarına çevirir (kaydetmez) */
     ai(input: MusicAiRequest): Promise<MusicAiResult>
+  }
+  uiStudio: {
+    /** Arayüz Stüdyosu temasını ui/<ad>/ altına yazar: textures/*.png (9 dilimli), sounds/*.wav ve <ad>_ui.json */
+    save(name: string, theme: UiTheme, textures: UiTextureOut[], sounds: UiSoundOut[]): Promise<UiSaved>
+    /** Yazılmış temayı açık Unreal editörüne aktarır: UI dokuları ve fırçaları, UI sesleri, düğme / onay kutusu / kaydırıcı stilleri */
+    ue(name: string): Promise<UiUeResult>
+    /** Tarif edilen arayüzü tema ayarlarına çevirir (kaydetmez) */
+    ai(input: UiAiRequest): Promise<UiAiResult>
   }
   sound: {
     list(): Promise<SoundFile[]>

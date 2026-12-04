@@ -224,6 +224,8 @@ export interface Project {
   vfxLab?: VfxDesign[]
   /** Müzik Odası bankası: yerelde bestelenen oyun müziği parçaları */
   musicRoom?: MusicCue[]
+  /** Arayüz Stüdyosu: kayıtlı UI temaları (renk, biçim, hareket ve ses seti) */
+  uiStudio?: UiDesign[]
 }
 
 // ---------------------------------------------------------------------------
@@ -370,6 +372,86 @@ export interface MusicCue {
   id: string
   name: string
   params: MusicParams
+  at: number
+}
+
+export type UiEvent = 'hover' | 'move' | 'click' | 'confirm' | 'back' | 'error' | 'toggleOn' | 'toggleOff' | 'slider' | 'tab' | 'open' | 'close'
+export type UiTimbre = 'glass' | 'wood' | 'digital' | 'soft' | 'metal' | 'retro'
+export type UiShapeStyle = 'flat' | 'bevel' | 'glass' | 'outline' | 'pixel'
+export type UiFont = 'sans' | 'serif' | 'condensed' | 'mono' | 'rounded'
+export type UiEase = 'smooth' | 'snappy' | 'bouncy' | 'linear'
+export type UiFocus = 'glow' | 'outline' | 'arrow' | 'underline'
+export interface UiPalette {
+  bg: string
+  panel: string
+  accent: string
+  text: string
+  muted: string
+  danger: string
+  success: string
+}
+export interface UiShape {
+  style: UiShapeStyle
+  /** köşe yarıçapı, px (0..32) */
+  radius: number
+  /** kenarlık, px (0..6) */
+  border: number
+  /** dikey ışık / gölge geçişi (0..1) */
+  bevel: number
+  /** dış parıltı (0..1) */
+  glow: number
+  /** alt gölge (0..1) */
+  shadow: number
+}
+export interface UiMotion {
+  /** geçiş süresi, ms (40..500) */
+  duration: number
+  ease: UiEase
+  /** üzerine gelince büyüme (1..1.15) */
+  hoverScale: number
+  /** üzerine gelince yükselme, px (0..8) */
+  hoverLift: number
+  /** basınca küçülme (0.85..1) */
+  pressScale: number
+  /** basınca içeri gömülme, px (0..6) */
+  pressDepth: number
+  ripple: boolean
+  focus: UiFocus
+}
+export interface UiSoundEvent {
+  on: boolean
+  /** 0..1 */
+  gain: number
+  /** yarım ton, -12..12 */
+  pitch: number
+}
+export interface UiSoundSet {
+  timbre: UiTimbre
+  /** temel perde, yarım ton (-12..12) */
+  root: number
+  /** parlaklık 0..1 */
+  bright: number
+  /** uzunluk çarpanı 0.5..2 */
+  length: number
+  /** oda yankısı 0..1 */
+  space: number
+  /** genel ses 0..1 */
+  volume: number
+  seed: number
+  events: Record<UiEvent, UiSoundEvent>
+}
+export interface UiTheme {
+  preset: string
+  palette: UiPalette
+  shape: UiShape
+  font: UiFont
+  motion: UiMotion
+  sounds: UiSoundSet
+}
+export interface UiDesign {
+  id: string
+  name: string
+  theme: UiTheme
   at: number
 }
 

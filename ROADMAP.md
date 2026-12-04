@@ -33,6 +33,7 @@ About **88 %** of the way to 1.0. The core pipeline and every content type (soun
 | VFX Lab (particle effects from settings, seamless loops, flipbook atlas, Claude descriptions, one click into Unreal as texture, flipbook material and Niagara system) | ✅ Done in 0.38 |
 | Dialogue map (branching dialogue as cards and arrows: drag to link or add lines, side panel, tidy up, play-through) | ✅ Done in 0.39 |
 | Music Room (intro, menu, exploration, battle, boss, tension, victory and defeat music composed in the app, orchestral sounds, seamless loops, Claude descriptions, adaptive layers sent to Unreal as one MetaSound) | ✅ Done in 0.40 |
+| UI Studio (game UI theme: colors, 9-slice buttons and panels, motion and feel, a matching UI sound set, a live menu with keyboard focus and menu music; Unreal textures, UI sounds and Slate styles) | ✅ Done in 0.41 (Unreal styles not yet tried in a live editor) |
 | Brief chat, production kits, project bible, spreadsheet import | ✅ Done |
 | Producer agent, multi-LLM providers, MCP server and client | ✅ Done |
 | No-key language model | ✅ Done in 0.22: a signed-in Claude Code or Codex on the computer runs the prompt engine, brief chat, quality checks, Project Bible, Producer and agent tasks with the user's subscription |

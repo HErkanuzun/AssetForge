@@ -1,4 +1,4 @@
-<!-- source: d537899df9 (guide/index.md) -->
+<!-- source: 00a4bbe1e2 (guide/index.md) -->
 # AssetForge belgeleri
 
 AssetForge, kısa bir tariften Unreal Engine 5 için oyuna hazır asset'ler üreten ücretsiz ve açık kaynaklı bir
@@ -56,6 +56,7 @@ olduğunu gösterir. Her kart açık mı kapalı mı bıraktığınızı hatırl
 - [Doku Lab](texture-lab.md): ayarlardan üretilen dikişsiz PBR dokular, 3D önizlemeyle.
 - [VFX Lab](vfx-lab.md): flipbook atlası olarak çizilen parçacık efektleri; Unreal'a Niagara sistemi olarak gönderilir.
 - [Müzik Odası](music-room.md): uygulamada bestelenen giriş, menü, keşif, savaş ve boss müzikleri; Unreal için uyarlanabilir katmanlar.
+- [Arayüz Stüdyosu](ui-studio.md): oyun arayüzü teması (renkler, düğmeler, hareket) ve uyumlu UI ses seti; canlı menüde denenir, Unreal'a doku, ses ve stil olarak gider.
 - [Piksel Atölyesi](pixel-studio.md): piksel sanatı sprite ve animasyonlar, paletler, sprite sheet ve GIF.
 - [Blender ve diğer araçlar](external-tools.md): bir modeli Blender'da düzenleyin, kaydedince geri gelsin; dosyaları Krita, GIMP, Aseprite, Audacity ya da Inkscape'te açın.
 - [Evren](world.md): fraksiyonlar ve bölgeler, arazi, kaya ve bitki saçma, gökyüzü ve ışık.

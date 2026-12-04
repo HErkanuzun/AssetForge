@@ -9,6 +9,8 @@
 #               "textures": {"BaseColor": "...png", "Normal": "...", "Roughness": "...", "Metallic": "..."},
 #               # skeletal_mesh: "lods": [0.5, 0.25, 0.1], "ik_rig": true, "retarget_source_ik_rig": "/Game/.../IK_Mannequin"
 #               # dynamic_sound: "layers": [{"file": "...wav", "name": "SW_..._L0", "base_rpm": 900}], "inputs": {"idle": 900, "max": 7000}
+#               # ui_style: "textures": {"button": {"path": "/Game/.../T_...", "size": [w, h], "nine": [l, t, r, b]}, ...},
+#               #   "sounds": {"hover": "/Game/.../Sounds/UI_..._Hover", "click": ...}, "button" / "checkbox" / "slider" / "common": varlık adları
 #             } ]
 # }
 
@@ -986,6 +988,155 @@ def make_slate_brush(name, dest, tex, nine, size):
     return asset
 
 
+def _ui_brush(path, size, nine):
+    """Doku yolundan Slate fırçası: 9 dilim varsa Box (kenarlar gerilmez), yoksa Image"""
+    tex = unreal.load_asset(path)
+    if tex is None:
+        raise RuntimeError("doku bulunamadı: " + path)
+    b = unreal.SlateBrush()
+    b.set_editor_property("resource_object", tex)
+    w, h = max(1, size[0]), max(1, size[1])
+    if nine and any(nine):
+        b.set_editor_property("draw_as", unreal.SlateBrushDrawType.BOX)
+        b.set_editor_property("margin", unreal.Margin(nine[0] / w, nine[1] / h, nine[2] / w, nine[3] / h))
+    else:
+        b.set_editor_property("draw_as", unreal.SlateBrushDrawType.IMAGE)
+    for vec in ("DeprecateSlateVector2D", "Vector2D"):
+        cls = getattr(unreal, vec, None)
+        if cls is None:
+            continue
+        try:
+            b.set_editor_property("image_size", cls(w, h))
+            break
+        except Exception:  # noqa: BLE001
+            continue
+    return b
+
+
+def _ui_sound(path):
+    s = unreal.SlateSound()
+    snd = unreal.load_asset(path) if path else None
+    if snd is not None:
+        s.set_editor_property("resource_object", snd)
+    return s
+
+
+def _ui_set(obj, props, notes, what):
+    for k, v in props.items():
+        try:
+            obj.set_editor_property(k, v)
+        except Exception as e:  # noqa: BLE001 — özellik adları sürümden sürüme değişebilir
+            notes.append("! %s.%s ayarlanamadı: %s" % (what, k, e))
+
+
+def _ui_widget_style(dest, name, cls_name, prop, style):
+    """Slate Widget Style varlığı (ör. ButtonWidgetStyle): içindeki stil yapısını yazar"""
+    style_cls = getattr(unreal, cls_name, None)
+    if style_cls is None:
+        raise RuntimeError(cls_name + " bu sürümde yok")
+    factory = unreal.SlateWidgetStyleAssetFactory()
+    factory.set_editor_property("style_type", style_cls)
+    path = dest + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    asset = asset_tools.create_asset(name, dest, unreal.SlateWidgetStyleAsset, factory)
+    if asset is None:
+        raise RuntimeError("Slate Widget Style oluşturulamadı: " + name)
+    asset.get_editor_property("custom_style").set_editor_property(prop, style)
+    unreal.EditorAssetLibrary.save_loaded_asset(asset)
+    return asset
+
+
+def build_ui_styles(item, entry):
+    """Arayüz Stüdyosu: düğme (üzerine gelme / basma sesleriyle), onay kutusu ve kaydırıcı stilleri; Common UI açıksa düğme stili"""
+    dest = item["dest"]
+    notes = entry["notes"]
+    entry["styles"] = []
+    T = item["textures"]
+    S = item.get("sounds") or {}
+
+    def br(part):
+        t = T[part]
+        return _ui_brush(t["path"], t["size"], t["nine"])
+
+    pad = item.get("padding") or [16, 8, 16, 8]
+    depth = int(item.get("press_depth") or 0)
+    normal_pad = unreal.Margin(pad[0], pad[1], pad[2], pad[3])
+    pressed_pad = unreal.Margin(pad[0], pad[1] + depth, pad[2], max(0, pad[3] - depth))
+
+    try:
+        btn = unreal.ButtonStyle()
+        _ui_set(btn, {"normal": br("button"), "hovered": br("buttonHover"), "pressed": br("buttonPressed"), "disabled": br("buttonDisabled"), "normal_padding": normal_pad, "pressed_padding": pressed_pad}, notes, "ButtonStyle")
+        if S.get("hover"):
+            _ui_set(btn, {"hovered_slate_sound": _ui_sound(S["hover"])}, notes, "ButtonStyle")
+        if S.get("click"):
+            _ui_set(btn, {"pressed_slate_sound": _ui_sound(S["click"])}, notes, "ButtonStyle")
+        a = _ui_widget_style(dest, item["button"], "ButtonWidgetStyle", "button_style", btn)
+        entry["imported"].append(a.get_path_name())
+        entry["styles"].append(a.get_path_name())
+        notes.append("düğme stili: %s (üzerine gelme / basma sesleri bağlı)" % item["button"])
+    except Exception as e:  # noqa: BLE001
+        notes.append("! düğme stili kurulamadı: %s" % e)
+
+    if T.get("checkOff") and T.get("checkOn"):
+        try:
+            chk = unreal.CheckBoxStyle()
+            off, on = br("checkOff"), br("checkOn")
+            _ui_set(chk, {"unchecked_image": off, "unchecked_hovered_image": off, "unchecked_pressed_image": off, "checked_image": on, "checked_hovered_image": on, "checked_pressed_image": on}, notes, "CheckBoxStyle")
+            if S.get("toggleOn"):
+                _ui_set(chk, {"checked_slate_sound": _ui_sound(S["toggleOn"])}, notes, "CheckBoxStyle")
+            if S.get("toggleOff"):
+                _ui_set(chk, {"unchecked_slate_sound": _ui_sound(S["toggleOff"])}, notes, "CheckBoxStyle")
+            if S.get("hover"):
+                _ui_set(chk, {"hovered_slate_sound": _ui_sound(S["hover"])}, notes, "CheckBoxStyle")
+            a = _ui_widget_style(dest, item["checkbox"], "CheckBoxWidgetStyle", "check_box_style", chk)
+            entry["imported"].append(a.get_path_name())
+            entry["styles"].append(a.get_path_name())
+            notes.append("onay kutusu stili: %s (aç / kapat sesleri bağlı)" % item["checkbox"])
+        except Exception as e:  # noqa: BLE001
+            notes.append("! onay kutusu stili kurulamadı: %s" % e)
+
+    if T.get("sliderBar") and T.get("sliderThumb"):
+        try:
+            sld = unreal.SliderStyle()
+            bar, thumb = br("sliderBar"), br("sliderThumb")
+            _ui_set(sld, {"normal_bar_image": bar, "hovered_bar_image": bar, "disabled_bar_image": bar, "normal_thumb_image": thumb, "hovered_thumb_image": thumb, "disabled_thumb_image": thumb, "bar_thickness": float(T["sliderBar"]["size"][1])}, notes, "SliderStyle")
+            a = _ui_widget_style(dest, item["slider"], "SliderWidgetStyle", "slider_style", sld)
+            entry["imported"].append(a.get_path_name())
+            entry["styles"].append(a.get_path_name())
+            notes.append("kaydırıcı stili: %s" % item["slider"])
+        except Exception as e:  # noqa: BLE001
+            notes.append("! kaydırıcı stili kurulamadı: %s" % e)
+
+    cbs = getattr(unreal, "CommonButtonStyle", None)
+    if cbs is None:
+        notes.append("Common UI eklentisi kapalı: Common UI düğme stili atlandı")
+        return
+    try:
+        name = item["common"]
+        path = dest + "/" + name
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            unreal.EditorAssetLibrary.delete_asset(path)
+        factory = unreal.BlueprintFactory()
+        factory.set_editor_property("parent_class", cbs)
+        bp = asset_tools.create_asset(name, dest, unreal.Blueprint, factory)
+        if bp is None:
+            raise RuntimeError("Blueprint oluşturulamadı")
+        unreal.BlueprintEditorLibrary.compile_blueprint(bp)
+        cdo = unreal.get_default_object(bp.generated_class())
+        _ui_set(cdo, {"normal_base": br("button"), "normal_hovered": br("buttonHover"), "normal_pressed": br("buttonPressed"), "disabled": br("buttonDisabled"), "button_padding": normal_pad}, notes, "CommonButtonStyle")
+        if S.get("hover"):
+            _ui_set(cdo, {"hovered_slate_sound": _ui_sound(S["hover"])}, notes, "CommonButtonStyle")
+        if S.get("click"):
+            _ui_set(cdo, {"pressed_slate_sound": _ui_sound(S["click"])}, notes, "CommonButtonStyle")
+        unreal.EditorAssetLibrary.save_loaded_asset(bp)
+        entry["imported"].append(bp.get_path_name())
+        entry["styles"].append(bp.get_path_name())
+        notes.append("Common UI düğme stili: %s" % name)
+    except Exception as e:  # noqa: BLE001
+        notes.append("! Common UI düğme stili kurulamadı: %s" % e)
+
+
 def make_paper_sprite(name, dest, tex):
     path = dest + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
@@ -1170,6 +1321,10 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
             continue
         if item["type"] == "flipbook":
             setup_flipbook(item, entry)
+            results.append(entry)
+            continue
+        if item["type"] == "ui_style":
+            build_ui_styles(item, entry)
             results.append(entry)
             continue
         if item["type"] == "ui_texture":

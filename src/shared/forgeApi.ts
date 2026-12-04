@@ -69,6 +69,11 @@ export function createApi(b: ForgeBridge): ForgeApi {
       ue: (items) => call('music:ue', items),
       ai: (input) => call('music:ai', input)
     },
+    uiStudio: {
+      save: (name, theme, textures, sounds) => call('uistudio:save', name, theme, textures, sounds),
+      ue: (name) => call('uistudio:ue', name),
+      ai: (input) => call('uistudio:ai', input)
+    },
     external: {
       tools: () => call('external:tools'),
       open: (toolId, file, jobId) => call('external:open', toolId, file, jobId),
