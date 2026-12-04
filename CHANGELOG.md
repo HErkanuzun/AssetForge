@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.41.3] - 2026-12-04
+
 Found by running the tests the v0.39.0 report could not run, on this computer (Unreal Engine 5.8, Blender 5.2, local web server, update feed, account emails).
 
 ### Fixed
