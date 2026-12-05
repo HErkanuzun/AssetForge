@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createContext, Fragment, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, Fragment, lazy, Suspense, useContext, useEffect, useMemo, useState } from 'react'
 import AssistantPanel from './components/AssistantPanel'
 import { useAccount } from './components/AccountGate'
 import { ConfirmHost, Tip } from './components/overlay'
@@ -10,31 +10,57 @@ import { CLOUD_PAGES, desktopOnlyMessage } from './cloud/desktopOnly'
 import { Icon } from './components/icons'
 import { Sidebar, groupOf } from './components/Sidebar'
 import { CommandPalette, buildCommands, type Command } from './components/CommandPalette'
-import AnimPage from './pages/AnimPage'
-import BiblePage from './pages/BiblePage'
 import BriefPage from './pages/BriefPage'
-import DesignPage from './pages/DesignPage'
-import StoryPage from './pages/StoryPage'
-import SoundPage from './pages/SoundPage'
-import TexturePage from './pages/TexturePage'
-import VfxPage from './pages/VfxPage'
-import MusicPage from './pages/MusicPage'
-import UiStudioPage from './pages/UiStudioPage'
-import PixelPage from './pages/PixelPage'
-import WorldPage from './pages/WorldPage'
-import GameDataPage from './pages/GameDataPage'
-import ReleasePage from './pages/ReleasePage'
 import HomePage from './pages/HomePage'
-import JobsPage from './pages/JobsPage'
-import LibraryPage from './pages/LibraryPage'
-import PipelinePage from './pages/PipelinePage'
-import SettingsPage from './pages/SettingsPage'
 import { updatePending, useUpdate } from './components/UpdateCard'
 import { useStore } from './store'
 import type { WebRole } from '../../shared/types'
 
 import { L } from '../../shared/i18n'
 import { docsUrl } from '../../shared/docs'
+
+// Atölye (ana sayfa) ve brif hemen yüklenir; diğer sayfalar açıldıklarında ayrı dosyadan gelir (3D önizleme, hat
+// düzenleyici, müzik motoru gibi ağır kütüphaneler açılışı yavaşlatmasın)
+const PAGE_LOADERS = {
+  AnimPage: () => import('./pages/AnimPage'),
+  BiblePage: () => import('./pages/BiblePage'),
+  DesignPage: () => import('./pages/DesignPage'),
+  StoryPage: () => import('./pages/StoryPage'),
+  SoundPage: () => import('./pages/SoundPage'),
+  TexturePage: () => import('./pages/TexturePage'),
+  VfxPage: () => import('./pages/VfxPage'),
+  MusicPage: () => import('./pages/MusicPage'),
+  UiStudioPage: () => import('./pages/UiStudioPage'),
+  PixelPage: () => import('./pages/PixelPage'),
+  WorldPage: () => import('./pages/WorldPage'),
+  GameDataPage: () => import('./pages/GameDataPage'),
+  ReleasePage: () => import('./pages/ReleasePage'),
+  JobsPage: () => import('./pages/JobsPage'),
+  LibraryPage: () => import('./pages/LibraryPage'),
+  PipelinePage: () => import('./pages/PipelinePage'),
+  SettingsPage: () => import('./pages/SettingsPage')
+}
+const AnimPage = lazy(PAGE_LOADERS.AnimPage)
+const BiblePage = lazy(PAGE_LOADERS.BiblePage)
+const DesignPage = lazy(PAGE_LOADERS.DesignPage)
+const StoryPage = lazy(PAGE_LOADERS.StoryPage)
+const SoundPage = lazy(PAGE_LOADERS.SoundPage)
+const TexturePage = lazy(PAGE_LOADERS.TexturePage)
+const VfxPage = lazy(PAGE_LOADERS.VfxPage)
+const MusicPage = lazy(PAGE_LOADERS.MusicPage)
+const UiStudioPage = lazy(PAGE_LOADERS.UiStudioPage)
+const PixelPage = lazy(PAGE_LOADERS.PixelPage)
+const WorldPage = lazy(PAGE_LOADERS.WorldPage)
+const GameDataPage = lazy(PAGE_LOADERS.GameDataPage)
+const ReleasePage = lazy(PAGE_LOADERS.ReleasePage)
+const JobsPage = lazy(PAGE_LOADERS.JobsPage)
+const LibraryPage = lazy(PAGE_LOADERS.LibraryPage)
+const PipelinePage = lazy(PAGE_LOADERS.PipelinePage)
+const SettingsPage = lazy(PAGE_LOADERS.SettingsPage)
+/** Açılıştan sonra boşta: sayfa dosyaları önceden yüklenir, sayfa değiştirmek beklemesin */
+function preloadPages() {
+  for (const load of Object.values(PAGE_LOADERS)) void load().catch(() => undefined)
+}
 const ROLE_LABEL: Record<WebRole, string> = { owner: L('Sahip', 'Owner'), editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
 
 export type Page =
@@ -89,6 +115,10 @@ export default function App() {
   const initial = (hash.startsWith('brief:') ? 'home' : hash) as Page
   const [page, setPage] = useState<Page>(initial in TITLES && allowed(initial) ? initial : cloud ? 'design' : 'home')
   const [brief, setBrief] = useState<{ id: string; first?: string } | null>(hash.startsWith('brief:') ? { id: hash.slice(6) } : null)
+  useEffect(() => {
+    const t = setTimeout(preloadPages, 2500)
+    return () => clearTimeout(t)
+  }, [])
   const [assistant, setAssistant] = useState(() => {
     try {
       return localStorage.getItem('forge.assistant') === '1' || hash === 'assistant'
@@ -489,7 +519,9 @@ export default function App() {
             {/* Sayfa değişince yumuşak geçiş (anahtar değişir → giriş animasyonu yeniden oynar) */}
             <div key={page + (page === 'home' && brief ? ':' + brief.id : '')} className="page-anim">
               <PageBoundary resetKey={page + (page === 'home' && brief ? ':' + brief.id : '')}>
-                <Fragment key={remount}>{body}</Fragment>
+                <Suspense fallback={<div className="stage-empty">{L('Yükleniyor…', 'Loading…')}</div>}>
+                  <Fragment key={remount}>{body}</Fragment>
+                </Suspense>
               </PageBoundary>
             </div>
             {assistant && !cloud && <AssistantPanel onClose={() => setAssistant(false)} />}

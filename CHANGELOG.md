@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **Faster start.** Pages now load when you first open them instead of all at start-up: the code loaded at start goes from 4.4 MB to 0.9 MB in the desktop app and to 0.47 MB in the web version. A moment after start, the other pages load in the background, so switching pages does not wait.
+
+### Docs
+- `docs/RELEASING.md` has a **Before going live** checklist: tests (with the live test switches), installer signing, the account server (SQL, email templates and SMTP, the sign-up hook, leaked password protection, which database linter notes are expected) and publishing.
+
 ## [0.43.0] - 2026-12-05
 
 ### Added

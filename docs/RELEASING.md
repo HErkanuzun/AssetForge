@@ -63,6 +63,50 @@ Installed copies look for `latest.yml` in the latest (non-draft, non-prerelease)
 not see the new version. Paste the version's changelog section as the release notes; the app shows them in
 Settings → About → Updates.
 
+## Before going live
+
+A checklist for the first public release and for releases that change accounts or the cloud.
+
+**Build and tests**
+
+- `npm run check` passes (typecheck, lint, format, unit tests, licenses, `npm audit`).
+- The live tests pass on a machine with Unreal Engine 5.8 and Blender. Each one makes its own temporary
+  Unreal project and deletes it afterwards:
+
+  | Switch | Test |
+  |---|---|
+  | `AF_CONTENT_LIVE=1` | `content.live`: every content type through Unreal Export |
+  | `AF_UELAYOUT_LIVE=1` | `ueLayout.live`: folder layout, metadata, Find in Unreal, tidy-up |
+  | `AF_MOBILE_LIVE=1` | `mobile.live`: Nanite → LODs, texture cap, UMG safe zone |
+  | `AF_UISTUDIO_LIVE=1` | `uiStudio.live`: UI Studio themes to Unreal and Common UI |
+  | `AF_VEHICLE_LIVE=1` | `vehicle.live`: assembled vehicle setup |
+  | `FORGE_BLENDER=<blender.exe>` | Blender tests: store art, rigging, terrain |
+
+- The packaged app starts in an empty profile (see the smoke test above), shows the sign-in screen with
+  no console errors, and Settings → About shows the new version.
+
+**Windows installer**
+
+- Sign the installer (see [Code signing](#code-signing)) and set `FORGE_REQUIRE_SIGNING=1`. An unsigned
+  installer works, but SmartScreen warns every new user.
+
+**Account server (Supabase)**
+
+- The SQL in `server/` has been run in order: `accounts.sql`, `cloud.sql`, `signup-limit.sql`.
+- The email templates in `server/email/` are pasted into Authentication → Emails, and custom SMTP is set
+  up, so the emails do not come from the default sender with its low hourly limit.
+- Authentication → Auth Hooks → Before User Created points to `public.af_before_user_created` (sign-up limit per address).
+- Leaked password protection is on ([Supabase: password security](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)); the database linter warns while it is off.
+- The database linter (Advisors) shows no errors. "RLS enabled, no policy" on the `af_*` tables and
+  "Signed-in users can execute SECURITY DEFINER function" on the `af_*` RPCs are expected: the tables are
+  closed to direct access, and every RPC checks `auth.uid()` (the admin list checks `af_is_admin()`).
+
+**Publishing**
+
+- Publish the GitHub release with the four files above, then check that an installed older version finds
+  the update (Settings → About → Updates).
+- The documentation site has rebuilt after the push (`.github/workflows/docs.yml`).
+
 ## How updating works in the app
 
 - **Installed version:** checks GitHub Releases 15 seconds after start and once a day (Settings → About →
