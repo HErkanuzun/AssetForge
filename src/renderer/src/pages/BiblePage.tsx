@@ -12,6 +12,7 @@ import { applyBibleIdentity, applyBibleTech, bibleIdentitySpec, bibleTechSpec, c
 
 import { L } from '../../../shared/i18n'
 import { isMobile, MOBILE, mobileSuggestions, platformOf, type Platform } from '../../../shared/platform'
+import { searchOn } from '../../../shared/ueSearch'
 
 const PLATFORMS: { value: Platform; label: string }[] = [
   { value: 'pc', label: L('PC / konsol', 'PC / console') },
@@ -146,6 +147,56 @@ export default function BiblePage() {
       if (!r.matched)
         toast(L('Unreal’da bu projenin asset’i bulunamadı (AssetForge kök klasörüne bakıldı)', 'No assets of this project were found in Unreal (looked in the AssetForge root folder)'), 'error')
       else toast(L(`${r.matched} asset ${n} koleksiyonda; ${r.added} yeni eklendi`, `${r.matched} assets in ${n} collections; ${r.added} newly added`), 'ok')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
+  /** AssetForge.* metaverisini Unreal'da Asset Registry etiketi yapar: Content Browser'da AssetForge.Id=… ile aranır */
+  const makeSearchable = async () => {
+    try {
+      if (!searchOn(b)) {
+        const ok = await confirmDialog({
+          title: L('AssetForge asset’leri Unreal’da aranabilir olsun mu?', 'Make AssetForge assets searchable in Unreal?'),
+          message: (
+            <div>
+              <p>
+                {L(
+                  'Content Browser’ın arama kutusunda asset’in AssetForge kimliğiyle, türüyle ya da kitiyle aranır:',
+                  'In the Content Browser’s search box you can then search by AssetForge id, kind or kit:'
+                )}
+              </p>
+              <ul>
+                <li>
+                  <code>AssetForge.Id=P01</code>
+                </li>
+                <li>
+                  <code>AssetForge.Kind=sfx</code>
+                </li>
+                <li>
+                  <code>AssetForge.Parent=P01</code> <span className="muted">{L('(kitin üyeleri)', '(the kit’s members)')}</span>
+                </li>
+              </ul>
+              <p className="muted">
+                {L(
+                  'Açık Unreal projesinde Proje Ayarları → Asset Manager → Metadata Tags For Asset Registry’ye AssetForge’un 6 etiketi eklenir ve Config/DefaultGame.ini’ye yazılır (kaynak denetimi kullanıyorsanız orada görünür). Daha önce aktarılmış asset’ler etiketleri okunsun diye yeniden kaydedilir; hiçbiri taşınmaz ya da değişmez.',
+                  'In the open Unreal project, AssetForge’s 6 tags are added to Project Settings → Asset Manager → Metadata Tags For Asset Registry and written to Config/DefaultGame.ini (it shows up in source control if you use it). Assets imported earlier are saved again so their tags are read; none are moved or changed.'
+                )}
+              </p>
+            </div>
+          ),
+          ok: L('Aranabilir yap', 'Make searchable')
+        })
+        if (!ok) return
+      }
+      const r = await window.forge.ueSearchable()
+      setTech({ ueSearchTags: true })
+      toast(
+        L(
+          `Unreal’da aranabilir: ${r.tagged + r.resaved} asset etiketli${r.resaved ? ` (${r.resaved} yeniden kaydedildi)` : ''}${r.written.length ? '; DefaultGame.ini güncellendi' : ''}`,
+          `Searchable in Unreal: ${r.tagged + r.resaved} assets tagged${r.resaved ? ` (${r.resaved} saved again)` : ''}${r.written.length ? '; DefaultGame.ini updated' : ''}`
+        ),
+        'ok'
+      )
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -380,6 +431,30 @@ export default function BiblePage() {
                         title={L('Unreal’a daha önce aktarılmış asset’leri koleksiyonlarına ekler (hiçbir asset taşınmaz)', 'Adds assets imported earlier to their collections (no asset is moved)')}
                       >
                         <Icon name="grid" size={14} /> {L('Koleksiyonları güncelle', 'Update collections')}
+                      </AsyncButton>
+                    )}
+                  </div>
+                </Field>
+                <Field
+                  label={L('Unreal’da arama', 'Search in Unreal')}
+                  help={L(
+                    'Unreal’a aktarılan her asset’te AssetForge kimliği metaveri olarak durur. “Aranabilir yap” bunu Unreal projesinde aranabilir etiket yapar: Content Browser’ın arama kutusuna AssetForge.Id=P01, AssetForge.Kind=sfx ya da AssetForge.Parent=P01 (kitin üyeleri) yazılır. Kütüphane’de her asset’in arama satırı kopyalanabilir.',
+                    'Every asset imported into Unreal carries its AssetForge identity as metadata. “Make searchable” turns it into searchable tags in the Unreal project: type AssetForge.Id=P01, AssetForge.Kind=sfx or AssetForge.Parent=P01 (the kit’s members) into the Content Browser’s search box. The Library can copy each asset’s search line.'
+                  )}
+                >
+                  <div className="row-inline">
+                    <span>
+                      <span className={searchOn(b) ? 'pill s-done' : 'pill'}>{searchOn(b) ? L('Açık', 'On') : L('Kapalı', 'Off')}</span>
+                    </span>
+                    {canUe && (
+                      <AsyncButton
+                        onClick={makeSearchable}
+                        title={L(
+                          'Açık Unreal projesinde AssetForge etiketlerini aranabilir yapar; daha önce aktarılanları yeniden kaydeder',
+                          'Makes the AssetForge tags searchable in the open Unreal project; saves assets imported earlier again'
+                        )}
+                      >
+                        <Icon name="search" size={14} /> {searchOn(b) ? L('Etiketleri güncelle', 'Update tags') : L('Aranabilir yap…', 'Make searchable…')}
                       </AsyncButton>
                     )}
                   </div>

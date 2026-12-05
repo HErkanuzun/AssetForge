@@ -12,6 +12,7 @@ import { useStore } from '../store'
 import AssetsPage from './AssetsPage'
 import { AiFillButton } from '../components/AiFill'
 import { assetsAddSpec, toAssets } from '../../../shared/aiForms'
+import { searchOn, ueSearchQuery } from '../../../shared/ueSearch'
 
 import { L, statusLabel } from '../../../shared/i18n'
 const STATUS_COLOR: Record<string, string> = { Üretildi: 'var(--ok)', Brief: 'var(--accent2)' }
@@ -208,6 +209,26 @@ export default function LibraryPage() {
               }}
             >
               {finding ? <span className="spinner" /> : <Icon name="search" size={14} />} {L('Unreal’da bul', 'Find in Unreal')}
+            </button>
+          )}
+          {selAssets.length === 1 && searchOn(p.bible) && (
+            <button
+              className="btn ghost"
+              title={L(
+                'Unreal Content Browser’ın arama kutusuna yapıştırılacak satırı kopyalar: bu asset ve kitinin üyeleri',
+                'Copies the line to paste into Unreal’s Content Browser search box: this asset and its kit’s members'
+              )}
+              onClick={async () => {
+                const line = ueSearchQuery(selAssets[0])
+                try {
+                  await navigator.clipboard.writeText(line)
+                  toast(L(`Kopyalandı: ${line}`, `Copied: ${line}`), 'ok')
+                } catch {
+                  toast(line, 'info')
+                }
+              }}
+            >
+              <Icon name="copy" size={14} /> {L('Arama satırı', 'Search line')}
             </button>
           )}
           <button className="btn ghost" onClick={() => setSelectedAssets([])}>

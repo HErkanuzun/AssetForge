@@ -8,6 +8,7 @@ import { aiLang, L } from '../../shared/i18n'
 import { isMobile, MOBILE } from '../../shared/platform'
 import { layoutOf } from '../../shared/ueLayout'
 import { COLLECTION_ROOT, collectionsOn, projectCollection } from '../../shared/ueCollections'
+import { searchOn } from '../../shared/ueSearch'
 
 export interface SkillSpec {
   assetName: string
@@ -90,6 +91,14 @@ export function buildSkills(p: Project): SkillSpec[] {
             L(
               `Content Browser → Collections: ${COLLECTION_ROOT} → ${projectCollection(p.bible)} → "${projectCollection(p.bible)}_Props", "${projectCollection(p.bible)}_Characters", "${projectCollection(p.bible)}_Audio_SFX"… her türün asset’leri burada listelenir (yerel koleksiyonlar).`,
               `Content Browser → Collections: ${COLLECTION_ROOT} → ${projectCollection(p.bible)} → "${projectCollection(p.bible)}_Props", "${projectCollection(p.bible)}_Characters", "${projectCollection(p.bible)}_Audio_SFX"… list each kind's assets (local collections).`
+            )
+          ]
+        : []),
+      ...(searchOn(p.bible)
+        ? [
+            L(
+              `Content Browser araması: AssetForge.Id=<id> (asset), AssetForge.Parent=<id> (kitin üyeleri), AssetForge.Kind=<tür> (ör. sfx, model, music). Asset Registry'de AssetForge.Id etiketiyle de sorgulanır.`,
+              `Content Browser search: AssetForge.Id=<id> (the asset), AssetForge.Parent=<id> (its kit members), AssetForge.Kind=<kind> (e.g. sfx, model, music). The Asset Registry can also be queried by the AssetForge.Id tag.`
             )
           ]
         : []),

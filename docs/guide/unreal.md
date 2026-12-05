@@ -70,6 +70,13 @@ its own folder, grouped by kind and category, and everything that belongs to it 
   folders. The collections are local (the Unreal project's `Saved/Collections` on this computer) and add no files
   to `Content` or source control. For assets imported earlier, press **Update collections** (Project Bible →
   Technical → Unreal collections): it finds them by name, like Find in Unreal, and never moves or removes anything.
+- **Search in Unreal**: press **Make searchable…** (Project Bible → Technical → Search in Unreal) once per Unreal
+  project. The AssetForge metadata then becomes searchable tags, so you can type `AssetForge.Id=P01`,
+  `AssetForge.Kind=sfx` or `AssetForge.Parent=P01` (the kit's members) into the Content Browser's search box. It
+  adds the six tags to Project Settings → Asset Manager → Metadata Tags For Asset Registry in the open editor,
+  writes them to `Config/DefaultGame.ini` (nothing else in the file changes; with source control the change shows
+  up there) and saves the assets imported earlier again so their tags are read. Assets imported afterwards are
+  tagged right away. With one asset selected, the Library's **Search line** button copies the line to paste.
 
 Projects saved before this layout existed keep the **classic** layout (`<root>/<category>/`), so assets already
 in Unreal do not move. Switching layouts in the Project Bible does not move existing assets; new imports use

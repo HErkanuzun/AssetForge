@@ -170,6 +170,9 @@ export interface Bible {
     /** Unreal koleksiyonları (src/shared/ueCollections.ts): içe aktarılanlar AssetForge → proje → tür koleksiyonlarına
      *  eklenir. Yoksa açık; false = kapalı */
     ueCollections?: boolean
+    /** Unreal'da arama (src/shared/ueSearch.ts): AssetForge.* metaverisi Asset Registry etiketi yapıldı (Proje Kitabı →
+     *  "Unreal'da aranabilir yap"); Content Browser'da AssetForge.Id=… ile aranır */
+    ueSearchTags?: boolean
     /** Master materyal yolu (ör. /Game/Materials/M_Master). Boş = AssetForge'un M_AF_Standard'ı, "none" = FBX materyali kalsın */
     masterMaterial: string
     /** Hedef texel yoğunluğu (px/m); kalite kontrol bunun yarısının altını uyarır. 0 = kontrol yok */

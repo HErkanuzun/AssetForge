@@ -2,7 +2,8 @@
 // Canlı Unreal klasör düzeni (AF_UELAYOUT_LIVE=1): düzenli düzende bir model ve kitindeki bir ses, Unreal Export düğümüyle
 // geçici ve boş bir UE 5.8 projesine aktarılır. Editörde denetlenir: model kendi klasöründe (tür / kategori / asset; Unreal'ın
 // reddettiği karakterler temizlenmiş), dokular onun Textures alt klasöründe, kit sesi ana asset'in Audio alt klasöründe,
-// her asset'te AssetForge metaverisi; "Unreal'da bul" betiği hepsini bulur.
+// her asset'te AssetForge metaverisi; "Unreal'da bul" betiği hepsini bulur; "Unreal'da aranabilir yap" metaveriyi Asset
+// Registry etiketi yapar (ayar, DefaultGame.ini, eski asset'lerin yeniden kaydı).
 // Kullanıcının projelerine dokunulmaz: proje AF_UE_TMP (varsayılan D:\GameDev) altında kurulur, sonunda kapatılıp silinir.
 //   AF_UELAYOUT_LIVE=1 npx vitest run tests/ueLayout.live.test.ts
 import fs from 'node:fs'
@@ -15,6 +16,8 @@ import { tidyUe } from '../src/main/integrations/ueTidy'
 import { assetBaseName, defaultBible } from '../src/shared/templates'
 import { uePaths } from '../src/shared/ueLayout'
 import { syncUeCollections } from '../src/main/integrations/ueCollections'
+import { makeUeSearchable } from '../src/main/integrations/ueSearch'
+import { UE_SEARCH_TAGS } from '../src/shared/ueSearch'
 import type { Artifact, AssetSpec, Job, Project } from '../src/shared/types'
 import { writeBoxGlb } from './helpers/glb'
 import { writePng, writeWav } from './helpers/media'
@@ -216,6 +219,54 @@ print("OUT " + json.dumps({"mat": mi.get_path_name() if mi else "", "tex": tex, 
       expect(after.items['KumYolu_Props'].some((n) => n.startsWith('MI_'))).toBe(true)
       // ikinci kez: yeni bir şey eklenmez
       expect((await syncUeCollections(organizedProject)).added).toBe(0)
+    },
+    15 * MIN
+  )
+
+  it(
+    '"Unreal’da aranabilir yap": etiketler ayara ve DefaultGame.ini’ye yazılır, eski asset yeniden kaydedilir, yenisi etiketli gelir',
+    async () => {
+      const files = path.join(afDir, 'in3')
+      fs.mkdirSync(files, { recursive: true })
+      const glb = (n: string) => writeBoxGlb(path.join(files, `${n}.glb`), [1, 1, 1], [0.3, 0.5, 0.7], n)
+      const before = asset('P03', 'Eski fıçı', 'model', 'Fici')
+      expect(await exportUe(before, { kind: 'model', file: glb('old') } as Artifact)).toEqual([])
+      const tagOf = async (pkgs: string[]) =>
+        py<Record<string, string | null>>(`
+import unreal, json
+ar = unreal.AssetRegistryHelpers.get_asset_registry()
+out = {}
+for p in ${JSON.stringify(pkgs)}:
+    ds = ar.get_assets_by_package_name(p)
+    out[p] = unreal.AssetRegistryHelpers.get_tag_value(ds[0], "AssetForge.Id") if ds else "<yok>"
+print("OUT " + json.dumps(out))
+`)
+      const smOf = (a: AssetSpec) => `${uePaths(bible, a).own}/${bible.technical.naming.staticMesh}${assetBaseName(a)}`
+      // açılmadan önce metaveri var ama Asset Registry etiketi yok
+      expect((await tagOf([smOf(before)]))[smOf(before)]).toBeFalsy()
+
+      const r = await makeUeSearchable({ bible })
+      console.log('[aranabilir]', JSON.stringify(r))
+      expect([...r.written].sort()).toEqual([...UE_SEARCH_TAGS].sort())
+      expect(r.resaved).toBeGreaterThanOrEqual(1)
+      expect((await tagOf([smOf(before)]))[smOf(before)]).toBe('P03')
+      // ayar dosyası: Asset Manager bölümünde her etiket bir kez
+      const ini = fs.readFileSync(path.join(path.dirname(s!.uproject), 'Config', 'DefaultGame.ini'), 'utf8')
+      const section = ini.slice(ini.indexOf('[/Script/Engine.AssetManagerSettings]'))
+      for (const t of UE_SEARCH_TAGS) expect(section.split(`+MetaDataTagsForAssetRegistry=${t}`).length - 1).toBe(1)
+      // projenin kendi ayarları yerinde (ProjectID vb.)
+      expect(ini).toContain('[/Script/EngineSettings.GeneralProjectSettings]')
+
+      // ikinci kez: hiçbir şey değişmez
+      const again = await makeUeSearchable({ bible })
+      expect(again).toMatchObject({ written: [], resaved: 0 })
+      expect(again.tagged).toBeGreaterThanOrEqual(r.tagged + r.resaved)
+      expect(fs.readFileSync(path.join(path.dirname(s!.uproject), 'Config', 'DefaultGame.ini'), 'utf8')).toBe(ini)
+
+      // açıldıktan sonra aktarılan asset doğrudan etiketli
+      const after = asset('P04', 'Yeni fıçı', 'model', 'Fici')
+      expect(await exportUe(after, { kind: 'model', file: glb('new') } as Artifact)).toEqual([])
+      expect((await tagOf([smOf(after)]))[smOf(after)]).toBe('P04')
     },
     15 * MIN
   )

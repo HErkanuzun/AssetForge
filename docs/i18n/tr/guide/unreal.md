@@ -1,4 +1,4 @@
-<!-- source: a543829863 (guide/unreal.md) -->
+<!-- source: 6af3616d7e (guide/unreal.md) -->
 # Unreal Engine
 
 AssetForge **açık Unreal Editor**'ü Python ile yönetir. Projenize hiçbir eklenti kurulmaz ve `.uproject`
@@ -72,6 +72,14 @@ türüne ve kategorisine göre gruplanmış kendi klasörünü alır ve ona ait 
   `Content` klasörüne ve kaynak denetimine dosya eklemez. Daha önce aktarılanlar için **Koleksiyonları güncelle**
   düğmesine basın (Proje Kitabı → Teknik → Unreal koleksiyonları): onları Unreal'da bul gibi adlarından bulur,
   hiçbir şeyi taşımaz ya da silmez.
+- **Unreal'da arama**: her Unreal projesi için bir kez **Aranabilir yap…** düğmesine basın (Proje Kitabı → Teknik →
+  Unreal'da arama). AssetForge metaverisi aranabilir etiket olur; Content Browser'ın arama kutusuna
+  `AssetForge.Id=P01`, `AssetForge.Kind=sfx` ya da `AssetForge.Parent=P01` (kitin üyeleri) yazılır. Düğme altı
+  etiketi açık editörde Proje Ayarları → Asset Manager → Metadata Tags For Asset Registry'ye ekler,
+  `Config/DefaultGame.ini`'ye yazar (dosyada başka bir şey değişmez; kaynak denetimi kullanıyorsanız değişiklik
+  orada görünür) ve daha önce aktarılan asset'leri etiketleri okunsun diye yeniden kaydeder. Sonra aktarılanlar
+  hemen etiketli gelir. Kütüphane'de tek bir asset seçiliyken **Arama satırı** düğmesi yapıştırılacak satırı
+  kopyalar.
 
 Bu düzenden önce kaydedilmiş projeler **klasik** düzende kalır (`<kök>/<kategori>/`); böylece Unreal'daki
 asset'ler yer değiştirmez. Proje Kitabı'nda düzeni değiştirmek var olan asset'leri taşımaz; yeni aktarılanlar

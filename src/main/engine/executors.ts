@@ -7,6 +7,7 @@ import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, Generated
 import { assetBaseName, parseSizeMeters, safeName } from '../../shared/templates'
 import { layoutOf, uePaths } from '../../shared/ueLayout'
 import { ueCollectionPlan } from '../../shared/ueCollections'
+import type { UeMetaKey } from '../../shared/ueSearch'
 import { isMobile, mobileManifest, MOBILE } from '../../shared/platform'
 import { runAssembly, runBlender, runBlenderAnim, runBlenderPbr } from '../integrations/blender'
 import { planAssembly, reviewAssembly, RIGGER_GUIDE, toForgePlan, type LlmPlan } from '../agent/assemblyPlanner'
@@ -1579,7 +1580,7 @@ const executors: Record<string, Executor> = {
 
     // Unreal import betiği: hem otomatik çalıştırılır hem elle çalıştırmak için saklanır
     // meta: içe aktarılan her asset'e AssetForge.<anahtar> metaverisi olarak yazılır (Unreal'da kaynağı belli olsun)
-    const meta = { Id: ctx.asset.id, Name: ctx.asset.name, Kind: ctx.asset.kind, Category: ctx.asset.category, Parent: ctx.parent?.id ?? '', Project: ctx.bible.projectName }
+    const meta: Record<UeMetaKey, string> = { Id: ctx.asset.id, Name: ctx.asset.name, Kind: ctx.asset.kind, Category: ctx.asset.category, Parent: ctx.parent?.id ?? '', Project: ctx.bible.projectName }
     // Mobil hedef: mobil işleyici Nanite çizmez → Nanite yerine LOD'lar; Unreal'daki dokular en çok MOBILE.maxTextureSize
     const mobile = isMobile(ctx.bible)
     if (mobile) {

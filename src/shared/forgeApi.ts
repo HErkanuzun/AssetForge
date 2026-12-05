@@ -153,6 +153,7 @@ export function createApi(b: ForgeBridge): ForgeApi {
     ueReveal: (assetId) => call('ue:reveal', assetId),
     ueTidy: (apply) => call('ue:tidy', apply),
     ueCollections: () => call('ue:collections'),
+    ueSearchable: () => call('ue:searchable'),
     setupStatus: () => call('setup:status'),
     testClaude: () => call('test:claude'),
     testMeshy: () => call('test:meshy'),
