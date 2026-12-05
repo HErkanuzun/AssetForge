@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-05
+
 ### Added
 - **Unreal folders: one folder per asset.** New projects put every asset in its own folder in Unreal, grouped by kind and category (`/Game/AssetForge/Vehicles/Car/V01_RustyPickup/`). The asset's textures go into its `Textures` subfolder. Kit members (sounds, effects and animations linked to a main asset) go into the main asset's `Audio`, `VFX` or `Animations` subfolder, so a vehicle, character or weapon keeps everything in one place. Choose the layout under **Project Bible → Technical → Unreal folder layout**. Projects saved before this version stay in the **classic** layout (`<root>/<category>/`), so nothing already in Unreal moves.
 - **Tidy up in Unreal…** (Project Bible, classic layout): moves the AssetForge assets already in Unreal into the new layout. It shows a preview first and moves nothing until you confirm. Unreal's own move is used, so maps and Blueprints that use the assets are relinked and saved; redirectors are fixed and emptied folders removed. Your own assets and AssetForge's shared `_Forge` folder are not touched.
