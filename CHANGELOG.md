@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-05
+
 ### Added
 - **Mobile target** (Project Bible → Technical → **Target platform: Mobile (Android / iOS)**). Choosing it offers a smaller default triangle budget (3000) and texture resolution (1K); it only lowers values and leaves category rules alone. On Unreal import, Nanite is turned off and LODs are built instead (the node's or category's LOD settings, or 50% / 25% / 12% if there are none), because the mobile renderer does not draw Nanite. This also applies when a category rule or the node asks for Nanite. Textures are limited to 1024 px in Unreal (the source files stay full size). UMG screens built from the Design page keep their content inside a **SafeZone** (notches, rounded corners), while menu backgrounds still cover the whole screen. The language model, the assistant (it can set the platform) and the notes AssetForge teaches the Unreal assistant are told the target platform too.
 - **Google Play and App Store store art** (Release → Store art). Google Play: the 512 app icon, the 1024×500 feature graphic, and Android launcher icons in `android/res/mipmap-*` (48 to 192 px). App Store: Xcode's `AppIcon.appiconset` (one 1024 icon without transparency, with `Contents.json`). They are ticked by default for mobile projects, and `STORE_ASSETS.md` says where each file goes (Play Console, Android Studio, Xcode, Godot, Unreal).
