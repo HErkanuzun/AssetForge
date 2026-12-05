@@ -170,7 +170,7 @@ describe('Unreal Export: VFX ve 2D', () => {
     expect(JSON.stringify(set.args)).toContain(`MI_${B('Fire')}.MI_${B('Fire')}`)
     expect(ue.scripts.at(-1)).toContain('save_asset')
     // içe aktarmadan sonra hedef klasörde kirli kalanlar kaydedilir
-    expect(ue.saved.at(-1)).toEqual(['/Game/AssetForge/FX'])
+    expect(ue.saved.at(-1)).toEqual(['/Game/AssetForge/VFX/FX/A_Fire'])
     expect(warns).toEqual([])
     expect(logs.some((l) => /Niagara: NS_Fire/.test(l))).toBe(true)
   })

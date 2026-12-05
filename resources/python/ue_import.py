@@ -1477,6 +1477,21 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
         entry["errors"].append(str(e))
     results.append(entry)
 
+# AssetForge kimliği her asset'e metaveri olarak yazılır (Unreal'da: sağ tık → Asset Actions → Show Metadata):
+# hangi AssetForge asset'inden geldiği, türü, kategorisi, kit ana asset'i. Kaydetme adımı aşağıda.
+META = MANIFEST.get("meta") or {}  # noqa: F821
+if META:
+    for entry in results:
+        for p in dict.fromkeys(entry["imported"]):
+            try:
+                a = unreal.load_asset(p.split(".")[0])
+                if a is not None:
+                    for k, v in META.items():
+                        if v:
+                            unreal.EditorAssetLibrary.set_metadata_tag(a, "AssetForge." + k, str(v))
+            except Exception as e:  # noqa: BLE001
+                entry["notes"].append("metaveri yazılamadı: %s (%s)" % (p, e))
+
 # İçe aktarılan her şey diskte olsun: Interchange'in oluşturduğu materyal / dokular kurulumda değişip kirli kalabiliyor
 # (paket derlemesi diskteki hâli kullanır)
 for entry in results:

@@ -150,6 +150,8 @@ export function createApi(b: ForgeBridge): ForgeApi {
     onJobUpdate: (cb) => b.on('job:update', cb),
     ueDiscover: () => call('ue:discover'),
     ueStatus: () => call('ue:status'),
+    ueReveal: (assetId) => call('ue:reveal', assetId),
+    ueTidy: (apply) => call('ue:tidy', apply),
     setupStatus: () => call('setup:status'),
     testClaude: () => call('test:claude'),
     testMeshy: () => call('test:meshy'),

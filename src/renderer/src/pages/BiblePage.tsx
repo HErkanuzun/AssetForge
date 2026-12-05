@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { Bible, CategoryRule, CollisionMode, MaterialVariant, TextureRes, VoiceCast } from '../../../shared/types'
 import { AsyncButton, Field, NumberInput, Select, TextArea, TextInput, Toggle } from '../components/ui'
 import { useStore } from '../store'
-import { CardHead, PageHead } from '../components/overlay'
+import { CardHead, PageHead, confirmDialog } from '../components/overlay'
 import { Icon, type IconName } from '../components/icons'
 import { AiFillButton } from '../components/AiFill'
 import { Fold, filled } from '../components/Fold'
@@ -49,8 +49,66 @@ const BIBLE_TABS: { id: BibleTab; label: string; icon: IconName; n: (b: Bible) =
 ]
 
 export default function BiblePage() {
-  const { project, update, toast } = useStore()
+  const { project, update, toast, me } = useStore()
   const b = project!.bible
+  // Unreal'daki asset'leri taşımak bu bilgisayardaki editörde çalışır: masaüstünde ya da web'den bağlanan sahipte
+  const canUe = !isCloudMode() && (!me || me.role === 'owner')
+  const setLayout = (ueLayout: 'organized' | 'classic') => update((p) => ({ ...p, bible: { ...p.bible, technical: { ...p.bible.technical, ueLayout } } }))
+  /** Klasik → düzenli: önce önizleme, onaydan sonra Unreal'da taşıma, ardından düzen ayarı */
+  const tidy = async () => {
+    try {
+      const pre = await window.forge.ueTidy(false)
+      if (!pre.moves.length) {
+        const ok = await confirmDialog({
+          title: L('Taşınacak asset yok', 'Nothing to move'),
+          message: L(
+            `Unreal'da klasik düzende AssetForge asset'i bulunmadı${pre.clashes.length ? ` (${pre.clashes.length} asset hedefte aynı adla zaten var)` : ''}. Yeni aktarılanlar için düzenli düzene geçilsin mi?`,
+            `No AssetForge assets were found in the classic layout in Unreal${pre.clashes.length ? ` (${pre.clashes.length} already exist at the destination)` : ''}. Switch to the organized layout for new imports?`
+          ),
+          ok: L('Düzenli düzene geç', 'Switch to organized')
+        })
+        if (ok) setLayout('organized')
+        return
+      }
+      const sample = pre.moves.slice(0, 6)
+      const ok = await confirmDialog({
+        title: L(`${pre.moves.length} asset düzenli düzene taşınacak`, `${pre.moves.length} assets will move to the organized layout`),
+        message: (
+          <div className="tidy-preview">
+            <ul>
+              {sample.map((m) => (
+                <li key={m.from}>
+                  <code>{m.from.replace(/^\/Game\//, '')}</code>
+                  <span>→</span>
+                  <code>{m.to.replace(/^\/Game\//, '')}</code>
+                </li>
+              ))}
+              {pre.moves.length > sample.length && <li className="muted">{L(`…ve ${pre.moves.length - sample.length} asset daha`, `…and ${pre.moves.length - sample.length} more`)}</li>}
+            </ul>
+            {pre.clashes.length > 0 && (
+              <p className="muted">
+                {L(`${pre.clashes.length} asset hedefte aynı adla olduğu için yerinde kalır.`, `${pre.clashes.length} stay in place because the destination already has an asset with that name.`)}
+              </p>
+            )}
+            <p>
+              {L(
+                'Unreal’ın kendi taşıma işlemi kullanılır: bu asset’leri kullanan haritalar ve Blueprint’ler yeni yola bağlanıp kaydedilir. Önce Unreal’da her şeyi kaydedin; kaynak kontrolü kullanıyorsanız değişiklikler orada görünür.',
+                'Unreal’s own move is used: maps and Blueprints that use these assets are relinked to the new paths and saved. Save everything in Unreal first; if you use source control, the changes show up there.'
+              )}
+            </p>
+          </div>
+        ),
+        ok: L('Taşı', 'Move')
+      })
+      if (!ok) return
+      const r = await window.forge.ueTidy(true)
+      setLayout('organized')
+      if (r.errors.length) toast(L(`${r.moved} asset taşındı, ${r.errors.length} sorun: ${r.errors[0]}`, `${r.moved} assets moved, ${r.errors.length} problems: ${r.errors[0]}`), 'error')
+      else toast(L(`${r.moved} asset düzenli düzene taşındı`, `${r.moved} assets moved to the organized layout`), 'ok')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
   const [tab, setTab] = useState<BibleTab>(() => {
     try {
       const v = localStorage.getItem('forge.bible.tab') as BibleTab | null
@@ -220,6 +278,35 @@ export default function BiblePage() {
                 </Field>
                 <Field label={L('UE içerik kökü', 'UE content root')}>
                   <TextInput value={b.technical.ueContentRoot} onChange={(v) => setTech({ ueContentRoot: v })} />
+                </Field>
+                <Field
+                  label={L('Unreal klasör düzeni', 'Unreal folder layout')}
+                  help={L(
+                    'Düzenli: her asset kendi klasöründe, türüne ve kategorisine göre (ör. Vehicles/Arac/V01_PasliKamyonet/); kitteki sesler, efektler ve animasyonlar ana asset’in Audio / VFX / Animations alt klasörüne. Klasik: <kök>/<kategori>/. Seçimi değiştirmek Unreal’daki eski asset’leri taşımaz; yeni aktarılanlar yeni düzene gider. Eski asset’leri taşımak için “Unreal’da düzenle…”.',
+                    'Organized: every asset in its own folder, by kind and category (e.g. Vehicles/Arac/V01_RustyPickup/); the kit’s sounds, effects and animations go into the main asset’s Audio / VFX / Animations subfolders. Classic: <root>/<category>/. Changing the choice does not move assets already in Unreal; new imports use the new layout. To move existing assets, use “Tidy up in Unreal…”.'
+                  )}
+                >
+                  <div className="row-inline">
+                    <Select
+                      value={b.technical.ueLayout === 'organized' ? 'organized' : 'classic'}
+                      onChange={(v) => setTech({ ueLayout: v as 'organized' | 'classic' })}
+                      options={[
+                        { value: 'organized', label: L('Düzenli (asset başına klasör)', 'Organized (folder per asset)') },
+                        { value: 'classic', label: L('Klasik (kategori klasörü)', 'Classic (category folder)') }
+                      ]}
+                    />
+                    {canUe && b.technical.ueLayout !== 'organized' && (
+                      <AsyncButton
+                        onClick={tidy}
+                        title={L(
+                          'Unreal’daki AssetForge asset’lerini her asset’in kendi klasörüne taşır (önce önizleme gösterir)',
+                          'Moves the AssetForge assets in Unreal into a folder per asset (shows a preview first)'
+                        )}
+                      >
+                        <Icon name="folder" size={14} /> {L('Unreal’da düzenle…', 'Tidy up in Unreal…')}
+                      </AsyncButton>
+                    )}
+                  </div>
                 </Field>
                 <Field
                   label={L('Master materyal', 'Master material')}

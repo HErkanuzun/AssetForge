@@ -4,6 +4,7 @@
 import fs from 'node:fs'
 import { regionScatterLayers, scatterPoints, sizedRule, type HeightField, type ScatterLayerPlan } from '../../shared/scatter'
 import { assetBaseName } from '../../shared/templates'
+import { uePaths } from '../../shared/ueLayout'
 import type { AssetSpec, Job, Project, TerrainMeta } from '../../shared/types'
 import { runInUe, saveDirtyIn } from '../integrations/ue'
 import { resourcePath } from '../util'
@@ -29,8 +30,10 @@ export interface ScatterPlan {
   skipped: string[]
 }
 
-const meshPathOf = (project: Project, a: AssetSpec) =>
-  `${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/${a.category || 'Misc'}/${project.bible.technical.naming.staticMesh}${assetBaseName(a)}`
+const meshPathOf = (project: Project, a: AssetSpec) => {
+  const parent = a.parentId ? project.assets.find((x) => x.id === a.parentId) : null
+  return `${uePaths(project.bible, a, parent).flat}/${project.bible.technical.naming.staticMesh}${assetBaseName(a)}`
+}
 
 function latestModel(jobs: Job[], assetId: string) {
   const done = jobs.filter((j) => j.assetId === assetId && j.status === 'done').sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))

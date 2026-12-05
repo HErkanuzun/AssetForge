@@ -1,4 +1,4 @@
-<!-- source: 365e4f007f (guide/unreal.md) -->
+<!-- source: 457c49a299 (guide/unreal.md) -->
 # Unreal Engine
 
 AssetForge **açık Unreal Editor**'ü Python ile yönetir. Projenize hiçbir eklenti kurulmaz ve `.uproject`
@@ -38,6 +38,44 @@ Her şey Proje Kitabı'ndaki **UE içerik kökü**'nün altına gider (örneğin
 - **Oyun verisi**: Data Asset'ler, bir diyalog StringTable'ı, oynanış Blueprint'leri ve UMG widget'ları.
 - **Deneme haritası**: oynanış şablonları, bir NavMesh ve AssetForge GameMode'u ile oynanabilir gri kutu bir
   harita ([Deneme haritası](game.md#test-level-unreal)).
+
+## Klasörler {#folders}
+
+Yeni projeler **düzenli** klasör düzenini kullanır (Proje Kitabı → Teknik → Unreal klasör düzeni). Her asset,
+türüne ve kategorisine göre gruplanmış kendi klasörünü alır ve ona ait her şey bu klasörün içinde durur:
+
+```
+/Game/AssetForge/
+  Vehicles/Arac/V01_PasliKamyonet/     SM_, MI_, Blueprint, fizik
+    Textures/                          T_ haritaları
+    Audio/                             kitteki motor, kapı ve çarpma sesleri
+    VFX/                               kitteki toz efekti
+  Characters/Npc/C02_Koylu/
+  Props/Sandik/P01_AhsapKutu/
+  Audio/SFX/…   Audio/Music/…   UI/…   Sprites/…
+  _Forge/                              AssetForge'un ortak malzemeleri, ses sınıfları
+```
+
+- Kit üyeleri (bir ana asset'e bağlı sesler, efektler, animasyonlar) ana asset'in `Audio`, `VFX` ya da
+  `Animations` alt klasörüne gider; böylece bir aracın, karakterin ya da silahın bütün dosyaları tek yerde durur.
+- Klasör adları Unreal'a uygun hale getirilir: boşluk, virgül, `&` ve ASCII dışı harfler çıkarılır
+  (`Sandık & Kutu, v2` → `SandikKutuV2`). Dışarıdan eklenen sesler asset'in adını alır
+  (`hit.wav` → `S_P01_AhsapKutu_Hit`).
+- İçe aktarılan her asset **AssetForge metaverisi** taşır (`AssetForge.Id`, `Name`, `Kind`, `Category`,
+  `Parent`, `Project`). Unreal'da: asset'e sağ tıklayın → Asset Actions → Show Metadata.
+- **Unreal'da bul**: Kütüphane'de tek bir asset seçin ve seçim çubuğundaki düğmeye basın. AssetForge açık
+  editörde dosyalarını bulur ve Content Browser'da seçer.
+
+Bu düzenden önce kaydedilmiş projeler **klasik** düzende kalır (`<kök>/<kategori>/`); böylece Unreal'daki
+asset'ler yer değiştirmez. Proje Kitabı'nda düzeni değiştirmek var olan asset'leri taşımaz; yeni aktarılanlar
+yeni düzene gider.
+
+Klasik bir projenin asset'lerini taşımak için düzen seçicisinin yanındaki **Unreal'da düzenle…** düğmesine basın.
+AssetForge önce hangi asset'in nereye taşınacağını gösterir ve siz onaylayana kadar hiçbir şeyi değiştirmez.
+Unreal'ın kendi taşıma işlemini kullanır; bu yüzden asset'leri kullanan haritalar ve Blueprint'ler yeni yola
+bağlanıp kaydedilir. Ardından yönlendiricileri düzeltir ve boşalan klasörleri siler. Yalnızca bir AssetForge
+asset'inin adını taşıyan dosyalar taşınır; kendi asset'leriniz ve `_Forge` klasörü yerinde kalır. Önce Unreal'da
+her şeyi kaydedin.
 
 Betikler kendi Python ad alanında çalışır ve bu alan ardından temizlenir; böylece AssetForge asset'lerinizi
 "kullanımda" tutmaz. Harita değişiklikleri (ortam, saçma) sizin yerinize kaydedilmez; böylece onları inceleyip

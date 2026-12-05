@@ -740,6 +740,7 @@ export function defaultBible(): Bible {
       textureRes: '2k',
       pbr: true,
       ueContentRoot: '/Game/AssetForge',
+      ueLayout: 'organized',
       masterMaterial: '',
       texelDensity: 512,
       naming: { staticMesh: 'SM_', skeletalMesh: 'SK_', texture: 'T_', materialInstance: 'MI_', sound: 'S_' }

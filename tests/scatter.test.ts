@@ -161,9 +161,14 @@ describe('bölge dağıtım planı', () => {
     const jobs = [job('T1', { kind: 'model', file: 'x.fbx', terrain }), job('K1', { kind: 'model', file: 'k.fbx' })]
     const plan = planScatter(p, jobs, 'r1', { density: 2 })
     const root = p.bible.technical.ueContentRoot.replace(/\/$/, '')
-    expect(plan.terrainMesh).toBe(`${root}/Arazi/SM_T1_KumVadisiArazisi`)
+    // düzenli düzen (yeni projeler): her model kendi klasöründe
+    expect(plan.terrainMesh).toBe(`${root}/Props/Arazi/T1_KumVadisiArazisi/SM_T1_KumVadisiArazisi`)
     expect(plan.label).toBe('AF_Dagitim_KumVadisi')
-    expect(plan.layers.map((l) => [l.name, l.mesh])).toEqual([['Kaya (büyük)', `${root}/Kaya/SM_K1_KayaBuyuk`]])
+    expect(plan.layers.map((l) => [l.name, l.mesh])).toEqual([['Kaya (büyük)', `${root}/Props/Kaya/K1_KayaBuyuk/SM_K1_KayaBuyuk`]])
+    // klasik düzen (eski projeler): kategori klasörü
+    const classic = planScatter({ ...p, bible: { ...p.bible, technical: { ...p.bible.technical, ueLayout: 'classic' } } }, jobs, 'r1', { density: 2 })
+    expect(classic.terrainMesh).toBe(`${root}/Arazi/SM_T1_KumVadisiArazisi`)
+    expect(classic.layers[0].mesh).toBe(`${root}/Kaya/SM_K1_KayaBuyuk`)
     expect(plan.layers[0].rule.density).toBeCloseTo(SCATTER_RULES.Kaya.density * 0.3 * 2)
     expect(plan.layers[0].points.length).toBeGreaterThan(0)
     expect(plan.skipped).toEqual(['Kaktüs'])

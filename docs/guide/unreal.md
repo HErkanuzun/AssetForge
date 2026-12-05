@@ -38,6 +38,43 @@ Everything goes under the **UE content root** from the Project Bible (for exampl
 - **Test level**: a playable grey-box map with the gameplay templates, a NavMesh and the AssetForge GameMode
   ([Test level](game.md#test-level-unreal)).
 
+## Folders
+
+New projects use the **organized** layout (Project Bible → Technical → Unreal folder layout). Every asset gets
+its own folder, grouped by kind and category, and everything that belongs to it sits inside:
+
+```
+/Game/AssetForge/
+  Vehicles/Car/V01_RustyPickup/        SM_, MI_, Blueprint, physics
+    Textures/                          T_ maps
+    Audio/                             the kit's engine, door and crash sounds
+    VFX/                               the kit's dust effect
+  Characters/Npc/C02_Villager/
+  Props/Crates/P01_WoodenCrate/
+  Audio/SFX/…   Audio/Music/…   UI/…   Sprites/…
+  _Forge/                              AssetForge's shared materials, sound classes
+```
+
+- Kit members (sounds, effects, animations linked to a main asset) go into the main asset's `Audio`, `VFX` or
+  `Animations` subfolder, so a vehicle, character or weapon keeps all of its files in one place.
+- Folder names are made safe for Unreal: spaces, commas, `&` and non-ASCII letters are removed
+  (`Crates & Boxes, v2` → `CratesBoxesV2`). Sounds added from outside take the asset's name
+  (`hit.wav` → `S_P01_WoodenCrate_Hit`).
+- Every imported asset carries **AssetForge metadata** (`AssetForge.Id`, `Name`, `Kind`, `Category`, `Parent`,
+  `Project`). In Unreal: right-click the asset → Asset Actions → Show Metadata.
+- **Find in Unreal**: select one asset in the Library and press the button in the selection bar. AssetForge
+  finds its files in the open editor and selects them in the Content Browser.
+
+Projects saved before this layout existed keep the **classic** layout (`<root>/<category>/`), so assets already
+in Unreal do not move. Switching layouts in the Project Bible does not move existing assets; new imports use
+the new layout.
+
+To move the assets of a classic project, press **Tidy up in Unreal…** next to the layout. AssetForge first shows
+which assets would move where and changes nothing until you confirm. It uses Unreal's own move, so maps and
+Blueprints that use the assets are relinked and saved, then fixes redirectors and removes emptied folders. Only
+files named after an AssetForge asset are moved; your own assets and the `_Forge` folder stay where they are.
+Save everything in Unreal first.
+
 Scripts run in their own Python namespace, which is cleared afterwards, so AssetForge does not keep your
 assets "in use". Level changes (environment, scatter) are not saved for you, so you can review and undo them. The test level
 is AssetForge's own map and is saved.

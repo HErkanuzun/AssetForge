@@ -17,7 +17,10 @@ import { L, statusLabel } from '../../../shared/i18n'
 const STATUS_COLOR: Record<string, string> = { Üretildi: 'var(--ok)', Brief: 'var(--accent2)' }
 
 export default function LibraryPage() {
-  const { project, jobs, selectedAssets, setSelectedAssets, startRun, toast, update } = useStore()
+  const { project, jobs, selectedAssets, setSelectedAssets, startRun, toast, update, me } = useStore()
+  // "Unreal'da bul" bu bilgisayardaki editörde çalışır: masaüstünde ya da web'den bağlanan sahipte
+  const canUe = !import.meta.env.VITE_FORGE_CLOUD && (!me || me.role === 'owner')
+  const [finding, setFinding] = useState(false)
   const nav = useNav()
   const [view, setView] = useState<'gallery' | 'table'>('gallery')
   const [kind, setKind] = useState<AssetKind | ''>('')
@@ -183,6 +186,30 @@ export default function LibraryPage() {
           >
             <Icon name="bolt" size={15} /> {L('Üret', 'Generate')}
           </button>
+          {selAssets.length === 1 && canUe && (
+            <button
+              className="btn"
+              disabled={finding}
+              title={L(
+                'Açık Unreal editöründe bu asset’in dosyalarını bulur ve Content Browser’da seçer',
+                'Finds this asset’s files in the open Unreal editor and selects them in the Content Browser'
+              )}
+              onClick={async () => {
+                setFinding(true)
+                try {
+                  const r = await window.forge.ueReveal(selAssets[0].id)
+                  if (r.found) toast(L(`Unreal’da ${r.found} dosya seçildi · ${r.folder}`, `${r.found} files selected in Unreal · ${r.folder}`), 'ok')
+                  else toast(L(`Unreal’da henüz yok. Aktarılınca burada olacak: ${r.folder}`, `Not in Unreal yet. Once imported it goes to: ${r.folder}`), 'info')
+                } catch (e) {
+                  toast((e as Error).message, 'error')
+                } finally {
+                  setFinding(false)
+                }
+              }}
+            >
+              {finding ? <span className="spinner" /> : <Icon name="search" size={14} />} {L('Unreal’da bul', 'Find in Unreal')}
+            </button>
+          )}
           <button className="btn ghost" onClick={() => setSelectedAssets([])}>
             <Icon name="x" size={14} />
           </button>

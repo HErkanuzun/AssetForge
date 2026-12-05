@@ -162,6 +162,9 @@ export interface Bible {
     textureRes: TextureRes
     pbr: boolean
     ueContentRoot: string
+    /** Unreal klasör düzeni (src/shared/ueLayout.ts): 'organized' = her asset kendi klasöründe, türe ve kategoriye göre
+     *  (yeni projeler); 'classic' = <kök>/<kategori>/ (bu ayardan önceki projeler; asset'leri yer değiştirmesin) */
+    ueLayout?: 'organized' | 'classic'
     /** Master materyal yolu (ör. /Game/Materials/M_Master). Boş = AssetForge'un M_AF_Standard'ı, "none" = FBX materyali kalsın */
     masterMaterial: string
     /** Hedef texel yoğunluğu (px/m); kalite kontrol bunun yarısının altını uyarır. 0 = kontrol yok */

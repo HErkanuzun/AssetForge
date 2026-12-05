@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Unreal folders: one folder per asset.** New projects put every asset in its own folder in Unreal, grouped by kind and category (`/Game/AssetForge/Vehicles/Car/V01_RustyPickup/`). The asset's textures go into its `Textures` subfolder. Kit members (sounds, effects and animations linked to a main asset) go into the main asset's `Audio`, `VFX` or `Animations` subfolder, so a vehicle, character or weapon keeps everything in one place. Choose the layout under **Project Bible → Technical → Unreal folder layout**. Projects saved before this version stay in the **classic** layout (`<root>/<category>/`), so nothing already in Unreal moves.
+- **Tidy up in Unreal…** (Project Bible, classic layout): moves the AssetForge assets already in Unreal into the new layout. It shows a preview first and moves nothing until you confirm. Unreal's own move is used, so maps and Blueprints that use the assets are relinked and saved; redirectors are fixed and emptied folders removed. Your own assets and AssetForge's shared `_Forge` folder are not touched.
+- **Find in Unreal** (Library, one asset selected): selects the asset's files in the open editor's Content Browser, or says where they will go if it has not been imported yet.
+- **AssetForge metadata** on every imported asset (`AssetForge.Id`, `Name`, `Kind`, `Category`, `Parent`, `Project`; in Unreal: Asset Actions → Show Metadata), so you can see which AssetForge asset a file came from.
+
+### Changed
+- Unreal folder names are made safe for Unreal: spaces, commas, `&` and non-ASCII letters are removed (`Crates & Boxes, v2` → `CratesBoxesV2`). In the classic layout, a category name changes only if Unreal would reject it.
+- In the organized layout, a sound added from outside takes the asset's name (`hit.wav` → `S_P01_WoodenCrate_Hit`), so it can be found in Unreal. In the classic layout, names stay as before.
+- World scatter and animation systems find meshes and characters in either layout.
+
+### Tests
+- `tests/ueLayout.live.test.ts` (`AF_UELAYOUT_LIVE=1`): in a temporary, empty Unreal 5.8 project, a model and a sound from its kit are imported in the organized layout, and the folders, metadata and Find in Unreal are checked. A model imported in the classic layout is previewed (nothing changes), moved, and checked: the mesh uses the moved material and the material uses the moved texture, no redirectors are left and the old folder is gone.
+
 ## [0.41.3] - 2026-12-04
 
 Found by running the tests the v0.39.0 report could not run, on this computer (Unreal Engine 5.8, Blender 5.2, local web server, update feed, account emails).

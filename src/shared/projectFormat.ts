@@ -58,7 +58,9 @@ export function upgradeProject(raw: unknown): { project: Project; from: number; 
 /** Aynı biçim içinde sonradan eklenen alanları tamamlar ve uygulamayla gelen yeni hazır hatları ekler */
 export function normalizeProject(p: Project): Project {
   const b = defaultBible()
-  p.bible = { ...b, ...p.bible, technical: { ...b.technical, ...p.bible?.technical, naming: { ...b.technical.naming, ...p.bible?.technical?.naming } } }
+  // Unreal klasör düzeni gelmeden kaydedilmiş projeler klasik düzende kalır: Unreal'daki asset'leri yer değiştirmesin
+  const ueLayout = p.bible?.technical?.ueLayout ?? (p.bible?.technical ? 'classic' : b.technical.ueLayout)
+  p.bible = { ...b, ...p.bible, technical: { ...b.technical, ...p.bible?.technical, ueLayout, naming: { ...b.technical.naming, ...p.bible?.technical?.naming } } }
   p.name ??= ''
   p.assets ??= []
   p.pipelines ??= []

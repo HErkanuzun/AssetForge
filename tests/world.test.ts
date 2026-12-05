@@ -104,7 +104,7 @@ describe('modüler kit export', () => {
     await getExecutor('export.ue')(ctx, {}, { subject: { kind: 'model', file: parts[0].file, parts, grid: { module: 4, height: 3 }, textures: { BaseColor: f('bc.png'), Normal: f('n.png') } } })
     const manifest = JSON.parse(Buffer.from(/b64decode\("([^"]+)"\)/.exec(ue.scripts[0])![1], 'base64').toString('utf8')) as { items: Record<string, unknown>[] }
     expect(manifest.items).toHaveLength(3)
-    expect(manifest.items[0]).toMatchObject({ type: 'static_mesh', dest: `/Game/AssetForge/Yapı/${base}`, mi_name: `MI_${base}`, reuse_mi: '', collision: 'auto', hulls: 1, lods: [] })
+    expect(manifest.items[0]).toMatchObject({ type: 'static_mesh', dest: `/Game/AssetForge/Props/Yapi/${base}`, mi_name: `MI_${base}`, reuse_mi: '', collision: 'auto', hulls: 1, lods: [] })
     expect(Object.keys(manifest.items[0].textures as object)).toEqual(['BaseColor', 'Normal'])
     expect(manifest.items[2]).toMatchObject({ reuse_mi: `MI_${base}`, textures: {}, hulls: 3 })
     expect(logs.some((l) => /Grid Snap 400/.test(l))).toBe(true)

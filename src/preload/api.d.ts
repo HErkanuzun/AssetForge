@@ -294,6 +294,10 @@ export interface ForgeApi {
   onJobUpdate(cb: (job: Job) => void): () => void
   ueDiscover(): Promise<UeNode[]>
   ueStatus(): Promise<{ remote: UeNode[]; mcp: boolean; python: string }>
+  /** Asset'in Unreal'daki karşılıklarını bulur ve Content Browser'ı onlara götürür */
+  ueReveal(assetId: string): Promise<{ found: number; folder: string; paths: string[] }>
+  /** Klasik düzendeki asset'leri düzenli düzene taşır; apply=false yalnızca önizler */
+  ueTidy(apply: boolean): Promise<{ applied: boolean; moves: { id: string; from: string; to: string }[]; clashes: { id: string; from: string; to: string }[]; moved: number; errors: string[] }>
   /** İlk açılış kurulum kartı için yerel denetimler */
   setupStatus(): Promise<{ blender: boolean }>
   testClaude(): Promise<string>

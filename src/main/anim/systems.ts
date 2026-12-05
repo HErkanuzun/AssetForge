@@ -6,6 +6,7 @@ import path from 'node:path'
 import type { AnimSystem, AnimSystemClip, AnimSystemClipState, AssetSpec, Job, Project } from '../../shared/types'
 import { animSystemInfo, productionPhases, sampleFor, stylePrompt } from '../../shared/animSystems'
 import { assetBaseName, safeName } from '../../shared/templates'
+import { uePaths } from '../../shared/ueLayout'
 import type { Runner } from '../engine/runner'
 import { runInUe } from '../integrations/ue'
 import { listJobs, loadProject, saveProject } from '../project'
@@ -313,7 +314,7 @@ export function buildManifest(dir: string, sysId: string): BuildManifest {
   const root = t.ueContentRoot.replace(/\/$/, '')
   const ch = p.assets.find((a) => a.id === sys.characterId)
   const chBase = ch ? assetBaseName(ch) : ''
-  const tdir = ch ? `${root}/${ch.category || 'Misc'}` : ''
+  const tdir = ch ? uePaths(p.bible, ch).flat : ''
   const sysSlug = safeName(sys.name) || 'AnimSystem'
   const clips: BuildManifest['clips'] = []
   for (const c of sys.clips) {

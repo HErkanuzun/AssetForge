@@ -4,7 +4,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { materialVariant } from '../../shared/material'
 import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, Provenance, QAReport, VfxBehavior } from '../../shared/types'
-import { assetBaseName, parseSizeMeters } from '../../shared/templates'
+import { assetBaseName, parseSizeMeters, safeName } from '../../shared/templates'
+import { layoutOf, uePaths } from '../../shared/ueLayout'
 import { runAssembly, runBlender, runBlenderAnim, runBlenderPbr } from '../integrations/blender'
 import { planAssembly, reviewAssembly, RIGGER_GUIDE, toForgePlan, type LlmPlan } from '../agent/assemblyPlanner'
 import { loadProject } from '../project'
@@ -1339,8 +1340,11 @@ const executors: Record<string, Executor> = {
     const t = ctx.bible.technical
     const cat = ctx.asset.category || 'Misc'
     const root = t.ueContentRoot.replace(/\/$/, '')
-    const contentPath = (str(p.content_path) || `${root}/${cat}`).replace(/\\/g, '/')
-    const exportDir = ensureDir(path.join(ctx.projectDir, 'export', cat, assetBaseName(ctx.asset)))
+    // Unreal klasörleri (src/shared/ueLayout.ts): düzenli düzende her asset kendi klasöründe, kit üyeleri ana asset'in yanında
+    const ue = uePaths(ctx.bible, ctx.asset, ctx.parent, str(p.content_path))
+    const contentPath = ue.flat
+    const organized = layoutOf(ctx.bible) === 'organized'
+    const exportDir = ensureDir(path.join(ctx.projectDir, 'export', safeName(cat) || 'Misc', assetBaseName(ctx.asset)))
     const base = assetBaseName(ctx.asset)
     const items: Record<string, unknown>[] = []
     let niagara: { mi: string; behavior: VfxBehavior } | null = null
@@ -1352,7 +1356,7 @@ const executors: Record<string, Executor> = {
 
     if (subject.kind === 'model' && subject.assembly && fs.existsSync(subject.assembly)) {
       // Montajlı model: araç / hareketli obje olarak kur (mesh + ezilme + klipler + kit sesleri + fizik + Blueprint)
-      const dest = `${contentPath}/${base}`
+      const dest = ue.own
       ctx.log(L(`Export klasörü: ${exportDir}`, `Export folder: ${exportDir}`))
       if (!bool(p.auto_import, true)) {
         fs.copyFileSync(subject.assembly, path.join(exportDir, 'assembly.json'))
@@ -1372,7 +1376,7 @@ const executors: Record<string, Executor> = {
 
     if (subject.kind === 'model' && subject.parts?.length) {
       // Modüler kit: her parça ayrı statik mesh, UCX çarpışması Blender'dan, tek materyal hepsine
-      const kitDest = `${contentPath}/${base}`
+      const kitDest = ue.own
       const mi = `${t.naming.materialInstance}${base}`
       const textures: Record<string, string> = {}
       for (const [role, f] of Object.entries(subject.textures ?? {})) textures[role] = copy(f, `${t.naming.texture}${base}_${role}`)
@@ -1455,14 +1459,14 @@ const executors: Record<string, Executor> = {
       const par = ctx.parent
       if (par && (par.kind === 'character' || par.kind === 'creature')) {
         const pbase = assetBaseName(par)
-        targets.push({ mesh: `${root}/${par.category || 'Misc'}/${t.naming.skeletalMesh}${pbase}`, base: pbase })
+        targets.push({ mesh: `${uePaths(ctx.bible, par).flat}/${t.naming.skeletalMesh}${pbase}`, base: pbase })
       }
       items.push({
         type: 'animation',
         name: subject.clip,
         file: fbx,
-        dest: `${root}/Animation/SOMA`,
-        soma_dest: `${root}/Animation/SOMA`,
+        dest: `${root}/${organized ? 'Animations' : 'Animation'}/SOMA`,
+        soma_dest: `${root}/${organized ? 'Animations' : 'Animation'}/SOMA`,
         root_motion: subject.rootMotion === 'root',
         loop: !!subject.loop,
         markers: subject.motion?.markers ?? null,
@@ -1540,8 +1544,10 @@ const executors: Record<string, Executor> = {
       const purpose = subject.meta?.purpose ?? purposeOf(ctx.asset.kind, ctx.asset.role ?? ctx.asset.name)
       const loop = subject.meta?.loop ?? subject.target?.loop ?? false
       const names: string[] = []
-      subject.files.forEach((f) => {
-        const name = path.basename(f, path.extname(f))
+      subject.files.forEach((f, i) => {
+        const stem = path.basename(f, path.extname(f))
+        // düzenli düzende her ses asset'in adını taşır (dışarıdan eklenen "hit.wav" → S_P01_Kutu_Hit): Unreal'da bulunabilsin
+        const name = organized && !stem.includes(base) ? `${t.naming.sound}${base}_${safeName(stem) || String(i + 1).padStart(2, '0')}` : stem
         names.push(name)
         items.push({ file: copy(f, name), dest: contentPath, name, type: 'sound', purpose, loop, subtitle: subject.meta?.text ?? '', speaker: subject.meta?.character ?? '' })
       })
@@ -1564,7 +1570,9 @@ const executors: Record<string, Executor> = {
     }
 
     // Unreal import betiği: hem otomatik çalıştırılır hem elle çalıştırmak için saklanır
-    const manifest = { master_material: t.masterMaterial, forge_root: root, items }
+    // meta: içe aktarılan her asset'e AssetForge.<anahtar> metaverisi olarak yazılır (Unreal'da kaynağı belli olsun)
+    const meta = { Id: ctx.asset.id, Name: ctx.asset.name, Kind: ctx.asset.kind, Category: ctx.asset.category, Parent: ctx.parent?.id ?? '', Project: ctx.bible.projectName }
+    const manifest = { master_material: t.masterMaterial, forge_root: root, items, meta }
     const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
     const script = `import base64, json\nMANIFEST = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_import.py'), 'utf8')
     const scriptFile = path.join(exportDir, `ue_import_${ctx.job.id}.py`)
