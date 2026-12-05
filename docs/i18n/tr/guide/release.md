@@ -1,4 +1,4 @@
-<!-- source: 2ac262c28f (guide/release.md) -->
+<!-- source: 10945a46bd (guide/release.md) -->
 # Yayın
 
 **Yayın** sayfası asset'lerinizi ve oyununuzu mağazalara hazırlar.
@@ -43,6 +43,13 @@ alt başlığı ya da saydam bir logoyu, yazı tipini ve vurgu rengini ayarlayı
 basın. Tam boyutlarında 12 Steam görselini (başlık, küçük, ana, dikey, sayfa arka planı, kütüphane kapsülü /
 başlığı / kahraman görseli / logosu, etkinlik kapağı / başlığı, topluluk ikonu) ve itch.io kapağını ve afişini
 alırsınız. Konu kendiliğinden bulunur; ya da yerleştirmek için önizlemeye tıklayın.
+
+Mobil bir oyun için **Google Play** ve **App Store**'u işaretleyin (Proje Kitabı'ndaki hedef platform Mobil ise
+bunlar baştan işaretli gelir). Google Play; 512 uygulama simgesini, 1024×500 tanıtım görselini ve
+`android/res/mipmap-*` içinde Android başlatıcı simgelerini (48'den 192 piksele) verir. App Store; Xcode'un
+`AppIcon.appiconset` klasörünü, saydamlığı olmayan tek bir 1024 simge ve `Contents.json` dosyasıyla verir.
+Simgelerde metin yoktur. `release/store/` içindeki `STORE_ASSETS.md` her dosyanın nereye gideceğini söyler
+(Play Console, Android Studio, Xcode, Godot, Unreal).
 
 **Ekran görüntüleri (Unreal)**, açık haritadaki her kameradan (ya da o anki görünümden) oyun görünümünde yüksek
 çözünürlüklü bir görüntü alır, ardından editör kamerasını eski haline getirir.

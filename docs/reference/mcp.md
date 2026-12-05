@@ -131,6 +131,7 @@ Updates Project Bible fields (only the given ones). Art direction affects all pr
 | `defaultTriBudget` | number | no | — |
 | `ueContentRoot` | string | no | — |
 | `masterMaterial` | string | no | — |
+| `platform` | `pc` / `mobile` | no | Target platform: mobile = Android / iOS (no Nanite, LODs, texture cap, safe zone) |
 
 ## list_pipelines
 

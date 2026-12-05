@@ -2,9 +2,10 @@
 // Mağaza görselleri: anahtar görsel + başlık / logo → Steam ve itch.io kapsülleri (Blender + numpy).
 import fs from 'node:fs'
 import path from 'node:path'
-import { promoReadme, STORE_ASSETS, type PromoOptions, type PromoResult, type StoreId } from '../../shared/promo'
+import { IOS_APPICON_CONTENTS, promoReadme, STORE_ASSETS, storeFolders, type PromoOptions, type PromoResult, type StoreId } from '../../shared/promo'
 import type { Job, Project } from '../../shared/types'
 import { runBlenderScript } from '../integrations/blender'
+import { isMobile } from '../../shared/platform'
 import { getSettings } from '../settings'
 import { L } from '../../shared/i18n'
 
@@ -33,10 +34,10 @@ export async function runPromo(project: Project, projectDir: string, o: PromoOpt
   if (!o.keyArt || !fs.existsSync(o.keyArt)) throw new Error(L('Anahtar görsel seçilmedi ya da bulunamadı', 'No key art selected or found'))
   if (o.logo && !fs.existsSync(o.logo)) throw new Error(L(`Logo bulunamadı: ${o.logo}`, `Logo not found: ${o.logo}`))
   if (!o.title.trim() && !o.logo) throw new Error(L('Oyun adı ya da logo PNG gerekli (kapsüllerde logo zorunlu)', 'A game name or logo PNG is needed (capsules require a logo)'))
-  const stores: StoreId[] = o.stores.length ? o.stores : ['steam', 'itch']
+  const stores: StoreId[] = o.stores?.length ? o.stores : isMobile(project.bible) ? ['gplay', 'appstore'] : ['steam', 'itch']
   const spec = STORE_ASSETS.filter((a) => stores.includes(a.store))
   const dir = path.join(projectDir, 'release', 'store')
-  for (const s of stores) fs.rmSync(path.join(dir, s), { recursive: true, force: true })
+  for (const s of stores) for (const f of storeFolders(s)) fs.rmSync(path.join(dir, f), { recursive: true, force: true })
   fs.mkdirSync(dir, { recursive: true })
   const specFile = path.join(dir, '_spec.json')
   fs.writeFileSync(specFile, JSON.stringify(spec))
@@ -77,6 +78,9 @@ export async function runPromo(project: Project, projectDir: string, o: PromoOpt
       const a = STORE_ASSETS.find((x) => x.id === f.id)!
       if (a.logo !== 'only' && (f.w !== a.w || f.h !== a.h)) warnings.push(L(`${a.label} ${f.w}×${f.h} çıktı, ${a.w}×${a.h} bekleniyordu`, `${a.label} came out ${f.w}×${f.h}, expected ${a.w}×${a.h}`))
     }
+    // iOS: Xcode'un okuduğu simge seti tanımı (tek 1024 görsel)
+    const ios = files.find((f) => f.id === 'appstore_icon')
+    if (ios) fs.writeFileSync(path.join(path.dirname(ios.file), 'Contents.json'), JSON.stringify(IOS_APPICON_CONTENTS, null, 2) + '\n')
     const res: PromoResult = { dir, files, focus: st.focus, keyArt: st.key_art, warnings }
     fs.writeFileSync(path.join(dir, 'STORE_ASSETS.md'), promoReadme(project, res))
     return res

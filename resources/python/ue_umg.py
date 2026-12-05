@@ -18,6 +18,7 @@ from editor_toolset.toolsets.blueprint import BlueprintTools as BT
 eal = unreal.EditorAssetLibrary
 ROOT = UM["root"].rstrip("/")  # noqa: F821 — UM üstte eklenir
 ACCENT = UM.get("accent") or [0.9, 0.45, 0.1]  # noqa: F821
+MOBILE = bool(UM.get("mobile"))  # noqa: F821 — mobil hedef: ekranlar SafeZone içinde
 result = {"widgets": [], "hud": None, "game_mode": None, "errors": [], "notes": []}
 TOOLS = unreal.get_default_object(unreal.UMGToolSet)
 
@@ -143,10 +144,20 @@ def widget(wbp, parent, spec, menu):
     return bd
 
 
+def safe_area(wbp, root):
+    """Mobil hedef: içerik çentik ve yuvarlak köşelerden uzak dursun diye SafeZone içinde tam ekran bir CanvasPanel"""
+    if not MOBILE:
+        return root
+    sz = add(wbp, unreal.SafeZone, "SafeZone", root)
+    canvas(sz, (0, 0), (1, 1), (0, 0), auto=False, offsets=(0, 0, 0, 0))
+    return add(wbp, unreal.CanvasPanel, "SafeArea", sz)
+
+
 def build_tree(wbp, sc):
     root = add(wbp, unreal.CanvasPanel, "Root")
     widgets = sc["widgets"]
     if sc["layer"] == "hud":
+        area = safe_area(wbp, root)
         groups = {
             "Stats": ([w for w in widgets if w["type"] in ("bar", "text")], unreal.VerticalBox, (0, 0), (0, 0), (40, 40)),
             "Side": ([w for w in widgets if w["type"] in ("list", "icon", "image")], unreal.VerticalBox, (1, 0), (1, 0), (-40, 40)),
@@ -155,7 +166,7 @@ def build_tree(wbp, sc):
         for gname, (items, cls, anchor, align, pos) in groups.items():
             if not items:
                 continue
-            box = add(wbp, cls, gname, root)
+            box = add(wbp, cls, gname, area)
             canvas(box, anchor, anchor, align, pos)
             for spec in items:
                 w = widget(wbp, box, spec, False)
@@ -168,12 +179,13 @@ def build_tree(wbp, sc):
     bg = add(wbp, unreal.Image, "Background", root)
     bg.set_editor_property("color_and_opacity", unreal.LinearColor(0.005, 0.005, 0.01, 0.85 if menu else 0.5))
     canvas(bg, (0, 0), (1, 1), (0, 0), auto=False, offsets=(0, 0, 0, 0))
+    area = safe_area(wbp, root)  # arka plan tam ekran kalır, içerik güvenli alanda
     if menu:
-        holder = sized(wbp, root, "Center", 460, None)
+        holder = sized(wbp, area, "Center", 460, None)
         canvas(holder, (0.5, 0.5), (0.5, 0.5), (0.5, 0.5))
         items = add(wbp, unreal.VerticalBox, "Items", holder)
     else:
-        panel = add(wbp, unreal.Border, "Panel", root)
+        panel = add(wbp, unreal.Border, "Panel", area)
         panel.set_editor_property("brush_color", unreal.LinearColor(0.02, 0.02, 0.03, 0.95))
         panel.set_editor_property("padding", unreal.Margin(32, 28, 32, 28))
         canvas(panel, (0.5, 0.5), (0.5, 0.5), (0.5, 0.5))

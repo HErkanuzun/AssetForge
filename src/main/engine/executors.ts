@@ -6,6 +6,7 @@ import { materialVariant } from '../../shared/material'
 import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, Provenance, QAReport, VfxBehavior } from '../../shared/types'
 import { assetBaseName, parseSizeMeters, safeName } from '../../shared/templates'
 import { layoutOf, uePaths } from '../../shared/ueLayout'
+import { isMobile, MOBILE } from '../../shared/platform'
 import { runAssembly, runBlender, runBlenderAnim, runBlenderPbr } from '../integrations/blender'
 import { planAssembly, reviewAssembly, RIGGER_GUIDE, toForgePlan, type LlmPlan } from '../agent/assemblyPlanner'
 import { loadProject } from '../project'
@@ -116,11 +117,16 @@ export function parseLods(text: string): number[] {
     .filter((x) => x > 0 && x < 1)
 }
 
-/** Unreal Export: düğüm seçimi → kategori kuralı → türe göre varsayılan */
-export function staticMeshSetup(params: { lods: string; collision: string; nanite: string }, rule: CategoryRule | undefined): { lods: number[]; collision: CollisionMode; nanite: boolean } {
-  const nanite = params.nanite === 'yes' ? true : params.nanite === 'no' ? false : !!rule?.nanite
+/** Unreal Export: düğüm seçimi → kategori kuralı → türe göre varsayılan. Mobil hedefte Nanite yok, LOD her zaman var */
+export function staticMeshSetup(
+  params: { lods: string; collision: string; nanite: string },
+  rule: CategoryRule | undefined,
+  mobile = false
+): { lods: number[]; collision: CollisionMode; nanite: boolean } {
+  const nanite = !mobile && (params.nanite === 'yes' ? true : params.nanite === 'no' ? false : !!rule?.nanite)
   const collision = (params.collision === 'category' || !params.collision ? rule?.collision || 'auto' : params.collision) as CollisionMode
-  const lods = nanite ? [] : parseLods(rule?.lods?.trim() ? rule.lods : params.lods)
+  const parsed = nanite ? [] : parseLods(rule?.lods?.trim() ? rule.lods : params.lods)
+  const lods = mobile && !parsed.length ? MOBILE.lods : parsed
   return { lods, collision, nanite }
 }
 
@@ -1431,7 +1437,7 @@ const executors: Record<string, Executor> = {
           )
         )
       } else if (!subject.rigged) {
-        const setup = staticMeshSetup({ lods: str(p.lods, '0.5,0.25,0.1'), collision: str(p.collision, 'category'), nanite: str(p.nanite, 'category') }, categoryRule(ctx))
+        const setup = staticMeshSetup({ lods: str(p.lods, '0.5,0.25,0.1'), collision: str(p.collision, 'category'), nanite: str(p.nanite, 'category') }, categoryRule(ctx), isMobile(ctx.bible))
         Object.assign(item, setup)
         // Blender UCX parçaları varsa "auto" onları kullanır
         if (subject.stats?.collisionHulls) item.hulls = subject.stats.collisionHulls
@@ -1572,7 +1578,24 @@ const executors: Record<string, Executor> = {
     // Unreal import betiği: hem otomatik çalıştırılır hem elle çalıştırmak için saklanır
     // meta: içe aktarılan her asset'e AssetForge.<anahtar> metaverisi olarak yazılır (Unreal'da kaynağı belli olsun)
     const meta = { Id: ctx.asset.id, Name: ctx.asset.name, Kind: ctx.asset.kind, Category: ctx.asset.category, Parent: ctx.parent?.id ?? '', Project: ctx.bible.projectName }
-    const manifest = { master_material: t.masterMaterial, forge_root: root, items, meta }
+    // Mobil hedef: mobil işleyici Nanite çizmez → Nanite yerine LOD'lar; Unreal'daki dokular en çok MOBILE.maxTextureSize
+    const mobile = isMobile(ctx.bible)
+    if (mobile) {
+      let n = 0
+      for (const it of items) {
+        if (it.type !== 'static_mesh' || !it.nanite) continue
+        it.nanite = false
+        if (!(Array.isArray(it.lods) && it.lods.length)) it.lods = MOBILE.lods
+        n++
+      }
+      ctx.log(
+        L(
+          `Mobil hedef: dokular en çok ${MOBILE.maxTextureSize} px${n ? `, ${n} mesh'te Nanite yerine LOD ${MOBILE.lods.map((x) => `${Math.round(x * 100)}%`).join('/')}` : ''}`,
+          `Mobile target: textures at most ${MOBILE.maxTextureSize} px${n ? `, LOD ${MOBILE.lods.map((x) => `${Math.round(x * 100)}%`).join('/')} instead of Nanite on ${n} mesh(es)` : ''}`
+        )
+      )
+    }
+    const manifest = { master_material: t.masterMaterial, forge_root: root, items, meta, mobile: mobile ? { max_texture_size: MOBILE.maxTextureSize } : null }
     const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
     const script = `import base64, json\nMANIFEST = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_import.py'), 'utf8')
     const scriptFile = path.join(exportDir, `ue_import_${ctx.job.id}.py`)

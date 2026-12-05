@@ -1,4 +1,4 @@
-<!-- source: 457c49a299 (guide/unreal.md) -->
+<!-- source: bbd17918c7 (guide/unreal.md) -->
 # Unreal Engine
 
 AssetForge **açık Unreal Editor**'ü Python ile yönetir. Projenize hiçbir eklenti kurulmaz ve `.uproject`
@@ -80,6 +80,21 @@ her şeyi kaydedin.
 Betikler kendi Python ad alanında çalışır ve bu alan ardından temizlenir; böylece AssetForge asset'lerinizi
 "kullanımda" tutmaz. Harita değişiklikleri (ortam, saçma) sizin yerinize kaydedilmez; böylece onları inceleyip
 geri alabilirsiniz. Deneme haritası AssetForge'un kendi haritasıdır ve kaydedilir.
+
+## Mobil oyunlar {#mobile-games}
+
+**Proje Kitabı → Teknik → Hedef platform**'u **Mobil (Android / iOS)** yapın. AssetForge daha küçük bir varsayılan
+üçgen bütçesi ve doku çözünürlüğü önerir (yalnızca değerleri düşürür; kategori kuralları olduğu gibi kalır).
+Ardından Unreal'a aktarırken:
+
+- Nanite kapanır ve yerine LOD'lar kurulur (düğümün ya da kategorinin LOD ayarı; yoksa %50, %25 ve %12), çünkü
+  mobil işleyici Nanite çizmez. Bir kategori kuralı ya da düğüm Nanite istese de böyledir.
+- Dokular Unreal'da 1024 pikselle sınırlanır (Maximum Texture Size). Kaynak dosyalar tam boyutunda kalır.
+- Tasarım sayfasından kurulan UMG ekranları içeriklerini bir **SafeZone** içine koyar; böylece düğmeler ve
+  çubuklar çentikten ve yuvarlak köşelerden uzak durur. Menü arka planları yine bütün ekranı kaplar.
+
+Google Play ve App Store için mağaza görselleri, Android ve iOS uygulama simgeleriyle birlikte
+[Yayın → Mağaza görselleri](release.md#store-art-steam--itchio) altındadır.
 
 ## İpuçları {#tips}
 

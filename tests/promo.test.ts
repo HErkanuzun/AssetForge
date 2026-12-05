@@ -140,7 +140,7 @@ describe.skipIf(!process.env.FORGE_BLENDER)('Blender canlı', () => {
     const p = defaultProject('Kule')
     p.bible.projectName = 'Kırılma'
     const r = await runPromo(p, tmp, { keyArt: key, title: 'Kırılma: Son Işık', subtitle: 'Bir kule', stores: ['steam', 'itch'] })
-    expect(r.files).toHaveLength(STORE_ASSETS.length)
+    expect(r.files).toHaveLength(STORE_ASSETS.filter((a) => a.store === 'steam' || a.store === 'itch').length)
     for (const f of r.files) {
       const a = STORE_ASSETS.find((x) => x.id === f.id)!
       const png = readPng(f.file)
@@ -169,5 +169,22 @@ describe.skipIf(!process.env.FORGE_BLENDER)('Blender canlı', () => {
     const half = Math.round(hdr.width / 2)
     expect(white(half, hdr.width)).toBeGreaterThan(500)
     expect(white(half, hdr.width)).toBeGreaterThan(white(0, half) * 4)
-  }, 180000)
+
+    // Mobil mağazalar: Google Play (simge, tanıtım görseli, Android simgeleri) ve App Store (saydamlıksız 1024 + Contents.json)
+    const m = await runPromo(p, tmp, { keyArt: key, title: 'Kırılma: Son Işık', stores: ['gplay', 'appstore'] })
+    const mobile = STORE_ASSETS.filter((a) => a.store === 'gplay' || a.store === 'appstore')
+    expect(m.files.map((f) => f.id).sort()).toEqual(mobile.map((a) => a.id).sort())
+    for (const f of m.files) {
+      const a = STORE_ASSETS.find((x) => x.id === f.id)!
+      const png = readPng(f.file)
+      expect([png.width, png.height]).toEqual([a.w, a.h])
+      expect(f.file.replace(/\\/g, '/').endsWith(a.file)).toBe(true)
+    }
+    expect(readPng(m.files.find((f) => f.id === 'appstore_icon')!.file).channels).toBe(3)
+    const contents = JSON.parse(fs.readFileSync(path.join(m.dir, 'app-store/AppIcon.appiconset/Contents.json'), 'utf8'))
+    expect(contents.images[0].filename).toBe('icon_1024.png')
+    expect(fs.readFileSync(path.join(m.dir, 'STORE_ASSETS.md'), 'utf8')).toContain('Google Play')
+    // önceki Steam görselleri yerinde (yalnızca seçilen mağazaların klasörleri yenilenir)
+    expect(fs.existsSync(r.files.find((f) => f.id === 'steam_header')!.file)).toBe(true)
+  }, 300000)
 })

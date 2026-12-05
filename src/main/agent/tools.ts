@@ -445,16 +445,21 @@ export function builtinTools(): AgentTool[] {
           .describe(L('Verilirse paletin tamamının yerine geçer', 'If given, replaces the whole palette')),
         defaultTriBudget: z.number().optional(),
         ueContentRoot: z.string().optional(),
-        masterMaterial: z.string().optional()
+        masterMaterial: z.string().optional(),
+        platform: z
+          .enum(['pc', 'mobile'])
+          .optional()
+          .describe(L('Hedef platform: mobile = Android / iOS (Nanite yok, LOD, doku sınırı, güvenli alan)', 'Target platform: mobile = Android / iOS (no Nanite, LODs, texture cap, safe zone)'))
       }),
       confirm: (d) => L(`Proje Kitabı güncellensin mi? Alanlar: ${Object.keys(d).join(', ')}`, `Update the Project Bible? Fields: ${Object.keys(d).join(', ')}`),
       run: async (ctx, d) => {
         mutate(ctx, (p) => {
-          const { defaultTriBudget, ueContentRoot, masterMaterial, ...rest } = d
+          const { defaultTriBudget, ueContentRoot, masterMaterial, platform, ...rest } = d
           Object.assign(p.bible, Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<Bible>)
           if (defaultTriBudget !== undefined) p.bible.technical.defaultTriBudget = defaultTriBudget
           if (ueContentRoot !== undefined) p.bible.technical.ueContentRoot = ueContentRoot
           if (masterMaterial !== undefined) p.bible.technical.masterMaterial = masterMaterial
+          if (platform !== undefined) p.bible.technical.platform = platform
         })
         return L(`Proje Kitabı güncellendi: ${Object.keys(d).join(', ')}`, `Project Bible updated: ${Object.keys(d).join(', ')}`)
       }

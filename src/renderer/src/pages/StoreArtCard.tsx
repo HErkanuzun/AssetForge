@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Mağaza görselleri kartı: anahtar görsel (üretilmiş görsellerden ya da dosyadan), odak (önizlemeye tıkla),
-// başlık / logo → Steam ve itch.io kapsülleri.
+// başlık / logo → Steam ve itch.io kapsülleri, Google Play / App Store görselleri ve Android / iOS uygulama simgeleri.
 import { CardHead } from '../components/overlay'
 import { useEffect, useState } from 'react'
 import type { ReleaseSettings } from '../../../shared/build'
-import { keyArtAsset, nextPromoId, STORE_ASSETS, type PromoResult, type StoreId } from '../../../shared/promo'
+import { keyArtAsset, nextPromoId, STORE_ASSETS, STORE_LABEL, type PromoResult, type StoreId } from '../../../shared/promo'
+import { isMobile } from '../../../shared/platform'
 import { AsyncButton, Field, TextInput } from '../components/ui'
 import { forgeUrl, useStore } from '../store'
 
 import { L } from '../../../shared/i18n'
-const STORES: { id: StoreId; label: string }[] = [
-  { id: 'steam', label: L(`Steam (${STORE_ASSETS.filter((a) => a.store === 'steam').length} görsel)`, `Steam (${STORE_ASSETS.filter((a) => a.store === 'steam').length} images)`) },
-  { id: 'itch', label: L(`itch.io (${STORE_ASSETS.filter((a) => a.store === 'itch').length} görsel)`, `itch.io (${STORE_ASSETS.filter((a) => a.store === 'itch').length} images)`) }
-]
+const count = (s: StoreId) => STORE_ASSETS.filter((a) => a.store === s).length
+const STORES: { id: StoreId; label: string }[] = (['steam', 'itch', 'gplay', 'appstore'] as StoreId[]).map((id) => ({
+  id,
+  label: L(`${STORE_LABEL[id]} (${count(id)} görsel)`, `${STORE_LABEL[id]} (${count(id)} images)`)
+}))
 
 export default function StoreArtCard() {
   const { project, update, toast, saveNow, jobs } = useStore()
@@ -42,20 +44,21 @@ export default function StoreArtCard() {
 
   if (!project) return null
   const title = rs.title ?? project.bible.projectName ?? project.name
-  const stores = rs.stores?.length ? rs.stores : (['steam', 'itch'] as StoreId[])
+  // mobil hedefli projede Google Play ve App Store, diğerlerinde Steam ve itch.io seçili gelir
+  const stores = rs.stores?.length ? rs.stores : ((isMobile(project.bible) ? ['gplay', 'appstore'] : ['steam', 'itch']) as StoreId[])
   const focus = rs.focus?.split(',').map(Number)
   const hasKeyArtAsset = project.assets.some((a) => a.role === 'key_art')
 
   return (
     <section className="card">
       <CardHead
-        title={L('Mağaza görselleri (Steam / itch.io)', 'Store art (Steam / itch.io)')}
-        sub={L('Tek anahtar görselden tüm Steam ve itch.io kapsülleri.', 'Every Steam and itch.io capsule from one key art image.')}
+        title={L('Mağaza görselleri (Steam, itch.io, Google Play, App Store)', 'Store art (Steam, itch.io, Google Play, App Store)')}
+        sub={L('Tek anahtar görselden tüm kapsüller, mobil mağaza görselleri ve uygulama simgeleri.', 'Every capsule, mobile store graphic and app icon from one key art image.')}
         info={
           <>
             {L(
-              'Tek anahtar görselden tüm kapsüller: konu üçte bire, oyun adı karşı tarafa yerleşir; dikey kapsüllerde ad alta iner. Library Hero ve sayfa arka planı metinsizdir, logo ayrıca saydam PNG olarak çıkar. En iyi sonuç için en az 3840×2160 anahtar görsel.',
-              'All capsules from one key art image: the subject sits on a third and the game name on the other side; in vertical capsules the name moves to the bottom. Library Hero and the page background have no text, and the logo comes out as a separate transparent PNG. For best results, use key art of at least 3840×2160.'
+              'Tek anahtar görselden tüm kapsüller: konu üçte bire, oyun adı karşı tarafa yerleşir; dikey kapsüllerde ad alta iner. Library Hero ve sayfa arka planı metinsizdir, logo ayrıca saydam PNG olarak çıkar. Google Play: 512 simge, 1024×500 tanıtım görseli ve Android başlatıcı simgeleri (res/mipmap-*). App Store: Xcode’un AppIcon seti (1024, saydamlıksız). En iyi sonuç için en az 3840×2160 anahtar görsel.',
+              'All capsules from one key art image: the subject sits on a third and the game name on the other side; in vertical capsules the name moves to the bottom. Library Hero and the page background have no text, and the logo comes out as a separate transparent PNG. Google Play: the 512 icon, the 1024×500 feature graphic and Android launcher icons (res/mipmap-*). App Store: Xcode’s AppIcon set (1024, no transparency). For best results, use key art of at least 3840×2160.'
             )}
           </>
         }
@@ -225,7 +228,7 @@ export default function StoreArtCard() {
               <figure key={f.id} className={f.id === 'steam_lib_logo' ? 'promo-logo' : ''}>
                 <img src={`${forgeUrl(f.file)}?t=${stamp}`} alt={f.label} loading="lazy" />
                 <figcaption className="small muted">
-                  {f.store === 'itch' ? 'itch · ' : ''}
+                  {f.store !== 'steam' ? `${STORE_LABEL[f.store]} · ` : ''}
                   {f.label} · {f.w}×{f.h}
                 </figcaption>
               </figure>

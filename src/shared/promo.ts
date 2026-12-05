@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Mağaza görselleri: Steam ve itch.io ölçüleri, logo kuralları; anahtar görsel (key art) prompt'u.
+// Mağaza görselleri: Steam, itch.io, Google Play ve App Store ölçüleri, Android / iOS uygulama simgeleri, logo kuralları; anahtar görsel (key art) prompt'u.
 import type { AssetSpec, Project } from './types'
 import { L } from './i18n'
 
-export type StoreId = 'steam' | 'itch'
+export type StoreId = 'steam' | 'itch' | 'gplay' | 'appstore'
 export type LogoRule = 'yes' | 'no' | 'only'
 export type PromoLayout = 'wide' | 'banner' | 'small' | 'tall' | 'square' | 'hero' | 'background'
 
@@ -126,8 +126,74 @@ export const STORE_ASSETS: StoreAsset[] = [
     file: 'itch/cover.png',
     note: L('itch.io kapak görseli (önerilen 630×500)', 'itch.io cover image (recommended 630×500)')
   },
-  { id: 'itch_banner', store: 'itch', label: 'Banner', w: 960, h: 300, logo: 'yes', layout: 'banner', file: 'itch/banner.png', note: L('Oyun sayfası başlık görseli', 'Game page header image') }
+  { id: 'itch_banner', store: 'itch', label: 'Banner', w: 960, h: 300, logo: 'yes', layout: 'banner', file: 'itch/banner.png', note: L('Oyun sayfası başlık görseli', 'Game page header image') },
+  // Google Play: Play Console → mağaza girişi; Android başlatıcı simgeleri (res/mipmap-*; Android Studio, Godot, Unreal)
+  {
+    id: 'gplay_icon',
+    store: 'gplay',
+    label: 'App icon',
+    w: 512,
+    h: 512,
+    logo: 'no',
+    layout: 'square',
+    file: 'google-play/app_icon_512.png',
+    note: L('Play Console → Mağaza girişi → Uygulama simgesi; köşe yuvarlatmayı Google Play yapar', 'Play Console → Store listing → App icon; Google Play rounds the corners')
+  },
+  {
+    id: 'gplay_feature',
+    store: 'gplay',
+    label: 'Feature graphic',
+    w: 1024,
+    h: 500,
+    logo: 'yes',
+    layout: 'wide',
+    file: 'google-play/feature_graphic.png',
+    note: L('Mağaza sayfasının üstü; önemli içeriği kenarlardan uzak tutun', 'Top of the store page; keep important content away from the edges')
+  },
+  ...(
+    [
+      ['mdpi', 48],
+      ['hdpi', 72],
+      ['xhdpi', 96],
+      ['xxhdpi', 144],
+      ['xxxhdpi', 192]
+    ] as const
+  ).map(([d, n]): StoreAsset => ({
+    id: `android_${d}`,
+    store: 'gplay',
+    label: `Launcher icon ${d}`,
+    w: n,
+    h: n,
+    logo: 'no',
+    layout: 'square',
+    file: `android/res/mipmap-${d}/ic_launcher.png`,
+    note: L(`Android başlatıcı simgesi (${n}×${n})`, `Android launcher icon (${n}×${n})`)
+  })),
+  {
+    id: 'appstore_icon',
+    store: 'appstore',
+    label: 'App icon',
+    w: 1024,
+    h: 1024,
+    logo: 'no',
+    layout: 'square',
+    file: 'app-store/AppIcon.appiconset/icon_1024.png',
+    note: L(
+      'Xcode: tek 1024 simge yeterli (Contents.json yanında); saydamlık yok, köşeleri iOS yuvarlatır',
+      'Xcode: one 1024 icon is enough (Contents.json next to it); no transparency, iOS rounds the corners'
+    )
+  }
 ]
+
+/** Mağazanın çıktı klasörleri (release/store altında) */
+export function storeFolders(store: StoreId): string[] {
+  return [...new Set(STORE_ASSETS.filter((a) => a.store === store).map((a) => a.file.split('/')[0]))]
+}
+
+/** iOS uygulama simgesi seti (Xcode 14+: tek 1024×1024 görsel) */
+export const IOS_APPICON_CONTENTS = { images: [{ filename: 'icon_1024.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }], info: { author: 'xcode', version: 1 } }
+
+export const STORE_LABEL: Record<StoreId, string> = { steam: 'Steam', itch: 'itch.io', gplay: 'Google Play', appstore: 'App Store' }
 
 /** Anahtar görselde en büyük kapsülü kırpmadan kaplamak için önerilen en küçük boyut */
 export const KEY_ART_MIN = { w: 3840, h: 2160 }
@@ -213,14 +279,36 @@ export function promoReadme(p: Project, r: PromoResult): string {
     ),
     ''
   ]
-  for (const store of ['steam', 'itch'] as StoreId[]) {
+  const HEAD: Record<StoreId, string> = {
+    steam: '## Steam (Steamworks → Store Assets / Library Assets)',
+    itch: '## itch.io (Edit game → Cover image / Banner)',
+    gplay: L('## Google Play (Play Console → Mağaza girişi) ve Android simgeleri', '## Google Play (Play Console → Store listing) and Android icons'),
+    appstore: L('## App Store (Xcode → Assets → AppIcon)', '## App Store (Xcode → Assets → AppIcon)')
+  }
+  for (const store of ['steam', 'itch', 'gplay', 'appstore'] as StoreId[]) {
     const fs = r.files.filter((f) => f.store === store)
     if (!fs.length) continue
-    out.push(store === 'steam' ? '## Steam (Steamworks → Store Assets / Library Assets)' : '## itch.io (Edit game → Cover image / Banner)', '')
+    out.push(HEAD[store], '')
     for (const f of fs) {
       const a = STORE_ASSETS.find((x) => x.id === f.id)
       out.push(`- \`${a?.file ?? f.file}\` — ${f.label} ${f.w}×${f.h}${a ? ` · ${a.note}` : ''}`)
     }
+    if (store === 'gplay')
+      out.push(
+        '',
+        L(
+          '`android/res` klasörü Android Studio projesinin `app/src/main/res` klasörüne kopyalanır. Godot: Dışa aktar → Android → Launcher Icons (192×192). Unreal: Project Settings → Platforms → Android. Android 8+ uyarlanabilir simge için Android Studio → New → Image Asset ile 512 simgeden üretebilirsiniz.',
+          'Copy the `android/res` folder into an Android Studio project’s `app/src/main/res`. Godot: Export → Android → Launcher Icons (192×192). Unreal: Project Settings → Platforms → Android. For an Android 8+ adaptive icon, make one from the 512 icon with Android Studio → New → Image Asset.'
+        )
+      )
+    if (store === 'appstore')
+      out.push(
+        '',
+        L(
+          '`AppIcon.appiconset` klasörü Xcode projesinin `Assets.xcassets` klasörüne kopyalanır. Godot: Dışa aktar → iOS → Icons. Unreal: Project Settings → Platforms → iOS.',
+          'Copy the `AppIcon.appiconset` folder into an Xcode project’s `Assets.xcassets`. Godot: Export → iOS → Icons. Unreal: Project Settings → Platforms → iOS.'
+        )
+      )
     out.push('')
   }
   out.push(

@@ -41,6 +41,12 @@ subtitle or a transparent logo, font and accent colour, then **Make images**. Yo
 header, community icon) and the itch.io cover and banner at exact sizes. The subject is found automatically,
 or click the preview to place it.
 
+For a mobile game, tick **Google Play** and **App Store** (they are ticked by default when the Project Bible's
+target platform is Mobile). Google Play gives the 512 app icon, the 1024×500 feature graphic and Android
+launcher icons in `android/res/mipmap-*` (48 to 192 px). App Store gives Xcode's `AppIcon.appiconset` with one
+1024 icon without transparency and its `Contents.json`. Icons have no text. `STORE_ASSETS.md` in
+`release/store/` says where each file goes (Play Console, Android Studio, Xcode, Godot, Unreal).
+
 **Screenshots (Unreal)** captures a high-resolution shot from each camera in the open level (or the current
 view) in game view, then restores the editor camera.
 

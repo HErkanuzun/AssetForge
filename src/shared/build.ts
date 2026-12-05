@@ -28,7 +28,7 @@ export interface ReleaseSettings {
   accent?: string
   /** "x,y" (0-1); boş = otomatik */
   focus?: string
-  stores?: ('steam' | 'itch')[]
+  stores?: ('steam' | 'itch' | 'gplay' | 'appstore')[]
   /** Fragman: çekim başına saniye */
   trailerShot?: number
   trailerFps?: 24 | 30 | 60

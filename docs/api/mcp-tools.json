@@ -345,6 +345,14 @@
           "type": "array",
           "required": false
         },
+        "platform": {
+          "type": "string",
+          "required": false,
+          "enum": [
+            "mobile",
+            "pc"
+          ]
+        },
         "projectName": {
           "type": "string",
           "required": false

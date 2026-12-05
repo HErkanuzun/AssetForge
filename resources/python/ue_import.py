@@ -372,6 +372,17 @@ def setup_static(mesh, item, notes):
         except Exception as e:  # noqa: BLE001
             notes.append("Nanite açılamadı: %s" % e)
     lods = item.get("lods") or []
+    # LOD istendiyse (ya da mobil hedefse) Nanite kapalı olmalı: Unreal 5.8'in içe aktarıcısı yeni mesh'te Nanite'ı
+    # kendiliğinden açabiliyor; açık kalırsa LOD'lar kullanılmaz, mobil işleyici ise Nanite çizmez
+    if not item.get("nanite") and (lods or MANIFEST.get("mobile")):  # noqa: F821
+        try:
+            ns = mesh.get_editor_property("nanite_settings")
+            if ns.get_editor_property("enabled"):
+                ns.set_editor_property("enabled", False)
+                mesh.set_editor_property("nanite_settings", ns)
+                notes.append("Nanite kapatıldı (LOD kullanılır)")
+        except Exception as e:  # noqa: BLE001
+            notes.append("! Nanite kapatılamadı: %s" % e)
     if lods and not item.get("nanite"):
         try:
             opts = unreal.StaticMeshReductionOptions() if hasattr(unreal, "StaticMeshReductionOptions") else unreal.EditorScriptingMeshReductionOptions()
@@ -1491,6 +1502,25 @@ if META:
                             unreal.EditorAssetLibrary.set_metadata_tag(a, "AssetForge." + k, str(v))
             except Exception as e:  # noqa: BLE001
                 entry["notes"].append("metaveri yazılamadı: %s (%s)" % (p, e))
+
+# Mobil hedef: dokuların Unreal'daki en büyük boyutu sınırlanır (kaynak doku değişmez; paket ve bellek küçülür)
+MOBILE = MANIFEST.get("mobile") or {}  # noqa: F821
+CAP = int(MOBILE.get("max_texture_size") or 0)
+if CAP:
+    for entry in results:
+        n = 0
+        for p in dict.fromkeys(entry["imported"]):
+            try:
+                a = unreal.load_asset(p.split(".")[0])
+                if isinstance(a, unreal.Texture2D):
+                    cur = int(a.get_editor_property("max_texture_size") or 0)
+                    if not cur or cur > CAP:
+                        a.set_editor_property("max_texture_size", CAP)
+                        n += 1
+            except Exception as e:  # noqa: BLE001
+                entry["notes"].append("mobil doku sınırı uygulanamadı: %s (%s)" % (p, e))
+        if n:
+            entry["notes"].append("mobil: %d dokuda en büyük boyut %d px" % (n, CAP))
 
 # İçe aktarılan her şey diskte olsun: Interchange'in oluşturduğu materyal / dokular kurulumda değişip kirli kalabiliyor
 # (paket derlemesi diskteki hâli kullanır)

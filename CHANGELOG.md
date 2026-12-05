@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Mobile target** (Project Bible → Technical → **Target platform: Mobile (Android / iOS)**). Choosing it offers a smaller default triangle budget (3000) and texture resolution (1K); it only lowers values and leaves category rules alone. On Unreal import, Nanite is turned off and LODs are built instead (the node's or category's LOD settings, or 50% / 25% / 12% if there are none), because the mobile renderer does not draw Nanite. This also applies when a category rule or the node asks for Nanite. Textures are limited to 1024 px in Unreal (the source files stay full size). UMG screens built from the Design page keep their content inside a **SafeZone** (notches, rounded corners), while menu backgrounds still cover the whole screen. The language model, the assistant (it can set the platform) and the notes AssetForge teaches the Unreal assistant are told the target platform too.
+- **Google Play and App Store store art** (Release → Store art). Google Play: the 512 app icon, the 1024×500 feature graphic, and Android launcher icons in `android/res/mipmap-*` (48 to 192 px). App Store: Xcode's `AppIcon.appiconset` (one 1024 icon without transparency, with `Contents.json`). They are ticked by default for mobile projects, and `STORE_ASSETS.md` says where each file goes (Play Console, Android Studio, Xcode, Godot, Unreal).
+
+### Fixed
+- **Unreal 5.8: LODs were not used.** Unreal 5.8's importer can turn Nanite on for a new static mesh by itself, so a mesh whose category asked for LODs came in with Nanite on and its LODs were ignored. Nanite is now turned off whenever LODs are built.
+- Store art now clears only the folders listed for the chosen stores; before, it used the store name sent with the request as a folder name.
+- **Teach Unreal** (Design page) still told the Unreal assistant that assets are under `<root>/<category>/` in the organized layout (since 0.42.0). It now describes the layout the project uses.
+
+### Tests
+- `tests/platform.test.ts`: the budget suggestion, Nanite → LODs and the texture cap in the Unreal Export manifest (and nothing changes on PC), the UMG safe zone flag, the mobile store sizes, folders and upload notes.
+- `tests/promo.test.ts` (with `FORGE_BLENDER`): the mobile stores are made with Blender at exact sizes; the App Store icon has no alpha channel and `Contents.json` is written; Steam images made before stay in place.
+- `tests/mobile.live.test.ts` (`AF_MOBILE_LIVE=1`): in a temporary, empty Unreal 5.8 project with the Editor and UMG toolsets, a mobile model is imported (Nanite off, 4 LODs, every texture at most 1024 px) and mobile UMG screens are built (HUD groups and menu content inside the SafeZone, the menu background directly on the root).
+
 ## [0.42.0] - 2026-12-05
 
 ### Added

@@ -13,6 +13,7 @@ import { oaStructured, toOaParts } from '../ai/openai'
 import { getSecret, getSettings, providerFor, providerKey } from '../settings'
 import { sniffImage, truncateWords } from '../util'
 import { aiLang } from '../../shared/i18n'
+import { platformLine } from '../../shared/platform'
 import { L } from '../../shared/i18n'
 
 type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
@@ -157,7 +158,8 @@ export function bibleContext(b: Bible): string {
     `MOOD: ${b.moodKeywords.join(', ')}`,
     `FORBIDDEN: ${b.forbidden.join(', ')}`,
     `AUDIO DIRECTION: ${b.audioDirection}`,
-    `TECH: default triangle budget ${b.technical.defaultTriBudget}, textures ${b.technical.textureRes}, PBR ${b.technical.pbr ? 'yes' : 'no'}, engine Unreal Engine 5`
+    `TECH: default triangle budget ${b.technical.defaultTriBudget}, textures ${b.technical.textureRes}, PBR ${b.technical.pbr ? 'yes' : 'no'}, engine Unreal Engine 5`,
+    platformLine(b)
   ]
   if (b.categories.length) {
     lines.push('CATEGORY RULES:')

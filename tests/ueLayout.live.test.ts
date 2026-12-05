@@ -104,6 +104,13 @@ print("OUT " + json.dumps(out))
       expect(x.meta[snd!]).toMatchObject({ Id: 'S01', Kind: 'sfx', Parent: 'P01' })
       // her yol Unreal'da geçerli (boşluk, virgül, & yok)
       for (const p of Object.values(x.assets)) expect(p).not.toMatch(/[ ,&!]/)
+      // PC hedefi, kategori kuralı yok: düğümün LOD'ları kurulur ve Nanite kapalıdır (Unreal 5.8 içe aktarıcısı açsa da)
+      const mesh = await py<{ nanite: boolean; lods: number }>(`
+import unreal, json
+m = unreal.load_asset(${JSON.stringify(`${home}/${sm}`)})
+print("OUT " + json.dumps({"nanite": m.get_editor_property("nanite_settings").get_editor_property("enabled"), "lods": unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).get_lod_count(m)}))
+`)
+      expect(mesh).toEqual({ nanite: false, lods: 4 })
 
       // "Unreal'da bul"
       const r = await runInUe(revealScript(ROOT, bb, home), 60_000)

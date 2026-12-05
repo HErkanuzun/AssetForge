@@ -79,6 +79,22 @@ Scripts run in their own Python namespace, which is cleared afterwards, so Asset
 assets "in use". Level changes (environment, scatter) are not saved for you, so you can review and undo them. The test level
 is AssetForge's own map and is saved.
 
+## Mobile games
+
+Set **Project Bible → Technical → Target platform** to **Mobile (Android / iOS)**. AssetForge offers a smaller
+default triangle budget and texture resolution (only lowering values; category rules stay as they are). Then,
+on Unreal import:
+
+- Nanite is turned off and LODs are built instead (the node's or category's LOD settings, or 50%, 25% and 12%
+  if there are none), because the mobile renderer does not draw Nanite. This also applies when a category rule
+  or the node asks for Nanite.
+- Textures are limited to 1024 px in Unreal (Maximum Texture Size). The source files stay at full size.
+- UMG screens built from the Design page put their content inside a **SafeZone**, so buttons and bars stay
+  clear of notches and rounded corners; menu backgrounds still cover the whole screen.
+
+Store art for Google Play and App Store, with Android and iOS app icons, is under
+[Release → Store art](release.md#store-art-steam--itchio).
+
 ## Tips
 
 - Unreal renders slowly while it is in the background. For screenshots and trailer renders, AssetForge

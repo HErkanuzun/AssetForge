@@ -5,6 +5,8 @@ import { designMarkdown } from '../../shared/design'
 import type { Project } from '../../shared/types'
 import { ueFindToolset, ueTool } from './ue'
 import { aiLang, L } from '../../shared/i18n'
+import { isMobile, MOBILE } from '../../shared/platform'
+import { layoutOf } from '../../shared/ueLayout'
 
 export interface SkillSpec {
   assetName: string
@@ -79,9 +81,15 @@ export function buildSkills(p: Project): SkillSpec[] {
     ),
     instructions: [
       L(
-        `Asset’ler ${root}/<kategori>/ altında. Adlandırma: statik mesh ${n.staticMesh}, iskeletli mesh ${n.skeletalMesh}, doku ${n.texture}, materyal örneği ${n.materialInstance}, ses ${n.sound}.`,
-        `Assets are under ${root}/<category>/. Naming: static mesh ${n.staticMesh}, skeletal mesh ${n.skeletalMesh}, texture ${n.texture}, material instance ${n.materialInstance}, sound ${n.sound}.`
+        `${layoutOf(p.bible) === 'organized' ? `Her asset kendi klasöründe: ${root}/<Tür>/<kategori>/<id_Ad>/ (dokular Textures/, kitteki sesler Audio/, efektler VFX/, animasyonlar Animations/ alt klasöründe). Her asset AssetForge.Id metaverisi taşır.` : `Asset’ler ${root}/<kategori>/ altında.`} Adlandırma: statik mesh ${n.staticMesh}, iskeletli mesh ${n.skeletalMesh}, doku ${n.texture}, materyal örneği ${n.materialInstance}, ses ${n.sound}.`,
+        `${layoutOf(p.bible) === 'organized' ? `Every asset has its own folder: ${root}/<Kind>/<category>/<id_Name>/ (textures in Textures/, kit sounds in Audio/, effects in VFX/, animations in Animations/). Every asset carries AssetForge.Id metadata.` : `Assets are under ${root}/<category>/.`} Naming: static mesh ${n.staticMesh}, skeletal mesh ${n.skeletalMesh}, texture ${n.texture}, material instance ${n.materialInstance}, sound ${n.sound}.`
       ),
+      isMobile(p.bible)
+        ? L(
+            `Hedef platform mobil (Android / iOS): Nanite kullanma, LOD kur, dokular en çok ${MOBILE.maxTextureSize} px, arayüzü SafeZone içine koy.`,
+            `Target platform is mobile (Android / iOS): do not use Nanite, build LODs, textures at most ${MOBILE.maxTextureSize} px, put UI inside a SafeZone.`
+          )
+        : L('Hedef platform: PC / konsol.', 'Target platform: PC / console.'),
       L(
         `Bütçe: varsayılan ${t.defaultTriBudget} üçgen, doku ${t.textureRes}${t.masterMaterial ? `, master materyal ${t.masterMaterial}` : ''}. Kategori kuralları:`,
         `Budget: ${t.defaultTriBudget} triangles by default, textures ${t.textureRes}${t.masterMaterial ? `, master material ${t.masterMaterial}` : ''}. Category rules:`

@@ -11,6 +11,12 @@ import { Fold, filled } from '../components/Fold'
 import { applyBibleIdentity, applyBibleTech, bibleIdentitySpec, bibleTechSpec, categoriesSpec, materialsSpec, paletteSpec, toCategory, toMaterial, toPalette } from '../../../shared/aiForms'
 
 import { L } from '../../../shared/i18n'
+import { isMobile, MOBILE, mobileSuggestions, platformOf, type Platform } from '../../../shared/platform'
+
+const PLATFORMS: { value: Platform; label: string }[] = [
+  { value: 'pc', label: L('PC / konsol', 'PC / console') },
+  { value: 'mobile', label: L('Mobil (Android / iOS)', 'Mobile (Android / iOS)') }
+]
 const RES: { value: TextureRes; label: string }[] = [
   { value: '1k', label: '1K' },
   { value: '2k', label: '2K' },
@@ -54,6 +60,29 @@ export default function BiblePage() {
   // Unreal'daki asset'leri taşımak bu bilgisayardaki editörde çalışır: masaüstünde ya da web'den bağlanan sahipte
   const canUe = !isCloudMode() && (!me || me.role === 'owner')
   const setLayout = (ueLayout: 'organized' | 'classic') => update((p) => ({ ...p, bible: { ...p.bible, technical: { ...p.bible.technical, ueLayout } } }))
+  /** Mobile geçerken bütçe önerisi (yalnızca düşürenler); kabul edilmezse yalnızca platform değişir */
+  const choosePlatform = async (platform: Platform) => {
+    if (platform !== 'mobile') return setTech({ platform })
+    const sug = mobileSuggestions(b)
+    const apply =
+      sug.lines.length > 0 &&
+      (await confirmDialog({
+        title: L('Mobil için önerilen bütçe uygulansın mı?', 'Apply the suggested mobile budget?'),
+        message: (
+          <div>
+            <ul>
+              {sug.lines.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+            <p className="muted">{L('Kategori kurallarındaki bütçeler değişmez; onları ayrıca gözden geçirin.', 'Budgets in category rules do not change; review them separately.')}</p>
+          </div>
+        ),
+        ok: L('Uygula', 'Apply'),
+        cancel: L('Yalnızca platformu değiştir', 'Only change the platform')
+      }))
+    update((p) => ({ ...p, bible: { ...p.bible, technical: { ...p.bible.technical, platform, ...(apply ? sug.patch : {}) } } }))
+  }
   /** Klasik → düzenli: önce önizleme, onaydan sonra Unreal'da taşıma, ardından düzen ayarı */
   const tidy = async () => {
     try {
@@ -264,9 +293,18 @@ export default function BiblePage() {
               title={L('Üretim kuralları', 'Production rules')}
               desc={L('Üçgen bütçesi, doku, materyal ve Unreal klasörü', 'Triangle budget, textures, material and Unreal folder')}
               actions={<AiFillButton spec={() => bibleTechSpec(b)} onApply={(r) => r.values && setTech(applyBibleTech(r.values, b.technical))} />}
-              preview={`${b.technical.defaultTriBudget.toLocaleString()} tri · ${b.technical.textureRes.toUpperCase()} · ${b.technical.ueContentRoot}`}
+              preview={`${isMobile(b) ? L('Mobil', 'Mobile') + ' · ' : ''}${b.technical.defaultTriBudget.toLocaleString()} tri · ${b.technical.textureRes.toUpperCase()} · ${b.technical.ueContentRoot}`}
             >
               <div className="grid3">
+                <Field
+                  label={L('Hedef platform', 'Target platform')}
+                  help={L(
+                    `Mobil (Android / iOS): Unreal'a aktarırken Nanite kapanır ve yerine LOD'lar kurulur (mobil işleyici Nanite çizmez), dokular Unreal'da en çok ${MOBILE.maxTextureSize} px olur, menü ve HUD ekranları güvenli alana (çentik, yuvarlak köşe) yerleşir. Mağaza görsellerinde Google Play ve App Store seçilir.`,
+                    `Mobile (Android / iOS): on Unreal import Nanite is turned off and LODs are built instead (the mobile renderer does not draw Nanite), textures are at most ${MOBILE.maxTextureSize} px in Unreal, and menu and HUD screens sit inside the safe zone (notch, rounded corners). Store art offers Google Play and App Store.`
+                  )}
+                >
+                  <Select value={platformOf(b)} onChange={(v) => void choosePlatform(v as Platform)} options={PLATFORMS} />
+                </Field>
                 <Field label={L('Varsayılan üçgen bütçesi', 'Default triangle budget')}>
                   <NumberInput value={b.technical.defaultTriBudget} onChange={(v) => setTech({ defaultTriBudget: v })} />
                 </Field>
