@@ -8,6 +8,7 @@ import { runInUe, ueFindToolset, ueTool } from '../integrations/ue'
 import { listJobs, loadProject } from '../project'
 import { resourcePath } from '../util'
 import { L } from '../../shared/i18n'
+import { mobileManifest } from '../../shared/platform'
 
 /** Unreal araç Blueprint'inin bildiği ses yuvaları */
 export type SoundSlot = 'engine' | 'engine_start' | 'engine_stop' | 'horn' | 'door_open' | 'door_close' | 'trunk_open' | 'trunk_close' | 'hood_open' | 'hood_close'
@@ -200,6 +201,8 @@ export async function exportAssemblyToUe(
     const r = await runInUe(
       script('ue_import.py', {
         master_material: '',
+        // mobil hedefte motor katmanları da mobil ses ayarlarını alır (ue_import.py mobile_sound)
+        mobile: mobileManifest(loadProject(ctx.projectDir).bible),
         items: [{ type: 'dynamic_sound', name: msName, dest: `${o.dest}/Audio`, file: '', layers, inputs: { idle: kit.engine.dynamic.idleRpm, max: kit.engine.dynamic.maxRpm } }]
       })
     )

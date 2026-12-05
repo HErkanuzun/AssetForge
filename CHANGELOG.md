@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- **Mobile sounds:** the layered engine sound of a vehicle (Unreal Export of an assembly) now gets the mobile sound settings too; it was sent with its own manifest that left them out.
+
 ## [0.46.0] - 2026-12-05
 
 ### Added
