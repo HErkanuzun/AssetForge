@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-05
+
 ### Added
 - **Unreal collections.** Every asset imported into Unreal is also added to a collection in the Content Browser's Collections panel, one per kind: AssetForge → project → `<Project>_Props`, `<Project>_Characters`, `<Project>_Audio_SFX`… All of a project's sounds, characters or effects are one click away, whatever their folders. Collections are local (the Unreal project's `Saved/Collections`) and add no files to `Content` or source control. **Update collections** (Project Bible → Technical → Unreal collections) adds the assets imported earlier, found by name; nothing is moved or removed. Can be turned off per project. Teach Unreal mentions them.
 
