@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-05
+
 ### Added
 - **Mobile sounds.** For a mobile project, sounds imported into Unreal get settings by purpose: music and ambience load when they play (Load on Demand) and are compressed harder, voice and ambience use the Medium sample rate (about 24 kHz), UI sounds stay in memory as ADPCM so clicks play without delay, and sound effects keep their sample rate. Applies to the Unreal Export node, the Music Room and UI Studio.
 - **Music Room, UI Studio and VFX Lab** exports now follow the project like the Unreal Export node: the mobile texture limit and sound settings apply, and what they send joins the Unreal collections (`<Project>_Audio_Music`, `<Project>_UI`, `<Project>_VFX`).
