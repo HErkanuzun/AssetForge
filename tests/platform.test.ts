@@ -105,13 +105,15 @@ describe('Unreal Export: mobil hedef', () => {
 describe('UMG: mobilde güvenli alan', () => {
   it('plan mobil bayrağını taşır', () => {
     const p = defaultProject('m')
-    expect(umgPlan(p).mobile).toBe(false)
+    expect(umgPlan(p)).toMatchObject({ mobile: false, scale: 1, touch: 0 })
     p.bible.technical.platform = 'mobile'
-    expect(umgPlan(p).mobile).toBe(true)
+    // mobilde yazı ve öğeler büyür, düğmeler parmakla basılacak boyutta
+    expect(umgPlan(p)).toMatchObject({ mobile: true, scale: MOBILE.uiScale, touch: MOBILE.touchMin })
   })
   it('ue_umg.py mobilde ekranları SafeZone içine alır, arka plan tam ekran kalır', () => {
     const py = fs.readFileSync(path.join(__dirname, '../resources/python/ue_umg.py'), 'utf8')
     expect(py).toMatch(/unreal\.SafeZone/)
+    expect(py).toMatch(/set_min_desired_height\(TOUCH\)/)
     // menüde arka plan SafeZone'dan önce eklenir (altta çizilir)
     expect(py.indexOf('"Background", root')).toBeLessThan(py.indexOf('area = safe_area(wbp, root)  # arka plan'))
   })

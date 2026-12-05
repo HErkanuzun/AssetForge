@@ -14,6 +14,7 @@ import { revealScript } from '../src/main/integrations/ueReveal'
 import { tidyUe } from '../src/main/integrations/ueTidy'
 import { assetBaseName, defaultBible } from '../src/shared/templates'
 import { uePaths } from '../src/shared/ueLayout'
+import { syncUeCollections } from '../src/main/integrations/ueCollections'
 import type { Artifact, AssetSpec, Job, Project } from '../src/shared/types'
 import { writeBoxGlb } from './helpers/glb'
 import { writePng, writeWav } from './helpers/media'
@@ -52,6 +53,22 @@ async function exportUe(a: AssetSpec, subject: Artifact, parent?: AssetSpec, b =
   }
   await getExecutor('export.ue')(ctx as never, { auto_import: true }, { subject })
   return warns
+}
+
+async function collections(names: string[]) {
+  return py<{ exists: Record<string, boolean>; items: Record<string, string[]> }>(`
+import unreal, json
+sub = unreal.get_editor_subsystem(unreal.CollectionManagerSubsystem)
+L = unreal.CollectionShareType.LOCAL
+src = unreal.CollectionContainerSource()
+def items(n):
+    r = unreal.Collection()
+    r.set_editor_property("name", n)
+    r.set_editor_property("share_type", L)
+    return sorted(str(d.asset_name) for d in (sub.get_assets_in_collection(r) or []))
+names = ${JSON.stringify(names)}
+print("OUT " + json.dumps({"exists": {n: sub.collection_exists(src, n, L) for n in ["AssetForge", "KumYolu"] + names}, "items": {n: items(n) for n in names}}))
+`)
 }
 
 describe.skipIf(!LIVE)('canlı Unreal klasör düzeni (geçici Unreal projesi)', () => {
@@ -112,6 +129,19 @@ print("OUT " + json.dumps({"nanite": m.get_editor_property("nanite_settings").ge
 `)
       expect(mesh).toEqual({ nanite: false, lods: 4 })
 
+      // koleksiyonlar: AssetForge → KumYolu → "KumYolu_Props" (model, malzeme, dokular), "KumYolu_Audio_SFX" (kit sesi)
+      const c = await collections(['KumYolu_Props', 'KumYolu_Audio_SFX'])
+      console.log('[koleksiyonlar]', JSON.stringify(c))
+      expect(c.exists).toEqual({ AssetForge: true, KumYolu: true, KumYolu_Props: true, KumYolu_Audio_SFX: true })
+      expect(c.items['KumYolu_Props']).toContain(sm)
+      expect(c.items['KumYolu_Props']).toContain(texName)
+      expect(c.items['KumYolu_Audio_SFX']).toContain(snd)
+      // zincir: yerel koleksiyon dosyalarında ebeveyn bağı (Saved/Collections)
+      const file = (n: string) => fs.readFileSync(path.join(path.dirname(s!.uproject), 'Saved', 'Collections', `${n}.collection`), 'utf8')
+      const guid = (txt: string, key: string) => new RegExp(`^${key}:\\s*(\\S+)`, 'm').exec(txt)?.[1]
+      expect(guid(file('KumYolu_Props'), 'ParentGuid')).toBe(guid(file('KumYolu'), 'Guid'))
+      expect(guid(file('KumYolu'), 'ParentGuid')).toBe(guid(file('AssetForge'), 'Guid'))
+
       // "Unreal'da bul"
       const r = await runInUe(revealScript(ROOT, bb, home), 60_000)
       const line = r.output.split('\n').find((l) => l.startsWith('OUT '))!
@@ -129,6 +159,7 @@ print("OUT " + json.dumps({"nanite": m.get_editor_property("nanite_settings").ge
       fs.mkdirSync(files, { recursive: true })
       const classic = structuredClone(bible)
       classic.technical.ueLayout = 'classic'
+      classic.technical.ueCollections = false
       const safe = asset('P02', 'Demir kasa', 'model', 'Kasalar')
       const glb = writeBoxGlb(path.join(files, 'safe.glb'), [1, 1.4, 1], [0.3, 0.3, 0.35], 'Safe')
       const tex = { BaseColor: writePng(path.join(files, 'bc.png'), 32, 32, (x) => [60 + (x % 8) * 6, 64, 70, 255]) }
@@ -172,6 +203,19 @@ print("OUT " + json.dumps({"mat": mi.get_path_name() if mi else "", "tex": tex, 
       expect(x.old).toBe(false)
       // ikinci kez: taşınacak bir şey kalmadı
       expect((await tidyUe(project, false)).moves).toEqual([])
+
+      // koleksiyonlar kapalıyken aktarılmıştı: "Koleksiyonları güncelle" adından ve klasöründen bulup ekler
+      expect((await collections(['KumYolu_Props'])).items['KumYolu_Props']).not.toContain(sm)
+      const organizedProject = { ...project, bible: { ...classic, technical: { ...classic.technical, ueLayout: 'organized', ueCollections: true } } } as Project
+      const sync = await syncUeCollections(organizedProject)
+      console.log('[koleksiyon güncelle]', JSON.stringify(sync))
+      expect(sync.matched).toBe(1)
+      expect(sync.added).toBeGreaterThanOrEqual(3)
+      const after = await collections(['KumYolu_Props'])
+      expect(after.items['KumYolu_Props']).toContain(sm)
+      expect(after.items['KumYolu_Props'].some((n) => n.startsWith('MI_'))).toBe(true)
+      // ikinci kez: yeni bir şey eklenmez
+      expect((await syncUeCollections(organizedProject)).added).toBe(0)
     },
     15 * MIN
   )

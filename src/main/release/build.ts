@@ -280,7 +280,8 @@ async function buildInner(
     killUat?.()
   }
   const setStage = (s: BuildStage) => {
-    if (s === stage) return
+    // durdurulan derleme ilerlemez: süreç ağacı kapanırken gelen son satırlar sonraki aşamayı göstermesin
+    if (s === stage || pluginStop || isCanceled()) return
     stage = s
     onStage(s)
     if (s === 'cook') checkStaged('receipt')

@@ -167,6 +167,9 @@ export interface Bible {
     ueLayout?: 'organized' | 'classic'
     /** Hedef platform (src/shared/platform.ts): 'mobile' = Android / iOS (Nanite yok, LOD, doku sınırı, SafeZone). Yoksa PC / konsol */
     platform?: 'pc' | 'mobile'
+    /** Unreal koleksiyonları (src/shared/ueCollections.ts): içe aktarılanlar AssetForge → proje → tür koleksiyonlarına
+     *  eklenir. Yoksa açık; false = kapalı */
+    ueCollections?: boolean
     /** Master materyal yolu (ör. /Game/Materials/M_Master). Boş = AssetForge'un M_AF_Standard'ı, "none" = FBX materyali kalsın */
     masterMaterial: string
     /** Hedef texel yoğunluğu (px/m); kalite kontrol bunun yarısının altını uyarır. 0 = kontrol yok */

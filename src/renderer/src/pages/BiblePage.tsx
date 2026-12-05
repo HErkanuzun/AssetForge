@@ -138,6 +138,18 @@ export default function BiblePage() {
       toast((e as Error).message, 'error')
     }
   }
+  /** Unreal'a önceden aktarılmış asset'leri AssetForge → proje → tür koleksiyonlarına ekler (hiçbir şey taşınmaz) */
+  const syncCollections = async () => {
+    try {
+      const r = await window.forge.ueCollections()
+      const n = Object.keys(r.collections).length
+      if (!r.matched)
+        toast(L('Unreal’da bu projenin asset’i bulunamadı (AssetForge kök klasörüne bakıldı)', 'No assets of this project were found in Unreal (looked in the AssetForge root folder)'), 'error')
+      else toast(L(`${r.matched} asset ${n} koleksiyonda; ${r.added} yeni eklendi`, `${r.matched} assets in ${n} collections; ${r.added} newly added`), 'ok')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
   const [tab, setTab] = useState<BibleTab>(() => {
     try {
       const v = localStorage.getItem('forge.bible.tab') as BibleTab | null
@@ -342,6 +354,32 @@ export default function BiblePage() {
                         )}
                       >
                         <Icon name="folder" size={14} /> {L('Unreal’da düzenle…', 'Tidy up in Unreal…')}
+                      </AsyncButton>
+                    )}
+                  </div>
+                </Field>
+                <Field
+                  label={L('Unreal koleksiyonları', 'Unreal collections')}
+                  help={L(
+                    'Açık: içe aktarılan her asset, Content Browser’ın Collections panelinde AssetForge → proje → tür (…_Props, …_Characters, …_Audio_SFX) koleksiyonuna da eklenir; bir projenin bütün sesleri ya da karakterleri klasör aramadan listelenir. Koleksiyonlar bu bilgisayarda tutulur, projeye dosya eklemez. Daha önce aktarılanlar için “Koleksiyonları güncelle”.',
+                    'On: every imported asset is also added to the AssetForge → project → kind (…_Props, …_Characters, …_Audio_SFX) collection in the Content Browser’s Collections panel, so all of a project’s sounds or characters are listed without searching folders. Collections are kept on this computer and add no files to the project. For assets imported earlier, use “Update collections”.'
+                  )}
+                >
+                  <div className="row-inline">
+                    <Select
+                      value={b.technical.ueCollections === false ? 'off' : 'on'}
+                      onChange={(v) => setTech({ ueCollections: v === 'on' })}
+                      options={[
+                        { value: 'on', label: L('Açık', 'On') },
+                        { value: 'off', label: L('Kapalı', 'Off') }
+                      ]}
+                    />
+                    {canUe && b.technical.ueCollections !== false && (
+                      <AsyncButton
+                        onClick={syncCollections}
+                        title={L('Unreal’a daha önce aktarılmış asset’leri koleksiyonlarına ekler (hiçbir asset taşınmaz)', 'Adds assets imported earlier to their collections (no asset is moved)')}
+                      >
+                        <Icon name="grid" size={14} /> {L('Koleksiyonları güncelle', 'Update collections')}
                       </AsyncButton>
                     )}
                   </div>

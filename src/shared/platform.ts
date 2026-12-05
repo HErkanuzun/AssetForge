@@ -20,7 +20,14 @@ export const MOBILE = {
   maxTextureSize: 1024,
   /** Önerilen varsayılan üçgen bütçesi ve doku çözünürlüğü */
   triBudget: 3000,
-  textureRes: '1k' as TextureRes
+  textureRes: '1k' as TextureRes,
+  /**
+   * Arayüz ölçeği: Unreal arayüzü kısa kenarı 1080 birim sayar (DPI eğrisi); bu, PC ekranında ~30 cm, yatay tutulan bir
+   * telefonda ~6,5 cm'dir. PC için 18 puntoluk yazı telefonda ~1,5 mm kalır: mobilde yazı ve öğeler 2 kat büyür
+   */
+  uiScale: 2,
+  /** Düğmelerin en küçük dokunma alanı (Unreal birimi): telefonda ≈ 44 pt (Apple) / 48 dp (Android) */
+  touchMin: 120
 }
 
 const RES_ORDER: TextureRes[] = ['1k', '2k', '4k', '8k']

@@ -107,19 +107,20 @@ print("OUT " + json.dumps({"nanite": m.get_editor_property("nanite_settings").ge
       console.log('[mobil umg]', JSON.stringify(r))
       expect(r.errors).toEqual([])
       const assets = r.widgets.map((w) => w.asset)
-      const x = await py<Record<string, Record<string, string[]>>>(`
+      const x = await py<Record<string, Record<string, string[]> & { _touch: [string, number][]; _font: number[] }>>(`
 import unreal, json
 TOOLS = unreal.get_default_object(unreal.UMGToolSet)
 out = {}
 for a in ${JSON.stringify(assets)}:
     wbp = unreal.load_asset("${r.root}/%s" % a)
     # GetWidgets: ağaçtaki her widget ebeveyniyle (UMG Toolset)
-    par, cls = {}, {}
+    par, cls, obj = {}, {}, {}
     for w in TOOLS.call_method("GetWidgets", (wbp,)).get_editor_property("widgets"):
         n = str(w.get_editor_property("widget_name"))
         p = w.get_editor_property("parent")
         par[n] = p.get_name() if p else None
-        cls[n] = w.get_editor_property("widget").get_class().get_name()
+        obj[n] = w.get_editor_property("widget")
+        cls[n] = obj[n].get_class().get_name()
     def chain(n):
         res, p = [], par.get(n)
         while p:
@@ -127,6 +128,9 @@ for a in ${JSON.stringify(assets)}:
             p = par.get(p)
         return res
     out[a] = {n: chain(n) for n in ["Stats", "Actions", "Center", "Background"] if n in par}
+    # düğmenin dokunma alanı (ebeveyn SizeBox'ın en küçük yüksekliği) ve düğme yazılarının punto değeri
+    out[a]["_touch"] = [[cls.get(par[n]), float(obj[par[n]].get_editor_property("min_desired_height"))] for n in cls if cls[n] == "Button"]
+    out[a]["_font"] = [int(obj[n].get_editor_property("font").get_editor_property("size")) for n in cls if cls[n] == "TextBlock" and n.endswith("_Label")]
 print("OUT " + json.dumps(out))
 `)
       console.log('[mobil umg ağaç]', JSON.stringify(x, null, 1))
@@ -138,6 +142,12 @@ print("OUT " + json.dumps(out))
       // menü: içerik güvenli alanda, arka plan doğrudan kökte (tam ekran)
       expect(menu.Center[1]).toMatch(/:SafeZone$/)
       expect(menu.Background).toEqual([expect.stringMatching(/^Root:CanvasPanel$/)])
+      // dokunmaya uygun: her düğme en az MOBILE.touchMin birimlik bir SizeBox içinde, yazılar MOBILE.uiScale kat (HUD 18 → 36)
+      for (const scr of [hud, menu]) {
+        expect(scr._touch.length).toBeGreaterThan(0)
+        for (const [c, h] of scr._touch) expect([c, h]).toEqual(['SizeBox', MOBILE.touchMin])
+      }
+      expect(hud._font).toContain(18 * MOBILE.uiScale)
     },
     15 * MIN
   )

@@ -31,6 +31,7 @@ import { GENRES, applyGenre, genreById, type GenreId } from '../../../shared/gen
 import { Fold, filled } from '../components/Fold'
 import { AI_ENGINES } from '../components/AiFill'
 import '../design.css'
+import { DEVICES, previewMeasures, ScreenPreview, type PreviewDevice } from '../components/ScreenPreview'
 
 import { L } from '../../../shared/i18n'
 /** Tür başlangıç şablonu: boş tasarım alanlarını, başlangıç asset'lerini ve örnek oyun verisini doldurur */
@@ -794,6 +795,10 @@ function StoryTab({ d, set }: { d: GameDesign; set: SetFn }) {
 
 function ScreensTab({ d, set }: { d: GameDesign; set: SetFn }) {
   const [sel, setSel] = useState(d.screens[0]?.id ?? '')
+  const { project } = useStore()
+  const plan = useMemo(() => (project ? umgPlan({ ...project, design: d }) : null), [project, d])
+  const [device, setDevice] = useState<PreviewDevice | null>(null)
+  const dev: PreviewDevice = device ?? (plan?.mobile ? 'phone' : 'pc')
   const s = d.screens.find((x) => x.id === sel)
   const setScreen = (patch: Partial<UiScreen>) => set({ screens: d.screens.map((x) => (x.id === sel ? { ...x, ...patch } : x)) })
   const layout = screenLayout(d.screens)
@@ -910,6 +915,46 @@ function ScreensTab({ d, set }: { d: GameDesign; set: SetFn }) {
                 )
               })}
           </div>
+          {plan && plan.screens.some((x) => x.id === s.id) && (
+            <>
+              <h3>{L('Önizleme', 'Preview')}</h3>
+              <div className="sp-tools">
+                {(Object.keys(DEVICES) as PreviewDevice[]).map((k) => (
+                  <button key={k} className={`chip ${dev === k ? 'accent' : ''}`} onClick={() => setDevice(k)}>
+                    {DEVICES[k].label}
+                  </button>
+                ))}
+                <Tip
+                  text={L(
+                    'Unreal’ın kuracağı yerleşim: HUD öğeleri köşelerde, menüler ortada. Unreal arayüzü kısa kenarı 1080 birim sayar; yatay telefonda bu ~6,5 cm’dir. Kesikli çizgi güvenli alan (çentik, yuvarlak köşe, alt çubuk).',
+                    'The layout Unreal will build: HUD items in the corners, menus in the center. Unreal counts the short side of the screen as 1080 units; on a phone held sideways that is ~6.5 cm. The dashed line is the safe area (notch, rounded corners, home bar).'
+                  )}
+                />
+              </div>
+              <ScreenPreview plan={plan} screen={plan.screens.find((x) => x.id === s.id)!} device={dev} />
+              {(() => {
+                const m = previewMeasures(
+                  plan,
+                  plan.screens.find((x) => x.id === s.id)!,
+                  dev
+                )
+                const small = dev !== 'pc' && (m.textMm < 1.6 || (m.buttonMm !== null && m.buttonMm < 7))
+                return (
+                  <p className={`sp-note ${small ? 'warn' : 'muted'}`}>
+                    {L(`Bu cihazda en küçük yazı ≈ ${m.textMm.toFixed(1)} mm`, `On this device the smallest text is ≈ ${m.textMm.toFixed(1)} mm`)}
+                    {m.buttonMm !== null && L(`, düğme yüksekliği ≈ ${m.buttonMm.toFixed(1)} mm`, `, buttons are ≈ ${m.buttonMm.toFixed(1)} mm tall`)}
+                    {small &&
+                      (plan.mobile
+                        ? L(' (parmakla basmak için küçük)', ' (small for a finger)')
+                        : L(
+                            '. Ekranlar PC ölçeğinde kurulur: telefonda okumak ve basmak zor. Proje Kitabı → Teknik → Hedef platform: Mobil.',
+                            '. Screens are built at PC scale: hard to read and tap on a phone. Project Bible → Technical → Target platform: Mobile.'
+                          ))}
+                  </p>
+                )
+              })()}
+            </>
+          )}
         </section>
       ) : (
         <section className="card">

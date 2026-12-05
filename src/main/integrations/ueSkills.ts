@@ -7,6 +7,7 @@ import { ueFindToolset, ueTool } from './ue'
 import { aiLang, L } from '../../shared/i18n'
 import { isMobile, MOBILE } from '../../shared/platform'
 import { layoutOf } from '../../shared/ueLayout'
+import { COLLECTION_ROOT, collectionsOn, projectCollection } from '../../shared/ueCollections'
 
 export interface SkillSpec {
   assetName: string
@@ -84,6 +85,14 @@ export function buildSkills(p: Project): SkillSpec[] {
         `${layoutOf(p.bible) === 'organized' ? `Her asset kendi klasöründe: ${root}/<Tür>/<kategori>/<id_Ad>/ (dokular Textures/, kitteki sesler Audio/, efektler VFX/, animasyonlar Animations/ alt klasöründe). Her asset AssetForge.Id metaverisi taşır.` : `Asset’ler ${root}/<kategori>/ altında.`} Adlandırma: statik mesh ${n.staticMesh}, iskeletli mesh ${n.skeletalMesh}, doku ${n.texture}, materyal örneği ${n.materialInstance}, ses ${n.sound}.`,
         `${layoutOf(p.bible) === 'organized' ? `Every asset has its own folder: ${root}/<Kind>/<category>/<id_Name>/ (textures in Textures/, kit sounds in Audio/, effects in VFX/, animations in Animations/). Every asset carries AssetForge.Id metadata.` : `Assets are under ${root}/<category>/.`} Naming: static mesh ${n.staticMesh}, skeletal mesh ${n.skeletalMesh}, texture ${n.texture}, material instance ${n.materialInstance}, sound ${n.sound}.`
       ),
+      ...(collectionsOn(p.bible)
+        ? [
+            L(
+              `Content Browser → Collections: ${COLLECTION_ROOT} → ${projectCollection(p.bible)} → "${projectCollection(p.bible)}_Props", "${projectCollection(p.bible)}_Characters", "${projectCollection(p.bible)}_Audio_SFX"… her türün asset’leri burada listelenir (yerel koleksiyonlar).`,
+              `Content Browser → Collections: ${COLLECTION_ROOT} → ${projectCollection(p.bible)} → "${projectCollection(p.bible)}_Props", "${projectCollection(p.bible)}_Characters", "${projectCollection(p.bible)}_Audio_SFX"… list each kind's assets (local collections).`
+            )
+          ]
+        : []),
       isMobile(p.bible)
         ? L(
             `Hedef platform mobil (Android / iOS): Nanite kullanma, LOD kur, dokular en çok ${MOBILE.maxTextureSize} px, arayüzü SafeZone içine koy.`,

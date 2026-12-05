@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Tasarım sayfasındaki ekranlardan Unreal UMG widget planı: asset / widget adları, düğme eylemleri (başla, çıkış,
 // geri, başka ekrana geç), çubuk renkleri. ue_umg.py bu planı kurar (UMG Toolset ile widget ağacı + olay grafiği).
-import { isMobile } from './platform'
+import { isMobile, MOBILE } from './platform'
 import type { Project, UiScreen, UiWidgetType } from './types'
 
 export type UmgAction = '' | 'start' | 'quit' | 'restart' | `open:${string}`
@@ -41,6 +41,10 @@ export interface UmgPlan {
   accent: [number, number, number]
   /** Mobil hedef: ekranlar SafeZone içinde (çentik, yuvarlak köşe) */
   mobile: boolean
+  /** Yazı ve öğe ölçeği (mobilde MOBILE.uiScale, yoksa 1) */
+  scale: number
+  /** Düğmelerin en küçük dokunma alanı, Unreal birimi (mobilde MOBILE.touchMin, yoksa 0) */
+  touch: number
   screens: UmgScreenPlan[]
   /**
    * BP_AF_HUD: oyun başlarken gösterilecek widget'lar (HUD'lar, sonra en üstte ana menü); Esc / P ile açılan duraklatma ekranı;
@@ -218,6 +222,8 @@ export function umgPlan(p: Project, o: { rebuild?: boolean } = {}): UmgPlan {
     root,
     accent,
     mobile: isMobile(p.bible),
+    scale: isMobile(p.bible) ? MOBILE.uiScale : 1,
+    touch: isMobile(p.bible) ? MOBILE.touchMin : 0,
     screens: plans,
     hud: {
       name: 'BP_AF_HUD',

@@ -2818,3 +2818,119 @@ a.btn {
 .tidy-preview p {
   margin: 8px 0 0;
 }
+
+/* Ekran önizlemesi (components/ScreenPreview.tsx): Unreal birimleriyle çizilen sahne, kutuya ölçeklenir */
+.sp-frame {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  overflow: hidden;
+  background: #000;
+  box-shadow:
+    0 0 0 6px #111,
+    0 0 0 7px var(--line, #333);
+}
+.sp-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  color: #fff;
+  font-family: Roboto, 'Segoe UI', sans-serif;
+  line-height: 1.15;
+  text-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.7);
+}
+.sp-game {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #3b5a7a 0%, #7d9bb5 48%, #4b5d3a 52%, #2c3a22 100%);
+}
+.sp-dim {
+  position: absolute;
+  inset: 0;
+  background: #010103;
+}
+.sp-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.sp-row {
+  display: flex;
+  align-items: center;
+}
+.sp-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  align-items: stretch;
+}
+.sp-popup {
+  background: rgba(5, 5, 8, 0.95);
+}
+.sp-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 4px;
+  text-align: center;
+}
+.sp-bar-track {
+  background: rgba(0, 0, 0, 0.45);
+}
+.sp-bar-track > div {
+  width: 72%;
+  height: 100%;
+}
+.sp-image {
+  background: rgba(89, 89, 102, 0.8);
+}
+.sp-input {
+  background: #fff;
+  color: #666;
+  text-shadow: none;
+}
+.sp-panel {
+  background: rgba(0, 0, 0, 0.5);
+}
+.sp-safe {
+  border: 4px dashed rgba(80, 220, 255, 0.75);
+  pointer-events: none;
+}
+.sp-notch {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  width: 90px;
+  height: 300px;
+  transform: translateY(-50%);
+  border-radius: 45px;
+  background: #000;
+}
+.sp-home {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  width: 420px;
+  height: 14px;
+  transform: translateX(-50%);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.85);
+}
+.sp-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.sp-note {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.sp-note.warn {
+  color: var(--warn, #e0a030);
+}

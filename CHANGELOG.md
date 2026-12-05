@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Unreal collections.** Every asset imported into Unreal is also added to a collection in the Content Browser's Collections panel, one per kind: AssetForge → project → `<Project>_Props`, `<Project>_Characters`, `<Project>_Audio_SFX`… All of a project's sounds, characters or effects are one click away, whatever their folders. Collections are local (the Unreal project's `Saved/Collections`) and add no files to `Content` or source control. **Update collections** (Project Bible → Technical → Unreal collections) adds the assets imported earlier, found by name; nothing is moved or removed. Can be turned off per project. Teach Unreal mentions them.
+
+- **Touch-sized mobile UI.** For a mobile project, UMG screens are built with text, widgets and spacing twice as large and a touch area of at least 120 units for every button (about 44 pt / 48 dp). Unreal counts the short side of the screen as 1080 units, which is about 6.5 cm on a phone held sideways, so PC-sized text ended up around a millimetre tall.
+- **Screen preview.** Game Design → UI shows the selected screen on a PC, phone or tablet frame with the notch, rounded corners and safe area, laid out as Unreal will build it, with the size of the smallest text and the buttons on that device and a warning when a PC-scale screen is too small for a phone.
+
+### Fixed
+- **Game build:** after a build was stopped (plugin check or Cancel), the last lines printed while Unreal's processes closed could still move the progress to the next stage (e.g. "Staging") before "Failed".
+
+### Tests
+- `ueCollections.test.ts`: the collection chain, the setting, the Unreal Export manifest and the update script. The live layout test (`AF_UELAYOUT_LIVE=1`) checks the collections, their parent links and Update collections in a temporary Unreal 5.8 project.
+- The live mobile test (`AF_MOBILE_LIVE=1`) checks that every button sits in a SizeBox with the touch minimum and that HUD text is scaled.
+
 ## [0.43.1] - 2026-12-05
 
 ### Changed

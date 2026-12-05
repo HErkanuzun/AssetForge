@@ -6,6 +6,7 @@ import { materialVariant } from '../../shared/material'
 import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, Provenance, QAReport, VfxBehavior } from '../../shared/types'
 import { assetBaseName, parseSizeMeters, safeName } from '../../shared/templates'
 import { layoutOf, uePaths } from '../../shared/ueLayout'
+import { ueCollectionPlan } from '../../shared/ueCollections'
 import { isMobile, MOBILE } from '../../shared/platform'
 import { runAssembly, runBlender, runBlenderAnim, runBlenderPbr } from '../integrations/blender'
 import { planAssembly, reviewAssembly, RIGGER_GUIDE, toForgePlan, type LlmPlan } from '../agent/assemblyPlanner'
@@ -1595,9 +1596,13 @@ const executors: Record<string, Executor> = {
         )
       )
     }
-    const manifest = { master_material: t.masterMaterial, forge_root: root, items, meta, mobile: mobile ? { max_texture_size: MOBILE.maxTextureSize } : null }
+    const collections = ctx.asset ? ueCollectionPlan(ctx.bible, ctx.asset) : null
+    const manifest = { master_material: t.masterMaterial, forge_root: root, items, meta, mobile: mobile ? { max_texture_size: MOBILE.maxTextureSize } : null, collections }
     const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
-    const script = `import base64, json\nMANIFEST = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_import.py'), 'utf8')
+    const script =
+      `import base64, json\nMANIFEST = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` +
+      (collections ? fs.readFileSync(resourcePath('python', 'ue_collections.py'), 'utf8') + '\n' : '') +
+      fs.readFileSync(resourcePath('python', 'ue_import.py'), 'utf8')
     const scriptFile = path.join(exportDir, `ue_import_${ctx.job.id}.py`)
     fs.writeFileSync(scriptFile, script)
     ctx.log(L(`Export klasörü: ${exportDir}`, `Export folder: ${exportDir}`))

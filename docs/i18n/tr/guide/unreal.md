@@ -1,4 +1,4 @@
-<!-- source: bbd17918c7 (guide/unreal.md) -->
+<!-- source: a31f7d9bd2 (guide/unreal.md) -->
 # Unreal Engine
 
 AssetForge **açık Unreal Editor**'ü Python ile yönetir. Projenize hiçbir eklenti kurulmaz ve `.uproject`
@@ -65,6 +65,13 @@ türüne ve kategorisine göre gruplanmış kendi klasörünü alır ve ona ait 
   `Parent`, `Project`). Unreal'da: asset'e sağ tıklayın → Asset Actions → Show Metadata.
 - **Unreal'da bul**: Kütüphane'de tek bir asset seçin ve seçim çubuğundaki düğmeye basın. AssetForge açık
   editörde dosyalarını bulur ve Content Browser'da seçer.
+- **Koleksiyonlar**: içe aktarılan her asset, Content Browser'ın Collections panelinde türüne göre bir
+  koleksiyona da eklenir: **AssetForge → KumYolu → KumYolu_Props**, `KumYolu_Characters`, `KumYolu_Audio_SFX`…
+  (proje adı boşluksuz). Bir projenin bütün sesleri ya da karakterleri, hangi klasörde olurlarsa olsunlar tek
+  tıkla listelenir. Koleksiyonlar yereldir (Unreal projesinin bu bilgisayardaki `Saved/Collections` klasörü);
+  `Content` klasörüne ve kaynak denetimine dosya eklemez. Daha önce aktarılanlar için **Koleksiyonları güncelle**
+  düğmesine basın (Proje Kitabı → Teknik → Unreal koleksiyonları): onları Unreal'da bul gibi adlarından bulur,
+  hiçbir şeyi taşımaz ya da silmez.
 
 Bu düzenden önce kaydedilmiş projeler **klasik** düzende kalır (`<kök>/<kategori>/`); böylece Unreal'daki
 asset'ler yer değiştirmez. Proje Kitabı'nda düzeni değiştirmek var olan asset'leri taşımaz; yeni aktarılanlar
@@ -92,6 +99,14 @@ Ardından Unreal'a aktarırken:
 - Dokular Unreal'da 1024 pikselle sınırlanır (Maximum Texture Size). Kaynak dosyalar tam boyutunda kalır.
 - Tasarım sayfasından kurulan UMG ekranları içeriklerini bir **SafeZone** içine koyar; böylece düğmeler ve
   çubuklar çentikten ve yuvarlak köşelerden uzak durur. Menü arka planları yine bütün ekranı kaplar.
+- UMG yazıları, öğeleri ve boşlukları iki kat büyük kurulur ve her düğmenin dokunma alanı en az 120 birimdir
+  (yaklaşık 44 pt / 48 dp; Apple ve Google'ın parmak için önerdiği boyut). Unreal ekranın kısa kenarını 1080 birim
+  sayar: bu, bir monitörde yaklaşık 30 cm, yatay tutulan bir telefonda yaklaşık 6,5 cm'dir; PC'ye göre boyutlanan
+  yazı telefonda bir milimetre kadar kalır.
+- **Oyun Tasarımı → Arayüz**, seçilen ekranın PC, telefon ya da tablet çerçevesinde, çentik, yuvarlak köşeler ve
+  güvenli alanla, Unreal'ın kuracağı yerleşimde bir **önizlemesini** gösterir. Önizlemenin altında o cihazda en
+  küçük yazının ve düğmelerin kaç milimetre olacağı yazar; PC ölçeğindeki bir ekran telefonda çok küçük kalacaksa
+  uyarır.
 
 Google Play ve App Store için mağaza görselleri, Android ve iOS uygulama simgeleriyle birlikte
 [Yayın → Mağaza görselleri](release.md#store-art-steam--itchio) altındadır.

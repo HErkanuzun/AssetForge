@@ -1503,6 +1503,16 @@ if META:
             except Exception as e:  # noqa: BLE001
                 entry["notes"].append("metaveri yazılamadı: %s (%s)" % (p, e))
 
+# AssetForge koleksiyonları (Collections paneli: AssetForge → proje → tür); forge_collect ue_collections.py'den, başa eklenir
+COLL = MANIFEST.get("collections")  # noqa: F821
+if COLL and "forge_collect" in globals() and results:
+    try:
+        n = forge_collect(COLL, [p for entry in results for p in entry["imported"]])  # noqa: F821
+        if n:
+            results[0]["notes"].append("koleksiyon: %s (+%d)" % (COLL["chain"][-1]["name"], n))
+    except Exception as e:  # noqa: BLE001
+        results[0]["notes"].append("! koleksiyona eklenemedi: %s" % e)
+
 # Mobil hedef: dokuların Unreal'daki en büyük boyutu sınırlanır (kaynak doku değişmez; paket ve bellek küçülür)
 MOBILE = MANIFEST.get("mobile") or {}  # noqa: F821
 CAP = int(MOBILE.get("max_texture_size") or 0)

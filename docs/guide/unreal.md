@@ -64,6 +64,12 @@ its own folder, grouped by kind and category, and everything that belongs to it 
   `Project`). In Unreal: right-click the asset → Asset Actions → Show Metadata.
 - **Find in Unreal**: select one asset in the Library and press the button in the selection bar. AssetForge
   finds its files in the open editor and selects them in the Content Browser.
+- **Collections**: every imported asset is also added to a collection in the Content Browser's Collections
+  panel, one per kind: **AssetForge → KumYolu → KumYolu_Props**, `KumYolu_Characters`, `KumYolu_Audio_SFX`…
+  (the project name without spaces). All of a project's sounds or characters are one click away, whatever their
+  folders. The collections are local (the Unreal project's `Saved/Collections` on this computer) and add no files
+  to `Content` or source control. For assets imported earlier, press **Update collections** (Project Bible →
+  Technical → Unreal collections): it finds them by name, like Find in Unreal, and never moves or removes anything.
 
 Projects saved before this layout existed keep the **classic** layout (`<root>/<category>/`), so assets already
 in Unreal do not move. Switching layouts in the Project Bible does not move existing assets; new imports use
@@ -91,6 +97,14 @@ on Unreal import:
 - Textures are limited to 1024 px in Unreal (Maximum Texture Size). The source files stay at full size.
 - UMG screens built from the Design page put their content inside a **SafeZone**, so buttons and bars stay
   clear of notches and rounded corners; menu backgrounds still cover the whole screen.
+- UMG text, widgets and spacing are built twice as large, and every button gets a touch area of at least 120
+  units (about 44 pt / 48 dp, the size Apple and Google recommend for a finger). Unreal counts the short side of
+  the screen as 1080 units: on a monitor that is about 30 cm, on a phone held sideways about 6.5 cm, so text sized
+  for PC ends up around a millimetre tall on a phone.
+- **Game Design → UI** shows a **preview** of the selected screen on a PC, phone or tablet frame, with the notch,
+  rounded corners and the safe area, laid out the way Unreal will build it. Under the preview it says how tall the
+  smallest text and the buttons will be on that device, and warns when a PC-scale screen would be too small on a
+  phone.
 
 Store art for Google Play and App Store, with Android and iOS app icons, is under
 [Release → Store art](release.md#store-art-steam--itchio).

@@ -298,6 +298,7 @@ export interface ForgeApi {
   ueReveal(assetId: string): Promise<{ found: number; folder: string; paths: string[] }>
   /** Klasik düzendeki asset'leri düzenli düzene taşır; apply=false yalnızca önizler */
   ueTidy(apply: boolean): Promise<{ applied: boolean; moves: { id: string; from: string; to: string }[]; clashes: { id: string; from: string; to: string }[]; moved: number; errors: string[] }>
+  ueCollections(): Promise<{ added: number; matched: number; collections: Record<string, number> }>
   /** İlk açılış kurulum kartı için yerel denetimler */
   setupStatus(): Promise<{ blender: boolean }>
   testClaude(): Promise<string>

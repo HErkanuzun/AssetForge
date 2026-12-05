@@ -19,6 +19,10 @@ eal = unreal.EditorAssetLibrary
 ROOT = UM["root"].rstrip("/")  # noqa: F821 — UM üstte eklenir
 ACCENT = UM.get("accent") or [0.9, 0.45, 0.1]  # noqa: F821
 MOBILE = bool(UM.get("mobile"))  # noqa: F821 — mobil hedef: ekranlar SafeZone içinde
+# Mobil: Unreal arayüzü kısa kenarı 1080 birim sayar; yatay telefonda bu ~6,5 cm'dir (PC ekranında ~30 cm). Yazı, öğe
+# boyutları ve boşluklar K kat büyür (başlıklar en çok 1,5 kat), düğmeler en az TOUCH birim (≈ 44 pt dokunma alanı)
+K = float(UM.get("scale") or 1.0)  # noqa: F821
+TOUCH = int(UM.get("touch") or 0)  # noqa: F821
 result = {"widgets": [], "hud": None, "game_mode": None, "errors": [], "notes": []}
 TOOLS = unreal.get_default_object(unreal.UMGToolSet)
 
@@ -40,6 +44,7 @@ def lc(rgb, a=1.0):
 
 
 def canvas(w, amin, amax, align, pos=(0.0, 0.0), auto=True, offsets=None):
+    pos = (pos[0] * K, pos[1] * K)
     s = w.get_editor_property("slot")
     s.set_anchors(unreal.Anchors(minimum=unreal.Vector2D(*amin), maximum=unreal.Vector2D(*amax)))
     s.set_alignment(unreal.Vector2D(*align))
@@ -54,7 +59,7 @@ def canvas(w, amin, amax, align, pos=(0.0, 0.0), auto=True, offsets=None):
 def pad(w, l=0.0, t=0.0, r=0.0, b=0.0, fill=False, center=False):
     s = w.get_editor_property("slot")
     try:
-        s.set_padding(unreal.Margin(l, t, r, b))
+        s.set_padding(unreal.Margin(l * K, t * K, r * K, b * K))
         if fill:
             s.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
         elif center:
@@ -67,7 +72,7 @@ def text(wbp, parent, name, s, size, color=(1.0, 1.0, 1.0), center=False):
     t = add(wbp, unreal.TextBlock, name, parent)
     t.set_editor_property("text", unreal.Text(s))
     font = t.get_editor_property("font")
-    font.set_editor_property("size", size)
+    font.set_editor_property("size", int(round(size * (K if size < 40 else min(K, 1.5)))))
     t.set_editor_property("font", font)
     t.set_editor_property("color_and_opacity", unreal.SlateColor(lc(color)))
     t.set_editor_property("shadow_offset", unreal.Vector2D(1.5, 1.5))
@@ -80,9 +85,9 @@ def text(wbp, parent, name, s, size, color=(1.0, 1.0, 1.0), center=False):
 def sized(wbp, parent, name, w=None, h=None):
     sb = add(wbp, unreal.SizeBox, name, parent)
     if w:
-        sb.set_width_override(w)
+        sb.set_width_override(w * K)
     if h:
-        sb.set_height_override(h)
+        sb.set_height_override(h * K)
     return sb
 
 
@@ -101,11 +106,17 @@ def widget(wbp, parent, spec, menu):
         variable(wbp, w)
         return w
     if t == "button":
-        b = add(wbp, unreal.Button, name, parent)
+        holder = parent
+        if TOUCH:
+            # dokunma alanı: düğme en az TOUCH × TOUCH birim (yazısı kısa olsa da parmakla basılır)
+            holder = add(wbp, unreal.SizeBox, name + "_Touch", parent)
+            holder.set_min_desired_width(TOUCH)
+            holder.set_min_desired_height(TOUCH)
+        b = add(wbp, unreal.Button, name, holder)
         b.set_editor_property("background_color", lc(ACCENT))
         text(wbp, b, name + "_Label", label, 24 if menu else 18, center=True)
         variable(wbp, b)
-        return b
+        return holder
     if t == "bar":
         box = add(wbp, unreal.VerticalBox, name + "_Box", parent)
         text(wbp, box, name + "_Label", label, 14)
@@ -138,7 +149,7 @@ def widget(wbp, parent, spec, menu):
     # panel
     bd = add(wbp, unreal.Border, name, parent)
     bd.set_editor_property("brush_color", unreal.LinearColor(0.0, 0.0, 0.0, 0.5))
-    bd.set_editor_property("padding", unreal.Margin(16, 12, 16, 12))
+    bd.set_editor_property("padding", unreal.Margin(16 * K, 12 * K, 16 * K, 12 * K))
     text(wbp, bd, name + "_Label", label, 16)
     variable(wbp, bd)
     return bd
@@ -187,7 +198,7 @@ def build_tree(wbp, sc):
     else:
         panel = add(wbp, unreal.Border, "Panel", area)
         panel.set_editor_property("brush_color", unreal.LinearColor(0.02, 0.02, 0.03, 0.95))
-        panel.set_editor_property("padding", unreal.Margin(32, 28, 32, 28))
+        panel.set_editor_property("padding", unreal.Margin(32 * K, 28 * K, 32 * K, 28 * K))
         canvas(panel, (0.5, 0.5), (0.5, 0.5), (0.5, 0.5))
         items = add(wbp, unreal.VerticalBox, "Items", panel)
     title = text(wbp, items, "Title", sc["title"], 56 if menu else 32, color=ACCENT, center=True)
