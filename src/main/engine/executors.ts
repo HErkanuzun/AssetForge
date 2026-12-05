@@ -7,7 +7,7 @@ import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, Generated
 import { assetBaseName, parseSizeMeters, safeName } from '../../shared/templates'
 import { layoutOf, uePaths } from '../../shared/ueLayout'
 import { ueCollectionPlan } from '../../shared/ueCollections'
-import { isMobile, MOBILE } from '../../shared/platform'
+import { isMobile, mobileManifest, MOBILE } from '../../shared/platform'
 import { runAssembly, runBlender, runBlenderAnim, runBlenderPbr } from '../integrations/blender'
 import { planAssembly, reviewAssembly, RIGGER_GUIDE, toForgePlan, type LlmPlan } from '../agent/assemblyPlanner'
 import { loadProject } from '../project'
@@ -21,6 +21,7 @@ import { parseBvh } from '../../shared/bvh'
 import { judgeMotion, measureMotion } from '../../shared/motionQa'
 import { loadMotion, motionInfo, saveMotion, type StoredMotion } from '../anim/store'
 import { runInUe, saveDirtyIn } from '../integrations/ue'
+import { importScript } from '../integrations/ueImport'
 import { exportAssemblyToUe } from './ueAssembly'
 import { runFlipbook, runIconRender, runModularKit, runUiPrep } from './image2dExec'
 import { buildNiagara } from './ueNiagara'
@@ -1589,20 +1590,16 @@ const executors: Record<string, Executor> = {
         if (!(Array.isArray(it.lods) && it.lods.length)) it.lods = MOBILE.lods
         n++
       }
+      const sounds = items.some((it) => ['sound', 'music_states', 'dynamic_sound'].includes(String(it.type)))
       ctx.log(
         L(
-          `Mobil hedef: dokular en çok ${MOBILE.maxTextureSize} px${n ? `, ${n} mesh'te Nanite yerine LOD ${MOBILE.lods.map((x) => `${Math.round(x * 100)}%`).join('/')}` : ''}`,
-          `Mobile target: textures at most ${MOBILE.maxTextureSize} px${n ? `, LOD ${MOBILE.lods.map((x) => `${Math.round(x * 100)}%`).join('/')} instead of Nanite on ${n} mesh(es)` : ''}`
+          `Mobil hedef: dokular en çok ${MOBILE.maxTextureSize} px${n ? `, ${n} mesh'te Nanite yerine LOD ${MOBILE.lods.map((x) => `${Math.round(x * 100)}%`).join('/')}` : ''}${sounds ? ', sesler mobil yükleme ve sıkıştırmayla' : ''}`,
+          `Mobile target: textures at most ${MOBILE.maxTextureSize} px${n ? `, LOD ${MOBILE.lods.map((x) => `${Math.round(x * 100)}%`).join('/')} instead of Nanite on ${n} mesh(es)` : ''}${sounds ? ', sounds with mobile loading and compression' : ''}`
         )
       )
     }
     const collections = ctx.asset ? ueCollectionPlan(ctx.bible, ctx.asset) : null
-    const manifest = { master_material: t.masterMaterial, forge_root: root, items, meta, mobile: mobile ? { max_texture_size: MOBILE.maxTextureSize } : null, collections }
-    const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
-    const script =
-      `import base64, json\nMANIFEST = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` +
-      (collections ? fs.readFileSync(resourcePath('python', 'ue_collections.py'), 'utf8') + '\n' : '') +
-      fs.readFileSync(resourcePath('python', 'ue_import.py'), 'utf8')
+    const script = importScript({ master_material: t.masterMaterial, forge_root: root, items, meta, mobile: mobileManifest(ctx.bible), collections })
     const scriptFile = path.join(exportDir, `ue_import_${ctx.job.id}.py`)
     fs.writeFileSync(scriptFile, script)
     ctx.log(L(`Export klasörü: ${exportDir}`, `Export folder: ${exportDir}`))

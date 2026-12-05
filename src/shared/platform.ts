@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Hedef platform (Proje Kitabı → Teknik): PC / konsol ya da mobil (Android / iOS). Mobilde Unreal aktarımı Nanite'ı
 // kapatır (mobil işleyici Nanite çizmez) ve yerine LOD'lar kurar, dokuların en büyük boyutunu sınırlar, menü ve HUD
-// widget'larını SafeZone içine alır (çentik, yuvarlak köşe). Proje Kitabı mobil seçilince bütçe önerisi gösterir.
+// widget'larını SafeZone içine alır (çentik, yuvarlak köşe), sesleri amacına göre yükler ve sıkıştırır. Proje Kitabı
+// mobil seçilince bütçe önerisi gösterir.
 import type { Project, TextureRes } from './types'
 import { L } from './i18n'
 
@@ -27,7 +28,35 @@ export const MOBILE = {
    */
   uiScale: 2,
   /** Düğmelerin en küçük dokunma alanı (Unreal birimi): telefonda ≈ 44 pt (Apple) / 48 dp (Android) */
-  touchMin: 120
+  touchMin: 120,
+  /**
+   * Seslerin Unreal ayarları, amaca göre (ses sınıfından okunur): uzun müzik ve ortam sesleri çalınınca parça parça
+   * yüklenir (bellekte durmaz) ve daha sıkı sıkıştırılır; konuşma ve ortam orta örnekleme hızıyla yeter (platform
+   * ayarında Medium ≈ 24 kHz); arayüz sesleri gecikmesiz çalsın diye bellekte tutulur ve çözmesi ucuz ADPCM'dir
+   */
+  audio: {
+    music: { loading: 'LOAD_ON_DEMAND', quality: 30 },
+    ambience: { loading: 'LOAD_ON_DEMAND', rate: 'MEDIUM', quality: 30 },
+    voice: { loading: 'PRIME_ON_LOAD', rate: 'MEDIUM' },
+    sfx: { loading: 'PRIME_ON_LOAD' },
+    ui: { loading: 'RETAIN_ON_LOAD', rate: 'MEDIUM', codec: 'ADPCM' }
+  } as Record<SoundPurpose, MobileSound>
+}
+
+export type SoundPurpose = 'music' | 'ambience' | 'voice' | 'sfx' | 'ui'
+
+/** Unreal SoundWave ayarları (Python enum adlarıyla) */
+export interface MobileSound {
+  loading?: 'RETAIN_ON_LOAD' | 'PRIME_ON_LOAD' | 'LOAD_ON_DEMAND'
+  rate?: 'HIGH' | 'MEDIUM' | 'LOW'
+  codec?: 'ADPCM' | 'BINK_AUDIO'
+  /** 1-100; ADPCM / PCM'de yok sayılır */
+  quality?: number
+}
+
+/** Unreal içe aktarma manifestinin mobil kısmı (resources/python/ue_import.py MOBILE); PC hedefinde null */
+export function mobileManifest(b: Tech): { max_texture_size: number; audio: Record<SoundPurpose, MobileSound> } | null {
+  return isMobile(b) ? { max_texture_size: MOBILE.maxTextureSize, audio: MOBILE.audio } : null
 }
 
 const RES_ORDER: TextureRes[] = ['1k', '2k', '4k', '8k']
@@ -51,6 +80,6 @@ export function mobileSuggestions(b: Tech): { patch: Partial<Project['bible']['t
 /** Dil modeline giden proje özeti için tek satır */
 export function platformLine(b: Tech): string {
   return isMobile(b)
-    ? `PLATFORM: mobile (Android / iOS): no Nanite, LODs, textures at most ${MOBILE.maxTextureSize}px, small triangle budgets, touch-friendly UI with safe zones`
+    ? `PLATFORM: mobile (Android / iOS): no Nanite, LODs, textures at most ${MOBILE.maxTextureSize}px, small triangle budgets, touch-friendly UI with safe zones, streamed music, short sound effects`
     : 'PLATFORM: PC / console'
 }

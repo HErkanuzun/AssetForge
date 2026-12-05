@@ -8,7 +8,7 @@ import { VFX_BEHAVIORS, VFX_GRIDS, type VfxSaved, type VfxUeResult } from '../sh
 import type { FlipbookMeta, Project } from '../shared/types'
 import { L } from '../shared/i18n'
 import { isInside } from './security'
-import { resourcePath } from './util'
+import { importScript, projectManifest } from './integrations/ueImport'
 import { runInUe, saveDirtyIn } from './integrations/ue'
 import { buildNiagara } from './engine/ueNiagara'
 import { NIAGARA_TEMPLATE } from '../shared/vfx'
@@ -65,9 +65,7 @@ export async function sendVfxToUe(dir: string, project: Project, file: string, m
   const mi = `${t.naming.materialInstance}${base}`
   const ns = `NS_${base}`
   const item = { type: 'flipbook', file: abs, name: tex, dest, material: mi, niagara: ns, ...m }
-  const manifest = { master_material: t.masterMaterial, forge_root: root, items: [item] }
-  const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
-  const script = `import base64, json\nMANIFEST = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_import.py'), 'utf8')
+  const script = importScript(projectManifest(project, [item], 'vfx'))
   const r = await runInUe(script)
   if (!r.success) throw new Error(L(`Unreal içe aktarma hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`))
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))

@@ -1,4 +1,4 @@
-<!-- source: a31f7d9bd2 (guide/unreal.md) -->
+<!-- source: a543829863 (guide/unreal.md) -->
 # Unreal Engine
 
 AssetForge **açık Unreal Editor**'ü Python ile yönetir. Projenize hiçbir eklenti kurulmaz ve `.uproject`
@@ -107,6 +107,12 @@ Ardından Unreal'a aktarırken:
   güvenli alanla, Unreal'ın kuracağı yerleşimde bir **önizlemesini** gösterir. Önizlemenin altında o cihazda en
   küçük yazının ve düğmelerin kaç milimetre olacağı yazar; PC ölçeğindeki bir ekran telefonda çok küçük kalacaksa
   uyarır.
+- Sesler amaçlarına göre (ses sınıflarından okunur) mobil ayarlar alır: müzik ve ortam sesleri çalınınca yüklenir
+  (Loading Behavior Override: Load on Demand), bellekte durmaz ve daha sıkı sıkıştırılır; konuşma ve ortam sesleri
+  orta örnekleme hızını kullanır (varsayılan platform ayarlarıyla yaklaşık 24 kHz); arayüz sesleri bellekte durur ve
+  ADPCM'dir, böylece tıklamalar gecikmesiz çalar ve çözmesi ucuzdur. Efekt seslerinin örnekleme hızına dokunulmaz;
+  cam ya da metal gibi tiz sesler düşük hızda bozulur. Müzik Odası, Arayüz Stüdyosu ve VFX Lab'dan gelenler de aynı
+  ayarları alır ve [koleksiyonlara](#folders) eklenir.
 
 Google Play ve App Store için mağaza görselleri, Android ve iOS uygulama simgeleriyle birlikte
 [Yayın → Mağaza görselleri](release.md#store-art-steam--itchio) altındadır.

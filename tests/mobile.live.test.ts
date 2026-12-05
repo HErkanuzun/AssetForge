@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Canlı mobil hedef (AF_MOBILE_LIVE=1): geçici ve boş bir UE 5.8 projesinde (Editor Toolset + UMG Toolset açık)
 // - mobil hedefli bir model Unreal Export düğümüyle aktarılır: Nanite kapalı, LOD'lar kurulmuş, doku en çok 1024 px;
-// - mobil hedefli tasarım ekranlarından UMG kurulur: HUD ve menü içeriği SafeZone içinde, menü arka planı tam ekran.
+// - mobil hedefli tasarım ekranlarından UMG kurulur: HUD ve menü içeriği SafeZone içinde, menü arka planı tam ekran;
+// - müzik, arayüz sesi ve konuşma aktarılır: yükleme biçimi, örnekleme hızı ve sıkıştırma amaca göre.
 // Kullanıcının projelerine dokunulmaz: proje AF_UE_TMP (varsayılan D:\GameDev) altında kurulur, sonunda kapatılıp silinir.
 //   AF_MOBILE_LIVE=1 npx vitest run tests/mobile.live.test.ts
 import fs from 'node:fs'
@@ -14,7 +15,7 @@ import { assetBaseName, defaultProject } from '../src/shared/templates'
 import { uePaths } from '../src/shared/ueLayout'
 import type { Artifact, AssetSpec, Job, UiScreen } from '../src/shared/types'
 import { writeBoxGlb } from './helpers/glb'
-import { writePng } from './helpers/media'
+import { writePng, writeWav } from './helpers/media'
 import { closeTempEditor, MIN, openTempEditor, py, type UeSession } from './helpers/ueSession'
 
 const LIVE = process.env.AF_MOBILE_LIVE === '1'
@@ -148,6 +149,66 @@ print("OUT " + json.dumps(out))
         for (const [c, h] of scr._touch) expect([c, h]).toEqual(['SizeBox', MOBILE.touchMin])
       }
       expect(hud._font).toContain(18 * MOBILE.uiScale)
+    },
+    15 * MIN
+  )
+
+  it(
+    'sesler: müzik çalınınca yüklenir, arayüz sesi bellekte ve ADPCM, konuşma orta örnekleme',
+    async () => {
+      const files = path.join(afDir, 'snd')
+      fs.mkdirSync(files, { recursive: true })
+      const cases = [
+        { asset: { id: 'M01', name: 'Tema', kind: 'music', category: 'Muzik' }, purpose: 'music', loop: true, wav: writeWav(path.join(files, 'tema.wav'), 4, 220, { stereo: true }) },
+        { asset: { id: 'U01', name: 'Tik', kind: 'sfx', category: 'Arayuz' }, purpose: 'ui', loop: false, wav: writeWav(path.join(files, 'tik.wav'), 0.15, 1200) },
+        { asset: { id: 'V01', name: 'Selam', kind: 'sfx', category: 'Konusma' }, purpose: 'voice', loop: false, wav: writeWav(path.join(files, 'selam.wav'), 1.2, 180) }
+      ]
+      const homes: string[] = []
+      for (const c of cases) {
+        const asset = { subcategory: '', description: '', extra: {}, ...c.asset } as unknown as AssetSpec
+        const warns: string[] = []
+        const logs: string[] = []
+        const ctx = {
+          job: { id: `j_${c.asset.id}` } as Job,
+          nodeId: 'ue',
+          asset,
+          bible,
+          projectDir: afDir,
+          dir: afDir,
+          feedback: [],
+          signal: new AbortController().signal,
+          log: (m: string) => logs.push(m),
+          warn: (m: string) => warns.push(m),
+          progress: () => undefined,
+          cost: () => undefined
+        }
+        await getExecutor('export.ue')(ctx as never, { auto_import: true }, { subject: { kind: 'audio', files: [c.wav], meta: { purpose: c.purpose, loop: c.loop } } as Artifact })
+        console.log(`[mobil ses ${c.purpose}]`, logs.join('\n'), warns)
+        expect(warns).toEqual([])
+        expect(logs.some((l) => l.includes('mobil ses:'))).toBe(true)
+        homes.push(uePaths(bible, asset).own!)
+      }
+      const x = await py<Record<string, { cls: string; loading: string; rate: string; codec: string; quality: number }>>(`
+import unreal, json
+ar = unreal.AssetRegistryHelpers.get_asset_registry()
+out = {}
+for home in ${JSON.stringify(homes)}:
+    for d in ar.get_assets(unreal.ARFilter(package_paths=[home], recursive_paths=True, class_paths=[unreal.TopLevelAssetPath("/Script/Engine", "SoundWave")])):
+        w = unreal.load_asset(str(d.package_name))
+        sc = w.get_editor_property("sound_class_object")
+        out[sc.get_name()] = {
+            "cls": sc.get_name(),
+            "loading": str(w.get_editor_property("loading_behavior").name),
+            "rate": str(w.get_editor_property("sample_rate_quality").name),
+            "codec": str(w.get_editor_property("sound_asset_compression_type").name),
+            "quality": int(w.get_editor_property("compression_quality")),
+        }
+print("OUT " + json.dumps(out))
+`)
+      console.log('[mobil ses sonuç]', JSON.stringify(x, null, 1))
+      expect(x.SC_Music).toMatchObject({ loading: MOBILE.audio.music.loading, quality: MOBILE.audio.music.quality })
+      expect(x.SC_UI).toMatchObject({ loading: MOBILE.audio.ui.loading, codec: MOBILE.audio.ui.codec, rate: MOBILE.audio.ui.rate })
+      expect(x.SC_Voice).toMatchObject({ loading: MOBILE.audio.voice.loading, rate: MOBILE.audio.voice.rate })
     },
     15 * MIN
   )

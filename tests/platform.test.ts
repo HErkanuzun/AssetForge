@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
-import { isMobile, MOBILE, mobileSuggestions, platformLine, platformOf } from '../src/shared/platform'
+import { isMobile, MOBILE, mobileManifest, mobileSuggestions, platformLine, platformOf } from '../src/shared/platform'
 import { IOS_APPICON_CONTENTS, promoReadme, STORE_ASSETS, storeFolders } from '../src/shared/promo'
 import { defaultBible, defaultProject } from '../src/shared/templates'
 import { umgPlan } from '../src/shared/umg'
@@ -21,6 +21,8 @@ vi.mock('../src/main/integrations/ue', () => ({
   ueTool: async () => ({})
 }))
 const { getExecutor } = await import('../src/main/engine/executors')
+const { importScript, projectManifest } = await import('../src/main/integrations/ueImport')
+const { saveMusic, sendMusicToUe } = await import('../src/main/music')
 
 const mobileBible = () => {
   const b = defaultBible()
@@ -90,7 +92,7 @@ describe('Unreal Export: mobil hedef', () => {
     const { manifest, logs } = await run(mobileBible())
     // düğümün LOD ayarı (varsayılan 0.5, 0.25, 0.1) korunur; Nanite istense de kapalı
     expect(manifest.items[0]).toMatchObject({ type: 'static_mesh', nanite: false, lods: [0.5, 0.25, 0.1] })
-    expect(manifest.mobile).toEqual({ max_texture_size: MOBILE.maxTextureSize })
+    expect(manifest.mobile).toEqual({ max_texture_size: MOBILE.maxTextureSize, audio: MOBILE.audio })
     expect(logs.join('\n')).toMatch(/Mobil hedef|Mobile target/)
     expect(logs.join('\n')).not.toMatch(/Statik mesh: Nanite|Static mesh: Nanite/)
   })
@@ -99,6 +101,62 @@ describe('Unreal Export: mobil hedef', () => {
     const { manifest } = await run(defaultBible())
     expect(manifest.items[0]).toMatchObject({ type: 'static_mesh', nanite: true, lods: [] })
     expect(manifest.mobile).toBeNull()
+  })
+})
+
+describe('mobil sesler ve diğer Unreal gönderimleri', () => {
+  const read = (script: string) =>
+    JSON.parse(Buffer.from(/b64decode\("([^"]+)"\)/.exec(script)![1], 'base64').toString('utf8')) as {
+      mobile: ReturnType<typeof mobileManifest>
+      collections: { chain: { name: string }[] } | null
+      items: Record<string, unknown>[]
+    }
+  it('amaca göre: müzik / ortam çalınınca yüklenir, arayüz sesi bellekte ve ADPCM, konuşma orta örnekleme; PC’de yok', () => {
+    expect(mobileManifest(defaultBible())).toBeNull()
+    const a = mobileManifest(mobileBible())!.audio
+    expect(a.music.loading).toBe('LOAD_ON_DEMAND')
+    expect(a.ambience).toMatchObject({ loading: 'LOAD_ON_DEMAND', rate: 'MEDIUM' })
+    expect(a.ui).toMatchObject({ loading: 'RETAIN_ON_LOAD', codec: 'ADPCM' })
+    expect(a.voice.rate).toBe('MEDIUM')
+    // sfx tiz sesleri (cam, metal) örnekleme düşürülünce bozulur: hızına dokunulmaz
+    expect(a.sfx.rate).toBeUndefined()
+    const py = fs.readFileSync(path.join(__dirname, '..', 'resources', 'python', 'ue_import.py'), 'utf8')
+    expect(py).toContain('def mobile_sound(')
+    for (const k of ['loading_behavior', 'sample_rate_quality', 'sound_asset_compression_type', 'compression_quality']) expect(py).toContain(`"${k}"`)
+  })
+  it('Müzik Odası, Arayüz Stüdyosu ve VFX Lab aynı manifesti kullanır: mobil ayarlar ve koleksiyonlar', () => {
+    const p = defaultProject('k')
+    p.bible.projectName = 'Kum Yolu'
+    p.bible.technical.platform = 'mobile'
+    const m = projectManifest(p, [], 'music')
+    expect(m.mobile).toEqual(mobileManifest(p.bible))
+    expect(m.collections!.chain.map((c) => c.name)).toEqual(['AssetForge', 'KumYolu', 'KumYolu_Audio_Music'])
+    expect(projectManifest(p, [], 'ui').collections!.chain[2].name).toBe('KumYolu_UI')
+    const script = importScript(m)
+    expect(script.indexOf('def forge_collect(')).toBeGreaterThan(0)
+    expect(script.indexOf('def forge_collect(')).toBeLessThan(script.indexOf('COLL = MANIFEST.get("collections")'))
+    expect(importScript(projectManifest(p, []))).not.toContain('def forge_collect(')
+    p.bible.technical.platform = 'pc'
+    expect(projectManifest(p, [], 'vfx').mobile).toBeNull()
+  })
+  it('Müzik Odası Unreal’a mobil ayarlarla ve koleksiyonuyla gönderir', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'af-mobmus-'))
+    try {
+      const wav = new Uint8Array([...Buffer.from('RIFF'), 0, 0, 0, 0, ...Buffer.from('WAVE'), ...Array.from({ length: 64 }, () => 0)])
+      const meta = { role: 'battle', bpm: 150, bars: 16, loop: true, key: 'D minor', seconds: 25.6 }
+      const saved = saveMusic(tmp, 'Savaş', wav, meta)
+      const p = defaultProject('k')
+      p.bible.projectName = 'Kum Yolu'
+      p.bible.technical.platform = 'mobile'
+      ue.scripts.length = 0
+      await sendMusicToUe(tmp, p, [{ ...meta, file: saved.file }])
+      const m = read(ue.scripts[0])
+      expect(m.items[0]).toMatchObject({ type: 'sound', purpose: 'music', loop: true })
+      expect(m.mobile!.audio.music).toEqual(MOBILE.audio.music)
+      expect(m.collections!.chain[2].name).toBe('KumYolu_Audio_Music')
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
   })
 })
 

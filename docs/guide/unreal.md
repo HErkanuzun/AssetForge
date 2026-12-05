@@ -105,6 +105,12 @@ on Unreal import:
   rounded corners and the safe area, laid out the way Unreal will build it. Under the preview it says how tall the
   smallest text and the buttons will be on that device, and warns when a PC-scale screen would be too small on a
   phone.
+- Sounds get mobile settings by purpose (read from their sound class): music and ambience load when they play
+  (Loading Behavior Override: Load on Demand), so they do not sit in memory, and are compressed harder; voice
+  and ambience use the Medium sample rate (about 24 kHz with the default platform settings); UI sounds stay in
+  memory and use ADPCM, so clicks play without delay and are cheap to decode. Sound effects keep their sample
+  rate, because high sounds such as glass or metal suffer at lower rates. Sounds from the Music Room, UI Studio and
+  VFX Lab get the same settings and join the [collections](#folders).
 
 Store art for Google Play and App Store, with Android and iOS app icons, is under
 [Release → Store art](release.md#store-art-steam--itchio).

@@ -1528,9 +1528,50 @@ if CAP:
                         a.set_editor_property("max_texture_size", CAP)
                         n += 1
             except Exception as e:  # noqa: BLE001
-                entry["notes"].append("mobil doku sınırı uygulanamadı: %s (%s)" % (p, e))
+                entry["notes"].append("! mobil doku sınırı uygulanamadı: %s (%s)" % (p, e))
         if n:
             entry["notes"].append("mobil: %d dokuda en büyük boyut %d px" % (n, CAP))
+
+# Mobil hedef: sesler amacına göre (ses sınıfından) yüklenir ve sıkıştırılır: müzik / ortam çalınınca parça parça
+# yüklenir, arayüz sesi bellekte durur ve ADPCM'dir (gecikmesiz, çözmesi ucuz); konuşma ve ortam orta örnekleme hızıyla
+AUDIO = MOBILE.get("audio") or {}
+_LOADING_TR = {"LOAD_ON_DEMAND": "çalınca yüklenir", "PRIME_ON_LOAD": "ilk parça önceden yüklenir", "RETAIN_ON_LOAD": "bellekte durur"}
+
+
+def mobile_sound(wave, cfg):
+    done = []
+    if cfg.get("loading"):
+        wave.set_editor_property("loading_behavior", getattr(unreal.SoundWaveLoadingBehavior, cfg["loading"]))
+        done.append(_LOADING_TR.get(cfg["loading"], cfg["loading"]))
+    if cfg.get("codec"):
+        wave.set_editor_property("sound_asset_compression_type", getattr(unreal.SoundAssetCompressionType, cfg["codec"]))
+        done.append(cfg["codec"])
+    if cfg.get("rate"):
+        wave.set_editor_property("sample_rate_quality", getattr(unreal.SoundwaveSampleRateSettings, cfg["rate"]))
+        done.append("örnekleme %s" % cfg["rate"].capitalize())
+    if cfg.get("quality") and cfg.get("codec") not in ("ADPCM", "PCM"):
+        wave.set_editor_property("compression_quality", int(cfg["quality"]))
+        done.append("sıkıştırma %d" % int(cfg["quality"]))
+    if done:
+        unreal.EditorAssetLibrary.save_loaded_asset(wave)
+    return done
+
+
+if AUDIO:
+    _purpose_of = {v: k for k, v in SOUND_CLASSES.items()}
+    for entry in results:
+        for p in dict.fromkeys(entry["imported"]):
+            try:
+                a = unreal.load_asset(p.split(".")[0])
+                if not isinstance(a, unreal.SoundWave):
+                    continue
+                sc = a.get_editor_property("sound_class_object")
+                purpose = _purpose_of.get(sc.get_name() if sc else "", "sfx")
+                done = mobile_sound(a, AUDIO.get(purpose) or {})
+                if done:
+                    entry["notes"].append("mobil ses: %s → %s" % (a.get_name(), ", ".join(done)))
+            except Exception as e:  # noqa: BLE001
+                entry["notes"].append("! mobil ses ayarı uygulanamadı: %s (%s)" % (p, e))
 
 # İçe aktarılan her şey diskte olsun: Interchange'in oluşturduğu materyal / dokular kurulumda değişip kirli kalabiliyor
 # (paket derlemesi diskteki hâli kullanır)

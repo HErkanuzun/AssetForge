@@ -10,7 +10,7 @@ import type { Project, UiEvent } from '../shared/types'
 import type { UiPart } from '../shared/uiStudio'
 import { L } from '../shared/i18n'
 import { isInside } from './security'
-import { resourcePath } from './util'
+import { importScript, projectManifest } from './integrations/ueImport'
 import { runInUe, saveDirtyIn } from './integrations/ue'
 
 export const uiBase = (name: string): string => safeName(name) || 'Interface'
@@ -180,9 +180,7 @@ export async function sendUiToUe(dir: string, project: Project, name: string): P
   const info = readUiInfo(dir, name)
   const t = project.bible.technical
   const m = buildUiManifest(info, t)
-  const manifest = { master_material: t.masterMaterial, forge_root: m.root, items: m.items }
-  const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
-  const script = `import base64, json\nMANIFEST = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_import.py'), 'utf8')
+  const script = importScript(projectManifest(project, m.items, 'ui'))
   const r = await runInUe(script)
   if (!r.success) throw new Error(L(`Unreal içe aktarma hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`))
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))

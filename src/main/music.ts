@@ -9,7 +9,7 @@ import { MUSIC_ROLES, canStateSet, type MusicSaved, type MusicUeItem, type Music
 import type { MusicRole, Project } from '../shared/types'
 import { L } from '../shared/i18n'
 import { isInside } from './security'
-import { resourcePath } from './util'
+import { importScript, projectManifest } from './integrations/ueImport'
 import { runInUe, saveDirtyIn } from './integrations/ue'
 
 export const musicBase = (name: string): string => safeName(name) || 'Music'
@@ -81,9 +81,7 @@ export async function sendMusicToUe(dir: string, project: Project, list: unknown
       sounds.push(`${dest}/${name}`)
     }
   }
-  const manifest = { master_material: t.masterMaterial, forge_root: root, items: manifestItems }
-  const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
-  const script = `import base64, json\nMANIFEST = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_import.py'), 'utf8')
+  const script = importScript(projectManifest(project, manifestItems, 'music'))
   const r = await runInUe(script)
   if (!r.success) throw new Error(L(`Unreal içe aktarma hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`))
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))

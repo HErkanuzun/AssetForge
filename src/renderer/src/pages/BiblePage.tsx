@@ -311,8 +311,8 @@ export default function BiblePage() {
                 <Field
                   label={L('Hedef platform', 'Target platform')}
                   help={L(
-                    `Mobil (Android / iOS): Unreal'a aktarırken Nanite kapanır ve yerine LOD'lar kurulur (mobil işleyici Nanite çizmez), dokular Unreal'da en çok ${MOBILE.maxTextureSize} px olur, menü ve HUD ekranları güvenli alana (çentik, yuvarlak köşe) yerleşir. Mağaza görsellerinde Google Play ve App Store seçilir.`,
-                    `Mobile (Android / iOS): on Unreal import Nanite is turned off and LODs are built instead (the mobile renderer does not draw Nanite), textures are at most ${MOBILE.maxTextureSize} px in Unreal, and menu and HUD screens sit inside the safe zone (notch, rounded corners). Store art offers Google Play and App Store.`
+                    `Mobil (Android / iOS): Unreal'a aktarırken Nanite kapanır ve yerine LOD'lar kurulur (mobil işleyici Nanite çizmez), dokular Unreal'da en çok ${MOBILE.maxTextureSize} px olur, menü ve HUD ekranları güvenli alana (çentik, yuvarlak köşe) yerleşir ve parmakla basılacak boyutta kurulur; müzik çalınınca yüklenir, arayüz sesleri bellekte durur. Mağaza görsellerinde Google Play ve App Store seçilir.`,
+                    `Mobile (Android / iOS): on Unreal import Nanite is turned off and LODs are built instead (the mobile renderer does not draw Nanite), textures are at most ${MOBILE.maxTextureSize} px in Unreal, menu and HUD screens sit inside the safe zone (notch, rounded corners) at finger size, music loads when it plays and UI sounds stay in memory. Store art offers Google Play and App Store.`
                   )}
                 >
                   <Select value={platformOf(b)} onChange={(v) => void choosePlatform(v as Platform)} options={PLATFORMS} />
