@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-05
+
 ### Added
 - **Search in Unreal.** Project Bible → Technical → Search in Unreal → **Make searchable…** turns the AssetForge metadata on imported assets into Asset Registry tags in the open Unreal project, so the Content Browser's search box finds them with `AssetForge.Id=P01`, `AssetForge.Kind=sfx` or `AssetForge.Parent=P01` (a kit's members). It adds the six tags to Project Settings → Asset Manager → Metadata Tags For Asset Registry, writes them to `Config/DefaultGame.ini` without touching anything else there, and saves assets imported earlier again so their tags are read; it asks first. With one asset selected, the Library's **Search line** button copies the line to paste. Teach Unreal mentions the search when it is on.
 
