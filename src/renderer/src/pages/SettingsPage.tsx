@@ -15,6 +15,7 @@ import CustomBackends from '../components/CustomBackends'
 import AgentClis from '../components/AgentClis'
 import WebSettings from '../components/WebSettings'
 import UpdateCard from '../components/UpdateCard'
+import QualitySettingsPanel from '../components/QualitySettings'
 import AccountSettings from '../components/AccountSettings'
 import { useAccount } from '../components/AccountGate'
 import { syncLanguage } from '../lang'
@@ -22,7 +23,7 @@ import { llmReady } from '../../../shared/llmReady'
 import { L, type LangSetting } from '../../../shared/i18n'
 import { docsUrl } from '../../../shared/docs'
 
-type Section = 'account' | 'connect' | 'models' | 'project' | 'tools' | 'anim' | 'unreal' | 'mcp' | 'web' | 'about'
+type Section = 'account' | 'connect' | 'models' | 'quality' | 'project' | 'tools' | 'anim' | 'unreal' | 'mcp' | 'web' | 'about'
 
 const SECTIONS: { id: Section; label: string; icon: IconName; desc: string; keywords: string }[] = [
   {
@@ -48,6 +49,17 @@ const SECTIONS: { id: Section; label: string; icon: IconName; desc: string; keyw
     icon: 'spark',
     desc: L('Claude modeli, yerel ve ek modeller, görev atamaları', 'Claude model, local and extra models, task assignments'),
     keywords: 'model claude ollama lm studio openrouter llm görev task atama assign asistan assistant prompt görsel vision web arama claude code codex cli ajan abonelik'
+  },
+  {
+    id: 'quality',
+    label: L('Kalite', 'Quality'),
+    icon: 'gauge',
+    desc: L(
+      'Kalite eşiği, yeniden deneme, art arda hatada durma, denetçinin ölçütleri, yapay zekâyla ayarlama ve model karnesi',
+      'Quality threshold, retries, stopping after failures in a row, reviewer criteria, AI setup and the model scorecard'
+    ),
+    keywords:
+      'kalite quality eşik threshold puan score deneme retry dur stop art arda consecutive denetçi reviewer kontrol check model karne scorecard yetenek capability gerçekçi photoreal pixel 3d 2d ses sound'
   },
   {
     id: 'project',
@@ -348,6 +360,9 @@ export default function SettingsPage() {
           <AgentClis />
         </>
       )
+      break
+    case 'quality':
+      body = <QualitySettingsPanel />
       break
     case 'project':
       body = (

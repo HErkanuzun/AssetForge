@@ -156,7 +156,7 @@ AssetForge pipelines are built from 33 node types. Connect outputs to inputs of 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
 | Model | select | Nano Banana 2 | Options: Nano Banana 2, Nano Banana 2 Lite, Nano Banana, Nano Banana Pro (Pro plan), GPT Image 2 |
-| Aspect | select | 1:1 | Options: 1:1, 4:3, 3:4, 16:9, 9:16 |
+| Aspect | select | Automatic (from the asset size) | Automatic: a 4 m × 3 m wall is drawn 4:3, a tall cabinet 3:4; in a square image the object came out square too. · Options: Automatic (from the asset size), 1:1, 4:3, 3:4, 16:9, 9:16 |
 | Multi-view | bool | false | Generates images from several angles (better for 3D) |
 | Pose | select | From the prompt | Options: None, A-pose, T-pose, From the prompt |
 | Remove background | bool | true | — |
@@ -529,7 +529,7 @@ AssetForge pipelines are built from 33 node types. Connect outputs to inputs of 
 | Passing score (0-10) | number | 7 | — |
 | Max retries | number | 2 | — |
 | Candidates | number | 1 | 2-4: the generation steps between the Prompt Engine and this node run this many times and the highest-scoring candidate is picked. Cost grows with the number of candidates. |
-| If it still fails | select | Stop | Options: Stop, Continue with a warning |
+| If it still fails | select | Stop | A Settings → Quality rule can override this. "Continue with the best try": when the tries run out, the highest-scoring result is used and the job finishes with a warning. · Options: Stop, Continue with the best try, Continue with a warning |
 | Extra criterion | textarea | — | E.g. "the silhouette should read from afar" |
 
 ## Output

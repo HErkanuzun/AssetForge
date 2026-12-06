@@ -6,11 +6,12 @@ import path from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Artifact, Job, Pipeline, Project } from '../src/shared/types'
 import { defaultBible } from '../src/shared/templates'
+import { defaultQuality } from '../src/shared/quality'
 
 type Exec = (
   ctx: { candidate?: number; feedback: string[]; signal: AbortSignal; cost: (c: { usd?: number; credits?: number }) => void },
   p: Record<string, unknown>
-) => Promise<{ outputs: Record<string, Artifact>; qa?: { pass: boolean; feedback: string } }>
+) => Promise<{ outputs: Record<string, Artifact>; qa?: { pass: boolean; feedback: string; retry?: boolean } }>
 
 const calls: string[] = []
 let active = 0
@@ -217,6 +218,149 @@ describe('Runner', () => {
     // Önbellek kapalıyken her seferinde üretir
     await run(p, { useCache: false })
     expect(credits).toBe(30)
+  })
+
+  it('denetçi “prompt’la düzelmez” derse yeniden denemez', async () => {
+    impl['image.openai'] = async () => ({ outputs: { image: { kind: 'image', files: [] } } })
+    impl['qa.review'] = async () => ({ outputs: { subject: { kind: 'image', files: [] } }, qa: { pass: false, feedback: 'arka yüz yok', retry: false } })
+    const p: Pipeline = {
+      id: 'noretry',
+      name: 'noretry',
+      description: '',
+      nodes: [node('asset', 'asset.input'), node('pr', 'prompt.generate'), node('img', 'image.openai'), node('qa', 'qa.review', { max_retries: 3 })],
+      edges: [edge('asset', 'asset', 'pr', 'asset'), edge('pr', 'prompt', 'img', 'prompt'), edge('img', 'image', 'qa', 'subject')]
+    }
+    const job = await run(p)
+    expect(job.status).toBe('failed')
+    expect(calls.filter((c) => c === 'image.openai')).toHaveLength(1)
+    expect(job.error).toMatch(/1 (denemede|tries)/)
+    expect(job.quality).toEqual({ passed: false })
+  })
+
+  it('“en iyi denemeyle devam”: denemeler bitince en yüksek puanlı sonuç kullanılır', async () => {
+    const scores = [4, 6, 5]
+    impl['image.openai'] = async (ctx) => ({ outputs: { image: { kind: 'image', files: [`try${ctx.feedback.length}.png`] } } })
+    impl['qa.review'] = async () => {
+      const score = scores.shift()!
+      return { outputs: { subject: { kind: 'image', files: [] }, report: { kind: 'report', report: { score, pass: false } } as never }, qa: { pass: false, feedback: 'daha iyi' } }
+    }
+    impl['export.ue'] = async () => ({ outputs: {} })
+    const p: Pipeline = {
+      id: 'best',
+      name: 'best',
+      description: '',
+      nodes: [node('asset', 'asset.input'), node('pr', 'prompt.generate'), node('img', 'image.openai'), node('qa', 'qa.review', { max_retries: 2, on_fail: 'best' })],
+      edges: [edge('asset', 'asset', 'pr', 'asset'), edge('pr', 'prompt', 'img', 'prompt'), edge('img', 'image', 'qa', 'subject')]
+    }
+    const job = await run(p)
+    expect(job.status).toBe('done')
+    expect(calls.filter((c) => c === 'image.openai')).toHaveLength(3)
+    expect(job.quality).toEqual({ passed: false, score: 6, kept: true })
+    expect(job.warnings.join(' ')).toMatch(/6\/10/)
+  })
+
+  it('aynı gruptaki aynı türden işler art arda 3 kez kaliteyi geçemezse kalanlar başlatılmaz', async () => {
+    impl['image.openai'] = async () => ({ outputs: { image: { kind: 'image', files: [] } } })
+    impl['qa.review'] = async () => ({ outputs: { subject: { kind: 'image', files: [] } }, qa: { pass: false, feedback: 'kötü', retry: false } })
+    const p: Pipeline = {
+      id: 'streak',
+      name: 'streak',
+      description: '',
+      nodes: [node('asset', 'asset.input'), node('pr', 'prompt.generate'), node('img', 'image.openai'), node('qa', 'qa.review', { max_retries: 0 })],
+      edges: [edge('asset', 'asset', 'pr', 'asset'), edge('pr', 'prompt', 'img', 'prompt'), edge('img', 'image', 'qa', 'subject')]
+    }
+    const proj = project(p)
+    const base = proj.assets[0]
+    proj.assets = Array.from({ length: 8 }, (_, i) => ({ ...base, id: `A${i + 1}`, name: `Görsel ${i + 1}` }))
+    const quality = defaultQuality()
+    const jobs = await new Promise<Job[]>((resolve) => {
+      const done: Job[] = []
+      const r = new Runner(() => undefined, { concurrency: () => 1, parallelSteps: () => 3, useCache: () => false, quality: () => quality })
+      r.onFinish((j) => {
+        done.push(j)
+        if (done.length === 8) resolve(done)
+      })
+      r.start(
+        proj,
+        dir,
+        p.id,
+        proj.assets.map((a) => a.id)
+      )
+    })
+    expect(jobs.filter((j) => j.status === 'failed')).toHaveLength(3)
+    const stopped = jobs.filter((j) => j.status === 'canceled')
+    expect(stopped).toHaveLength(5)
+    expect(stopped[0].error).toMatch(/3/)
+    expect(calls.filter((c) => c === 'image.openai')).toHaveLength(3)
+  })
+
+  it('geçen bir iş art arda hata sayacını sıfırlar; sınır 0 ise hiç durmaz', async () => {
+    const results = [false, false, true, false, false, false]
+    impl['image.openai'] = async () => ({ outputs: { image: { kind: 'image', files: [] } } })
+    impl['qa.review'] = async () => ({ outputs: { subject: { kind: 'image', files: [] } }, qa: { pass: results.shift() ?? false, feedback: '', retry: false } })
+    const p: Pipeline = {
+      id: 'streak2',
+      name: 'streak2',
+      description: '',
+      nodes: [node('asset', 'asset.input'), node('pr', 'prompt.generate'), node('img', 'image.openai'), node('qa', 'qa.review', { max_retries: 0, on_fail: 'continue' })],
+      edges: [edge('asset', 'asset', 'pr', 'asset'), edge('pr', 'prompt', 'img', 'prompt'), edge('img', 'image', 'qa', 'subject')]
+    }
+    const proj = project(p)
+    const base = proj.assets[0]
+    proj.assets = Array.from({ length: 7 }, (_, i) => ({ ...base, id: `A${i + 1}` }))
+    const runAll = (quality: ReturnType<typeof defaultQuality>) =>
+      new Promise<Job[]>((resolve) => {
+        const done: Job[] = []
+        const r = new Runner(() => undefined, { concurrency: () => 1, parallelSteps: () => 3, useCache: () => false, quality: () => quality })
+        r.onFinish((j) => {
+          done.push(j)
+          if (done.length === 7) resolve(done)
+        })
+        r.start(
+          proj,
+          dir,
+          p.id,
+          proj.assets.map((a) => a.id)
+        )
+      })
+    const jobs = await runAll(defaultQuality())
+    // F F P F F F → 6. işte üçüncü art arda hata: 7. iş başlatılmaz
+    expect(jobs.filter((j) => j.status === 'canceled')).toHaveLength(1)
+    const off = defaultQuality()
+    off.rules.image.stopAfter = 0
+    results.push(false, false, false, false, false, false, false)
+    calls.length = 0
+    const all = await runAll(off)
+    expect(all.filter((j) => j.status === 'canceled')).toHaveLength(0)
+    expect(calls.filter((c) => c === 'image.openai')).toHaveLength(7)
+  })
+
+  it('kalite kuralı hattaki eşiği, deneme sayısını ve davranışı geçersiz kılar', async () => {
+    let seen: Record<string, unknown> = {}
+    impl['image.openai'] = async () => ({ outputs: { image: { kind: 'image', files: [] } } })
+    impl['qa.review'] = async (_ctx, params) => {
+      seen = params
+      return { outputs: { subject: { kind: 'image', files: [] } }, qa: { pass: true, feedback: '' } }
+    }
+    const p: Pipeline = {
+      id: 'rule',
+      name: 'rule',
+      description: '',
+      nodes: [node('asset', 'asset.input'), node('pr', 'prompt.generate'), node('img', 'image.openai'), node('qa', 'qa.review', { min_score: 7, max_retries: 2, on_fail: 'stop' })],
+      edges: [edge('asset', 'asset', 'pr', 'asset'), edge('pr', 'prompt', 'img', 'prompt'), edge('img', 'image', 'qa', 'subject')]
+    }
+    const quality = defaultQuality()
+    quality.rules.image = { stopAfter: 2, minScore: 6, retries: 1, onFail: 'best' }
+    quality.criteria.palette = 'ignore'
+    const job = await new Promise<Job>((resolve) => {
+      const r = new Runner(() => undefined, { concurrency: () => 1, parallelSteps: () => 3, useCache: () => false, quality: () => quality })
+      r.onFinish(resolve)
+      r.start(project(p), dir, p.id, ['A1'])
+    })
+    expect(job.status).toBe('done')
+    expect(seen).toMatchObject({ min_score: 6, max_retries: 1, on_fail: 'best' })
+    expect(String(seen.focus)).toMatch(/palette/)
+    expect(job.quality).toEqual({ passed: true })
   })
 
   it('bütçe kapısı kapalıysa iş hiç başlamaz', async () => {

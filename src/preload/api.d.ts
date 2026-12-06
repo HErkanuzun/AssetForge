@@ -62,6 +62,8 @@ import type { SoundFile } from '../shared/mix'
 import type { ExternalChange, ExternalTool } from '../shared/external'
 import type { LoopAiRequest, LoopAiResult } from '../shared/loops'
 import type { SfxAiRequest, SfxAiResult } from '../shared/sfx'
+import type { QualityEntry } from '../shared/modelScore'
+import type { QualityAiRequest, QualityAiResult } from '../shared/quality'
 import type { AmbAiRequest, AmbAiResult } from '../shared/ambience'
 import type { TexAiRequest, TexAiResult, TexMap } from '../shared/texture'
 import type { VfxAiRequest, VfxAiResult, VfxSaved, VfxUeResult } from '../shared/vfxLab'
@@ -152,6 +154,13 @@ export interface ForgeApi {
     ue(name: string): Promise<UiUeResult>
     /** Tarif edilen arayüzü tema ayarlarına çevirir (kaydetmez) */
     ai(input: UiAiRequest): Promise<UiAiResult>
+  }
+  /** Kalite: model karnesi defteri ve yapay zekâ ile kalite ayarı */
+  quality: {
+    ledger(): Promise<QualityEntry[]>
+    clear(): Promise<void>
+    /** Tarifi kalite ayarlarına çevirir (kaydetmez) */
+    ai(input: QualityAiRequest): Promise<QualityAiResult>
   }
   sound: {
     list(): Promise<SoundFile[]>

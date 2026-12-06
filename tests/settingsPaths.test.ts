@@ -17,7 +17,7 @@ function files(dir: string): string[] {
 
 describe('settings paths in messages', () => {
   it('reads the settings sections', () => {
-    expect(sections.map((s) => s.id)).toEqual(['account', 'connect', 'models', 'project', 'tools', 'anim', 'unreal', 'mcp', 'web', 'about'])
+    expect(sections.map((s) => s.id)).toEqual(['account', 'connect', 'models', 'quality', 'project', 'tools', 'anim', 'unreal', 'mcp', 'web', 'about'])
   })
 
   it('every "Settings → …" in a message starts with a real section name', () => {

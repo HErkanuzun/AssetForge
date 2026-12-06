@@ -35,11 +35,37 @@ Her düğüm türü, girdileri, çıktıları ve ayarlarıyla [düğüm başvuru
    kenarlar), render edilmiş önizlemelerin yapay zekâ ile görsel incelemesi, animasyon denetimleri (ayak kayması,
    zemine girme, titreme, hız, yön) ve ses denetimleri (sessizlik, kırpılma, ses yüksekliği, döngü ekleri).
 6. Puan çok düşükse istem geri bildirimle yeniden yazılır ve hat yeniden çalışır (animasyon yeni bir tohumla
-   yeniden dener); düğümün yeniden deneme sınırına kadar.
+   yeniden dener); düğümün yeniden deneme sınırına kadar. Denetçi sorunun daha iyi bir istemle düzelmeyeceğini
+   söylerse (örneğin tek görselden 3D'de görünmeyen arka yüz) ya da ölçülen bir teknik denetim başarısızsa
+   (üçgen bütçesi, UV) yeniden deneme yapılmaz: yalnızca kredi harcardı.
 7. Unreal dışa aktarımı sonucu içe aktarır.
 
 Her adım hangi hizmeti, modeli, iş akışını ve tohumu kullandığını kaydeder. Bu,
 [lisans defterini](release.md#license-ledger-and-commercial-mode) besler.
+
+## Kalite ayarları ve model karnesi {#quality-settings-and-the-model-scorecard}
+
+**Ayarlar → Kalite**, kalite kurallarını tüm hatlar için bir kerede, üretim türüne göre (3D model, 2D görsel,
+doku, ses, müzik, animasyon, VFX) belirler:
+
+- **Art arda hata**: birlikte başlatılan işler kalite kontrolünü geçemedikçe o türün kalanı başlatılmaz.
+  Varsayılan 3 ile on modelin ilk üçü başarısız olursa kalan yedisi kredi harcamaz. Geçen bir iş sayacı
+  sıfırlar. 0 kapatır.
+- **Eşik**, **Yeniden deneme** ve **Tutmazsa**, hattaki Kalite Kontrol adımının yerine geçer. *En iyiyle devam*,
+  işi atmak yerine en yüksek puanlı denemeyle ve bir uyarıyla tamamlar.
+- **Denetçi neye baksın**: katılık (esnek, dengeli, katı), hangi ölçütlerin en önemli ya da önemsiz olduğu
+  (brief, palet, oran, stil, teknik, temizlik) ve serbest bir not.
+- **Yapay zekâ ile ayarla**: ne istediğinizi anlatın ("sesler esnek olsun, 3D'de 2 hatada dur"), Claude
+  değişiklikleri önerir. Uygulamadan önce değişikliklerin listesini görürsünüz.
+
+Her kalite kontrolü **model karnesine** yazılır: her modelin ortalama puanı, geçme oranı, eğilimi, istenen
+stile göre (gerçekçi, stilize, pixel art, low poly) nasıl yaptığı ve en çok karşılaştığı sorunlar. Zorlanan
+bir model için öneri çıkar: aynı türde işte daha iyi sonuç veren bir model ya da henüz denemediğiniz bir
+üretici. **Yetenek haritası** her üreticinin ne üretebildiğini (2D, 3D, doku, ses, animasyon) ve bilinen
+sınırlarını gösterir; başlangıç bilgisidir, asıl ölçü sizin üretimlerinizden çıkan karnedir.
+
+3D'ye çevrilecek konsept görseller asset'in kendi oranında (4 m × 3 m bir duvar 4:3) ve nesneye zıt bir zeminde
+çizilir; böylece arka plan temizliği açık renkli yüzeylerde delik açmaz.
 
 ## Üretim sürerken kapatma {#closing-while-work-runs}
 

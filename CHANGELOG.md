@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Settings → Quality:** one place for quality rules, per production kind (3D model, 2D image, texture, sound, music, animation, VFX). **Failures in a row** stops the rest of a batch of that kind when it keeps failing the quality check (default 3: if the first three of ten models fail, the other seven do not spend credits; a passing job resets the count). **Threshold**, **Retries** and **If not met** override the pipeline's Quality Check step. The reviewer's strictness, which criteria matter most or not at all (brief, palette, proportions, style, technical, cleanliness) and a free note apply to every quality check.
+- **Set up quality with AI:** describe what you want ("be lenient with sounds, stop 3D after 2 failures") and Claude suggests the changes; you see the list before applying.
+- **Model scorecard:** every quality check is recorded with the model that made the result. Each model shows its average score, pass rate, trend, results per requested style (photoreal, stylized, pixel art, low poly) and the issues it runs into most. A struggling model gets a suggestion (a model that did better on the same work, or one not tried yet). A **capability map** shows what each generator can make (2D, 3D, texture, audio, animation) and its known limits.
+- Quality Check **If it still fails → Continue with the best try**: when the tries run out, the job finishes with the highest-scoring try and a warning instead of losing the work.
+
+### Changed
+- **No wasted retries:** the reviewer now says whether a better prompt can fix the issues. When it cannot (for example the hidden back of a single-image 3D model) or a measured technical check fails (triangle budget, UVs), the step is not retried.
+- **Concept images for 3D** are drawn in the asset's own proportions (Aspect: *Automatic*, a 4 m × 3 m wall at 4:3 instead of square) on a background that contrasts with the object (dark for light objects), and every surface is asked to be solid. Light-colored panels no longer disappear with the background removal. Built-in 3D pipelines in existing projects that still had the old square default switch to *Automatic* once; if you pick 1:1 again afterwards, it stays.
+- The quality error now says how many tries were made, the best score and the threshold.
+
 ## [0.49.0] - 2026-12-06
 
 ### Added

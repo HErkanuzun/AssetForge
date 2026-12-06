@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { QualitySettings } from './quality'
 import type { LangSetting } from './i18n'
 // Uygulamanın her katmanında (main, preload, arayüz) paylaşılan veri tipleri.
 import type { ReleaseSettings } from './build'
@@ -215,6 +216,8 @@ export interface Project {
   pipelines: Pipeline[]
   /** Animasyon Stüdyosu klipleri */
   clips?: AnimClip[]
+  /** Bu projeye uygulanmış bir kerelik içerik güncellemeleri (hazır hatlar); aynı güncelleme bir daha uygulanmaz */
+  upgrades?: string[]
   /** Animasyon sistemleri (Blend Space, Motion Matching ...) */
   animSystems?: AnimSystem[]
   /** Oyun tasarımı: döngüler, hikâye, arayüz ekranları */
@@ -954,6 +957,10 @@ export interface QAReport {
   prompt_fix: string
   summary: string
   technical: string[]
+  /** Denetçiye göre daha iyi bir prompt'la aynı üretici bu sorunları giderebilir mi (yoksa üreticinin / hattın sınırı mı) */
+  fixable?: boolean
+  /** Sorun türleri (QA_TAGS) */
+  tags?: string[]
 }
 
 export type MeshyResource = 'text-to-3d' | 'image-to-3d' | 'multi-image-to-3d' | 'retexture' | 'remesh' | 'rigging' | 'text-to-image'
@@ -1094,6 +1101,8 @@ export interface Job {
   warnings: string[]
   /** Toplu üretimin parçasıysa */
   batchId?: string
+  /** Kalite kontrol sonucu: geçti mi, son / seçilen puan, eşik tutmayınca en iyi deneme mi tutuldu */
+  quality?: { passed: boolean; score?: number; kept?: boolean }
 }
 
 /** Toplu üretim planındaki bir asset */
@@ -1205,6 +1214,8 @@ export interface SettingsPublic {
   llmRoles: LlmRoles
   mcpServers: McpServerConfig[]
   mcpExpose: McpExpose
+  /** Kalite politikası (Ayarlar → Kalite) */
+  quality: QualitySettings
   webSearch: boolean
   /** Açılışta yeni sürüm denetimi (GitHub Releases) */
   updateCheck: boolean
@@ -1248,6 +1259,7 @@ export interface SettingsPatch {
   cloudSync?: boolean
   /** Sağlayıcı anahtarları (id → anahtar; boş = sil) */
   providerKeys?: Record<string, string>
+  quality?: QualitySettings
 }
 
 export interface ImportResult {

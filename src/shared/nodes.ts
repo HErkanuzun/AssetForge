@@ -128,7 +128,8 @@ export const PROMPT_TARGETS: Record<string, PromptTarget> = {
     rules: [
       'Write in English. This image will be converted to a 3D model, so it must be a clean reference image.',
       'Single subject, centered, entire object visible and not cropped, three-quarter front view, slight elevation.',
-      'Plain seamless light-grey background, soft even studio lighting, no cast shadows on the background, no motion blur, no depth of field.',
+      'Plain seamless studio background in a neutral tone that clearly contrasts with the object (dark charcoal for light or white objects, light grey for dark objects), soft even studio lighting, no cast shadows on the background, no motion blur, no depth of field.',
+      'Every surface of the object is solid and opaque: closed panels, walls and plates are drawn as filled surfaces, never as see-through holes; glass is tinted and clearly visible.',
       'No text, watermark, UI, people or additional props unless they are part of the asset.',
       'Describe materials and colors precisely from the palette so the texture is baked correctly.'
     ]
@@ -423,7 +424,17 @@ export const NODE_DEFS: NodeDef[] = [
           ['gpt-image-2', 'GPT Image 2']
         )
       },
-      { id: 'aspect_ratio', label: L('En-boy', 'Aspect'), type: 'select', default: '1:1', options: opts(['1:1', '1:1'], ['4:3', '4:3'], ['3:4', '3:4'], ['16:9', '16:9'], ['9:16', '9:16']) },
+      {
+        id: 'aspect_ratio',
+        label: L('En-boy', 'Aspect'),
+        type: 'select',
+        default: 'auto',
+        options: opts(['auto', L('Otomatik (asset boyutundan)', 'Automatic (from the asset size)')], ['1:1', '1:1'], ['4:3', '4:3'], ['3:4', '3:4'], ['16:9', '16:9'], ['9:16', '9:16']),
+        help: L(
+          'Otomatik: 4 m × 3 m bir duvar 4:3, uzun bir dolap 3:4 çizilir; kare görselde nesne de kareleşiyordu.',
+          'Automatic: a 4 m × 3 m wall is drawn 4:3, a tall cabinet 3:4; in a square image the object came out square too.'
+        )
+      },
       {
         id: 'multi_view',
         label: L('Çoklu açı', 'Multi-view'),
@@ -1347,7 +1358,11 @@ export const NODE_DEFS: NodeDef[] = [
         label: L('Hâlâ başarısızsa', 'If it still fails'),
         type: 'select',
         default: 'stop',
-        options: opts(['stop', L('Durdur', 'Stop')], ['continue', L('Uyarıyla devam', 'Continue with a warning')])
+        options: opts(['stop', L('Durdur', 'Stop')], ['best', L('En iyi denemeyle devam', 'Continue with the best try')], ['continue', L('Uyarıyla devam', 'Continue with a warning')]),
+        help: L(
+          'Ayarlar → Kalite tür kuralı bunu geçersiz kılabilir. "En iyi denemeyle devam": denemeler bitince en yüksek puanlı sonuç kullanılır, iş uyarıyla tamamlanır.',
+          'A Settings → Quality rule can override this. "Continue with the best try": when the tries run out, the highest-scoring result is used and the job finishes with a warning.'
+        )
       },
       { id: 'focus', label: L('Ek kriter', 'Extra criterion'), type: 'textarea', default: '', help: L('Ör. "silüet uzaktan okunmalı"', 'E.g. "the silhouette should read from afar"') }
     ]

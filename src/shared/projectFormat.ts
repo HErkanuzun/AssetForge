@@ -7,6 +7,7 @@
 // Daha yeni bir biçimle kaydedilmiş dosya açılmaz ve üzerine yazılmaz.
 import type { Project } from './types'
 import { defaultBible, PIPELINE_TEMPLATES } from './templates'
+import { productionKind } from './quality'
 import { L } from './i18n'
 
 export const PROJECT_FORMAT = 1
@@ -66,7 +67,29 @@ export function normalizeProject(p: Project): Project {
   p.pipelines ??= []
   p.clips ??= []
   for (const t of PIPELINE_TEMPLATES) if (!p.pipelines.some((x) => x.id === t.id)) p.pipelines.push(structuredClone(t))
+  applyContentUpgrades(p)
   return p
+}
+
+/**
+ * Bir kerelik içerik güncellemeleri: hazır hatlarda eski varsayılan değeri taşıyan ayarı yenisine çevirir. Her biri
+ * projeye bir kez uygulanır (p.upgrades); sonradan kullanıcı aynı değeri seçerse bir daha değiştirilmez.
+ */
+export function applyContentUpgrades(p: Project): void {
+  const done = new Set(p.upgrades ?? [])
+  // 0.50: 3D'ye çevrilen konsept görseller asset'in oranında çizilir (eski varsayılan 1:1 nesneyi de kareleştiriyordu)
+  if (!done.has('meshy-aspect-auto')) {
+    for (const t of PIPELINE_TEMPLATES) {
+      if (productionKind(t) !== 'model3d') continue
+      const mine = p.pipelines.find((x) => x.id === t.id)
+      for (const n of mine?.nodes ?? []) {
+        const tn = t.nodes.find((x) => x.id === n.id)
+        if (n.type === 'image.meshy' && tn?.type === 'image.meshy' && tn.params.aspect_ratio === 'auto' && n.params.aspect_ratio === '1:1') n.params = { ...n.params, aspect_ratio: 'auto' }
+      }
+    }
+    done.add('meshy-aspect-auto')
+  }
+  p.upgrades = [...done]
 }
 
 /** Diske yazılacak hal: biçim numarası en başta (eski / yeni sürümler dosyanın başından okuyabilsin) */

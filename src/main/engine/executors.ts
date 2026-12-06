@@ -5,6 +5,7 @@ import path from 'node:path'
 import { materialVariant } from '../../shared/material'
 import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, Provenance, QAReport, VfxBehavior } from '../../shared/types'
 import { assetBaseName, parseSizeMeters, safeName } from '../../shared/templates'
+import { aspectFromSize, contrastBackground, subjectColors } from '../../shared/quality'
 import { layoutOf, uePaths } from '../../shared/ueLayout'
 import { ueCollectionPlan } from '../../shared/ueCollections'
 import type { UeMetaKey } from '../../shared/ueSearch'
@@ -70,7 +71,8 @@ export interface ExecCtx {
 
 export interface ExecResult {
   outputs: Record<string, Artifact>
-  qa?: { pass: boolean; feedback: string }
+  /** retry false: yeniden denemek işe yaramaz (üreticinin ya da hat ayarının sınırı), denemeler boşa harcanmaz */
+  qa?: { pass: boolean; feedback: string; retry?: boolean }
 }
 
 type Params = Record<string, ParamValue>
@@ -430,13 +432,20 @@ const executors: Record<string, Executor> = {
     const pr = need(inputs, 'prompt', 'prompt').prompt
     const multi = bool(p.multi_view)
     const pose = poseFor(str(p.pose_mode, 'auto'), pr)
+    const aspect = str(p.aspect_ratio, 'auto') === 'auto' ? aspectFromSize(ctx.asset.size) : str(p.aspect_ratio, '1:1')
+    // Zemin nesneye zıt renkte: aynı tonda olunca arka plan temizliği yüzeyleri de siliyordu (delikli paneller)
+    const bg = contrastBackground(subjectColors(ctx.asset, ctx.bible.palette))
+    const bgLine = `Background: plain seamless ${bg.name} (${bg.hex}), clearly separated from the object; every surface of the object is solid.`
+    const prompt = `${pr.prompt.slice(0, Math.max(200, 1500 - bgLine.length - 1))}
+${bgLine}`
+    if (!multi) ctx.log(L(`En-boy ${aspect} · zemin ${bg.hex}`, `Aspect ${aspect} · background ${bg.hex}`))
     const task = await meshyRun(
       ctx,
       'text-to-image',
       {
         ai_model: str(p.ai_model, 'nano-banana-2'),
-        prompt: pr.prompt,
-        ...(multi ? { generate_multi_view: true } : { aspect_ratio: str(p.aspect_ratio, '1:1') }),
+        prompt,
+        ...(multi ? { generate_multi_view: true } : { aspect_ratio: aspect }),
         pose_mode: pose,
         remove_background: bool(p.remove_background, true)
       },
@@ -1160,14 +1169,30 @@ const executors: Record<string, Executor> = {
     })
     ctx.cost({ usd })
     const pass = data.score >= minScore && hardFails.length === 0
-    const report: QAReport = { ...data, issues: [...hardFails, ...data.issues], pass, technical }
+    const { prompt_fixable, issue_tags, ...rest } = data
+    const tags = [...new Set([...issue_tags, ...(hardFails.length ? ['technical'] : [])])]
+    const report: QAReport = { ...rest, issues: [...hardFails, ...data.issues], pass, technical, fixable: prompt_fixable && !hardFails.length, tags }
     fs.writeFileSync(path.join(ctx.dir, `qa_report_${Date.now()}.json`), JSON.stringify(report, null, 2))
     ctx.log(
       L(`Puan ${data.score}/10 (eşik ${minScore}) → ${pass ? 'GEÇTİ' : 'KALDI'}: ${data.summary}`, `Score ${data.score}/10 (threshold ${minScore}) → ${pass ? 'PASSED' : 'FAILED'}: ${data.summary}`)
     )
     for (const i of report.issues) ctx.log(`  • ${i}`)
     const feedback = [data.prompt_fix, ...hardFails].filter(Boolean).join(' ')
-    return { outputs: { subject, report: { kind: 'report', report } }, qa: { pass, feedback } }
+    // Ölçülen teknik hatalar (üçgen bütçesi, UV) prompt'la düzelmez; denetçi de üreticinin sınırı diyorsa yeniden deneme boşa kredi
+    const retry = !hardFails.length && prompt_fixable
+    if (!pass && !retry)
+      ctx.log(
+        hardFails.length
+          ? L(
+              'Teknik hata prompt’la düzelmez: yeniden denenmeyecek (hat ayarını değiştirin: hedef üçgen, sadeleştirme, UV)',
+              'A technical failure is not fixed by the prompt: no retry (change the pipeline settings: target triangles, decimation, UVs)'
+            )
+          : L(
+              'Denetçi: bu sorun üreticinin sınırı, prompt’la düzelmez — yeniden denenmeyecek. Başka bir model deneyin.',
+              'Reviewer: this is a limit of the generator, not fixable by the prompt — no retry. Try another model.'
+            )
+      )
+    return { outputs: { subject, report: { kind: 'report', report } }, qa: { pass, feedback, retry } }
   },
 
   'audio.elevenlabs': async (ctx, p, inputs) => {

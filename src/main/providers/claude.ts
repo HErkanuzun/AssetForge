@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Claude: prompt motoru, görsel kalite kontrol ve Proje Kitabı çıkarımı.
 import Anthropic from '@anthropic-ai/sdk'
+import { QA_TAGS } from '../../shared/quality'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import { PROMPT_TARGETS } from '../../shared/nodes'
-import type { AssetSpec, Bible, GeneratedPrompt, QAReport } from '../../shared/types'
+import type { AssetSpec, Bible, GeneratedPrompt } from '../../shared/types'
 import type { LlmProvider } from '../../shared/types'
 import { cliStructured, type Block } from '../ai/cli'
 import { oaStructured, toOaParts } from '../ai/openai'
@@ -264,7 +265,13 @@ const QASchema = z.object({
   issues: z.array(z.string()).describe(`Concrete problems, in ${aiLang()}`),
   strengths: z.array(z.string()).describe(`What works, in ${aiLang()}`),
   prompt_fix: z.string().describe('English instructions to add to the next generation prompt to fix the issues'),
-  summary: z.string().describe(`One or two sentence verdict in ${aiLang()}`)
+  summary: z.string().describe(`One or two sentence verdict in ${aiLang()}`),
+  prompt_fixable: z
+    .boolean()
+    .describe(
+      'true if a better prompt to the same generator is likely to fix the main issues; false if they come from the limits of the generator (e.g. image-to-3D guessing hidden sides from one image, a model that cannot do pixel art or exact text) and another model or method is needed'
+    ),
+  issue_tags: z.array(z.enum(QA_TAGS)).describe('Categories of the issues found (empty if none)')
 })
 
 const QA_SYSTEM = `You are the art director and technical artist reviewing AI-generated game assets before they enter an Unreal Engine 5 project.
@@ -276,16 +283,10 @@ Score 0-10 against the brief and the project bible:
 - For reference images that will be converted to 3D: single centered subject, fully visible, clean plain background, even lighting.
 - Technical facts provided by the pipeline (triangle count vs budget, UVs, dimensions) are measured truth; weigh them.
 
-A 7 means "usable in production after minor touch-ups". Be strict but fair; list concrete, fixable issues.`
+A 7 means "usable in production after minor touch-ups". Be strict but fair; list concrete, fixable issues.
+Say honestly whether a better prompt can fix the issues or whether the generator itself cannot deliver this (then another model is needed).`
 
-export async function reviewAsset(input: {
-  bible: Bible
-  asset: AssetSpec
-  subjectKind: string
-  images: string[]
-  technical: string[]
-  focus: string
-}): Promise<CallResult<Omit<QAReport, 'pass' | 'technical'>>> {
+export async function reviewAsset(input: { bible: Bible; asset: AssetSpec; subjectKind: string; images: string[]; technical: string[]; focus: string }): Promise<CallResult<z.infer<typeof QASchema>>> {
   const content: Content = []
   for (const img of input.images.slice(0, 6)) {
     const buf = fs.readFileSync(img)

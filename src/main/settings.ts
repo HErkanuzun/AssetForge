@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { app, safeStorage } from 'electron'
+import { defaultQuality, normalizeQuality, type QualitySettings } from '../shared/quality'
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
@@ -52,6 +53,7 @@ interface SettingsFile {
   llmRoles: LlmRoles
   mcpServers: McpServerConfig[]
   mcpExpose: McpExpose
+  quality: QualitySettings
   /** Paylaşım için web sunucusu (tarayıcıdan aynı uygulama) */
   web: WebConfig
   /** Claude için web araması (referans araştırması) */
@@ -122,6 +124,7 @@ function defaults(): SettingsFile {
     mcpServers: [],
     mcpExpose: { enabled: true, port: 9560, token: crypto.randomBytes(18).toString('base64url') },
     web: { enabled: false, port: 9570, lan: false, headless: false },
+    quality: defaultQuality(),
     webSearch: true,
     updateCheck: true,
     cloudSync: true,
@@ -154,6 +157,7 @@ export function getSettings(): SettingsFile {
   cache.comfyServers = migrateComfyServers(loaded)
   if (!Array.isArray(cache.comfyWorkflows)) cache.comfyWorkflows = []
   cache.web = { ...d.web, ...loaded.web }
+  cache.quality = normalizeQuality(loaded.quality)
   if (!Array.isArray(cache.customBackends)) cache.customBackends = []
   // Kimodo ve ComfyUI ile aynı büyük diske
   if (!loaded.backendsHome) cache.backendsHome = path.join(path.dirname(cache.kimodoHome), 'backends')
@@ -234,6 +238,7 @@ export function setSettings(patch: SettingsPatch): void {
     if (v === '') delete s.secrets[`llm:${id}`]
     else s.secrets[`llm:${id}`] = safeStorage.encryptString(v.trim()).toString('base64')
   }
+  if (rest.quality) rest.quality = normalizeQuality(rest.quality)
   if (rest.llmProviders) rest.llmProviders = rest.llmProviders.filter((p) => !p.builtin).map(({ hasKey: _h, builtin: _b, ...p }) => p)
   Object.assign(s, Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)))
   if (rest.language) setLang(langFromSetting(s.language))
@@ -279,6 +284,7 @@ export function publicSettings(): SettingsPublic {
     mcpServers: s.mcpServers,
     mcpExpose: s.mcpExpose,
     web: s.web,
+    quality: s.quality,
     webSearch: s.webSearch,
     updateCheck: s.updateCheck ?? true,
     cloudSync: s.cloudSync ?? true,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { SYSTEM_LOCALE } from './langBoot'
+import { appendLedger, clearLedger, readLedger } from './qualityLedger'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, Notification, protocol, shell, Tray } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -78,6 +79,7 @@ import { aiAsk, aiFill, type AiFillInput } from './ai/formFill'
 import { storyAi, type StoryAiInput } from './ai/story'
 import { loopAi, type LoopAiRequest } from './ai/loops'
 import { sfxAi, type SfxAiRequest } from './ai/sfx'
+import { qualityAi, type QualityAiRequest } from './ai/qualityAi'
 import { ambAi, type AmbAiRequest } from './ai/ambience'
 import { texAi, type TexAiRequest } from './ai/texture'
 import { saveTexture, type TexFile } from './texture'
@@ -321,7 +323,9 @@ const runner = new Runner(
     concurrency: () => getSettings().concurrency,
     parallelSteps: () => getSettings().parallelSteps ?? 3,
     useCache: () => getSettings().nodeCache ?? true,
-    licenseGate: (pl) => (getSettings().commercialMode ? checkPipelineLicenses(pl, { paidPlans: getSettings().paidPlans ?? [] }) : { blocked: [], warnings: [] })
+    licenseGate: (pl) => (getSettings().commercialMode ? checkPipelineLicenses(pl, { paidPlans: getSettings().paidPlans ?? [] }) : { blocked: [], warnings: [] }),
+    quality: () => getSettings().quality,
+    onQuality: appendLedger
   }
 )
 
@@ -526,6 +530,9 @@ function registerIpc(): void {
   handle('loops:ai', (input: LoopAiRequest) => loopAi(input))
   handle('sound:saveSfx', (name: string, wav: Uint8Array) => saveMix(dir(), String(name ?? ''), wav, 'sfx'))
   handle('sfx:ai', (input: SfxAiRequest) => sfxAi(input))
+  handle('quality:ledger', () => readLedger())
+  handle('quality:clear', () => clearLedger())
+  handle('quality:ai', (input: QualityAiRequest) => qualityAi(input, readLedger()))
   handle('sound:saveAmbience', (name: string, wav: Uint8Array) => saveMix(dir(), String(name ?? ''), wav, 'ambience'))
   handle('amb:ai', (input: AmbAiRequest) => ambAi(input))
   handle('texture:save', (name: string, files: TexFile[]) => saveTexture(dir(), String(name ?? ''), files))

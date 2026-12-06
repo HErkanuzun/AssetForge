@@ -4,6 +4,7 @@
 // düzenlenir. Üretim (Blender, Unreal, ComfyUI, Meshy…), yapay zekâ ve dosya işlemleri masaüstü uygulamasında kalır:
 // bu işlemler anlaşılır bir hatayla döner, durum sorguları ise "bağlı değil" yanıtı verir ki sayfalar açılsın.
 import type { ForgeApi } from '../../../preload/api'
+import { defaultQuality } from '../../../shared/quality'
 import { AccountError, rpc } from '../../../shared/accountClient'
 import { CLOUD_LIMITS, jsonBytes, pickCloudSettings, sanitizeProject, type CloudSettings } from '../../../shared/cloudData'
 import { createApi } from '../../../shared/forgeApi'
@@ -108,6 +109,7 @@ function settings(): SettingsPublic {
     llmRoles: p.llmRoles ?? { assistant: 'claude', prompts: 'claude', vision: 'claude' },
     mcpServers: [],
     mcpExpose: { enabled: false, port: 0, token: '' },
+    quality: defaultQuality(),
     webSearch: p.webSearch ?? true,
     updateCheck: false,
     cloudSync: true

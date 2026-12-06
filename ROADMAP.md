@@ -50,6 +50,8 @@ About **88 %** of the way to 1.0. The core pipeline and every content type (soun
 | End-to-end Unreal test | ✅ Done in 0.20: one click builds a playable test level from the project's templates and props; an automated test runs asset → import → gameplay → UI → Play in Editor → packaged build in a throwaway UE 5.8 project |
 | Lighter app: idle CPU, startup time, memory, install size | ✅ Done in 0.48: decorative motion runs on the GPU compositor and pauses while you are not looking, 3D and VFX previews draw only on change, dependencies bundled into the app code (installed size 421 → 319 MB, first screen 674 → 484 ms) |
 | Adaptive layout (wide and 21:9 screens) and production queue search / filter / sort | ✅ Done in 0.49 |
+| Quality settings per production kind (stop after failures in a row, AI setup), model scorecard and capability map | ✅ Done in 0.50 |
+| Picture-in-picture production view from the Workshop | Next |
 
 ## Direction
 

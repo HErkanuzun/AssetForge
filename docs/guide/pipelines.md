@@ -35,11 +35,38 @@ Every node type, with its inputs, outputs and settings, is listed in the [node r
    edges), an AI vision review of rendered previews, animation checks (foot sliding, floor penetration,
    jitter, speed, direction) and audio checks (silence, clipping, loudness, loop seams).
 6. If the score is too low, the prompt is rewritten with the feedback and the pipeline runs again
-   (animation retries with a new seed), up to the node's retry limit.
+   (animation retries with a new seed), up to the node's retry limit. No retry is made when the reviewer
+   says a better prompt cannot fix the issue (for example the hidden back of a single-image 3D model) or
+   when a measured technical check fails (triangle budget, UVs): that would only spend credits.
 7. The Unreal export imports the result.
 
 Each step records which service, model, workflow and seed it used. That feeds the
 [license ledger](release.md#license-ledger-and-commercial-mode).
+
+## Quality settings and the model scorecard
+
+**Settings → Quality** sets the quality rules for every pipeline at once, per production kind (3D model,
+2D image, texture, sound, music, animation, VFX):
+
+- **Failures in a row**: when jobs started together keep failing the quality check, the rest of that kind
+  is not started. With the default of 3, if the first three of ten models fail, the other seven do not
+  spend credits. A passing job resets the count. 0 turns it off.
+- **Threshold**, **Retries** and **If not met** override the pipeline's Quality Check step. *Keep the best*
+  finishes the job with the highest-scoring try and a warning instead of throwing the work away.
+- **What the reviewer weighs**: strictness (lenient, balanced, strict), which criteria matter most or not
+  at all (brief, palette, proportions, style, technical, cleanliness) and a free note.
+- **Set it up with AI**: describe what you want ("be lenient with sounds, stop 3D after 2 failures") and
+  Claude suggests the changes. You see the list of changes before applying them.
+
+Every quality check is recorded in the **model scorecard**: each model's average score, pass rate, trend,
+how it does per requested style (photoreal, stylized, pixel art, low poly) and the issues it runs into most.
+A struggling model gets a suggestion: a model that did better on the same kind of work, or one you have not
+tried yet. The **capability map** shows what each generator can make (2D, 3D, texture, audio, animation) and
+its known limits; it is a starting point, and the scorecard from your own results is what counts.
+
+For concept images that are turned into 3D, the image is drawn in the asset's own proportions (a 4 m × 3 m
+wall at 4:3) on a background that contrasts with the object, so background removal does not cut holes in
+light-colored surfaces.
 
 ## Closing while work runs
 

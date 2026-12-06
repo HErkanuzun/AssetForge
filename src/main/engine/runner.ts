@@ -2,7 +2,8 @@
 // Pipeline çalıştırma motoru: bağımsız adımlar aynı anda, QA geri bildirim döngüsü, aday üretimi (en iyisini seç),
 // düğüm önbelleği, iş kuyruğu, bütçe kapısı, iptal.
 import path from 'node:path'
-import { NODE_DEF_MAP } from '../../shared/nodes'
+import { defaultParams, NODE_DEF_MAP } from '../../shared/nodes'
+import { generatorOf, modelOf, styleBucket, type QualityEntry } from '../../shared/modelScore'
 import type { Artifact, AssetSpec, Job, NodeRunState, Pipeline, Project } from '../../shared/types'
 import { nodeProvenance } from '../../shared/licenses'
 import { assetBaseName } from '../../shared/templates'
@@ -12,6 +13,7 @@ import { getExecutor, type ExecCtx, type ExecResult } from './executors'
 import { ancestors, candidateBranch, descendants, nearestPrompt, topoSort } from './graph'
 import { cacheKey, CACHEABLE, readCache, writeCache } from './nodeCache'
 import { L, locale } from '../../shared/i18n'
+import { applyQualityRules, productionKind, QualityStreak, type ProductionKind, type QualitySettings } from '../../shared/quality'
 
 const freshState = (): NodeRunState => ({ status: 'idle', progress: 0, logs: [], attempts: 0 })
 
@@ -29,6 +31,10 @@ export interface RunnerConfig {
   useCache?: () => boolean
   /** Ticari mod: hat başlamadan lisans denetimi; blocked doluysa iş açılmaz, warnings işe yazılır */
   licenseGate?: (pipeline: Pipeline) => { blocked: string[]; warnings: string[] }
+  /** Ayarlar → Kalite: tür kuralları hatta uygulanır, art arda kalite hatasında kalan işler durur */
+  quality?: () => QualitySettings
+  /** Her kalite kontrolü sonucu (model karnesi için deftere yazılır) */
+  onQuality?: (e: QualityEntry) => void
 }
 
 type Snapshot = { pipeline: Pipeline; asset: AssetSpec; bible: Project['bible']; parent?: AssetSpec }
@@ -41,6 +47,9 @@ export class Runner {
   private lastEmit = new Map<string, number>()
   private finishListeners = new Set<(job: Job) => void>()
   private cfg: RunnerConfig
+  /** İşin üretim türü ve grubu (aynı start çağrısı ya da toplu üretim): art arda hata sayacı için */
+  private meta = new Map<string, { kind: ProductionKind; group: string }>()
+  private streak = new QualityStreak()
 
   /** Sırada ya da çalışmakta olan iş var mı */
   busy(): boolean {
@@ -85,6 +94,10 @@ export class Runner {
         )
       )
 
+    const quality = this.cfg.quality?.()
+    const kind = productionKind(pipeline)
+    const group = opts.batchId ?? newId('grp')
+    const ruled = quality ? applyQualityRules(pipeline, quality) : pipeline
     const jobs = assets.map((asset) => {
       const id = newId('job')
       const job: Job = {
@@ -102,7 +115,8 @@ export class Runner {
         batchId: opts.batchId
       }
       const parent = asset.parentId ? project.assets.find((a) => a.id === asset.parentId) : undefined
-      const snapshot: Snapshot = structuredClone({ pipeline, asset, bible: project.bible, parent })
+      const snapshot: Snapshot = structuredClone({ pipeline: ruled, asset, bible: project.bible, parent })
+      this.meta.set(id, { kind, group })
       this.queue.push({ job, gate: opts.gate, run: () => this.execute(job, snapshot, projectDir, opts) })
       saveJob(projectDir, job)
       this.emit(job)
@@ -124,6 +138,7 @@ export class Runner {
   }
 
   private finishQueued(job: Job, status: Job['status'], error: string): void {
+    this.meta.delete(job.id)
     job.status = status
     job.error = error
     job.finishedAt = Date.now()
@@ -173,6 +188,13 @@ export class Runner {
     const feedback = new Map<string, string[]>()
     const retries = new Map<string, number>()
     const candIndex = new Map<string, number>()
+    // Kalite kontrolünden geçemeyen denemeler: denemeler bitince "en iyi denemeyle devam" için en yüksek puanlısı geri yüklenir
+    const attempts = new Map<string, Candidate[]>()
+    const setQuality = (passed: boolean, score: number | undefined, kept = false): void => {
+      // Hatta birden çok kalite kontrolü varsa biri geçemediyse iş geçmemiş sayılır
+      if (job.quality && !job.quality.passed && passed) return
+      job.quality = { passed, ...(score !== undefined ? { score } : {}), ...(kept ? { kept } : {}) }
+    }
     const cands = new Map<string, Candidate[]>()
     const dirty = new Set(order)
     const running = new Map<string, Promise<void>>()
@@ -195,6 +217,7 @@ export class Runner {
     const afterQa = (nodeId: string, first: ExecResult, ctx: ExecCtx): void => {
       let result = first
       const node = byId.get(nodeId)!
+      this.ledger(job, pipeline, snap, nodeId, first)
       const state = job.nodes[nodeId]
       const promptId = nearestPrompt(pipeline, nodeId)
       const want = Math.max(1, Math.min(6, Math.round(Number(node.params.candidates ?? 1)) || 1))
@@ -230,9 +253,17 @@ export class Runner {
           cands.delete(nodeId)
         }
       }
-      if (!result.qa || result.qa.pass) return
+      const rep = result.outputs.report
+      const score = rep?.kind === 'report' ? rep.report.score : undefined
+      if (!result.qa) return
+      if (result.qa.pass) return setQuality(true, score)
+      // Bu denemenin çıktıları (prompt'tan bu adıma kadar): denemeler bitince en iyisi geri yüklenebilsin
+      const span = promptId ? [promptId, ...[...descendants(pipeline, promptId)].filter((id) => ups.get(nodeId)!.has(id)), nodeId] : [nodeId]
+      const tried = attempts.get(nodeId) ?? []
+      tried.push({ score: score ?? 0, result, outputs: Object.fromEntries(span.map((id) => [id, structuredClone(job.nodes[id].outputs)])) })
+      attempts.set(nodeId, tried)
       const maxRetries = Number(node.params.max_retries ?? 2)
-      if (promptId && round < maxRetries) {
+      if (promptId && round < maxRetries && result.qa.retry !== false) {
         retries.set(nodeId, round + 1)
         const list = feedback.get(promptId) ?? []
         list.push(result.qa.feedback || 'Previous result was rejected by the reviewer; improve fidelity to the brief.')
@@ -247,13 +278,32 @@ export class Runner {
         )
         return
       }
-      if (String(node.params.on_fail ?? 'stop') === 'continue') {
+      const onFail = String(node.params.on_fail ?? 'stop')
+      if (onFail === 'best' && tried.length) {
+        const best = tried.reduce((a, b) => (b.score > a.score ? b : a))
+        for (const [id, outs] of Object.entries(best.outputs)) job.nodes[id].outputs = outs
+        setQuality(false, best.score, true)
+        ctx.warn(
+          L(
+            `Kalite eşiği ${tried.length} denemede tutmadı; en yüksek puanlı deneme (${best.score}/10, ${tried.indexOf(best) + 1}. deneme) ile devam ediliyor (${node.id})`,
+            `The quality threshold was not met in ${tried.length} tries; continuing with the best-scoring try (${best.score}/10, try ${tried.indexOf(best) + 1}) (${node.id})`
+          )
+        )
+        return
+      }
+      setQuality(false, score)
+      if (onFail === 'continue') {
         ctx.warn(L(`Kalite kontrol geçilemedi ama hat devam ediyor (${node.id})`, `Quality check failed but the pipeline continues (${node.id})`))
         return
       }
       state.status = 'failed'
       state.error = L('Kalite kontrol eşiği aşılamadı', 'The quality check threshold was not met')
-      throw new Error(L(`Kalite kontrol: ${maxRetries} denemede eşik aşılamadı`, `Quality check: threshold not met in ${maxRetries} tries`))
+      throw new Error(
+        L(
+          `Kalite kontrol: ${tried.length} denemede eşik aşılamadı (en iyi puan ${Math.max(...tried.map((t) => t.score))}/10, eşik ${Number(node.params.min_score ?? 7)})`,
+          `Quality check: threshold not met in ${tried.length} tries (best score ${Math.max(...tried.map((t) => t.score))}/10, threshold ${Number(node.params.min_score ?? 7)})`
+        )
+      )
     }
 
     const runNode = async (nodeId: string): Promise<void> => {
@@ -392,9 +442,63 @@ export class Runner {
     } finally {
       job.finishedAt = Date.now()
       this.active.delete(job.id)
+      this.qualityStreak(job)
       saveJob(projectDir, job)
       this.push(job, true)
       for (const fn of this.finishListeners) fn(job)
     }
+  }
+
+  /** Kalite kontrol sonucunu üreten modelle birlikte deftere yazar (önbellekten gelen sonuç da sayılır: aynı model, aynı puan) */
+  private ledger(job: Job, pipeline: Pipeline, snap: Snapshot, nodeId: string, r: ExecResult): void {
+    const rep = r.outputs.report
+    if (!this.cfg.onQuality || !r.qa || rep?.kind !== 'report') return
+    const gen = generatorOf(pipeline, nodeId)
+    if (!gen) return
+    const own = styleBucket(snap.asset.style ?? '')
+    try {
+      this.cfg.onQuality({
+        at: Date.now(),
+        gen: gen.type,
+        model: modelOf({ type: gen.type, params: { ...defaultParams(gen.type), ...gen.params } }),
+        kind: this.meta.get(job.id)?.kind ?? productionKind(pipeline),
+        style: own !== 'other' ? own : styleBucket(snap.bible.realism ?? ''),
+        score: rep.report.score,
+        pass: r.qa.pass,
+        ...(rep.report.fixable !== undefined ? { fixable: rep.report.fixable } : {}),
+        tags: rep.report.tags ?? [],
+        asset: job.assetName,
+        jobId: job.id
+      })
+    } catch (e) {
+      console.error('[quality] kayıt yazılamadı', (e as Error).message)
+    }
+  }
+
+  /**
+   * Art arda kalite hatası: aynı gruptaki aynı türden işler üst üste kalite kontrolünü geçemezse sıradaki işler başlamadan
+   * durur (ör. 10 modelin ilk 3'ü eşiği tutmadıysa kalan 7 için kredi harcanmaz). Kalite kontrolü olmayan işler sayılmaz.
+   */
+  private qualityStreak(job: Job): void {
+    const m = this.meta.get(job.id)
+    this.meta.delete(job.id)
+    if (!m || !job.quality || job.status === 'canceled') return
+    const rule = this.cfg.quality?.().rules[m.kind]
+    const passed = job.quality.passed
+    const { streak, trip } = this.streak.record(m.group, m.kind, passed, rule?.stopAfter ?? 0)
+    if (!trip) return
+    const rest = this.queue.filter((q) => this.meta.get(q.job.id)?.group === m.group && this.meta.get(q.job.id)?.kind === m.kind)
+    if (!rest.length) return
+    const msg = L(
+      `Durduruldu: bu gruptaki son ${streak} iş üst üste kalite kontrolünü geçemedi. Kalan ${rest.length} iş kredi harcamamak için başlatılmadı — modeli ya da Ayarlar → Kalite'yi değiştirip yeniden başlatın.`,
+      `Stopped: the last ${streak} jobs in this group failed the quality check in a row. The remaining ${rest.length} were not started to save credits — change the model or Settings → Quality and start again.`
+    )
+    for (const q of rest) {
+      this.queue.splice(this.queue.indexOf(q), 1)
+      this.meta.delete(q.job.id)
+      this.finishQueued(q.job, 'canceled', msg)
+    }
+    job.warnings.push(msg)
+    this.streak.reset(m.group, m.kind)
   }
 }

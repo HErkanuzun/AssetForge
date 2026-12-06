@@ -33,7 +33,8 @@ const VIEW = new Set([
   'release:ledger',
   'release:images',
   'release:trailer:running',
-  'release:trailer:sounds'
+  'release:trailer:sounds',
+  'quality:ledger'
 ])
 
 const EDIT = new Set([
