@@ -102,14 +102,18 @@ describe('Runner', () => {
       nodes: [node('asset', 'asset.input'), node('pr', 'prompt.generate'), node('a', 'image.openai'), node('b', 'image.openai'), node('c', 'image.openai'), node('d', 'image.openai')],
       edges: [edge('asset', 'asset', 'pr', 'asset'), ...['a', 'b', 'c', 'd'].map((id) => edge('pr', 'prompt', id, 'prompt'))]
     }
-    const t0 = Date.now()
+    // Eşzamanlılığı tepe sayacı kanıtlar; süre yalnız sıralı çalışmayla karşılaştırılır (yavaş CI makinesinde sabit sınır tutmaz)
+    let t0 = Date.now()
     const job = await run(p, {}, 3)
+    const parallelMs = Date.now() - t0
     expect(job.status).toBe('done')
     expect(peak).toBe(3)
-    expect(Date.now() - t0).toBeLessThan(150)
+    t0 = Date.now()
     const serial = await run(p, {}, 1)
+    const serialMs = Date.now() - t0
     expect(serial.status).toBe('done')
     expect(peak).toBe(3)
+    expect(parallelMs).toBeLessThan(serialMs)
   })
 
   it('aday üretir ve en yüksek puanlıyı seçer, prompt tekrar yazılmaz', async () => {
