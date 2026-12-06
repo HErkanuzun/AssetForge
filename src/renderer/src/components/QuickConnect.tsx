@@ -43,6 +43,9 @@ const TILES: Tile[] = [
   }
 ]
 
+/** Rozet için kısa ad: "Claude Code (bu bilgisayar)" → "Claude Code" (tam adı rozetin ipucunda) */
+const shortName = (name: string): string => name.replace(/\s*\([^)]*\)\s*$/, '')
+
 export default function QuickConnect() {
   const { settings, setSettings, toast } = useStore()
   const s = settings!
@@ -91,10 +94,18 @@ export default function QuickConnect() {
           const active = busy === t.id
           return (
             <div key={t.id} className={`qc-tile ${on ? 'on' : ''} ${active ? 'active' : ''}`}>
-              <div className="row" style={{ justifyContent: 'space-between' }}>
+              {/* Başlık satırı sarar, rozet kartın içinde kalır (uzun sağlayıcı adı rozeti kartın dışına taşırıyordu) */}
+              <div className="qc-head">
                 <b>{t.name}</b>
-                <span className={`chip ${on || (t.id === 'anthropic' && cliInUse) ? 'ok' : ''}`}>
-                  {on ? L('✓ bağlı', '✓ connected') : t.id === 'anthropic' && cliInUse ? L(`✓ ${cliInUse.name} ile`, `✓ via ${cliInUse.name}`) : L('bağlı değil', 'not connected')}
+                <span
+                  className={`chip ${on || (t.id === 'anthropic' && cliInUse) ? 'ok' : ''}`}
+                  title={t.id === 'anthropic' && !on && cliInUse ? L(`${cliInUse.name} kullanılıyor`, `Using ${cliInUse.name}`) : undefined}
+                >
+                  {on
+                    ? L('✓ bağlı', '✓ connected')
+                    : t.id === 'anthropic' && cliInUse
+                      ? L(`✓ ${shortName(cliInUse.name)} ile`, `✓ via ${shortName(cliInUse.name)}`)
+                      : L('bağlı değil', 'not connected')}
                 </span>
               </div>
               <div className="muted small">{t.what}</div>

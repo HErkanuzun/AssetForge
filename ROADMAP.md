@@ -49,6 +49,7 @@ About **88 %** of the way to 1.0. The core pipeline and every content type (soun
 | Live content check | ✅ Done in 0.21: an automated test imports every content type into a throwaway UE 5.8 project and checks the result in the editor; the UE 5.8 bugs it found are fixed |
 | End-to-end Unreal test | ✅ Done in 0.20: one click builds a playable test level from the project's templates and props; an automated test runs asset → import → gameplay → UI → Play in Editor → packaged build in a throwaway UE 5.8 project |
 | Lighter app: idle CPU, startup time, memory, install size | ✅ Done in 0.48: decorative motion runs on the GPU compositor and pauses while you are not looking, 3D and VFX previews draw only on change, dependencies bundled into the app code (installed size 421 → 319 MB, first screen 674 → 484 ms) |
+| Adaptive layout (wide and 21:9 screens) and production queue search / filter / sort | ✅ Done in 0.49 |
 
 ## Direction
 

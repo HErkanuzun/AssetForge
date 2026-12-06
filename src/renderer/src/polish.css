@@ -6,7 +6,12 @@
 
 :root {
   --ease: cubic-bezier(0.2, 0.75, 0.2, 1);
-  --content-w: 1180px;
+  /* Uyarlanır genişlik (v0.49): içerik pencereyle birlikte büyür ama satırlar okunur kalır (Apple'ın "readable content
+     guide" yaklaşımı). 1280 px'te kenar boşluğuyla tam genişlik, 1920'de ~1380 px, 21:9 2560'ta ~1840 px; hepsi ortada. */
+  --gutter: clamp(20px, 2vw, 44px);
+  --content-w: clamp(1080px, 72vw, 1840px);
+  /* Form ve ayarlar: uzun satırlar okunmaz, biraz daha dar */
+  --read-w: clamp(860px, 50vw, 1200px);
 }
 /* Düğme ve form öğeleri sayfanın yazı tipini kullanır (tarayıcı varsayılanı Arial) */
 button,
@@ -171,21 +176,24 @@ select option {
 /* ------------------------------------------------------------------ Ortalanmış içerik */
 /* Kaydırma çubuğu kenarda kalır, içerik ortada sabit genişlikte durur */
 .legacy > .page:not(.split) {
-  padding: 28px max(32px, calc((100% - var(--content-w)) / 2)) 56px;
+  padding: 28px max(var(--gutter), calc((100% - var(--content-w)) / 2)) 56px;
 }
 .split-main {
-  padding: 28px 32px 56px;
+  padding: 28px var(--gutter) 56px;
 }
 .split-main > * {
   width: 100%;
-  max-width: 980px;
+  max-width: var(--content-w);
   margin-left: auto;
   margin-right: auto;
 }
-/* Ayarlar: içerik sol menünün hemen yanında başlar */
+/* Ayarlar: içerik kendi bölmesinde ortalanır (eskiden sola yaslıydı; geniş ekranda sağ yarı boş kalıyordu) */
 .split-main.set-main > * {
-  max-width: 1000px;
-  margin-left: 0;
+  max-width: var(--read-w);
+}
+/* Atölye: kaydırma çubuğu kenarda, içerik aynı genişlikte ortada */
+.home {
+  padding: 0 max(var(--gutter), calc((100% - var(--content-w)) / 2)) 40px;
 }
 
 /* ------------------------------------------------------------------ Sayfa başlığı */
@@ -555,6 +563,8 @@ textarea.input {
 }
 .es-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
   margin-top: 10px;
 }

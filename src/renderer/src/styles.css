@@ -856,7 +856,8 @@ select.input {
 
 /* Jobs */
 .jobs-list {
-  width: 300px;
+  /* geniş ekranda liste de genişler: uzun asset adları ve hatalar kırpılmadan okunur */
+  width: clamp(300px, 20vw, 420px);
   flex: none;
   border-right: 1px solid var(--line);
   padding: 16px 12px;
@@ -878,6 +879,86 @@ select.input {
 }
 .job-item.active {
   border-color: var(--accent);
+}
+.job-err {
+  margin-top: 2px;
+  color: color-mix(in srgb, var(--accent3) 80%, var(--text));
+}
+.jq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 4px;
+}
+.jq-search {
+  position: relative;
+  display: block;
+}
+.jq-search svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--dim);
+  pointer-events: none;
+}
+.jq-search .input {
+  width: 100%;
+  padding-left: 30px;
+}
+.jq-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.jq-f {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: 600 11.5px var(--font-body, inherit);
+  cursor: pointer;
+}
+.jq-f:hover {
+  color: var(--text);
+}
+.jq-f.on {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.jq-n {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.jq-f.s-failed .jq-n {
+  color: var(--accent3);
+  opacity: 1;
+}
+.jq-f.s-running .jq-n {
+  color: var(--accent2);
+  opacity: 1;
+}
+.jq-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.jq-sort select {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+}
+.jq-count {
+  font-variant-numeric: tabular-nums;
+}
+.jq-none {
+  padding: 8px 2px;
 }
 .job-detail h2 {
   margin: 0;
@@ -2215,11 +2296,27 @@ select.input {
 /* Ayarlar → Hızlı bağlantı */
 .qc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   /* kartlar eşit yükseklikte */
   grid-auto-rows: 1fr;
   gap: 10px;
   margin-top: 8px;
+}
+.qc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.qc-head .chip {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 24px;
 }
 .qc-extra {
   min-height: 18px;
@@ -2346,9 +2443,6 @@ select.input {
 }
 .set-main {
   padding: 24px 28px 40px;
-}
-.set-main > * {
-  max-width: 1100px;
 }
 .set-head {
   margin-bottom: 16px;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Artifact, Job } from '../../../shared/types'
 import { StatusPill } from '../components/ui'
 import { forgeUrl, useStore } from '../store'
@@ -12,6 +12,7 @@ import { useNav } from '../App'
 import { OpenWith } from '../components/OpenWith'
 
 import { L, locale } from '../../../shared/i18n'
+import { JOB_FILTERS, JOB_SORTS, jobCounts, queryJobs, type JobFilter, type JobSort } from '../../../shared/jobQuery'
 const VIEWABLE = /\.(glb|gltf|fbx|obj)$/i
 
 function ModelArtifact({ a, jobId }: { a: Extract<Artifact, { kind: 'model' }>; jobId?: string }) {
@@ -257,11 +258,48 @@ function JobDetail({ job }: { job: Job }) {
   )
 }
 
+const VIEW_KEY = 'forge.jobs.view'
+const FILTER_LABEL = (): Record<JobFilter, string> => ({
+  all: L('Tümü', 'All'),
+  running: L('Sürüyor', 'Running'),
+  queued: L('Sırada', 'Queued'),
+  failed: L('Hata', 'Failed'),
+  done: L('Bitti', 'Done'),
+  canceled: L('İptal', 'Canceled')
+})
+const SORT_LABEL = (): Record<JobSort, string> => ({
+  newest: L('En yeni', 'Newest'),
+  oldest: L('En eski', 'Oldest'),
+  status: L('Duruma göre', 'By status'),
+  name: L('Ada göre', 'By name'),
+  duration: L('En uzun süren', 'Longest'),
+  cost: L('En pahalı', 'Most expensive')
+})
+
 export default function JobsPage() {
   const { jobs, refreshJobs } = useStore()
   const nav = useNav()
   const [sel, setSel] = useState<string>('')
-  const job = jobs.find((j) => j.id === sel) ?? jobs[0]
+  const [text, setText] = useState('')
+  // Süzgeç ve sıralama hatırlanır; arama metni hatırlanmaz
+  const [view, setView] = useState<{ filter: JobFilter; sort: JobSort }>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}') as { filter?: JobFilter; sort?: JobSort }
+      return { filter: JOB_FILTERS.includes(v.filter as JobFilter) ? v.filter! : 'all', sort: JOB_SORTS.includes(v.sort as JobSort) ? v.sort! : 'newest' }
+    } catch {
+      return { filter: 'all', sort: 'newest' }
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, JSON.stringify(view))
+    } catch {
+      /* depolama kapalı */
+    }
+  }, [view])
+  const counts = useMemo(() => jobCounts(jobs), [jobs])
+  const shown = useMemo(() => queryJobs(jobs, { text, ...view }), [jobs, text, view])
+  const job = shown.find((j) => j.id === sel) ?? shown[0] ?? (jobs.length && !shown.length ? undefined : jobs.find((j) => j.id === sel))
   const totals = jobs.reduce((t, j) => ({ usd: t.usd + j.cost.claudeUsd, credits: t.credits + j.cost.meshyCredits }), { usd: 0, credits: 0 })
 
   return (
@@ -276,7 +314,48 @@ export default function JobsPage() {
         <div className="muted small">{L(`Toplam: Claude $${totals.usd.toFixed(2)} · Meshy ${totals.credits} kredi`, `Total: Claude $${totals.usd.toFixed(2)} · Meshy ${totals.credits} credits`)}</div>
         <BatchPanel />
         {jobs.length === 0 && <p className="muted small">{L('Henüz iş yok.', 'No jobs yet.')}</p>}
-        {jobs.map((j) => {
+        {jobs.length > 0 && (
+          <div className="jq">
+            <label className="jq-search">
+              <Icon name="search" size={14} />
+              <input
+                className="input"
+                type="search"
+                value={text}
+                placeholder={L('Asset, hat ya da hata ara…', 'Search asset, pipeline or error…')}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && setText('')}
+              />
+            </label>
+            <div className="jq-filters" role="tablist" aria-label={L('Duruma göre süz', 'Filter by status')}>
+              {JOB_FILTERS.filter((f) => f === 'all' || counts[f] > 0 || view.filter === f).map((f) => (
+                <button key={f} role="tab" aria-selected={view.filter === f} className={`jq-f s-${f} ${view.filter === f ? 'on' : ''}`} onClick={() => setView((v) => ({ ...v, filter: f }))}>
+                  {FILTER_LABEL()[f]} <span className="jq-n">{counts[f]}</span>
+                </button>
+              ))}
+            </div>
+            <div className="jq-sort">
+              <span className="dim small">{L('Sırala', 'Sort')}</span>
+              <select className="input" value={view.sort} onChange={(e) => setView((v) => ({ ...v, sort: e.target.value as JobSort }))}>
+                {JOB_SORTS.map((o) => (
+                  <option key={o} value={o}>
+                    {SORT_LABEL()[o]}
+                  </option>
+                ))}
+              </select>
+              <span className="dim small jq-count">{shown.length === jobs.length ? jobs.length : `${shown.length} / ${jobs.length}`}</span>
+            </div>
+          </div>
+        )}
+        {jobs.length > 0 && shown.length === 0 && (
+          <div className="muted small jq-none">
+            {L('Bu süzgece uyan iş yok.', 'No jobs match.')}{' '}
+            <button className="link" onClick={() => (setText(''), setView((v) => ({ ...v, filter: 'all' })))}>
+              {L('Süzgeci temizle', 'Clear filter')}
+            </button>
+          </div>
+        )}
+        {shown.map((j) => {
           const nodes = Object.values(j.nodes)
           const done = nodes.filter((n) => n.status === 'done').length
           return (
@@ -288,6 +367,11 @@ export default function JobsPage() {
               <div className="muted small ellipsis">
                 {j.pipelineName} · {done}/{nodes.length} {L('adım', 'steps')}
               </div>
+              {j.status === 'failed' && j.error && (
+                <div className="small ellipsis job-err" title={j.error}>
+                  {j.error}
+                </div>
+              )}
             </button>
           )
         })}

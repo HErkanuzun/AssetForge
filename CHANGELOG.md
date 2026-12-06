@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Production queue search, filter and sort:** search jobs by asset, pipeline or error text (accents and case do not matter), filter by status (Running, Queued, Failed, Done, Canceled) with counts, and sort by newest, oldest, status, name, longest or most expensive. The filter and sort are remembered. Failed jobs show their reason in the list.
+
+### Changed
+- **Adaptive layout for every screen size:** pages now share one width system that grows with the window and stays centered: full width with margins at 1280 px, about 1,380 px at 1920, about 1,840 px on a 21:9 2560×1080 display. Before, some pages stuck to the left (Settings, Game Data, World) and others sat in a narrow 980–1,180 px column, leaving half of a wide screen empty. Settings content is centered in its pane, and the production job list widens on large screens.
+
+### Fixed
+- **Quick connect:** the "✓ Claude Code (this computer)" badge on the Claude card overflowed into the Meshy card. The header now wraps, the badge stays inside its card (full name in its tooltip), and the cards are a little wider. Empty-state buttons wrap instead of spilling out of narrow boxes.
+
 ## [0.48.0] - 2026-12-06
 
 ### Changed
