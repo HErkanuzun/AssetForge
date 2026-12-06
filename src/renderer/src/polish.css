@@ -1757,3 +1757,294 @@ textarea.input {
   place-items: center;
   background: var(--bg, #07080c);
 }
+
+/* ------------------------------------------------------------------ Ölçü katmanı (v0.52) */
+/* Geniş ekranda öğeler kutularına göre değil içeriklerine göre boyutlanır: açıklama satırı ~76 karakter, form alanı
+   amacına göre, düğme yazısı kadar. Belge gibi okunan sayfalar (Oyun Tasarımı, Proje Kitabı) daha dar bir sütunda. */
+:root {
+  --doc-w: clamp(880px, 56vw, 1280px);
+  --measure: 76ch;
+  --field-w: 640px;
+  --select-w: 460px;
+}
+.legacy > .page.doc:not(.split) {
+  padding-left: max(var(--gutter), calc((100% - var(--doc-w)) / 2));
+  padding-right: max(var(--gutter), calc((100% - var(--doc-w)) / 2));
+}
+/* Açıklama metinleri okunur satır uzunluğunda */
+:is(p.muted, p.dim, .set-head p, .field-help, .card > p.small) {
+  max-width: var(--measure);
+}
+:is(.empty, .empty-card, .center, [class*='empty']) :is(p.muted, p.dim, .card > p.small) {
+  max-width: none;
+}
+/* Ayarlar: alanlar amacına göre; kart ne kadar geniş olursa olsun yol alanı ~640, açılır liste ~460 piksel */
+.set-main .field > .input:not(textarea),
+.set-main .field > .row,
+.set-main .row > input.input {
+  max-width: var(--field-w);
+}
+.set-main .field > select.input,
+.set-main .kv2 > select.input {
+  max-width: var(--select-w);
+}
+.set-main .kv2 > :is(.toggle, .btn, select, .seg) {
+  justify-self: start;
+}
+.set-main textarea.input,
+.set-main .codebox {
+  max-width: 880px;
+}
+
+/* ------------------------------------------------------------------ Üretim işi: adım zaman çizelgesi (v0.52) */
+.split-main > .job-detail {
+  max-width: min(var(--content-w), 1040px);
+}
+.jd-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.jd-title {
+  min-width: 0;
+}
+.jd-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.jd-title-row h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jd-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.jd-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.jd-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 18px;
+}
+.jd-stat {
+  display: grid;
+  gap: 2px;
+  min-width: 96px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+}
+.jd-stat span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.jd-stat b {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.jd-stat.ok b {
+  color: var(--ok);
+}
+.jd-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.jd-step {
+  --mark: var(--dim);
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 12px;
+  padding-bottom: 8px;
+}
+/* Adımları birleştiren dikey çizgi */
+.jd-step::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 26px;
+  bottom: -2px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line2);
+}
+.jd-step.last::before {
+  display: none;
+}
+.jd-step.st-done {
+  --mark: var(--ok);
+}
+.jd-step.st-done::before {
+  background: color-mix(in srgb, var(--ok) 40%, transparent);
+}
+.jd-step.st-running,
+.jd-step.st-retrying {
+  --mark: var(--accent2);
+}
+.jd-step.st-failed {
+  --mark: var(--err);
+}
+.jd-mark {
+  width: 22px;
+  height: 22px;
+  margin-top: 8px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #0b0d13;
+  background: var(--mark);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mark) 16%, transparent);
+}
+.jd-step:is(.st-idle, .st-skipped, .st-canceled) .jd-mark {
+  background: transparent;
+  border: 2px solid var(--line2);
+  box-shadow: none;
+}
+.jd-step.st-running .jd-mark {
+  background: color-mix(in srgb, var(--mark) 18%, transparent);
+  border: 2px solid var(--mark);
+}
+.jd-spin {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--mark);
+  border-right-color: transparent;
+  animation: jd-spin 0.9s linear infinite;
+}
+@keyframes jd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.jd-card {
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.jd-card > summary,
+.jd-card.flat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 7px 12px;
+  list-style: none;
+}
+.jd-card > summary {
+  cursor: pointer;
+  border-radius: 12px;
+}
+.jd-card > summary::-webkit-details-marker {
+  display: none;
+}
+.jd-card > summary:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+.jd-card[open] > summary {
+  border-bottom: 1px solid var(--line);
+  border-radius: 12px 12px 0 0;
+}
+.jd-step:is(.st-idle, .st-skipped, .st-canceled) .jd-card {
+  background: transparent;
+  border-style: dashed;
+}
+.jd-step:is(.st-idle, .st-skipped, .st-canceled) .jd-name b {
+  color: var(--muted);
+  font-weight: 500;
+}
+.jd-step.st-failed .jd-card {
+  border-color: color-mix(in srgb, var(--err) 40%, transparent);
+}
+.jd-step.st-running .jd-card {
+  border-color: color-mix(in srgb, var(--accent2) 35%, transparent);
+}
+.jd-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.jd-name b {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jd-name code {
+  font-size: 11px;
+  color: var(--dim);
+  background: none;
+  padding: 0;
+}
+.jd-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.jd-time {
+  font-variant-numeric: tabular-nums;
+}
+.jd-prog {
+  width: 120px;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+.jd-prog > span {
+  display: block;
+  height: 100%;
+  background: var(--grad);
+  transform-origin: left center;
+  transition: transform 0.4s var(--ease);
+}
+.jd-body {
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 10px;
+}
+.jd-body .artifact {
+  margin-top: 0;
+}
+.jd-err {
+  color: #fca5a5;
+  font-size: 12.5px;
+  white-space: pre-wrap;
+}
+.jd-body .logs {
+  max-height: 220px;
+  overflow: auto;
+}
+@media (max-width: 1100px) {
+  .jd-prog {
+    width: 72px;
+  }
+  .jd-name code {
+    display: none;
+  }
+}

@@ -89,6 +89,8 @@ veritabanı fonksiyonundan geçer. Geliştiricinin yöneticileri Supabase'de boy
 - Veriler geliştiricinin [Supabase](https://supabase.com) projesinde saklanır ve yalnızca yöneticilerine görünür.
   Satılmaz ve paylaşılmaz.
 - Bilgisayarınızdaki oturum Windows ile şifrelenir (API anahtarlarıyla aynı koruma).
+- Giriş ekranı duyurularını ve planlarını belge sitesinden (GitHub Pages'teki `news.json`) en çok 6 saatte bir
+  indirir. İstek sizinle ilgili hiçbir şey taşımaz: hesap, çerez ya da sürüm yok.
 
 ## Hesap sunucusunu kurun (geliştiriciler) {#set-up-the-account-server-maintainers}
 
@@ -167,6 +169,50 @@ AssetForge'u kullandıkça uyanık kalır. Duraklatılırsa giriş yapmış kiş
 projeyi Supabase panosundan geri yükleyin.
 
 **Hesapları kapatın**: `npm run account:setup -- --off`, ardından derleyin.
+
+## Giriş ekranındaki duyurular ve planlar (geliştiriciler) {#announcements-and-plans-on-the-sign-in-screen-maintainers}
+
+Giriş ekranının sol yarısı AssetForge'un ne yaptığını, dönen duyuruları ve üyelik planlarını gösterir. Bunlar
+belge sitesinin `https://herkanuzun.github.io/AssetForge/news.json` adresinde yayınladığı
+[`docs/news.json`](../../../news.json) dosyasından gelir; dosyayı düzenleyip `main`'e gönderin, kurulu uygulamalar
+güncelleme gerekmeden 6 saat içinde alır. İnternet yoksa uygulama son indirdiği kopyayı ya da yerleşik içeriği
+gösterir.
+
+```json
+{
+  "items": [
+    {
+      "id": "bahar",
+      "kind": "promo",
+      "title": { "tr": "Bahar kampanyası", "en": "Spring offer" },
+      "body": { "tr": "…", "en": "…" },
+      "url": "https://example.com/kampanya",
+      "cta": { "tr": "İncele", "en": "See the offer" },
+      "from": "2027-03-01",
+      "until": "2027-03-31"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pro",
+      "name": "Pro",
+      "price": { "tr": "Yakında", "en": "Coming soon" },
+      "note": { "tr": "…", "en": "…" },
+      "features": [{ "tr": "…", "en": "…" }],
+      "highlight": false,
+      "url": "https://example.com/pro",
+      "cta": { "tr": "Haber ver", "en": "Notify me" }
+    }
+  ]
+}
+```
+
+- `kind`: `news` (Yenilik), `promo` (Kampanya), `event` (Etkinlik) ya da `tip` (İpucu). Her metin düz bir dize ya
+  da `{ "tr": …, "en": … }` olabilir.
+- Yalnızca düz metin, HTML yok. Bağlantılar `https://` olmalı ve tarayıcıda açılır.
+- `from` / `until` (YYYY-AA-GG, dahil) duyuruyu zamanlar. En çok 8 duyuru ve 4 plan gösterilir; uzun metinler
+  kısaltılır (başlık 90, metin 320 karakter).
+- `FORGE_NEWS_URL=<adres>` geliştirme derlemesini başka bir akışa yönlendirir, `FORGE_NEWS_URL=off` kapatır.
 
 ## Web sürümünü yayınlayın (geliştiriciler) {#host-the-web-version-maintainers}
 

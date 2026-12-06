@@ -710,6 +710,8 @@ export function buildSite(out = path.join(ROOT, 'site'), opts = {}) {
     fs.writeFileSync(path.join(out, 'style.css'), CSS)
     fs.writeFileSync(path.join(out, 'search.js'), JS)
     fs.copyFileSync(path.join(ROOT, 'build', 'icon.png'), path.join(out, 'icon.png'))
+    // Giriş ekranının duyuruları ve planları (uygulama en çok 6 saatte bir okur): docs/news.json → <site>/news.json
+    if (fs.existsSync(path.join(ROOT, 'docs', 'news.json'))) fs.copyFileSync(path.join(ROOT, 'docs', 'news.json'), path.join(out, 'news.json'))
     fs.writeFileSync(path.join(out, '.nojekyll'), '')
 
     // Yönlendirme sayfası: tarayıcının diline göre (betik yoksa İngilizce)

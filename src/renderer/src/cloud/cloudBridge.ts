@@ -4,6 +4,7 @@
 // düzenlenir. Üretim (Blender, Unreal, ComfyUI, Meshy…), yapay zekâ ve dosya işlemleri masaüstü uygulamasında kalır:
 // bu işlemler anlaşılır bir hatayla döner, durum sorguları ise "bağlı değil" yanıtı verir ki sayfalar açılsın.
 import type { ForgeApi } from '../../../preload/api'
+import { BUILTIN_FEED } from '../../../shared/news'
 import { defaultQuality } from '../../../shared/quality'
 import { AccountError, rpc } from '../../../shared/accountClient'
 import { CLOUD_LIMITS, jsonBytes, pickCloudSettings, sanitizeProject, type CloudSettings } from '../../../shared/cloudData'
@@ -392,6 +393,9 @@ async function route(channel: string, a: unknown[]): Promise<unknown> {
       return acct.remove()
     case 'account:track':
       return acct.track(String(a[0]))
+    // Bulut sürümünün içerik güvenliği yalnız hesap sunucusuna izin verir: yerleşik duyurular
+    case 'account:news':
+      return BUILTIN_FEED
     case 'web:me': {
       const u = acct.accountState().user
       return { name: u?.name || u?.email || '', role: 'owner', web: false } satisfies WebMe

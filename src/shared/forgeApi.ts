@@ -218,6 +218,7 @@ export function createApi(b: ForgeBridge): ForgeApi {
       remove: () => call('account:delete'),
       admin: () => call('account:admin'),
       track: (page) => call('account:track', page),
+      news: () => call('account:news'),
       onState: (cb) => b.on('account:state', cb)
     },
     cloud: {

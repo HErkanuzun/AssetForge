@@ -13,6 +13,7 @@ import { useNav } from '../App'
 import { OpenWith } from '../components/OpenWith'
 
 import { L, locale } from '../../../shared/i18n'
+import { NODE_DEF_MAP } from '../../../shared/nodes'
 import { JOB_FILTERS, JOB_SORTS, jobCounts, queryJobs, type JobFilter, type JobSort } from '../../../shared/jobQuery'
 const VIEWABLE = /\.(glb|gltf|fbx|obj)$/i
 
@@ -181,70 +182,65 @@ function ArtifactView({ a, jobId }: { a: Artifact; jobId?: string }) {
   }
 }
 
-function JobDetail({ job }: { job: Job }) {
-  const order = Object.keys(job.nodes)
+const fmtMs = (ms: number) => (ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} ${L('sn', 's')}` : `${Math.round(ms / 60000)} ${L('dk', 'min')}`)
+
+/** Zaman çizelgesindeki işaret: durumu renk ve simgeyle gösterir */
+function StepMark({ status }: { status: string }) {
+  const icon = status === 'done' ? 'check' : status === 'failed' ? 'x' : status === 'retrying' ? 'refresh' : null
+  return <span className="jd-mark">{icon ? <Icon name={icon} size={11} /> : status === 'running' ? <span className="jd-spin" /> : null}</span>
+}
+
+function JobStep({ job, id, type, last }: { job: Job; id: string; type?: string; last: boolean }) {
+  const s = job.nodes[id]
+  const outs = Object.values(s.outputs ?? {}).filter((a) => a.kind !== 'asset')
+  const ended = job.status === 'failed' || job.status === 'canceled'
+  // Ulaşılmamış adım: iş sürüyorsa "bekliyor", bittiyse "atlandı"
+  const status = s.status === 'idle' && ended ? 'skipped' : s.status
+  const title = type ? (NODE_DEF_MAP[type]?.label ?? type) : id
+  const head = (
+    <>
+      <span className="jd-name">
+        <b>{title}</b>
+        {title !== id && <code>{id}</code>}
+      </span>
+      <span className="jd-meta">
+        {s.attempts > 1 && <span>{L(`deneme ${s.attempts}`, `attempt ${s.attempts}`)}</span>}
+        {s.cached && (
+          <span className="badge-cache" title={L('Aynı girdiyle önceden üretilmiş sonuç kullanıldı; harcama yapılmadı', 'A result made earlier with the same input was reused; nothing was spent')}>
+            ⚡ {L('önbellek', 'cache')}
+          </span>
+        )}
+        {s.candidates && (
+          <span>
+            {L('adaylar', 'candidates')} {s.candidates.map((c) => (c.chosen ? `[${c.score}]` : c.score)).join(' · ')}
+          </span>
+        )}
+        {(s.status === 'running' || s.status === 'retrying') && (
+          <span className="jd-prog" title={`${Math.round(s.progress)}%`}>
+            <span style={{ transform: `scaleX(${Math.min(1, Math.max(0.02, s.progress / 100))})` }} />
+          </span>
+        )}
+        {s.ms !== undefined && s.status === 'done' && !s.cached && <span className="jd-time">{fmtMs(s.ms)}</span>}
+        <StatusPill status={status} />
+      </span>
+    </>
+  )
+  const body = outs.length > 0 || s.logs.length > 0 || !!s.error
   return (
-    <div className="job-detail">
-      <div className="row between">
-        <div>
-          <h2>{job.assetName}</h2>
-          <div className="muted small">
-            {job.pipelineName} · {new Date(job.createdAt).toLocaleString(locale())}
-            {job.finishedAt ? L(` · ${Math.round((job.finishedAt - job.createdAt) / 1000)} sn`, ` · ${Math.round((job.finishedAt - job.createdAt) / 1000)} s`) : ''}
-          </div>
-        </div>
-        <div className="row">
-          <StatusPill status={job.status} />
-          {(job.status === 'running' || job.status === 'queued') && (
-            <button className="btn danger" onClick={() => window.forge.run.cancel(job.id)}>
-              {L('İptal', 'Cancel')}
-            </button>
-          )}
-          <button className="btn" onClick={() => window.forge.openPath(job.outDir)}>
-            📁 {L('Çıktı klasörü', 'Output folder')}
-          </button>
-        </div>
-      </div>
-      <div className="cost">
-        Claude ${job.cost.claudeUsd.toFixed(3)} · Meshy {job.cost.meshyCredits} kredi · ElevenLabs {job.cost.audioChars} karakter
-      </div>
-      {job.error && <div className="error-box">{job.error}</div>}
-      {job.warnings.map((w, i) => (
-        <div key={i} className="warn-box">
-          {w}
-        </div>
-      ))}
-      {order.map((id) => {
-        const s = job.nodes[id]
-        if (s.status === 'idle') return null
-        const outs = Object.values(s.outputs ?? {}).filter((a) => a.kind !== 'asset')
-        return (
-          <details key={id} className="node-block" open={s.status === 'running' || s.status === 'failed' || outs.length > 0}>
-            <summary>
-              <StatusPill status={s.status} />
-              <b>{id}</b>
-              {s.attempts > 1 && <span className="muted small">deneme {s.attempts}</span>}
-              {s.cached && (
-                <span
-                  className="badge-cache"
-                  title={L('Aynı girdiyle önceden üretilmiş sonuç kullanıldı; harcama yapılmadı', 'A result made earlier with the same input was reused; nothing was spent')}
-                >
-                  ⚡ {L('önbellek', 'cache')}
-                </span>
-              )}
-              {s.candidates && <span className="muted small">adaylar {s.candidates.map((c) => (c.chosen ? `[${c.score}]` : c.score)).join(' · ')}</span>}
-              {s.ms !== undefined && s.status === 'done' && !s.cached && (
-                <span className="muted small">{s.ms < 60000 ? `${Math.round(s.ms / 1000)} ${L('sn', 's')}` : `${Math.round(s.ms / 60000)} ${L('dk', 'min')}`}</span>
-              )}
-              {s.status === 'running' && (
-                <span className="progress inline">
-                  <span style={{ width: `${s.progress}%` }} />
-                </span>
-              )}
-            </summary>
-            {outs.map((a, i) => (
-              <ArtifactView key={i} a={a} jobId={job.id} />
-            ))}
+    <li className={`jd-step st-${status}${last ? ' last' : ''}`}>
+      <StepMark status={status} />
+      {body ? (
+        <details className="jd-card" open={s.status === 'running' || s.status === 'failed' || s.status === 'retrying' || outs.length > 0}>
+          <summary>{head}</summary>
+          <div className="jd-body">
+            {s.error && <div className="jd-err">{s.error}</div>}
+            {outs.length > 0 && (
+              <div className="jd-outs">
+                {outs.map((a, i) => (
+                  <ArtifactView key={i} a={a} jobId={job.id} />
+                ))}
+              </div>
+            )}
             {s.logs.length > 0 && (
               <div className="logs small">
                 {s.logs.map((l, i) => (
@@ -252,9 +248,73 @@ function JobDetail({ job }: { job: Job }) {
                 ))}
               </div>
             )}
-          </details>
-        )
-      })}
+          </div>
+        </details>
+      ) : (
+        <div className="jd-card flat">{head}</div>
+      )}
+    </li>
+  )
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className={`jd-stat${tone ? ` ${tone}` : ''}`}>
+      <span>{label}</span>
+      <b>{value}</b>
+    </div>
+  )
+}
+
+function JobDetail({ job }: { job: Job }) {
+  const { project } = useStore()
+  const types = new Map((project?.pipelines.find((p) => p.id === job.pipelineId)?.nodes ?? []).map((n) => [n.id, n.type]))
+  // Girdi düğümü (asset) bir adım değil
+  const order = Object.keys(job.nodes).filter((id) => id !== 'asset' && types.get(id) !== 'asset.input')
+  const done = order.filter((id) => job.nodes[id].status === 'done').length
+  const live = job.status === 'running' || job.status === 'queued'
+  const elapsed = (job.finishedAt ?? Date.now()) - job.createdAt
+  return (
+    <div className="job-detail">
+      <header className="jd-head">
+        <div className="jd-title">
+          <div className="jd-title-row">
+            <h2>{job.assetName}</h2>
+            <StatusPill status={job.status} />
+          </div>
+          <div className="muted small">
+            {job.pipelineName} · {new Date(job.createdAt).toLocaleString(locale())}
+          </div>
+        </div>
+        <div className="jd-actions">
+          {live && (
+            <button className="btn ghost danger" onClick={() => window.forge.run.cancel(job.id)}>
+              <Icon name="x" size={13} /> {L('İptal', 'Cancel')}
+            </button>
+          )}
+          <button className="btn ghost" onClick={() => window.forge.openPath(job.outDir)}>
+            <Icon name="folder" size={13} /> {L('Çıktı klasörü', 'Output folder')}
+          </button>
+        </div>
+      </header>
+      <div className="jd-stats">
+        <Stat label={L('Adım', 'Steps')} value={`${done}/${order.length}`} tone={job.status === 'done' ? 'ok' : undefined} />
+        {(job.finishedAt || job.status === 'running') && <Stat label={L('Süre', 'Time')} value={fmtMs(elapsed)} />}
+        <Stat label="Claude" value={`$${job.cost.claudeUsd.toFixed(3)}`} />
+        {job.cost.meshyCredits > 0 && <Stat label="Meshy" value={L(`${job.cost.meshyCredits} kredi`, `${job.cost.meshyCredits} credits`)} />}
+        {job.cost.audioChars > 0 && <Stat label="ElevenLabs" value={L(`${job.cost.audioChars} karakter`, `${job.cost.audioChars} characters`)} />}
+      </div>
+      {job.error && <div className="error-box">{job.error}</div>}
+      {job.warnings.map((w, i) => (
+        <div key={i} className="warn-box">
+          {w}
+        </div>
+      ))}
+      <ol className="jd-steps">
+        {order.map((id, i) => (
+          <JobStep key={id} job={job} id={id} type={types.get(id)} last={i === order.length - 1} />
+        ))}
+      </ol>
     </div>
   )
 }

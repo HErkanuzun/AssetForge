@@ -246,7 +246,7 @@ export default function BiblePage() {
   }
 
   return (
-    <div className="page">
+    <div className="page doc">
       <PageHead
         icon={<Icon name="book" size={22} />}
         title={L('Proje Kitabı', 'Project Bible')}

@@ -2,10 +2,13 @@
 // Üyelik kapısı: sunucu tanımlıysa uygulama giriş yapılmadan açılmaz. Giriş, kayıt, e-postadaki kodla doğrulama ve
 // şifre sıfırlama burada; giriş yapılınca uygulamanın kendisi (StoreProvider + App) yüklenir. Asıl denetim ana süreçte:
 // girişten önce yalnızca hesap, güncelleme ve tanılama işlemleri çalışır.
-import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { AccountResult, AccountState } from '../../../shared/types'
 import { L } from '../../../shared/i18n'
-import { ForgeMark } from './icons'
+import { ForgeMark, Icon } from './icons'
+import { DOCS_URL } from '../../../shared/docs'
+import { getLang } from '../../../shared/i18n'
+import { BUILTIN_FEED, pickText, type NewsFeed, type NewsKind } from '../../../shared/news'
 
 interface AccountCtxValue {
   state: AccountState
@@ -115,146 +118,304 @@ function SignIn({ state, onState }: { state: AccountState; onState: (s: AccountS
     reset: L('Yeni şifre', 'New password')
   }[mode]
 
+  const lead = {
+    signIn: L('Kaldığın yerden devam et. Projelerin ve ayarların seni bekliyor.', 'Pick up where you left off. Your projects and settings are waiting.'),
+    signUp: L('Bir dakikada hazır: ücretsiz, açık kaynak, kart gerekmez.', 'Ready in a minute: free, open source, no card needed.'),
+    verify: '',
+    forgot: L('E-posta adresine bir sıfırlama kodu gönderelim.', 'We will send a reset code to your email address.'),
+    reset: L('En az 8 karakterlik yeni bir şifre seç.', 'Choose a new password of at least 8 characters.')
+  }[mode]
+
   return (
     <div className="gate">
-      <form className="gate-card" onSubmit={submit}>
-        <div className="gate-brand">
-          <ForgeMark size={44} />
-          <div>
+      <GateStory />
+      <main className="gate-panel">
+        <form className="gate-card" onSubmit={submit}>
+          <div className="gate-brand gate-brand-compact">
+            <ForgeMark size={36} />
             <b>AssetForge</b>
-            <span className="muted small">{L('Oyun asset fabrikası', 'Game asset factory')}</span>
           </div>
-        </div>
-        {(mode === 'signIn' || mode === 'signUp') && (
-          <div className="gate-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={mode === 'signIn'} className={mode === 'signIn' ? 'active' : ''} onClick={() => go('signIn')}>
-              {L('Giriş yap', 'Sign in')}
-            </button>
-            <button type="button" role="tab" aria-selected={mode === 'signUp'} className={mode === 'signUp' ? 'active' : ''} onClick={() => go('signUp')}>
-              {L('Kayıt ol', 'Sign up')}
-            </button>
-          </div>
-        )}
-        <h1 className="gate-title">{title}</h1>
-        {info && <div className="set-note plain small">{info}</div>}
-        {error && (
-          <div className="set-note warn small" role="alert">
-            {error}
-          </div>
-        )}
+          {(mode === 'signIn' || mode === 'signUp') && (
+            <div className="gate-tabs" role="tablist">
+              <button type="button" role="tab" aria-selected={mode === 'signIn'} className={mode === 'signIn' ? 'active' : ''} onClick={() => go('signIn')}>
+                {L('Giriş yap', 'Sign in')}
+              </button>
+              <button type="button" role="tab" aria-selected={mode === 'signUp'} className={mode === 'signUp' ? 'active' : ''} onClick={() => go('signUp')}>
+                {L('Kayıt ol', 'Sign up')}
+              </button>
+            </div>
+          )}
+          <h1 className="gate-title">{title}</h1>
+          {lead && <p className="gate-lead">{lead}</p>}
+          {info && <div className="set-note plain small">{info}</div>}
+          {error && (
+            <div className="set-note warn small" role="alert">
+              {error}
+            </div>
+          )}
 
-        {mode === 'signUp' && (
-          <label className="field">
-            <span className="field-label">{L('Adınız', 'Your name')}</span>
-            <input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-          </label>
-        )}
-        {(mode === 'signIn' || mode === 'signUp' || mode === 'forgot') && (
-          <label className="field">
-            <span className="field-label">{L('E-posta', 'Email')}</span>
-            <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus={mode !== 'signUp'} />
-          </label>
-        )}
-        {(mode === 'signIn' || mode === 'signUp' || mode === 'reset') && (
-          <label className="field">
-            <span className="field-label">{mode === 'reset' ? L('Yeni şifre', 'New password') : L('Şifre', 'Password')}</span>
-            <input
-              className="input"
-              type="password"
-              autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoFocus={mode === 'reset'}
-            />
-            {mode !== 'signIn' && <span className="field-help">{L('En az 8 karakter', 'At least 8 characters')}</span>}
-          </label>
-        )}
-        {mode === 'verify' && (
-          <>
-            <p className="muted small">
-              {L(`${email} adresine gelen e-postadaki 6 haneli kodu girin.`, `Enter the 6-digit code from the email sent to ${email}.`)}{' '}
-              {L(
-                'E-postada kod yerine bağlantı varsa: bağlantıya sağ tıklayıp adresini kopyalayın ve buraya yapıştırın.',
-                'If the email holds a link instead of a code: right-click the link, copy its address and paste it here.'
-              )}
-            </p>
+          {mode === 'signUp' && (
             <label className="field">
-              <span className="field-label">{L('Kod ya da bağlantı', 'Code or link')}</span>
+              <span className="field-label">{L('Adınız', 'Your name')}</span>
+              <input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+            </label>
+          )}
+          {(mode === 'signIn' || mode === 'signUp' || mode === 'forgot') && (
+            <label className="field">
+              <span className="field-label">{L('E-posta', 'Email')}</span>
+              <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus={mode !== 'signUp'} />
+            </label>
+          )}
+          {(mode === 'signIn' || mode === 'signUp' || mode === 'reset') && (
+            <label className="field">
+              <span className="field-label">{mode === 'reset' ? L('Yeni şifre', 'New password') : L('Şifre', 'Password')}</span>
               <input
-                className={`input${/^https?:/i.test(code) ? '' : ' gate-code'}`}
-                autoComplete="one-time-code"
-                maxLength={2048}
-                spellCheck={false}
-                value={code}
-                onChange={(e) => {
-                  const v = e.target.value.trim()
-                  setCode(/^https?:/i.test(v) ? v : e.target.value.replace(/[^\d\s]/g, ''))
-                }}
-                autoFocus
+                className="input"
+                type="password"
+                autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoFocus={mode === 'reset'}
               />
+              {mode !== 'signIn' && <span className="field-help">{L('En az 8 karakter', 'At least 8 characters')}</span>}
             </label>
-          </>
-        )}
-        {mode === 'signUp' && (
-          <>
-            <label className="gate-check">
-              <input type="checkbox" checked={usage} onChange={(e) => setUsage(e.target.checked)} />
-              <span>
-                {L(
-                  'AssetForge’u geliştirmek için hangi sayfaları açtığımı paylaş (isteğe bağlı, sonra Ayarlar’dan kapatılabilir)',
-                  'Share which pages I open to help improve AssetForge (optional, can be turned off later in Settings)'
-                )}
-              </span>
-            </label>
-            <p className="dim small gate-privacy">
-              {L(
-                'Hesabınız için e-posta adresiniz, adınız, kayıt ve son giriş zamanınız, AssetForge sürümünüz, işletim sisteminiz ve arayüz diliniz saklanır. Bulut yedeği açıkken (Ayarlar → Hesabım’dan kapatılabilir) proje dosyanız ve tercihleriniz yalnız sizin görebileceğiniz şekilde hesabınıza kaydedilir. API anahtarları, token’lar, klasör yolları ve model / görsel / ses dosyaları hiç gönderilmez. ',
-                'For your account we store your email address, name, sign-up and last sign-in time, AssetForge version, operating system and interface language. While cloud backup is on (you can turn it off in Settings → My account), your project file and preferences are saved to your account where only you can see them. API keys, tokens, folder paths and model / image / sound files are never sent. '
-              )}
-              <a href={state.privacyUrl} target="_blank" rel="noreferrer">
-                {L('Gizlilik bildirimi', 'Privacy notice')}
-              </a>
-            </p>
-          </>
-        )}
-
-        <button className="btn primary gate-submit" type="submit" disabled={busy}>
-          {busy && <span className="spinner" />}
-          {
-            {
-              signIn: L('Giriş yap', 'Sign in'),
-              signUp: L('Hesap oluştur', 'Create account'),
-              verify: L('Doğrula', 'Verify'),
-              forgot: L('Sıfırlama kodu gönder', 'Send reset code'),
-              reset: L('Şifreyi kaydet ve giriş yap', 'Save password and sign in')
-            }[mode]
-          }
-        </button>
-        {/* E-postada kod yerine bağlantı geldiyse: tıklayınca adres doğrulanır, girilen şifreyle giriş yapılır */}
-        {mode === 'verify' && verifyKind === 'signup' && password && (
-          <button type="button" className="btn ghost gate-submit" disabled={busy} onClick={() => void run(() => window.forge.account.signIn(email, password))}>
-            {L('E-postadaki bağlantıya tıkladım, giriş yap', 'I clicked the link in the email, sign me in')}
-          </button>
-        )}
-
-        <div className="gate-links small">
-          {mode === 'signIn' && (
-            <button type="button" className="link" onClick={() => go('forgot')}>
-              {L('Şifremi unuttum', 'Forgot password')}
-            </button>
           )}
           {mode === 'verify' && (
-            <button type="button" className="link" disabled={busy} onClick={() => void resend()}>
-              {L('Kodu yeniden gönder', 'Send the code again')}
+            <>
+              <p className="muted small">
+                {L(`${email} adresine gelen e-postadaki 6 haneli kodu girin.`, `Enter the 6-digit code from the email sent to ${email}.`)}{' '}
+                {L(
+                  'E-postada kod yerine bağlantı varsa: bağlantıya sağ tıklayıp adresini kopyalayın ve buraya yapıştırın.',
+                  'If the email holds a link instead of a code: right-click the link, copy its address and paste it here.'
+                )}
+              </p>
+              <label className="field">
+                <span className="field-label">{L('Kod ya da bağlantı', 'Code or link')}</span>
+                <input
+                  className={`input${/^https?:/i.test(code) ? '' : ' gate-code'}`}
+                  autoComplete="one-time-code"
+                  maxLength={2048}
+                  spellCheck={false}
+                  value={code}
+                  onChange={(e) => {
+                    const v = e.target.value.trim()
+                    setCode(/^https?:/i.test(v) ? v : e.target.value.replace(/[^\d\s]/g, ''))
+                  }}
+                  autoFocus
+                />
+              </label>
+            </>
+          )}
+          {mode === 'signUp' && (
+            <>
+              <label className="gate-check">
+                <input type="checkbox" checked={usage} onChange={(e) => setUsage(e.target.checked)} />
+                <span>
+                  {L(
+                    'AssetForge’u geliştirmek için hangi sayfaları açtığımı paylaş (isteğe bağlı, sonra Ayarlar’dan kapatılabilir)',
+                    'Share which pages I open to help improve AssetForge (optional, can be turned off later in Settings)'
+                  )}
+                </span>
+              </label>
+              <details className="gate-privacy small">
+                <summary>{L('Hesabım için neler saklanır?', 'What is stored for my account?')}</summary>
+                {L(
+                  'Hesabınız için e-posta adresiniz, adınız, kayıt ve son giriş zamanınız, AssetForge sürümünüz, işletim sisteminiz ve arayüz diliniz saklanır. Bulut yedeği açıkken (Ayarlar → Hesabım’dan kapatılabilir) proje dosyanız ve tercihleriniz yalnız sizin görebileceğiniz şekilde hesabınıza kaydedilir. API anahtarları, token’lar, klasör yolları ve model / görsel / ses dosyaları hiç gönderilmez. ',
+                  'For your account we store your email address, name, sign-up and last sign-in time, AssetForge version, operating system and interface language. While cloud backup is on (you can turn it off in Settings → My account), your project file and preferences are saved to your account where only you can see them. API keys, tokens, folder paths and model / image / sound files are never sent. '
+                )}
+                <a href={state.privacyUrl} target="_blank" rel="noreferrer">
+                  {L('Gizlilik bildirimi', 'Privacy notice')}
+                </a>
+              </details>
+            </>
+          )}
+
+          <button className="btn primary gate-submit" type="submit" disabled={busy}>
+            {busy && <span className="spinner" />}
+            {
+              {
+                signIn: L('Giriş yap', 'Sign in'),
+                signUp: L('Hesap oluştur', 'Create account'),
+                verify: L('Doğrula', 'Verify'),
+                forgot: L('Sıfırlama kodu gönder', 'Send reset code'),
+                reset: L('Şifreyi kaydet ve giriş yap', 'Save password and sign in')
+              }[mode]
+            }
+          </button>
+          {/* E-postada kod yerine bağlantı geldiyse: tıklayınca adres doğrulanır, girilen şifreyle giriş yapılır */}
+          {mode === 'verify' && verifyKind === 'signup' && password && (
+            <button type="button" className="btn ghost gate-submit" disabled={busy} onClick={() => void run(() => window.forge.account.signIn(email, password))}>
+              {L('E-postadaki bağlantıya tıkladım, giriş yap', 'I clicked the link in the email, sign me in')}
             </button>
           )}
-          {(mode === 'verify' || mode === 'forgot' || mode === 'reset') && (
-            <button type="button" className="link" onClick={() => go('signIn')}>
-              {L('Girişe dön', 'Back to sign in')}
-            </button>
-          )}
-        </div>
-      </form>
+
+          <div className="gate-links small">
+            {mode === 'signIn' && (
+              <button type="button" className="link" onClick={() => go('forgot')}>
+                {L('Şifremi unuttum', 'Forgot password')}
+              </button>
+            )}
+            {mode === 'verify' && (
+              <button type="button" className="link" disabled={busy} onClick={() => void resend()}>
+                {L('Kodu yeniden gönder', 'Send the code again')}
+              </button>
+            )}
+            {(mode === 'verify' || mode === 'forgot' || mode === 'reset') && (
+              <button type="button" className="link" onClick={() => go('signIn')}>
+                {L('Girişe dön', 'Back to sign in')}
+              </button>
+            )}
+          </div>
+          <p className="gate-trust small">
+            <Icon name="check" size={12} /> {L('Anahtarların ve dosyaların bu bilgisayarda kalır', 'Your keys and files stay on this computer')}
+          </p>
+        </form>
+      </main>
     </div>
+  )
+}
+
+const REPO_URL = 'https://github.com/HErkanuzun/AssetForge'
+
+const KIND_LABEL = (k: NewsKind): string => ({ news: L('Yenilik', 'New'), promo: L('Kampanya', 'Offer'), event: L('Etkinlik', 'Event'), tip: L('İpucu', 'Tip') })[k]
+
+/** Giriş ekranının sol yarısı: ne olduğu, ne yaptığı, duyurular (siteden) ve planlar */
+function GateStory() {
+  const [feed, setFeed] = useState<NewsFeed>(BUILTIN_FEED)
+  const [version, setVersion] = useState('')
+  const [at, setAt] = useState(0)
+  const hover = useRef(false)
+  const lang = getLang()
+  useEffect(() => {
+    let alive = true
+    window.forge.account.news().then(
+      (f) => alive && (f.items.length || f.plans.length) && setFeed(f),
+      () => undefined
+    )
+    window.forge.update.state().then(
+      (u) => alive && setVersion(u.current),
+      () => undefined
+    )
+    return () => {
+      alive = false
+    }
+  }, [])
+  const items = feed.items
+  // Duyurular kendiliğinden döner; fare üstündeyken ya da hareket azaltılmışsa durur
+  useEffect(() => {
+    if (items.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = setInterval(() => !hover.current && setAt((i) => (i + 1) % items.length), 8000)
+    return () => clearInterval(t)
+  }, [items.length])
+  const item = items[at % Math.max(1, items.length)]
+  const features: { icon: Parameters<typeof Icon>[0]['name']; title: string; text: string }[] = [
+    { icon: 'chat', title: L('Anlat', 'Describe'), text: L('Atölye’de oyununun neye ihtiyacı olduğunu yaz; bir plana dönüşsün.', 'Tell the Workshop what your game needs; it becomes a plan.') },
+    { icon: 'flow', title: L('Üret', 'Generate'), text: L('Her parça seçtiğin araca gider: bulut, yerel model ya da ComfyUI.', 'Each part goes to the tool you choose: hosted, local or ComfyUI.') },
+    { icon: 'gauge', title: L('Denetle', 'Check'), text: L('Sonuçlar Proje Kitabı’na göre puanlanır; tutmayan durdurulur.', 'Results are scored against your Project Bible; misses are stopped.') },
+    { icon: 'cube', title: L('Teslim et', 'Deliver'), text: L('Oyuna hazır asset’ler Unreal Engine 5’te doğru klasörlerde.', 'Game-ready assets land in the right folders in Unreal Engine 5.') }
+  ]
+  return (
+    <aside className="gate-story">
+      <header className="gate-brand">
+        <ForgeMark size={40} />
+        <div>
+          <b>AssetForge</b>
+          <span>{L('Yapay zekâ destekli oyun üretim stüdyosu', 'AI-assisted game production studio')}</span>
+        </div>
+      </header>
+
+      <div className="gate-hero">
+        <h1>
+          {L('Oyununun neye ihtiyacı olduğunu anlat.', 'Describe what your game needs.')}
+          <em>{L('Gerisini AssetForge üretsin.', 'AssetForge makes the rest.')}</em>
+        </h1>
+        <p>
+          {L(
+            'Planlar, seçtiğin yapay zekâ araçlarıyla üretir, kalitesini denetler ve oyuna hazır halde Unreal Engine’e teslim eder. Modeller, dokular, ses, müzik, hareket, VFX ve arayüz tek bir yerde.',
+            'It plans, generates with the AI tools you choose, checks the quality and delivers game-ready results into Unreal Engine. Models, textures, sound, music, motion, VFX and UI in one place.'
+          )}
+        </p>
+      </div>
+
+      <ol className="gate-features">
+        {features.map((f, i) => (
+          <li key={f.title} style={{ animationDelay: `${0.08 * i + 0.1}s` }}>
+            <span className="gate-feat-icon">
+              <Icon name={f.icon} size={16} />
+            </span>
+            <b>{f.title}</b>
+            <span>{f.text}</span>
+          </li>
+        ))}
+      </ol>
+
+      {item && (
+        <section className="gate-news" aria-live="polite" onMouseEnter={() => (hover.current = true)} onMouseLeave={() => (hover.current = false)}>
+          <div className="gate-news-item" key={item.id}>
+            <span className={`gate-tag k-${item.kind}`}>{KIND_LABEL(item.kind)}</span>
+            <b>{pickText(item.title, lang)}</b>
+            <p>{pickText(item.body, lang)}</p>
+            {item.url && (
+              <a className="gate-news-cta" href={item.url} target="_blank" rel="noreferrer">
+                {pickText(item.cta, lang) || L('Ayrıntılar', 'Learn more')} →
+              </a>
+            )}
+          </div>
+          {items.length > 1 && (
+            <div className="gate-dots" role="tablist" aria-label={L('Duyurular', 'Announcements')}>
+              {items.map((x, i) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === at % items.length}
+                  aria-label={pickText(x.title, lang)}
+                  className={i === at % items.length ? 'on' : ''}
+                  onClick={() => setAt(i)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {feed.plans.length > 0 && (
+        <section className={`gate-plans${feed.plans.length === 1 ? ' solo' : ''}`}>
+          {feed.plans.map((p) => (
+            <div key={p.id} className={`gate-plan${p.highlight ? ' hl' : ''}`}>
+              <div className="gate-plan-head">
+                <b>{pickText(p.name, lang)}</b>
+                {p.price && <span className="gate-price">{pickText(p.price, lang)}</span>}
+              </div>
+              {p.note && <p className="gate-plan-note">{pickText(p.note, lang)}</p>}
+              <ul>
+                {p.features.map((f, i) => (
+                  <li key={i}>
+                    <Icon name="check" size={12} />
+                    {pickText(f, lang)}
+                  </li>
+                ))}
+              </ul>
+              {p.url && (
+                <a className="btn ghost small" href={p.url} target="_blank" rel="noreferrer">
+                  {pickText(p.cta, lang) || L('İncele', 'See more')}
+                </a>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+
+      <footer className="gate-foot">
+        {version && <span>v{version}</span>}
+        <span>{L('Açık kaynak · AGPL-3.0', 'Open source · AGPL-3.0')}</span>
+        <a href={`${DOCS_URL}${lang}/guide/`} target="_blank" rel="noreferrer">
+          {L('Belgeler', 'Docs')}
+        </a>
+        <a href={REPO_URL} target="_blank" rel="noreferrer">
+          GitHub
+        </a>
+      </footer>
+    </aside>
   )
 }

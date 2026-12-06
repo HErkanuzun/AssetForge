@@ -91,6 +91,8 @@ caller's own rows only. The maintainer's admins can see their size and count in 
 - The data is stored in the maintainer's [Supabase](https://supabase.com) project and is only visible to its
   admins. It is not sold or shared.
 - The session on your computer is encrypted with Windows (the same protection as the API keys).
+- The sign-in screen downloads its announcements and plans from the documentation site (`news.json` on GitHub
+  Pages) at most every 6 hours. The request carries nothing about you: no account, no cookies, no version.
 
 ## Set up the account server (maintainers)
 
@@ -168,6 +170,50 @@ AssetForge it stays awake. If it is paused, signed-in people keep working offlin
 project from the Supabase dashboard.
 
 **Turn accounts off**: `npm run account:setup -- --off`, then build.
+
+## Announcements and plans on the sign-in screen (maintainers)
+
+The left half of the sign-in screen shows what AssetForge does, a rotating set of announcements and the
+membership plans. They come from [`docs/news.json`](../news.json), which the documentation site publishes at
+`https://herkanuzun.github.io/AssetForge/news.json`; edit the file and push to `main`, and installed apps pick
+it up within 6 hours, without an update. Without internet the app shows the last copy it downloaded, or a
+built-in set.
+
+```json
+{
+  "items": [
+    {
+      "id": "spring-sale",
+      "kind": "promo",
+      "title": { "tr": "Bahar kampanyası", "en": "Spring offer" },
+      "body": { "tr": "…", "en": "…" },
+      "url": "https://example.com/offer",
+      "cta": { "tr": "İncele", "en": "See the offer" },
+      "from": "2027-03-01",
+      "until": "2027-03-31"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pro",
+      "name": "Pro",
+      "price": { "tr": "Yakında", "en": "Coming soon" },
+      "note": { "tr": "…", "en": "…" },
+      "features": [{ "tr": "…", "en": "…" }],
+      "highlight": false,
+      "url": "https://example.com/pro",
+      "cta": { "tr": "Haber ver", "en": "Notify me" }
+    }
+  ]
+}
+```
+
+- `kind`: `news` (New), `promo` (Offer), `event` (Event) or `tip` (Tip). Any text can be a plain string or
+  `{ "tr": …, "en": … }`.
+- Plain text only, no HTML. Links must be `https://` and open in the browser.
+- `from` / `until` (YYYY-MM-DD, inclusive) schedule an announcement. At most 8 announcements and 4 plans are
+  shown; longer texts are cut (title 90, body 320 characters).
+- `FORGE_NEWS_URL=<url>` points a development build at another feed, `FORGE_NEWS_URL=off` turns it off.
 
 ## Host the web version (maintainers)
 

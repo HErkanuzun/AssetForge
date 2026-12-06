@@ -1,0 +1,50 @@
+{
+  "$comment": "Sign-in screen announcements and plans. Published with the docs site at /news.json; the app reads it at most every 6 hours. Plain text only, https links only. Format: docs/guide/accounts.md#announcements-and-plans-on-the-sign-in-screen-maintainers",
+  "items": [
+    {
+      "id": "v052-design",
+      "kind": "news",
+      "title": { "tr": "Yeni görünüm ve üretim zaman çizelgesi", "en": "A new look and the production timeline" },
+      "body": {
+        "tr": "Geniş ekranlarda her şey içeriğine göre boyutlanıyor; kuyruktaki işler adım adım bir zaman çizelgesinde. Giriş ekranı da yenilendi.",
+        "en": "On wide screens everything is sized to its content, and queued jobs show as a step-by-step timeline. The sign-in screen is new too."
+      },
+      "url": "https://github.com/HErkanuzun/AssetForge/releases/latest",
+      "cta": { "tr": "Sürüm notları", "en": "Release notes" }
+    },
+    {
+      "id": "quality",
+      "kind": "news",
+      "title": { "tr": "Kalite denetimi ve model karnesi", "en": "Quality checks and the model scorecard" },
+      "body": {
+        "tr": "Her sonuç Proje Kitabı’na göre denetlenir; art arda hatada üretim durur, en iyi deneme korunur. Hangi modelin projende gerçekten iyi iş çıkardığını karnede görürsün.",
+        "en": "Every result is checked against your Project Bible; production stops after failures in a row and the best attempt is kept. The scorecard shows which model really delivers on your project."
+      },
+      "url": "https://herkanuzun.github.io/AssetForge/en/guide/pipelines/",
+      "cta": { "tr": "Nasıl çalışır", "en": "How it works" }
+    },
+    {
+      "id": "tools",
+      "kind": "tip",
+      "title": { "tr": "Araçlarını sen seç", "en": "Pick your own tools" },
+      "body": {
+        "tr": "Bulut servisleri, yerel modeller, herhangi bir ComfyUI workflow’u ya da kendi API’n: her adımın üreticisi değiştirilebilir.",
+        "en": "Hosted services, local models, any ComfyUI workflow or your own API: the generator of every step can be swapped."
+      }
+    }
+  ],
+  "plans": [
+    {
+      "id": "free",
+      "name": { "tr": "Ücretsiz", "en": "Free" },
+      "price": { "tr": "Açık kaynak", "en": "Open source" },
+      "features": [
+        { "tr": "Tüm stüdyolar ve hatlar", "en": "Every studio and pipeline" },
+        { "tr": "Kendi anahtarların ya da yerel modeller", "en": "Your own keys or local models" },
+        { "tr": "Unreal Engine 5’e teslim", "en": "Delivery into Unreal Engine 5" },
+        { "tr": "Projelerinin bulut yedeği", "en": "Cloud backup of your projects" }
+      ],
+      "highlight": true
+    }
+  ]
+}

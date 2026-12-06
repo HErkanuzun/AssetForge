@@ -52,6 +52,9 @@ About **88 %** of the way to 1.0. The core pipeline and every content type (soun
 | Adaptive layout (wide and 21:9 screens) and production queue search / filter / sort | ✅ Done in 0.49 |
 | Quality settings per production kind (stop after failures in a row, AI setup), model scorecard and capability map | ✅ Done in 0.50 |
 | Picture-in-picture production window with zoom transitions into the queue | ✅ Done in 0.51 |
+| Full-window sign-in screen with announcements and plans from the website | ✅ Done in 0.52 |
+| Content-sized layout on wide screens and a step timeline for jobs | ✅ Done in 0.52 |
+| Pre-release channel from a `development` branch | ✅ Done in 0.52 |
 
 ## Direction
 

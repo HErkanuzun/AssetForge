@@ -143,6 +143,7 @@ import {
   verifyAccount,
   whenAccountActive
 } from './account/account'
+import { getNews } from './account/news'
 import { shellEscalation } from './web/policy'
 import { syncWebServer, webError, webRunning, webUrls, type Handler } from './web/server'
 import { createInvite, listInvites, listUsers, ownerSet, removeUser, revokeInvite, setOwner, setRole } from './web/access'
@@ -845,6 +846,8 @@ function registerIpc(): void {
   handle('account:delete', () => deleteAccount())
   handle('account:admin', () => adminUsers())
   handle('account:track', (page: string) => trackPage(page))
+  // Giriş ekranının duyuruları ve planları (girişten önce de açık: account: kanalı)
+  handle('account:news', () => getNews())
   handle('cloud:state', () => cloudState())
   handle('cloud:sync', () => syncCloud())
   handle('cloud:list', () => listCloudProjects())

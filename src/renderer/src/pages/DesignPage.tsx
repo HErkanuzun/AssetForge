@@ -275,7 +275,7 @@ export default function DesignPage() {
   const set = (patch: Partial<GameDesign>) => update((pr) => ({ ...pr, design: { ...normalizeDesign(pr.design), ...patch, updatedAt: Date.now() } }))
 
   return (
-    <div className="page design">
+    <div className="page design doc">
       <PageHead
         icon={<Icon name="spark" size={22} />}
         title={L('Oyun Tasarımı', 'Game Design')}

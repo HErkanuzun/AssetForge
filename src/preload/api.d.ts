@@ -56,6 +56,7 @@ import type {
   UiTheme
 } from '../shared/types'
 import type { LedgerEntry } from '../shared/licenses'
+import type { NewsFeed } from '../shared/news'
 import type { AiAnswer, AiEngine, AiFillResult, AiFormSpec, AiQuestion } from '../shared/aiFill'
 import type { StoryAiRequest, StoryAiResponse } from '../shared/story'
 import type { SoundFile } from '../shared/mix'
@@ -386,6 +387,8 @@ export interface ForgeApi {
     admin(): Promise<AdminUserRow[]>
     /** Sayfa açılışı (yalnızca kullanıcı paylaşmayı kabul ettiyse gönderilir) */
     track(page: string): Promise<void>
+    /** Giriş ekranının duyuruları ve üyelik planları (belge sitesindeki news.json; internet yoksa son indirilen ya da yerleşik içerik) */
+    news(): Promise<NewsFeed>
     onState(cb: (s: AccountState) => void): () => void
   }
   /** Bulut depolama: projeler ve gizli olmayan ayarlar hesaba yedeklenir (server/cloud.sql) */
