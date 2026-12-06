@@ -35,7 +35,18 @@ const section = (v) => {
 }
 const absolute = (md) => md.replace(/\]\((?!https?:|#|mailto:)([^)]+)\)/g, (_, p) => `](${blob}${p.replace(/^\.\//, '')})`)
 
-const body = section(version)
+/** Ön sürüm (0.52.0-dev.1): kendi bölümü yoksa [Unreleased] maddeleri */
+const pre = /^\d+\.\d+\.\d+-/.test(version)
+const unreleased = () => {
+  const k = lines.findIndex((l) => /^## \[Unreleased\]/.test(l))
+  if (k < 0) return ''
+  const end = heads.find((h) => h.i > k)?.i ?? lines.length
+  return lines
+    .slice(k + 1, end)
+    .join('\n')
+    .trim()
+}
+const body = section(version) ?? (pre ? unreleased() : null)
 if (body === null) {
   console.error(`CHANGELOG.md içinde [${version}] bölümü yok`)
   process.exit(1)
@@ -56,7 +67,13 @@ function highlights(md) {
   })
 }
 
-const out = [absolute(body)]
+const out = pre
+  ? [
+      `> **Development pre-release** from the \`development\` branch, for testing. It may be unstable. Installed apps on the stable channel do not update to it; the stable version is always [the latest release](${repo}/releases/latest).`,
+      '',
+      absolute(body) || '_No changes listed yet since the last stable release._'
+    ]
+  : [absolute(body)]
 if (since) {
   const k = heads.findIndex((h) => h.v === version)
   const stop = heads.findIndex((h) => h.v === since)

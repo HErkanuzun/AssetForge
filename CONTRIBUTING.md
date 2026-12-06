@@ -81,6 +81,9 @@ npm version 0.4.3 -m "Release v%s"   # updates READMEs, ROADMAP, llms.txt and CH
 git push origin main v0.4.3          # CI builds the installer and publishes the release with the CHANGELOG notes
 ```
 
+Pre-releases come from the `development` branch (`npm run release:pre`, tags `vX.Y.Z-dev.N`); stable installs never
+update to them. See [docs/RELEASING.md](docs/RELEASING.md#branches-and-pre-releases).
+
 ### Repository settings the pull request automation expects (maintainers)
 
 - **Settings → Actions → General → Workflow permissions:** keep "Read repository contents" (the workflows ask for more where they need it).

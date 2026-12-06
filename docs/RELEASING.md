@@ -36,6 +36,34 @@ not touched:
 FORGE_PROJECT_DIR=<empty folder> FORGE_SNAPSHOT=<file.png> dist/win-unpacked/AssetForge.exe --user-data-dir=<empty folder>
 ```
 
+## Branches and pre-releases
+
+| Branch | What it is | Releases |
+|---|---|---|
+| `main` | Stable line | `vX.Y.Z`, marked **Latest** on GitHub; every installed app updates to it |
+| `development` | Work in progress, tried out before it reaches `main` | `vX.Y.Z-dev.N`, marked **Pre-release** |
+
+Cut a pre-release from `development`:
+
+```sh
+git switch development
+npm run check
+npm run release:pre                         # 0.51.1 → 0.52.0-dev.0, then 0.52.0-dev.1 …; commits and tags
+git push origin development --follow-tags   # CI builds it and publishes it as a Pre-release
+```
+
+[`scripts/release-pre.mjs`](../scripts/release-pre.mjs) only changes the version in `package.json` and
+`package-lock.json`; the READMEs, ROADMAP and CHANGELOG stay as they are, and the release notes come from the
+"Unreleased" section. The release workflow marks any tag with a pre-release suffix as a GitHub Pre-release and
+keeps **Latest** on the stable version.
+
+Update channels follow the installed version: a stable install (`0.51.1`) only looks at **Latest**, so it never
+receives a pre-release. A pre-release install (`0.52.0-dev.0`) receives the newer pre-releases of its own
+channel. To go back to stable, install the latest stable version over it.
+
+To bring stable work into `development`: `git switch development && git merge main`. When `development` is
+ready, merge it into `main` and release it the usual way (`npm run release:minor`).
+
 ## Code signing
 
 Without a certificate the build is unsigned: Windows SmartScreen warns on first launch ("More info → Run

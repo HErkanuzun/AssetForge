@@ -92,6 +92,9 @@ export function updateState(): UpdateState {
   return state
 }
 
+/** Sürüm bir ön sürüm mü (semver ön sürüm eki: 0.52.0-dev.1) */
+export const isPrerelease = (version: string): boolean => /^\d+\.\d+\.\d+-[0-9A-Za-z.-]+$/.test(version)
+
 async function load(): Promise<AppUpdater | null> {
   if (state.mode === 'dev' && !process.env.FORGE_UPDATE_URL) return null
   if (updater) return updater
@@ -102,7 +105,8 @@ async function load(): Promise<AppUpdater | null> {
   autoUpdater.autoDownload = false
   // İndirildiyse ve kullanıcı "şimdi kur" demediyse uygulama kapanırken kurulur (deneme beslemesinde asla)
   autoUpdater.autoInstallOnAppQuit = state.mode === 'installed' && !dryRun()
-  autoUpdater.allowPrerelease = false
+  // Kararlı kurulum yalnız kararlı sürümleri alır; development dalından kurulan ön sürüm (ör. 0.52.0-dev.1) yalnız kendi kanalındaki yeni ön sürümleri
+  autoUpdater.allowPrerelease = isPrerelease(app.getVersion())
   // Web kurulum paketi kullanılmıyor (tam NSIS kurulumu + blockmap)
   autoUpdater.disableWebInstaller = true
   autoUpdater.logger = { info: (m) => deps?.log('info', `[update] ${m}`), warn: (m) => deps?.log('warn', `[update] ${m}`), error: (m) => deps?.log('error', `[update] ${m}`), debug: () => undefined }

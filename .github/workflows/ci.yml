@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
   pull_request:
 
 # Read-only by default. Pull requests from forks always get a read-only token and no secrets.

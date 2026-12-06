@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Pre-release channel:** a separate `development` branch publishes pre-releases (`vX.Y.Z-dev.N`, marked Pre-release on GitHub) for trying out work before it reaches the stable version. Stable installs never update to a pre-release; a pre-release install receives the newer pre-releases of its own channel. Maintainers cut one with `npm run release:pre` ([Releasing](docs/RELEASING.md#branches-and-pre-releases)).
+
 ## [0.51.1] - 2026-12-06
 
 ### Fixed

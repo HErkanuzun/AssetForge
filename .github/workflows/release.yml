@@ -35,7 +35,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           PREV=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName' || true)
-          if [ -n "$PREV" ] && [ "$PREV" != "${{ github.ref_name }}" ]; then
+          # Ön sürüm etiketi (v0.52.0-dev.1): yalnız [Unreleased] maddeleri, önceki sürümlerin özeti yok
+          if [[ "${{ github.ref_name }}" == *-* ]]; then
+            node scripts/release-notes.mjs ${{ github.ref_name }} > release-notes.md
+          elif [ -n "$PREV" ] && [ "$PREV" != "${{ github.ref_name }}" ]; then
             node scripts/release-notes.mjs ${{ github.ref_name }} --since "$PREV" > release-notes.md
           else
             node scripts/release-notes.mjs ${{ github.ref_name }} > release-notes.md
@@ -48,6 +51,10 @@ jobs:
             dist/AssetForge-Setup-*.exe
             dist/AssetForge-Setup-*.exe.blockmap
             dist/latest.yml
+            dist/dev.yml
             dist/AssetForge-*-Portable.exe
           body_path: release-notes.md
-          make_latest: true
+          # Etikette ön sürüm eki varsa (v0.52.0-dev.1) GitHub'da "Pre-release" olur ve "Latest" kararlı sürümde kalır:
+          # kararlı kurulumların otomatik güncellemesi yalnız Latest'e bakar
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') }}
