@@ -4,7 +4,7 @@
 //   0.52.0-dev.0  → 0.52.0-dev.1
 // package.json ve package-lock.json sürümünü yazar, "Pre-release vX" commit'i ve vX etiketi oluşturur.
 // README, ROADMAP ve CHANGELOG değişmez: ön sürümün notu [Unreleased] maddelerinden çıkar.
-// Yayınlamak için: git push origin development --follow-tags  (GitHub Actions derler, "Pre-release" olarak yayınlar)
+// Yayınlamak için: git push origin development && git push origin vX  (etiketi tek başına gönder: GitHub tek seferde üçten fazla etiket gelirse derlemeyi başlatmaz)
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -46,5 +46,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   git('add', 'package.json', 'package-lock.json')
   git('commit', '-q', '-m', `Pre-release v${next}`)
   git('tag', '-a', `v${next}`, '-m', `Pre-release v${next}`)
-  console.log(`v${next} hazır. Yayınlamak için: git push origin development --follow-tags`)
+  console.log(`v${next} hazır. Yayınlamak için: git push origin development && git push origin v${next}`)
 }

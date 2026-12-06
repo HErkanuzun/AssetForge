@@ -49,13 +49,17 @@ Cut a pre-release from `development`:
 git switch development
 npm run check
 npm run release:pre                         # 0.51.1 → 0.52.0-dev.0, then 0.52.0-dev.1 …; commits and tags
-git push origin development --follow-tags   # CI builds it and publishes it as a Pre-release
+git push origin development
+git push origin v0.52.0-dev.1               # push the tag on its own: CI builds it and publishes it as a Pre-release
 ```
 
 [`scripts/release-pre.mjs`](../scripts/release-pre.mjs) only changes the version in `package.json` and
 `package-lock.json`; the READMEs, ROADMAP and CHANGELOG stay as they are, and the release notes come from the
 "Unreleased" section. The release workflow marks any tag with a pre-release suffix as a GitHub Pre-release and
 keeps **Latest** on the stable version.
+
+Push a tag by itself rather than with `--follow-tags`: GitHub starts no workflow when more than three tags arrive in
+one push. If that happens, start the build by hand: `gh workflow run release.yml --ref v0.52.0-dev.1`.
 
 Update channels follow the installed version: a stable install (`0.51.1`) only looks at **Latest**, so it never
 receives a pre-release. A pre-release install (`0.52.0-dev.0`) receives the newer pre-releases of its own
