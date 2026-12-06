@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-06
+
 ### Added
 - **Production window (picture in picture):** when production starts, a small live window appears in the bottom-right corner of every page: how many jobs are done, the running job with its steps advancing one after another, and what is up next. Click it and it grows into the production queue with a smooth zoom transition (the job it showed is selected); the new minimize button in the queue shrinks it back into the corner and returns to the page you were on. It stays out of the producer panel's way, keeps notifications above it, shows a summary when everything is finished and closes by itself. Hiding it does not stop production.
 
