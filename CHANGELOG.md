@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-06
+
 ### Added
 - **Settings → Quality:** one place for quality rules, per production kind (3D model, 2D image, texture, sound, music, animation, VFX). **Failures in a row** stops the rest of a batch of that kind when it keeps failing the quality check (default 3: if the first three of ten models fail, the other seven do not spend credits; a passing job resets the count). **Threshold**, **Retries** and **If not met** override the pipeline's Quality Check step. The reviewer's strictness, which criteria matter most or not at all (brief, palette, proportions, style, technical, cleanliness) and a free note apply to every quality check.
 - **Set up quality with AI:** describe what you want ("be lenient with sounds, stop 3D after 2 failures") and Claude suggests the changes; you see the list before applying.
