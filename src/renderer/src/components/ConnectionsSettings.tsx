@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Ayarlar: yapay zeka sağlayıcıları ve görev atamaları (ModelSettings), MCP sunucusu ve dış araçlar (McpSettings)
 import { CardHead } from './overlay'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { LlmProvider, LlmRoles, McpServerConfig, McpServerStatus } from '../../../shared/types'
+import { providerUsable, rolesInUse } from '../../../shared/llmReady'
 import { useStore } from '../store'
 import { Icon } from './icons'
 import { Toggle } from './ui'
@@ -70,17 +71,45 @@ function useSettingsPatch() {
 /** Yapay zeka sağlayıcıları ve görev atamaları */
 export function ModelSettings() {
   const { s, patch, toast } = useSettingsPatch()
+  const { setSettings } = useStore()
   const [keys, setKeys] = useState<Record<string, string>>({})
   const [testing, setTesting] = useState('')
+  const [claudeKey, setClaudeKey] = useState('')
+  const [busy, setBusy] = useState('')
   const custom = s.llmProviders.filter((p) => !p.builtin)
+  const use = rolesInUse(s)
+  const allOnClaude = Object.values(s.llmRoles).every((id) => id === 'claude')
 
   const setProviders = (list: LlmProvider[]) => patch({ llmProviders: list })
   const editProvider = (id: string, ch: Partial<LlmProvider>) => setProviders(custom.map((p) => (p.id === id ? { ...p, ...ch } : p)))
   const setRole = (role: keyof LlmRoles, id: string) => patch({ llmRoles: { ...s.llmRoles, [role]: id } })
 
+  // Sağlayıcı anahtarı alandan çıkınca kaydedilir. "Test"e basınca alan, tıklamadan hemen önce odağı bırakır: test, bu
+  // kaydı bekler (önceden anahtar kaydedilmeden test edilip "anahtar yok" hatası veriyordu).
+  const keysRef = useRef(keys)
+  keysRef.current = keys
+  const saving = useRef<Record<string, Promise<void>>>({})
+  const flushKey = (id: string): Promise<void> => {
+    if (id in saving.current) return saving.current[id]
+    const v = keysRef.current[id]
+    if (v === undefined) return Promise.resolve()
+    const job = (async () => {
+      try {
+        await patch({ providerKeys: { [id]: v } })
+        setKeys(({ [id]: _x, ...rest }) => rest)
+        toast(v ? L('Anahtar kaydedildi', 'Key saved') : L('Anahtar silindi', 'Key removed'), 'ok')
+      } finally {
+        delete saving.current[id]
+      }
+    })()
+    saving.current[id] = job
+    return job
+  }
+
   const test = async (id: string) => {
     setTesting(id)
     try {
+      await flushKey(id)
       toast(L('Bağlantı tamam — ', 'Connection OK — ') + (await window.forge.llm.test(id)), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -89,11 +118,65 @@ export function ModelSettings() {
     }
   }
 
+  const saveClaudeKey = async () => {
+    setBusy('claudeKey')
+    try {
+      const r = await window.forge.keys.save('anthropic', claudeKey)
+      setSettings(r.settings)
+      setClaudeKey('')
+      toast(r.message, r.warn ? 'info' : 'ok')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const auto = async () => {
+    setBusy('auto')
+    try {
+      const r = await window.forge.llm.auto()
+      setSettings(r.settings)
+      if (r.message) toast(r.message, 'ok')
+      else
+        toast(
+          L(
+            'Bağlı bir yapay zekâ bulunamadı. Claude API anahtarını yukarıya yapıştırın ya da aşağıdaki kartta Claude Code / Codex’e giriş yapın.',
+            'No connected AI found. Paste a Claude API key above, or sign in to Claude Code / Codex in the card below.'
+          ),
+          'info'
+        )
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const label = (p: LlmProvider) =>
+    `${p.name} · ${p.model || (p.kind === 'cli' ? L('varsayılan model', 'default model') : '?')}${providerUsable(p, !!p.hasKey) ? '' : L(' · anahtar yok', ' · no key')}`
   const roleOpts = s.llmProviders.map((p) => (
     <option key={p.id} value={p.id}>
-      {p.name} · {p.model || (p.kind === 'cli' ? L('varsayılan model', 'default model') : '?')}
+      {label(p)}
     </option>
   ))
+  // Atanan kullanılamıyorsa görevin gerçekte neyle çalıştığı
+  const roleNote = (role: keyof LlmRoles) => {
+    const u = use[role]
+    if (!u.usable)
+      return (
+        <span className="small" style={{ gridColumn: 2, color: 'var(--warn, #fbbf24)' }}>
+          {L('Bağlı bir yapay zekâ yok: anahtar girin ya da “Otomatik seç”e basın', 'No AI connected: enter a key or press “Pick automatically”')}
+        </span>
+      )
+    if (u.used.id !== u.assigned.id)
+      return (
+        <span className="small muted" style={{ gridColumn: 2 }}>
+          {L(`${u.assigned.name} kullanılamıyor; şu an ${u.used.name} çalışıyor`, `${u.assigned.name} is not usable; ${u.used.name} is running instead`)}
+        </span>
+      )
+    return null
+  }
 
   return (
     <section className="card">
@@ -115,7 +198,46 @@ export function ModelSettings() {
       />
       <div className="prov">
         <b>Claude (Anthropic)</b>
-        <span className="muted small">{L('Anthropic API · anahtar “Hesaplar ve API”de', 'Anthropic API · key in “Accounts and API”')}</span>
+        {s.hasKeys.anthropic ? (
+          <span className="muted small">
+            {L('Anthropic API · ✓ anahtar kayıtlı', 'Anthropic API · ✓ key saved')}
+            {!allOnClaude && (
+              <>
+                {' · '}
+                <button
+                  className="btn small ghost"
+                  disabled={busy === 'useClaude'}
+                  onClick={async () => {
+                    setBusy('useClaude')
+                    try {
+                      setSettings(await window.forge.llm.assignClaude())
+                      toast(L('Görevler Claude API’ye atandı', 'Tasks assigned to the Claude API'), 'ok')
+                    } finally {
+                      setBusy('')
+                    }
+                  }}
+                >
+                  {L('Görevlerde kullan', 'Use for tasks')}
+                </button>
+              </>
+            )}
+          </span>
+        ) : (
+          <div className="row" style={{ gap: 6 }}>
+            <input
+              className="input"
+              type="password"
+              value={claudeKey}
+              placeholder={L('API anahtarı (sk-ant-api…)', 'API key (sk-ant-api…)')}
+              title={L('Yapıştırın (Ctrl+V ya da sağ tık). Kaydetmeden önce Claude’a sorulur.', 'Paste it (Ctrl+V or right-click). It is checked with Claude before saving.')}
+              onChange={(e) => setClaudeKey(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && claudeKey.trim() && void saveClaudeKey()}
+            />
+            <button className="btn small primary" disabled={!claudeKey.trim() || busy === 'claudeKey'} onClick={() => void saveClaudeKey()}>
+              {busy === 'claudeKey' ? <span className="spinner" /> : L('Bağlan', 'Connect')}
+            </button>
+          </div>
+        )}
         <select className="input" value={s.claudeModel} onChange={(e) => patch({ claudeModel: e.target.value })} title={L('Claude modeli', 'Claude model')}>
           {CLAUDE_MODELS.map((m) => (
             <option key={m.value} value={m.value}>
@@ -171,14 +293,11 @@ export function ModelSettings() {
                 className="input"
                 type="password"
                 placeholder={p.hasKey ? L('•••• kayıtlı', '•••• saved') : L('anahtar (ops.)', 'key (opt.)')}
+                title={L('Yapıştırın (Ctrl+V ya da sağ tık); alandan çıkınca ya da Enter’la kaydedilir', 'Paste it (Ctrl+V or right-click); saved when you leave the field or press Enter')}
                 value={keys[p.id] ?? ''}
                 onChange={(e) => setKeys({ ...keys, [p.id]: e.target.value })}
-                onBlur={async () => {
-                  if (keys[p.id] === undefined) return
-                  await patch({ providerKeys: { [p.id]: keys[p.id] } })
-                  setKeys(({ [p.id]: _x, ...rest }) => rest)
-                  toast(L('Anahtar kaydedildi', 'Key saved'), 'ok')
-                }}
+                onKeyDown={(e) => e.key === 'Enter' && void flushKey(p.id)}
+                onBlur={() => void flushKey(p.id).catch((e: Error) => toast(e.message, 'error'))}
               />
             </div>
             <div className="row">
@@ -206,31 +325,50 @@ export function ModelSettings() {
         ))}
       </div>
 
-      <h3 style={{ marginTop: 10 }}>{L('Görev atamaları', 'Task assignments')}</h3>
+      <div className="row" style={{ marginTop: 10 }}>
+        <h3 style={{ margin: 0, flex: 1 }}>{L('Görev atamaları', 'Task assignments')}</h3>
+        <button
+          className="btn small"
+          disabled={busy === 'auto'}
+          title={L(
+            'En iyi bağlantıyı seçer ve üç görevi ona atar: Claude API anahtarı varsa o, yoksa bu bilgisayarda giriş yapılmış Claude Code, o da yoksa Codex',
+            'Picks the best connection and assigns all three tasks to it: the Claude API key if there is one, otherwise Claude Code signed in on this computer, otherwise Codex'
+          )}
+          onClick={() => void auto()}
+        >
+          {busy === 'auto' ? <span className="spinner" /> : <Icon name="wand" size={13} />} {L('Otomatik seç', 'Pick automatically')}
+        </button>
+      </div>
       <div className="kv2" style={{ gridTemplateColumns: '190px 1fr', alignItems: 'center' }}>
         <span>{L('Yapımcı asistanı', 'Producer assistant')}</span>
         <select className="input" value={s.llmRoles.assistant} onChange={(e) => setRole('assistant', e.target.value)}>
           {roleOpts}
         </select>
+        {roleNote('assistant')}
         <span>{L('Prompt motoru · Proje Kitabı · hareket', 'Prompt engine · Project Bible · motion')}</span>
         <select className="input" value={s.llmRoles.prompts} onChange={(e) => setRole('prompts', e.target.value)}>
           {roleOpts}
         </select>
+        {roleNote('prompts')}
         <span>{L('Görsel kalite kontrol', 'Visual quality check')}</span>
         <select className="input" value={s.llmRoles.vision} onChange={(e) => setRole('vision', e.target.value)}>
           {s.llmProviders
             .filter((p) => p.vision)
             .map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} · {p.model || (p.kind === 'cli' ? L('varsayılan model', 'default model') : '?')}
+                {label(p)}
               </option>
             ))}
         </select>
+        {roleNote('vision')}
         <span>{L('Web araması (Claude)', 'Web search (Claude)')}</span>
         <Toggle value={s.webSearch} onChange={(v) => patch({ webSearch: v })} label={L('Referans ve teknik araştırma için', 'For reference and technical research')} />
       </div>
       <p className="dim small" style={{ marginTop: 8 }}>
-        {L('Brief sohbeti şimdilik Claude ile çalışır.', 'The brief chat runs on Claude for now.')}
+        {L(
+          'Brief sohbeti prompt motorunun sağlayıcısıyla çalışır: bu bilgisayardaki Claude Code / Codex ya da Claude API.',
+          'The brief chat runs on the prompt engine’s provider: Claude Code / Codex on this computer, or the Claude API.'
+        )}
       </p>
     </section>
   )

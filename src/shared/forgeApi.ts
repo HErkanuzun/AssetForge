@@ -192,7 +192,13 @@ export function createApi(b: ForgeBridge): ForgeApi {
       test: (providerId) => call('llm:test', providerId),
       clis: () => call('llm:clis'),
       selectCli: (engine) => call('llm:selectCli', engine),
-      cliLogin: (engine) => call('llm:cliLogin', engine)
+      cliLogin: (engine) => call('llm:cliLogin', engine),
+      auto: () => call('llm:auto'),
+      assignClaude: () => call('llm:assignClaude'),
+      onAuto: (cb) => b.on('llm:auto', cb)
+    },
+    keys: {
+      save: (name, value) => call('keys:save', name, value)
     },
     account: {
       state: () => call('account:state'),

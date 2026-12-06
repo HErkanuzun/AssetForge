@@ -6,6 +6,7 @@ import crypto from 'node:crypto'
 import { setLogSecrets } from './log'
 import type { CliEngine, ComfyServer, ComfyWorkflowEntry, CustomBackend, LlmProvider, LlmRoles, McpExpose, McpServerConfig, SettingsPatch, SettingsPublic, WebConfig } from '../shared/types'
 import { migrateComfyServers } from '../shared/comfyServers'
+import { pickProvider, providerUsable } from '../shared/llmReady'
 import { L, langFromSetting, setLang, type LangSetting } from '../shared/i18n'
 
 type SecretName = 'anthropic' | 'meshy' | 'elevenlabs' | 'huggingface' | 'comfy' | `llm:${string}` | `comfy:${string}`
@@ -305,9 +306,38 @@ export function cliProvider(engine: CliEngine): LlmProvider {
   return { id, name, kind: 'cli', cli: engine, baseUrl: '', model: old?.model ?? '', vision: true }
 }
 
+/** Sağlayıcının anahtarı kayıtlı mı (yerleşik Claude: Claude API anahtarı) */
+export function providerHasKey(p: LlmProvider): boolean {
+  return !!providerKey(p)
+}
+
+/** Sağlayıcı şu an çağrılabilir mi (src/shared/llmReady.ts providerUsable) */
+export function usableProvider(p: LlmProvider): boolean {
+  return providerUsable(p, providerHasKey(p))
+}
+
+/**
+ * Claude API anahtarı yeni bağlandı: kullanıcının son açık tercihi o. Bu bilgisayardaki CLI'da ya da kullanılamayan bir
+ * sağlayıcıda duran görevler Claude API'ye geçer; kullanıcının elle kurduğu çalışan sağlayıcılara (ör. Ollama) dokunulmaz.
+ * all: üç görev de Claude API'ye.
+ */
+export function assignClaudeApi(all = false): void {
+  const s = getSettings()
+  const byId = new Map(allProviders().map((p) => [p.id, p]))
+  const roles = { ...s.llmRoles }
+  for (const r of Object.keys(roles) as (keyof LlmRoles)[]) {
+    const p = byId.get(roles[r])
+    if (all || !p || p.kind === 'cli' || !usableProvider(p)) roles[r] = 'claude'
+  }
+  setSettings({ llmRoles: roles })
+}
+
+/**
+ * Görevin sağlayıcısı. Atanan kullanılamıyorsa (ör. anahtarsız Claude, silinmiş kayıt) kullanılabilirlerin en iyisi:
+ * Claude API anahtarı, Claude Code, Codex, sonra anahtarlı / yerel diğerleri. Hiçbiri yoksa atanan (hatası anlaşılır olsun).
+ */
 export function providerFor(role: keyof LlmRoles): LlmProvider {
-  const all = allProviders()
-  return all.find((p) => p.id === getSettings().llmRoles[role]) ?? all[0]
+  return pickProvider(allProviders(), getSettings().llmRoles[role], role, providerHasKey)
 }
 
 export function providerKey(p: LlmProvider): string | undefined {

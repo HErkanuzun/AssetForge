@@ -225,6 +225,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
     // Ayarlar arka planda değişti (ör. bu bilgisayarda ilk girişte buluttaki tercihler alındı)
     const offSettings = window.forge.settings.onChanged(setSettings)
+    // Dil modeli bağlı değildi: bu bilgisayardaki Claude Code / Codex kendiliğinden seçildi
+    const offLlmAuto = window.forge.llm.onAuto((e) => toast(e.message, 'ok'))
     const offJobs = window.forge.onJobUpdate((job) => {
       const prev = lastStatus.current.get(job.id)
       lastStatus.current.set(job.id, job.status)
@@ -255,6 +257,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       offExternal()
       offTool()
       offSettings()
+      offLlmAuto()
     }
   }, [reload, toast, update, setProject, persist])
 

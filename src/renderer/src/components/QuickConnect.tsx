@@ -60,6 +60,8 @@ export default function QuickConnect() {
     [setSettings, toast]
   )
 
+  // Claude anahtarı yokken görevler bu bilgisayardaki CLI'da çalışıyor olabilir: kart bunu söyler
+  const cliInUse = s.llmProviders.find((p) => p.kind === 'cli' && Object.values(s.llmRoles).includes(p.id))
   const connected = (id: ConnectService) => (id === 'openrouter' ? s.llmProviders.some((p) => p.baseUrl.includes('openrouter.ai') && p.hasKey) : s.hasKeys[id])
 
   const start = async (id: ConnectService) => {
@@ -91,7 +93,9 @@ export default function QuickConnect() {
             <div key={t.id} className={`qc-tile ${on ? 'on' : ''} ${active ? 'active' : ''}`}>
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <b>{t.name}</b>
-                <span className={`chip ${on ? 'ok' : ''}`}>{on ? L('✓ bağlı', '✓ connected') : L('bağlı değil', 'not connected')}</span>
+                <span className={`chip ${on || (t.id === 'anthropic' && cliInUse) ? 'ok' : ''}`}>
+                  {on ? L('✓ bağlı', '✓ connected') : t.id === 'anthropic' && cliInUse ? L(`✓ ${cliInUse.name} ile`, `✓ via ${cliInUse.name}`) : L('bağlı değil', 'not connected')}
+                </span>
               </div>
               <div className="muted small">{t.what}</div>
               <div className="dim small">{t.steps}</div>

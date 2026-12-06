@@ -1,4 +1,4 @@
-<!-- source: 2ceec262d6 (guide/troubleshooting.md) -->
+<!-- source: 2b25ea9f1e (guide/troubleshooting.md) -->
 # Solución de problemas
 
 ## Informar de un problema {#report-a-problem}
@@ -19,6 +19,11 @@ Ejecutar de todas formas**. Las notas de cada versión indican si está firmada.
 de Claude lo rechaza. Abre Settings → Accounts and API → **AI on this computer** y pulsa **Use** junto a Claude
 Code. A partir de ahí AssetForge trabaja mediante Claude Code con tu suscripción. Consulta
 [Instalación y configuración](install.md#connect-services).
+
+**Introduzco una clave pero no pasa nada.** Las claves se comprueban con el servicio antes de guardarse; una clave
+rechazada muestra un mensaje en rojo y no se guarda. En una fila de proveedor de AI models la clave se guarda al
+salir del campo o pulsar Enter, y **Test** la espera. Si las tareas siguen en otro proveedor, pulsa **Pick
+automatically** en AI models o **Use for tasks** en la fila de Claude.
 
 **"Claude Code / Codex is not signed in".** Pulsa **Sign in** en la misma tarjeta y termina el inicio de sesión
 en el navegador. Si se ha alcanzado el límite de uso de tu suscripción, espera a que se restablezca o asigna la

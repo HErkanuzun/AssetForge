@@ -116,20 +116,21 @@ function KeyField({ name, label, has, link }: { name: KeyName; label: string; ha
   const { setSettings, toast } = useStore()
   const [v, setV] = useState('')
   const save = async (value: string) => {
-    // Claude Code'un abonelik token'ı API anahtarı değildir: Claude API reddeder ("geçersiz")
-    if (name === 'anthropic' && /^sk-ant-oat/i.test(value.trim())) {
-      toast(
-        L(
-          'Bu bir Claude abonelik token’ı (sk-ant-oat…), API anahtarı değil; Claude API kabul etmez. Aboneliğinizi kullanmak için yukarıdaki “Bu bilgisayardaki yapay zekâ” kartında Claude Code → Kullan. API anahtarı sk-ant-api… ile başlar (platform.claude.com → API Keys).',
-          'This is a Claude subscription token (sk-ant-oat…), not an API key; the Claude API does not accept it. To use your subscription: the “AI on this computer” card above → Claude Code → Use. API keys start with sk-ant-api… (platform.claude.com → API Keys).'
-        ),
-        'error'
-      )
+    // ComfyUI anahtarı doğrulanmadan kaydedilir; ötekiler önce servise sorulur (reddedilirse kaydedilmez, nedeni söylenir)
+    if (name === 'comfy') {
+      setSettings(await window.forge.settings.set({ secrets: { [name]: value } }))
+      setV('')
+      toast(value ? L(`${label} anahtarı kaydedildi`, `${label} key saved`) : L(`${label} anahtarı silindi`, `${label} key removed`), 'ok')
       return
     }
-    setSettings(await window.forge.settings.set({ secrets: { [name]: value } }))
-    setV('')
-    toast(value ? L(`${label} anahtarı kaydedildi`, `${label} key saved`) : L(`${label} anahtarı silindi`, `${label} key removed`), 'ok')
+    try {
+      const r = await window.forge.keys.save(name, value)
+      setSettings(r.settings)
+      setV('')
+      toast(r.message, r.warn ? 'info' : 'ok')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
   }
   return (
     <Field
@@ -143,9 +144,15 @@ function KeyField({ name, label, has, link }: { name: KeyName; label: string; ha
       }
     >
       <div className="row">
-        <TextInput type="password" value={v} onChange={setV} placeholder={has ? L('•••••••• (değiştirmek için yazın)', '•••••••• (type to change)') : L('anahtarı yapıştırın', 'paste the key')} />
+        <TextInput
+          type="password"
+          value={v}
+          onChange={setV}
+          onEnter={() => v && void save(v)}
+          placeholder={has ? L('•••••••• (değiştirmek için yazın)', '•••••••• (type to change)') : L('anahtarı yapıştırın (Ctrl+V ya da sağ tık)', 'paste the key (Ctrl+V or right-click)')}
+        />
         <AsyncButton onClick={() => save(v)} disabled={!v}>
-          {L('Kaydet', 'Save')}
+          {name === 'comfy' ? L('Kaydet', 'Save') : L('Doğrula ve kaydet', 'Check and save')}
         </AsyncButton>
         {has && (
           <AsyncButton className="ghost" onClick={() => save('')}>

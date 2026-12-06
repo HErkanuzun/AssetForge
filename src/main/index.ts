@@ -69,7 +69,10 @@ import type { GameDataTable } from '../shared/types'
 import { deleteBrief, listBriefs, listJobs, loadBrief, loadProject, saveBrief, setLiveJobCheck } from './project'
 import { clientFor, extractBible, planAnimSystem, suggestMotion, testClaude } from './providers/claude'
 import { cliLogin, cliStatus, cliTest } from './ai/cli'
-import { cliProvider } from './settings'
+import { assignClaudeApi } from './settings'
+import { autoPickLlm, saveKey, selectCli } from './ai/autoLlm'
+import { attachContextMenu } from './contextMenu'
+import type { KeyService } from './connect'
 import { generateDesignSection } from './providers/design'
 import { aiAsk, aiFill, type AiFillInput } from './ai/formFill'
 import { storyAi, type StoryAiInput } from './ai/story'
@@ -362,6 +365,7 @@ function createWindow(): void {
     if (e.level === 'error' || e.level === 'warning') writeLog(`renderer:${e.level === 'error' ? 'error' : 'warn'}`, `${e.message} (${e.sourceId.split('/').pop()}:${e.lineNumber})`)
   })
   win.webContents.on('render-process-gone', (_e, d) => console.error('[renderer] süreç kapandı:', d.reason, d.exitCode))
+  attachContextMenu(win)
   // Kapatma: önce arayüzdeki kaydedilmemiş değişiklik yazılır; üretim sürüyorsa sorulur (closeGuard)
   // Windows oturumu kapanıyor ya da bilgisayar kapanıyor: soru penceresi kapanmayı engellemesin
   win.on('query-session-end', () => {
@@ -789,13 +793,32 @@ function registerIpc(): void {
     return `${r.model}: ${r.content.map((b) => (b.type === 'text' ? b.text : '')).join('')}`
   })
   // Bu bilgisayardaki Claude Code / Codex: durum, tek tıkla kullan, giriş penceresi
-  handle('llm:clis', () => cliStatus())
+  // Tarama: hiçbir görev çalışan bir dil modeline ulaşmıyorsa bulunan CLI kendiliğinden seçilir
+  handle('llm:clis', async () => {
+    const list = await cliStatus()
+    const auto = await autoPickLlm({ status: list }).catch(() => null)
+    if (auto) {
+      emit('settings:changed', publicSettings())
+      emit('llm:auto', { message: auto.message })
+    }
+    return list
+  })
   handle('llm:selectCli', (engine: CliEngine) => {
     if (engine !== 'claude' && engine !== 'codex') throw new Error(L('Bilinmeyen CLI', 'Unknown CLI'))
-    const p = cliProvider(engine)
-    setSettings({ llmProviders: [...getSettings().llmProviders.filter((x) => x.id !== p.id), p], llmRoles: { assistant: p.id, prompts: p.id, vision: p.id } })
+    selectCli(engine)
     return publicSettings()
   })
+  // "Otomatik seç": Claude API anahtarı, yoksa bu bilgisayardaki Claude Code / Codex
+  handle('llm:auto', async () => {
+    const r = await autoPickLlm({ force: true })
+    return { message: r?.message ?? '', settings: publicSettings() }
+  })
+  handle('llm:assignClaude', () => {
+    assignClaudeApi(true)
+    return publicSettings()
+  })
+  // Elle girilen anahtar: önce servise sorulur, sonra kaydedilir
+  handle('keys:save', (name: KeyService, value: string) => saveKey(name, value))
   handle('llm:cliLogin', (engine: CliEngine) => {
     if (engine !== 'claude' && engine !== 'codex') throw new Error(L('Bilinmeyen CLI', 'Unknown CLI'))
     cliLogin(engine)
@@ -1029,6 +1052,17 @@ app.whenReady().then(() => {
     if (cfg.enabled) whenAccountActive(() => startWeb().catch((e) => console.error('[web]', e)))
   }
   whenAccountActive(() => startMcp().catch((e) => console.error('[mcp]', e)))
+  // Dil modeli bağlı değilse bu bilgisayardaki Claude Code / Codex aranır ve seçilir (açılışı yavaşlatmasın diye biraz sonra)
+  setTimeout(() => {
+    void autoPickLlm()
+      .then((r) => {
+        if (!r) return
+        writeLog('info', `[llm] otomatik seçildi: ${r.provider.id}`)
+        emit('settings:changed', publicSettings())
+        emit('llm:auto', { message: r.message })
+      })
+      .catch(() => undefined)
+  }, 4000)
   initUpdater({ emit: (st) => emit('update:state', st), log: writeLog, busy: () => runner.busy() || buildRunning() || trailerRunning() }, { auto: () => getSettings().updateCheck ?? true })
   // Geliştirme: FORGE_AGENT_TEST="mesaj" → Yapımcı'ya mesaj gönder, sohbeti yazdır, kapan
   const agentTest = process.env.FORGE_AGENT_TEST

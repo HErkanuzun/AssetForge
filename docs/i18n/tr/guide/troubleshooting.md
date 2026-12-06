@@ -1,4 +1,4 @@
-<!-- source: 2ceec262d6 (guide/troubleshooting.md) -->
+<!-- source: 2b25ea9f1e (guide/troubleshooting.md) -->
 # Sorun giderme
 
 ## Sorun bildirme {#report-a-problem}
@@ -18,6 +18,11 @@ belirteç (`sk-ant-oat…`) Claude aboneliğinize aittir ve bir API anahtarı de
 reddeder. Ayarlar → Hesaplar ve API → **Bu bilgisayardaki yapay zekâ**'yı açın ve Claude Code'un yanındaki
 **Kullan**'a basın. AssetForge bundan sonra aboneliğinizle Claude Code üzerinden çalışır. Bkz.
 [Kurulum ve ayarlar](install.md#connect-services).
+
+**Anahtar giriyorum ama hiçbir şey olmuyor.** Anahtarlar kaydedilmeden önce hizmete sorulur; reddedilen anahtar
+kırmızı bir mesaj gösterir ve saklanmaz. Yapay zeka modelleri altındaki bir sağlayıcı satırında anahtar alandan
+çıkınca ya da Enter'a basınca kaydedilir ve **Test** bunu bekler. Görevler hâlâ başka bir sağlayıcıda çalışıyorsa
+Yapay zeka modelleri altında **Otomatik seç**'e ya da Claude satırındaki **Görevlerde kullan**'a basın.
 
 **"Claude Code / Codex'e giriş yapılmamış".** Aynı karttaki **Giriş yap**'a basın ve girişi tarayıcıda bitirin.
 Aboneliğinizin kullanım sınırına ulaşıldıysa sıfırlanmasını bekleyin ya da görevi Yapay zeka modelleri altında

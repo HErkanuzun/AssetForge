@@ -36,6 +36,9 @@ If [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.o
 on your computer, AssetForge can use it as its language model with your Claude or ChatGPT subscription. You
 don't need an API key.
 
+When no language model is connected yet, AssetForge looks for a signed-in Claude Code (then Codex) a few
+seconds after it starts and picks it by itself; a message tells you when it does. To set it up by hand:
+
 1. Open **Settings → Accounts and API**. The **AI on this computer** card at the top shows each CLI.
 2. If it says **not signed in**, press **Sign in**. A small window opens and your browser asks you to sign in;
    the card updates by itself when you are done.
@@ -53,7 +56,16 @@ Claude key field gives an "invalid key" error. Use the **Use** button instead.
 
 Open **Settings → Accounts and API**. **Quick connect** opens each service's key page: sign in, create or
 copy a key, and AssetForge picks it up from the clipboard, tests it and stores it. You can also paste keys
-by hand. Keys are encrypted on this computer with Windows DPAPI and never written to project files.
+by hand (Ctrl+V or right-click → Paste): **Check and save** asks the service first, so a wrong key is never
+stored and the message says why it was refused. Keys are encrypted on this computer with Windows DPAPI and
+never written to project files.
+
+A Claude API key can also be pasted straight into the **Claude** row under **AI models**. Once it is
+accepted, tasks that were on Claude Code / Codex (or on nothing) move to the Claude API; providers you set up
+yourself, such as Ollama, keep their tasks. **Pick automatically** next to *Task assignments* chooses the best
+connection for all three tasks: the Claude API key if there is one, otherwise Claude Code, otherwise Codex.
+If a task points to a provider that cannot run (for example Claude without a key), the next working one takes
+over and the page says so under that task.
 
 - **AI models:** choose which LLM writes prompts, runs the assistant and checks images. Add OpenAI-compatible
   providers (OpenRouter, Ollama, LM Studio, vLLM…) here, and the Claude Code / Codex entries added with **Use**.

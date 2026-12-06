@@ -349,6 +349,16 @@ export interface ForgeApi {
     selectCli(engine: CliEngine): Promise<SettingsPublic>
     /** CLI'nın giriş penceresini açar (tarayıcıda giriş yapılır) */
     cliLogin(engine: CliEngine): Promise<void>
+    /** En iyi bağlantıyı seçer: Claude API anahtarı, yoksa bu bilgisayardaki Claude Code / Codex (message boşsa bulunamadı) */
+    auto(): Promise<{ message: string; settings: SettingsPublic }>
+    /** Üç görevi de Claude API'ye atar */
+    assignClaude(): Promise<SettingsPublic>
+    /** Dil modeli bağlı değilken bu bilgisayardaki CLI kendiliğinden seçildi */
+    onAuto(cb: (e: { message: string }) => void): () => void
+  }
+  /** Elle girilen anahtar: servise sorulup doğrulanır, sonra şifreli kaydedilir; reddedilirse hata (kaydedilmez). Boş = sil */
+  keys: {
+    save(name: 'anthropic' | 'meshy' | 'elevenlabs' | 'huggingface', value: string): Promise<{ message: string; warn?: boolean; settings: SettingsPublic }>
   }
   /** Üyelik: kayıt, giriş, e-posta kodu, şifre sıfırlama, profil ve yönetici görünümü (yalnızca masaüstü) */
   account: {

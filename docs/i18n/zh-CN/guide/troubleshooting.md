@@ -1,4 +1,4 @@
-<!-- source: 2ceec262d6 (guide/troubleshooting.md) -->
+<!-- source: 2b25ea9f1e (guide/troubleshooting.md) -->
 # 故障排除
 
 ## 报告问题 {#report-a-problem}
@@ -17,6 +17,10 @@
 （`sk-ant-oat…`）属于你的 Claude 订阅，不是 API 密钥，因此 Claude API 会拒绝它。打开 Settings → Accounts and
 API → **AI on this computer**，然后点击 Claude Code 旁边的 **Use**。之后 AssetForge 会通过 Claude Code 使用你的
 订阅工作。见[安装与设置](install.md#connect-services)。
+
+**输入了密钥却没有反应。** 密钥在保存前会先向服务验证；被拒绝的密钥会显示红色提示且不会保存。在 AI models
+的提供方行中，密钥在离开输入框或按 Enter 时保存，**Test** 会等待保存完成。如果任务仍在其他提供方上运行，请在
+AI models 中点击 **Pick automatically**，或在 Claude 行点击 **Use for tasks**。
 
 **"Claude Code / Codex is not signed in"。** 在同一张卡片上点击 **Sign in**，并在浏览器中完成登录。如果已达到
 订阅的使用上限，请等待其重置，或在 AI models 中把该任务交给其他提供商。

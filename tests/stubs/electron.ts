@@ -31,4 +31,8 @@ export const clipboard = {
 
 export const shell = { openExternal: async (_url: string) => undefined }
 
-export default { app, safeStorage, clipboard, shell }
+export const Menu = {
+  buildFromTemplate: (template: unknown[]) => ({ items: template, popup: (_o?: unknown) => undefined })
+}
+
+export default { app, safeStorage, clipboard, shell, Menu }

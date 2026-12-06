@@ -1,4 +1,4 @@
-<!-- source: 8b43cd5af3 (guide/install.md) -->
+<!-- source: 02027e54ae (guide/install.md) -->
 # Kurulum ve ayarlar
 
 ## Gereksinimler {#requirements}
@@ -38,6 +38,9 @@ Bilgisayarınızda [Claude Code](https://claude.com/claude-code) ya da [Codex](h
 kuruluysa AssetForge onu Claude ya da ChatGPT aboneliğinizle dil modeli olarak kullanabilir. API anahtarına
 gerek yoktur.
 
+Henüz bir dil modeli bağlı değilse AssetForge açıldıktan birkaç saniye sonra giriş yapılmış bir Claude Code'u (o
+yoksa Codex'i) arar ve kendiliğinden seçer; seçtiğinde bir bildirimle söyler. Elle kurmak için:
+
 1. **Ayarlar → Hesaplar ve API**'yi açın. Üstteki **Bu bilgisayardaki yapay zekâ** kartı her komut satırı
    aracını gösterir.
 2. **Giriş yapılmamış** yazıyorsa **Giriş yap**'a basın. Küçük bir pencere açılır ve tarayıcınız giriş yapmanızı
@@ -57,7 +60,16 @@ alanına yapıştırırsanız "geçersiz anahtar" hatası alırsınız. Bunun ye
 
 **Ayarlar → Hesaplar ve API**'yi açın. **Hızlı bağlantı** her hizmetin anahtar sayfasını açar: giriş yapın, bir
 anahtar oluşturun ya da kopyalayın; AssetForge onu panodan alır, dener ve saklar. Anahtarları elle de
-yapıştırabilirsiniz. Anahtarlar bu bilgisayarda Windows DPAPI ile şifrelenir ve proje dosyalarına asla yazılmaz.
+yapıştırabilirsiniz (Ctrl+V ya da sağ tık → Yapıştır): **Doğrula ve kaydet** önce hizmete sorar, böylece yanlış
+bir anahtar hiç saklanmaz ve mesaj neden reddedildiğini söyler. Anahtarlar bu bilgisayarda Windows DPAPI ile
+şifrelenir ve proje dosyalarına asla yazılmaz.
+
+Claude API anahtarı **Yapay zeka modelleri** altındaki **Claude** satırına da doğrudan yapıştırılabilir. Kabul
+edilince Claude Code / Codex'te (ya da hiçbir şeyde) duran görevler Claude API'ye geçer; Ollama gibi kendi
+kurduğunuz sağlayıcılar görevlerini korur. *Görev atamaları*'nın yanındaki **Otomatik seç** üç görev için en iyi
+bağlantıyı seçer: Claude API anahtarı varsa o, yoksa Claude Code, o da yoksa Codex. Bir görev çalışamayan bir
+sağlayıcıya (örneğin anahtarsız Claude) atanmışsa çalışan bir sonraki devreye girer ve sayfa bunu o görevin
+altında yazar.
 
 - **Yapay zeka modelleri:** istemleri hangi dil modelinin yazacağını, asistanı çalıştıracağını ve görselleri
   denetleyeceğini seçin. OpenAI uyumlu sağlayıcıları (OpenRouter, Ollama, LM Studio, vLLM…) ve **Kullan** ile

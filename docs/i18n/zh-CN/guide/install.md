@@ -1,4 +1,4 @@
-<!-- source: 8b43cd5af3 (guide/install.md) -->
+<!-- source: 02027e54ae (guide/install.md) -->
 # 安装与设置
 
 ## 系统要求 {#requirements}
@@ -34,6 +34,9 @@
 如果你的电脑上安装了 [Claude Code](https://claude.com/claude-code) 或 [Codex](https://developers.openai.com/codex)，
 AssetForge 可以通过你的 Claude 或 ChatGPT 订阅把它用作语言模型，无需 API 密钥。
 
+如果还没有连接任何语言模型，AssetForge 会在启动几秒后查找已登录的 Claude Code（没有则找 Codex）并自动选用，
+选用时会弹出提示。手动设置的步骤：
+
 1. 打开 **Settings → Accounts and API**。顶部的 **AI on this computer** 卡片会列出每个 CLI。
 2. 如果显示 **Not signed in**，请点击 **Sign in**。会弹出一个小窗口，浏览器会要求你登录；完成后卡片会自动更新。
 3. 点击 **Use**。AssetForge 会测试连接，并将其用于提示词引擎、brief 对话、质量检查、Project Bible、Producer
@@ -49,8 +52,15 @@ AssetForge 可以通过你的 Claude 或 ChatGPT 订阅把它用作语言模型�
 ### API 密钥 {#api-keys}
 
 打开 **Settings → Accounts and API**。**Quick connect** 会打开各服务的密钥页面：登录、创建或复制密钥，
-AssetForge 会从剪贴板读取、测试并保存它。你也可以手动粘贴密钥。密钥在本机上用 Windows DPAPI 加密，绝不会
+AssetForge 会从剪贴板读取、测试并保存它。你也可以手动粘贴密钥（Ctrl+V 或右键 → Paste）：**Check and save**
+会先向服务验证，因此错误的密钥绝不会被保存，提示会说明被拒绝的原因。密钥在本机上用 Windows DPAPI 加密，绝不会
 写入项目文件。
+
+Claude API 密钥也可以直接粘贴到 **AI models** 下的 **Claude** 行。密钥被接受后，原本在 Claude Code / Codex 上
+（或没有任何提供方）的任务会转到 Claude API；你自己配置的提供方（例如 Ollama）保留它们的任务。*Task
+assignments* 旁的 **Pick automatically** 会为三项任务选择最佳连接：有 Claude API 密钥就用它，否则用 Claude
+Code，再否则用 Codex。如果某项任务指向无法运行的提供方（例如没有密钥的 Claude），会由下一个可用的提供方接替，
+页面会在该任务下方注明。
 
 - **AI models**：选择由哪个大语言模型编写提示词、运行助手和检查图像。兼容 OpenAI 的提供商（OpenRouter、
   Ollama、LM Studio、vLLM 等）以及通过 **Use** 添加的 Claude Code / Codex 条目都在这里。

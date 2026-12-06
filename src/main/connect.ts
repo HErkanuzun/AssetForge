@@ -8,7 +8,7 @@ import crypto from 'node:crypto'
 import type { AddressInfo } from 'node:net'
 import type { ConnectEvent, ConnectService, LlmProvider } from '../shared/types'
 import { writeLog } from './log'
-import { getSettings, setSettings } from './settings'
+import { getSettings, setSettings, assignClaudeApi } from './settings'
 import { L } from '../shared/i18n'
 
 export type KeyService = Exclude<ConnectService, 'openrouter'>
@@ -46,7 +46,7 @@ export function plausibleToken(text: string): boolean {
 }
 
 /** Servis anahtarı açıkça reddetti (ağ hatasından farklı: aynı anahtar bir daha denenmez) */
-class KeyRejected extends Error {}
+export class KeyRejected extends Error {}
 
 const log = (service: ConnectService, text: string) => writeLog('info', `[connect] ${service}: ${text}`)
 
@@ -136,6 +136,7 @@ async function startClipboard(service: KeyService, emit: (e: ConnectEvent) => vo
       const info = await verifyKey(service, key)
       if (active !== me) return
       setSettings({ secrets: { [service]: key } })
+      if (service === 'anthropic') assignClaudeApi()
       // Anahtar panoda açıkta kalmasın
       if ((await clipboard.readText()).includes(key)) clipboard.clear()
       log(service, 'bağlandı')
@@ -201,7 +202,7 @@ async function startClipboard(service: KeyService, emit: (e: ConnectEvent) => vo
   }, TIMEOUT_MS)
 }
 
-async function verifyKey(service: KeyService, key: string): Promise<string> {
+export async function verifyKey(service: KeyService, key: string): Promise<string> {
   const get = (url: string, headers: Record<string, string>) => fetch(url, { headers, signal: AbortSignal.timeout(15000) })
   const fail = async (r: Response) => {
     const body = await r.text().catch(() => '')

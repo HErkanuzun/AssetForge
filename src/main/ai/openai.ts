@@ -49,6 +49,13 @@ async function post(p: LlmProvider, body: unknown, signal?: AbortSignal): Promis
   }
   if (!res.ok) {
     const t = (await res.text()).slice(0, 600)
+    if (res.status === 401 || res.status === 403)
+      throw new Error(
+        L(
+          `${p.name} anahtarı kabul etmedi (${res.status}). Anahtar eksik, yanlış ya da bu adrese ait değil: Ayarlar → Yapay zeka modelleri’nde ${p.name} satırındaki anahtar alanına yeniden yapıştırın. Servisin yanıtı: ${t.slice(0, 200)}`,
+          `${p.name} did not accept the key (${res.status}). The key is missing, wrong or not for this address: paste it again into the key field on the ${p.name} row in Settings → AI models. Service reply: ${t.slice(0, 200)}`
+        )
+      )
     throw new Error(L(`${p.name} hatası (${res.status}): ${t}`, `${p.name} error (${res.status}): ${t}`))
   }
   return res

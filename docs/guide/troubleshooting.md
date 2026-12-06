@@ -17,6 +17,11 @@ anyway**. Each version's notes say whether it is signed.
 Settings → Accounts and API → **AI on this computer** and press **Use** next to Claude Code. AssetForge then
 works through Claude Code with your subscription. See [Install and set up](install.md#connect-services).
 
+**I enter a key but nothing happens.** Keys are checked with the service before they are saved; a refused key
+shows a red message and is not stored. On a provider row under AI models the key is saved when you leave the
+field or press Enter, and **Test** waits for it. If the tasks still run on another provider, press **Pick
+automatically** under AI models or **Use for tasks** on the Claude row.
+
 **"Claude Code / Codex is not signed in".** Press **Sign in** on the same card and finish the sign-in in the
 browser. If the usage limit of your subscription is reached, wait for it to reset or assign the task to
 another provider under AI models.

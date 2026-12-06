@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **AI connects by itself:** when no language model is connected, AssetForge finds a signed-in Claude Code (then Codex) on this computer a few seconds after it starts and picks it, with a message. Opening Settings scans again.
+- **Pick automatically** (Settings → AI models → Task assignments) assigns all three tasks to the best connection: the Claude API key, otherwise Claude Code, otherwise Codex.
+- The **Claude** row under AI models takes the API key directly (**Connect**), and offers **Use for tasks** when a key is saved but the tasks run elsewhere.
+- Each task shows when its provider cannot run and which one runs instead; providers without a key are marked in the lists.
+
+### Fixed
+- **Right-click menu in text fields:** there was none, so keys could not be pasted with right-click → Paste. Text fields now have Cut / Copy / Paste / Select all, and selected text has Copy.
+- **Provider key and Test:** typing a key on a provider row and pressing **Test** right away tested before the key was saved and showed a red "no key" error. Test now waits for the key; Enter saves it too.
+- **Claude key "does nothing":** keys entered by hand are checked with the service before they are saved. A refused key is not stored and the message says why; without a network the key is saved with a warning. A text such as `ANTHROPIC_API_KEY=…` is accepted. After a Claude key is accepted, tasks on Claude Code / Codex or on a provider that cannot run move to the Claude API (your own working providers keep theirs).
+- A task assigned to Claude without a key now runs on the next working provider (Claude Code, Codex, then keyed or local ones) instead of failing.
+- OpenAI-compatible providers explain a refused key (401/403) and where to paste it again; the Quick connect Claude tile shows when Claude Code / Codex is in use.
+
 ## [0.46.1] - 2026-12-05
 
 ### Fixed

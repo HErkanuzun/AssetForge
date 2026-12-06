@@ -1,4 +1,4 @@
-<!-- source: 8b43cd5af3 (guide/install.md) -->
+<!-- source: 02027e54ae (guide/install.md) -->
 # Instalación y configuración
 
 ## Requisitos {#requirements}
@@ -38,6 +38,10 @@ Si [Claude Code](https://claude.com/claude-code) o [Codex](https://developers.op
 en tu equipo, AssetForge puede usarlos como modelo de lenguaje con tu suscripción de Claude o ChatGPT. No
 necesitas una clave de API.
 
+Si todavía no hay ningún modelo de lenguaje conectado, AssetForge busca un Claude Code con sesión iniciada (y si
+no, Codex) unos segundos después de abrirse y lo elige por sí solo; un mensaje te avisa cuando lo hace. Para
+configurarlo a mano:
+
 1. Abre **Settings → Accounts and API**. La tarjeta **AI on this computer** de arriba muestra cada CLI.
 2. Si pone **Not signed in**, pulsa **Sign in**. Se abre una pequeña ventana y el navegador te pide iniciar
    sesión; la tarjeta se actualiza sola cuando terminas.
@@ -55,8 +59,16 @@ clave de Claude da un error de "clave no válida". Usa el botón **Use** en su l
 
 Abre **Settings → Accounts and API**. **Quick connect** abre la página de claves de cada servicio: inicia sesión,
 crea o copia una clave y AssetForge la toma del portapapeles, la prueba y la guarda. También puedes pegar las
-claves a mano. Las claves se cifran en este equipo con Windows DPAPI y nunca se escriben en los archivos del
-proyecto.
+claves a mano (Ctrl+V o clic derecho → Paste): **Check and save** consulta primero al servicio, así que una clave
+incorrecta nunca se guarda y el mensaje explica por qué se rechazó. Las claves se cifran en este equipo con
+Windows DPAPI y nunca se escriben en los archivos del proyecto.
+
+La clave de la API de Claude también se puede pegar directamente en la fila **Claude** de **AI models**. Cuando se
+acepta, las tareas que estaban en Claude Code / Codex (o en nada) pasan a la API de Claude; los proveedores que
+configuraste tú, como Ollama, conservan sus tareas. **Pick automatically**, junto a *Task assignments*, elige la
+mejor conexión para las tres tareas: la clave de la API de Claude si la hay, si no Claude Code y si no Codex. Si
+una tarea apunta a un proveedor que no puede funcionar (por ejemplo Claude sin clave), entra el siguiente que
+funcione y la página lo indica debajo de esa tarea.
 
 - **AI models:** elige qué LLM escribe los prompts, ejecuta el asistente y revisa las imágenes. Aquí se añaden
   proveedores compatibles con OpenAI (OpenRouter, Ollama, LM Studio, vLLM…) y las entradas de Claude Code / Codex

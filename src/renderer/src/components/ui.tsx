@@ -21,8 +21,17 @@ export function Field({ label, help, children, wide }: { label: string; help?: s
   )
 }
 
-export function TextInput(props: { value: string; onChange: (v: string) => void; placeholder?: string; type?: string }) {
-  return <input className="input" type={props.type ?? 'text'} value={props.value} placeholder={props.placeholder} onChange={(e) => props.onChange(e.target.value)} />
+export function TextInput(props: { value: string; onChange: (v: string) => void; placeholder?: string; type?: string; onEnter?: () => void }) {
+  return (
+    <input
+      className="input"
+      type={props.type ?? 'text'}
+      value={props.value}
+      placeholder={props.placeholder}
+      onChange={(e) => props.onChange(e.target.value)}
+      onKeyDown={props.onEnter ? (e) => e.key === 'Enter' && props.onEnter?.() : undefined}
+    />
+  )
 }
 
 export function NumberInput(props: { value: number; onChange: (v: number) => void; step?: number }) {
