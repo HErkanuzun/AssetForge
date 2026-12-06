@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-06
+
 ### Added
 - **AI connects by itself:** when no language model is connected, AssetForge finds a signed-in Claude Code (then Codex) on this computer a few seconds after it starts and picks it, with a message. Opening Settings scans again.
 - **Pick automatically** (Settings → AI models → Task assignments) assigns all three tasks to the best connection: the Claude API key, otherwise Claude Code, otherwise Codex.
