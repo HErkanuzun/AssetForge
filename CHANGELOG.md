@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-06
+
 ### Added
 - **Production queue search, filter and sort:** search jobs by asset, pipeline or error text (accents and case do not matter), filter by status (Running, Queued, Failed, Done, Canceled) with counts, and sort by newest, oldest, status, name, longest or most expensive. The filter and sort are remembered. Failed jobs show their reason in the list.
 
