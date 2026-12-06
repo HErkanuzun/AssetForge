@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-06
+
 ### Fixed
 - **Failures in a row** now counts all parts of one Workshop brief together: kit items of the same kind that go to different pipelines (for example two 3D pipelines) share one counter, so the rest stops after the set limit instead of each pipeline counting separately. Animations that wait for their character join the same count.
 
