@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-06
+
 ### Added
 - **New sign-in screen:** instead of a small card floating over the window, sign-in and sign-up fill the window. The left half explains what AssetForge does (describe, generate, check, deliver), shows rotating announcements and the membership plans; the right half holds the form, with a short line on what stays on your computer and the privacy details folded away. Announcements and plans come from `news.json` on the documentation site, so they can be changed without an app update ([format](docs/guide/accounts.md#announcements-and-plans-on-the-sign-in-screen-maintainers)); without internet the last downloaded copy or a built-in set is shown.
 - **Production timeline:** a job in the production queue now reads as a step-by-step timeline: each step has a status mark, its name, time and attempts, outputs and logs fold out under it, steps not reached are shown as skipped, and the duration, steps and costs sit in small tiles under the title. The status sits next to the job name and Cancel / Output folder are compact buttons.
