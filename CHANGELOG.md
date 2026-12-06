@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- **Sign-in screen on shorter windows:** below about 960 px of height the four feature tiles step aside, so the announcement, the plans and the footer fit without a scroll bar.
+
 ## [0.52.0] - 2026-12-06
 
 ### Added

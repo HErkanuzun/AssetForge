@@ -3199,7 +3199,7 @@ a.btn {
   color: var(--ok);
 }
 /* Kısa pencere: özellikler ve planlar sıkışmasın */
-@media (max-height: 820px) {
+@media (max-height: 960px) {
   .gate-features {
     display: none;
   }
