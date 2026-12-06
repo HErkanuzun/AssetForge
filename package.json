@@ -1,7 +1,7 @@
 {
   "name": "assetforge",
   "version": "0.51.0",
-  "description": "AssetForge — AI game asset pipeline for Unreal Engine 5: text-to-3D (Meshy), text-to-motion (Kimodo), motion matching & blend spaces, AI sound (ElevenLabs), ComfyUI textures, Blender automation and one-click UE5 import.",
+  "description": "AssetForge — AI-assisted game production studio: plans, generates with the AI tools you choose, quality-checks and delivers game-ready 3D models, textures, sound, music, motion, VFX and UI into Unreal Engine 5.",
   "keywords": [
     "unreal-engine",
     "ue5",

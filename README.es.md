@@ -2,9 +2,9 @@
 
 <img src="build/icon.png" width="96" alt="Logotipo de AssetForge" />
 
-# AssetForge — Pipeline de assets para videojuegos con IA para Unreal Engine 5
+# AssetForge — Estudio de producción de videojuegos asistido por IA
 
-**Descríbelo una vez. Obtén modelos, texturas, sonidos, VFX y sistemas de animación sincronizados, listos para el juego e importados directamente en Unreal Engine.**
+**Describe lo que necesita tu juego. AssetForge lo planifica, lo crea con las herramientas de IA que elijas, revisa la calidad y lo entrega listo para el juego en Unreal Engine.**
 
 [![Descargar para Windows](https://img.shields.io/badge/Descargar-Instalador%20Windows-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![Documentación](https://img.shields.io/badge/Docs-gu%C3%ADas%20%28ingl%C3%A9s%29-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/)
 
@@ -23,7 +23,11 @@
 
 ## ¿Qué es AssetForge?
 
-AssetForge es una **aplicación de escritorio para Windows que convierte una breve descripción de texto en assets listos para producción en Unreal Engine 5**. Es gratuita y de código abierto. Encadena servicios de IA en un único pipeline basado en nodos:
+AssetForge es un **estudio de escritorio para Windows que te ayuda a organizar, acelerar y producir las partes de un videojuego con IA**. Es gratuito y de código abierto. Describes lo que necesitas; convierte la descripción en un plan, envía cada parte al generador adecuado, revisa cada resultado según el Project Bible de tu proyecto y entrega assets listos para el juego en tu motor.
+
+Es **independiente de las herramientas**: los generadores son conectores intercambiables, así que el mismo proyecto puede usar hoy un servicio en la nube y mañana un modelo local o un servicio más nuevo. **Unreal Engine 5** es el primer motor al que entrega; el formato del proyecto y los pipelines no dependen del motor, por lo que pueden llegar otros.
+
+El objetivo es ayudar en *todas* las partes de hacer un juego. Hoy AssetForge cubre la parte de assets de la producción (modelos 3D, texturas, sonido, música, movimiento, VFX, interfaz y los datos de juego que los rodean); cada versión avanza un poco más. Los conectores disponibles hoy:
 
 | Paso | Servicio | Resultado |
 |---|---|---|
@@ -35,7 +39,9 @@ AssetForge es una **aplicación de escritorio para Windows que convierte una bre
 | Limpieza y LOD | Blender (sin interfaz) | FBX escalado, reducido y renombrado con LOD 50/25/10 % |
 | Importación | Python Remote Execution de Unreal Engine 5 | Assets en las carpetas correctas, instancias de material, Blend Spaces, Montages y bases de datos de Pose Search |
 
-Está pensada para desarrolladores indie, artistas técnicos y estudiantes que quieren **assets coherentes y específicos de su proyecto** en lugar de generaciones sueltas.
+Cualquier paso se puede cambiar: un endpoint compatible con OpenAI, un backend propio, una app de Gradio, cualquier workflow de ComfyUI o una API HTTP simple pueden ocupar el lugar de un servicio integrado. AssetForge registra qué herramienta hizo cada cosa, puntúa cada resultado y ordena las herramientas según lo bien que rinden de verdad en tu proyecto (Settings → Quality).
+
+Está pensado para desarrolladores indie, estudios pequeños, artistas técnicos y estudiantes que quieren **resultados coherentes y específicos de su proyecto** en lugar de generaciones sueltas.
 
 ## Características
 

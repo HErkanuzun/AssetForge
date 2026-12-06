@@ -2,9 +2,9 @@
 
 <img src="build/icon.png" width="96" alt="AssetForge 图标" />
 
-# AssetForge — 面向虚幻引擎 5 的 AI 游戏资产生产管线
+# AssetForge — AI 辅助游戏制作工作室
 
-**只需描述一次，即可获得可直接用于游戏的模型、贴图、音效、VFX 和同步动画系统，并自动导入虚幻引擎。**
+**描述你的游戏需要什么。AssetForge 会制定计划，用你选择的 AI 工具制作，检查质量，并以可直接用于游戏的形式交付到虚幻引擎。**
 
 [![下载 Windows 版](https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20%E5%AE%89%E8%A3%85%E7%A8%8B%E5%BA%8F-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![文档](https://img.shields.io/badge/%E6%96%87%E6%A1%A3-%E8%8B%B1%E6%96%87-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/)
 
@@ -23,7 +23,11 @@
 
 ## AssetForge 是什么？
 
-AssetForge 是一款 **Windows 桌面应用，可将一段简短的文字描述转换为虚幻引擎 5 可用的生产级游戏资产**。免费且开源。它把多个 AI 服务串联成一条基于节点的管线：
+AssetForge 是一款免费开源的 **Windows 桌面工作室，帮助你用 AI 组织、加速并制作游戏的各个部分**。你描述需求，它把描述变成计划，把每个部分交给合适的生成器，按项目的 Project Bible 审查每个结果，并把可直接用于游戏的资产交付到你的引擎。
+
+它**不绑定任何工具**：生成器是可替换的连接器，同一个项目今天可以用云端服务，明天可以换成本地模型或更新的服务。**虚幻引擎 5** 是它首个支持交付的引擎；项目格式和管线与引擎无关，以后可以支持更多引擎。
+
+目标是帮助完成游戏制作的*每一个*环节。目前 AssetForge 覆盖制作中的资产部分（3D 模型、贴图、音效、音乐、动作、VFX、界面以及相关的游戏数据），每个版本都会再前进一步。目前可用的连接器：
 
 | 步骤 | 服务 | 产出 |
 |---|---|---|
@@ -35,7 +39,9 @@ AssetForge 是一款 **Windows 桌面应用，可将一段简短的文字描述�
 | 清理与 LOD | Blender（后台运行） | 缩放、减面、规范命名的 FBX，LOD 50/25/10 % |
 | 导入 | 虚幻引擎 5 Python 远程执行 | 资产进入正确目录，并生成材质实例、Blend Space、Montage 和 Pose Search 数据库 |
 
-它面向希望获得 **风格统一、贴合项目的资产**、而不是零散生成结果的独立开发者、技术美术和学生。
+任何一步都可以替换：OpenAI 兼容端点、自定义后端、Gradio 应用、任意 ComfyUI workflow 或普通 HTTP API 都可以取代内置服务。AssetForge 会记录每个结果由哪个工具生成，为每个结果打分，并按工具在你的项目中的实际表现排名（Settings → Quality）。
+
+它面向希望获得**风格统一、贴合项目的结果**、而不是零散生成结果的独立开发者、小型工作室、技术美术和学生。
 
 ## 功能
 

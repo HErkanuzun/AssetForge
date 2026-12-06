@@ -2,9 +2,9 @@
 
 <img src="build/icon.png" width="96" alt="AssetForge logosu" />
 
-# AssetForge — Unreal Engine 5 için Yapay Zekâ Oyun Asset Üretim Hattı
+# AssetForge — Yapay Zekâ Destekli Oyun Üretim Stüdyosu
 
-**Bir kez anlat; oyuna hazır model, doku, ses, VFX ve senkron animasyon sistemleri doğrudan Unreal Engine'e gelsin.**
+**Oyununun neye ihtiyacı olduğunu anlat. AssetForge planlar, seçtiğin yapay zekâ araçlarıyla üretir, kalitesini denetler ve oyuna hazır halde Unreal Engine'e teslim eder.**
 
 [![Windows için indir](https://img.shields.io/badge/%C4%B0ndir-Windows%20kurulum-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![Belgeler](https://img.shields.io/badge/Belgeler-rehber%20%28%C4%B0ngilizce%29-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/)
 
@@ -23,7 +23,11 @@
 
 ## AssetForge nedir?
 
-AssetForge, **kısa bir metin tarifini Unreal Engine 5 için üretime hazır oyun asset'lerine dönüştüren** ücretsiz ve açık kaynaklı bir Windows masaüstü uygulamasıdır. Yapay zekâ servislerini tek bir node tabanlı hatta birleştirir:
+AssetForge, **oyun geliştirme sürecini ve parçalarını yapay zekâ ile düzenlemeye, hızlandırmaya ve üretmeye yardım eden** ücretsiz ve açık kaynaklı bir Windows masaüstü stüdyosudur. Neye ihtiyacın olduğunu anlatırsın; tarifi bir plana çevirir, her parçayı doğru üreticiye gönderir, her sonucu projenin Proje Kitabı'na göre denetler ve oyuna hazır asset'leri motoruna teslim eder.
+
+**Araçlardan bağımsızdır**: üreticiler değiştirilebilir bağlantılardır; aynı proje bugün bir bulut servisini, yarın yerel bir modeli ya da daha yeni bir servisi kullanabilir. Teslim ettiği ilk motor **Unreal Engine 5**'tir; proje biçimi ve hatlar motordan bağımsızdır, başka motorlar da eklenebilir.
+
+Amaç oyun yapımının *her* parçasına yardım etmek. Bugün AssetForge üretimin asset tarafını kapsıyor (3D model, doku, ses, müzik, hareket, VFX, arayüz ve bunların etrafındaki oyun verisi); her sürüm biraz daha ilerliyor. Bugün hazır olan bağlantılar:
 
 | Adım | Servis | Çıktı |
 |---|---|---|
@@ -35,7 +39,9 @@ AssetForge, **kısa bir metin tarifini Unreal Engine 5 için üretime hazır oyu
 | Temizlik ve LOD | Blender (arka planda) | Ölçeklenmiş, sadeleştirilmiş, isimlendirilmiş FBX + LOD %50/25/10 |
 | İçe aktarma | Unreal Engine 5 Python Remote Execution | Doğru klasörlere asset, materyal örnekleri, Blend Space, Montage, Pose Search veritabanı |
 
-Tek seferlik üretimler yerine **tutarlı, projeye özel asset** isteyen bağımsız geliştiriciler, teknik sanatçılar ve öğrenciler için tasarlandı.
+Her adım değiştirilebilir: OpenAI uyumlu bir uç nokta, özel bir arka uç, bir Gradio uygulaması, herhangi bir ComfyUI workflow'u ya da düz bir HTTP API'si yerleşik bir servisin yerini alabilir. AssetForge neyin hangi araçla yapıldığını kaydeder, her sonucu puanlar ve araçları senin projende gerçekte ne kadar iyi iş çıkardıklarına göre sıralar (Ayarlar → Kalite).
+
+Tek seferlik üretimler yerine **tutarlı, projeye özel sonuç** isteyen bağımsız geliştiriciler, küçük stüdyolar, teknik sanatçılar ve öğrenciler için tasarlandı.
 
 ## Özellikler
 
