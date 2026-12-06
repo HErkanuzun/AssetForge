@@ -363,6 +363,37 @@ describe('Runner', () => {
     expect(job.quality).toEqual({ passed: true })
   })
 
+  it('aynı gruptan farklı hatlarla başlatılan aynı türdeki işler art arda hata sayacını paylaşır', async () => {
+    impl['image.openai'] = async () => {
+      await wait(5)
+      return { outputs: { image: { kind: 'image', files: [] } } }
+    }
+    impl['qa.review'] = async () => ({ outputs: { subject: { kind: 'image', files: [] } }, qa: { pass: false, feedback: '', retry: false } })
+    const mk = (id: string): Pipeline => ({
+      id,
+      name: id,
+      description: '',
+      nodes: [node('asset', 'asset.input'), node('pr', 'prompt.generate'), node('img', 'image.openai'), node('qa', 'qa.review', { max_retries: 0 })],
+      edges: [edge('asset', 'asset', 'pr', 'asset'), edge('pr', 'prompt', 'img', 'prompt'), edge('img', 'image', 'qa', 'subject')]
+    })
+    const proj = project(mk('h1'))
+    proj.pipelines.push(mk('h2'))
+    const base = proj.assets[0]
+    proj.assets = Array.from({ length: 6 }, (_, i) => ({ ...base, id: `A${i + 1}` }))
+    const jobs = await new Promise<Job[]>((resolve) => {
+      const done: Job[] = []
+      const r = new Runner(() => undefined, { concurrency: () => 1, parallelSteps: () => 3, useCache: () => false, quality: () => defaultQuality() })
+      r.onFinish((j) => {
+        done.push(j)
+        if (done.length === 6) resolve(done)
+      })
+      r.start(proj, dir, 'h1', ['A1', 'A2'], { group: 'brief:x' })
+      r.start(proj, dir, 'h2', ['A3', 'A4', 'A5', 'A6'], { group: 'brief:x' })
+    })
+    expect(jobs.filter((j) => j.status === 'failed')).toHaveLength(3)
+    expect(jobs.filter((j) => j.status === 'canceled')).toHaveLength(3)
+  })
+
   it('bütçe kapısı kapalıysa iş hiç başlamaz', async () => {
     impl['image.openai'] = async () => ({ outputs: { image: { kind: 'image', files: [] } } })
     const p: Pipeline = { id: 'gate', name: 'gate', description: '', nodes: [node('asset', 'asset.input')], edges: [] }

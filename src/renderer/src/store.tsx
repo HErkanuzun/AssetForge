@@ -28,7 +28,7 @@ interface Store {
   thumbs: Record<string, string>
   refreshThumbs: () => Promise<void>
   /** Hat başlat; parentId verilirse ana asset'in işi bitene kadar bekletir */
-  startRun: (pipelineId: string, assetIds: string[], waitFor?: string) => Promise<void>
+  startRun: (pipelineId: string, assetIds: string[], waitFor?: string, group?: string) => Promise<void>
   deferredCount: number
   /** \"İşler bitince kapat\" seçildi: son iş bitince uygulama kapanacak */
   closePending: boolean
@@ -61,7 +61,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [selectedAssets, setSelectedAssets] = useState<string[]>([])
   const [toasts, setToasts] = useState<Toast[]>([])
   const [thumbs, setThumbs] = useState<Record<string, string>>({})
-  const deferred = useRef(new Map<string, { pipelineId: string; assetIds: string[] }[]>())
+  const deferred = useRef(new Map<string, { pipelineId: string; assetIds: string[]; group?: string }[]>())
   const [deferredCount, setDeferredCount] = useState(0)
   const saveTimer = useRef<number | undefined>(undefined)
   const latest = useRef<Project | null>(null)
@@ -158,17 +158,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const countDeferred = () => setDeferredCount([...deferred.current.values()].reduce((n, l) => n + l.reduce((m, x) => m + x.assetIds.length, 0), 0))
 
   const startRun = useCallback(
-    async (pipelineId: string, assetIds: string[], waitFor?: string) => {
+    async (pipelineId: string, assetIds: string[], waitFor?: string, group?: string) => {
       if (!assetIds.length) return
       if (waitFor) {
         const list = deferred.current.get(waitFor) ?? []
-        list.push({ pipelineId, assetIds })
+        list.push({ pipelineId, assetIds, group })
         deferred.current.set(waitFor, list)
         countDeferred()
         return
       }
       await saveNow()
-      const started = await window.forge.run.start(pipelineId, assetIds)
+      const started = await window.forge.run.start(pipelineId, assetIds, group)
       setJobs((l) => [...started, ...l.filter((j) => !started.some((s) => s.id === j.id))])
     },
     [saveNow]
@@ -239,7 +239,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           deferred.current.delete(job.assetId)
           countDeferred()
           for (const w of waiting)
-            window.forge.run.start(w.pipelineId, w.assetIds).catch((e: Error) => toast(L('Bekleyen iş başlatılamadı: ', 'Could not start the waiting job: ') + e.message, 'error'))
+            window.forge.run.start(w.pipelineId, w.assetIds, w.group).catch((e: Error) => toast(L('Bekleyen iş başlatılamadı: ', 'Could not start the waiting job: ') + e.message, 'error'))
         }
       }
       if ((job.status === 'failed' || job.status === 'canceled') && prev !== job.status && deferred.current.has(job.assetId)) {

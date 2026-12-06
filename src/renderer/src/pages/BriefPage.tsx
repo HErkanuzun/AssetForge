@@ -154,17 +154,19 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
       const pick = (a: AssetSpec) => (a.pipelineId && pipelines.has(a.pipelineId) ? a.pipelineId : suggestPipeline(a))
       const now = new Map<string, string[]>()
       let waiting = 0
+      // Brief'in tüm parçaları tek üretim: farklı hatlarla başlasalar da aynı türde art arda kalite hatası ortak sayılır
+      const group = `brief:${id}:${Date.now()}`
       for (const a of assets) {
         const pl = pick(a)
         if (!pipelines.has(pl)) continue
         const parent = a.parentId ? (assets.find((x) => x.id === a.parentId) ?? assetsById.get(a.parentId)) : undefined
         // Animasyonlar karakterin iskeletine retarget edilir → karakter bitmeden başlamasın
         if (a.kind === 'animation' && parent && (newIds.has(parent.id) || parent.status !== 'Üretildi')) {
-          await startRun(pl, [a.id], parent.id)
+          await startRun(pl, [a.id], parent.id, group)
           waiting++
         } else now.set(pl, [...(now.get(pl) ?? []), a.id])
       }
-      for (const [pl, ids] of now) await startRun(pl, ids)
+      for (const [pl, ids] of now) await startRun(pl, ids, undefined, group)
       setBrief(await window.forge.brief.patch(id, { status: 'committed', committedAssetIds: assets.map((a) => a.id) }))
       toast(
         L(`🔥 ${assets.length} asset üretime girdi`, `🔥 ${assets.length} assets went into production`) +

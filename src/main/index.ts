@@ -648,7 +648,9 @@ function registerIpc(): void {
     return file
   })
 
-  handle('run:start', (pipelineId: string, assetIds: string[]) => runner.start(loadProject(dir()), dir(), pipelineId, assetIds))
+  handle('run:start', (pipelineId: string, assetIds: string[], group?: string) =>
+    runner.start(loadProject(dir()), dir(), pipelineId, assetIds, typeof group === 'string' && group ? { group: group.slice(0, 80) } : {})
+  )
   handle('run:cancel', (jobId: string) => runner.cancel(jobId))
   handle('run:estimate', (assetIds: string[], o: { pipelineId?: string; skipDone?: boolean } = {}) =>
     batches.plan(loadProject(dir()), dir(), assetIds, { ...o, concurrency: getSettings().concurrency })

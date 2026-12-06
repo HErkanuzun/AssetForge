@@ -201,7 +201,8 @@ export interface ForgeApi {
     teachUe(project: Project): Promise<string[]>
   }
   run: {
-    start(pipelineId: string, assetIds: string[]): Promise<Job[]>
+    /** group: aynı üretimden çıkan işler art arda kalite hatası sayacını paylaşır (ör. bir brief'in tüm parçaları) */
+    start(pipelineId: string, assetIds: string[], group?: string): Promise<Job[]>
     cancel(jobId: string): Promise<void>
     /** Toplu üretim öncesi maliyet ve süre tahmini */
     estimate(assetIds: string[], o?: { pipelineId?: string; skipDone?: boolean }): Promise<BatchPlan>

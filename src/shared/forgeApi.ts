@@ -95,7 +95,7 @@ export function createApi(b: ForgeBridge): ForgeApi {
       teachUe: (project) => call('design:teachUe', project)
     },
     run: {
-      start: (pipelineId, assetIds) => call('run:start', pipelineId, assetIds),
+      start: (pipelineId, assetIds, group) => call('run:start', pipelineId, assetIds, group),
       cancel: (jobId) => call('run:cancel', jobId),
       estimate: (assetIds, o) => call('run:estimate', assetIds, o)
     },

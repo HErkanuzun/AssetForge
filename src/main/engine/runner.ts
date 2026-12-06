@@ -21,6 +21,8 @@ export interface RunOptions {
   /** Aynı girdiyle çalışan düğümde önceki sonucu kullan (varsayılan: Ayarlar) */
   useCache?: boolean
   batchId?: string
+  /** Art arda kalite hatası sayacının grubu: aynı üretimden (ör. bir brief) çıkan, farklı hatlarla başlatılan işler ortak sayılır */
+  group?: string
   /** Kuyruktaki iş başlamadan önce sorulur; metin dönerse iş başlamadan iptal edilir (ör. bütçe tavanı) */
   gate?: () => string | null
 }
@@ -96,7 +98,7 @@ export class Runner {
 
     const quality = this.cfg.quality?.()
     const kind = productionKind(pipeline)
-    const group = opts.batchId ?? newId('grp')
+    const group = opts.group ?? opts.batchId ?? newId('grp')
     const ruled = quality ? applyQualityRules(pipeline, quality) : pipeline
     const jobs = assets.map((asset) => {
       const id = newId('job')
