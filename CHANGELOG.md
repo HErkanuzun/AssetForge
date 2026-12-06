@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-06
+
 ### Changed
 - **Lighter and faster, nothing removed:** the packaged app is ready about 30 % sooner (674 → 484 ms to the first screen) and uses less memory (233 → 199 MB private). The installed app is about 100 MB smaller (421 → 319 MB): the app's dependencies are bundled into its code (app.asar 60 MB in 8,488 files → 8 MB in 55 files), and only the Chromium language packs for the app's own languages (English, Turkish) ship.
 - The full license texts of the bundled open-source packages ship as `THIRD_PARTY_LICENSES.txt` in the installation folder (they used to sit inside app.asar).
