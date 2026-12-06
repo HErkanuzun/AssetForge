@@ -25,6 +25,11 @@ como borradores, listos o enviados a producción, y puedes volver a abrir cualqu
 el número de triángulos, una vista previa 3D, renders y el informe de calidad. Los trabajos se ejecutan en
 segundo plano; puedes seguir trabajando o cerrar la ventana si el servidor web mantiene AssetForge en la bandeja.
 
+Cuando empieza la producción, aparece una pequeña **ventana de producción** en la esquina inferior derecha de
+cualquier página: cuántos trabajos han terminado, el trabajo en curso con sus pasos uno tras otro y lo que viene
+después. Al pulsarla se amplía hasta la cola; el botón de minimizar de la cola la devuelve a la esquina y vuelve a
+la página en la que estabas. Ocultarla no detiene la producción.
+
 Cuántos trabajos se ejecutan a la vez y cuántos pasos independientes de un trabajo van en paralelo se ajusta en
 **Settings → General and project** (**Concurrent jobs**, **Parallel steps per job**). Con **Node cache**
 activado, un paso que vuelve a ejecutarse con la misma entrada reutiliza su resultado anterior en vez de volver

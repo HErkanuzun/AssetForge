@@ -24,6 +24,10 @@ da üretime gönderilmiş olarak listeler ve istediğinizi yeniden açabilirsini
 kalite raporuyla gösterir. İşler arka planda çalışır; çalışmaya devam edebilir ya da web sunucusu AssetForge'u
 sistem tepsisinde tutuyorsa pencereyi kapatabilirsiniz.
 
+Üretim başlayınca her sayfada sağ alt köşede küçük bir **üretim penceresi** belirir: kaç iş bitti, çalışan iş ve
+birbirini izleyen adımları, sırada ne var. Tıklayınca kuyruğa büyür; kuyruktaki küçült düğmesi onu yeniden köşeye
+alır ve bulunduğunuz sayfaya döner. Gizlemek üretimi durdurmaz.
+
 Aynı anda kaç işin çalışacağı ve bir işin bağımsız adımlarından kaçının paralel çalışacağı **Ayarlar → Genel ve
 proje** altında belirlenir (**Aynı anda çalışacak iş sayısı**, **Bir işte aynı anda çalışan adım**). **Düğüm
 önbelleği** açıkken aynı girdiyle yeniden çalışan bir adım, yeniden ödeme yapmak yerine önceki sonucunu kullanır.

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createContext, Fragment, lazy, Suspense, useContext, useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import AssistantPanel from './components/AssistantPanel'
+import ProductionPip from './components/ProductionPip'
+import { pipSession } from '../../shared/pipView'
 import { useAccount } from './components/AccountGate'
 import { ConfirmHost, Tip } from './components/overlay'
 import { PageBoundary } from './components/ErrorBoundary'
@@ -76,6 +79,8 @@ interface Nav {
   openAssistant: () => void
   /** Ayarları belirli bir bölümde aç (ör. 'connect' = Hesaplar ve API) */
   openSettings: (section: string) => void
+  /** Üretim kuyruğunu resim içinde resim penceresine küçült (üretim sürerken; yoksa undefined) */
+  minimizeJobs?: () => void
 }
 const NavCtx = createContext<Nav | null>(null)
 export const useNav = (): Nav => useContext(NavCtx)!
@@ -169,6 +174,65 @@ export default function App() {
     if (shareUsage) window.forge.account.track(page).catch(() => undefined)
   }, [page, shareUsage])
   const running = jobs.filter((j) => j.status === 'running' || j.status === 'queued').length
+
+  // Resim içinde resim üretim penceresi: üretim başlayınca sağ altta belirir, tıklayınca kuyruğa büyür
+  const [pipSince, setPipSince] = useState<number | null>(null)
+  const [pipHiddenAt, setPipHiddenAt] = useState(0)
+  const [prevPage, setPrevPage] = useState<Page>('home')
+  useEffect(() => {
+    const active = jobs.filter((j) => j.status === 'running' || j.status === 'queued')
+    if (active.length) {
+      if (pipSince === null) setPipSince(Math.min(...active.map((j) => j.createdAt)))
+      return
+    }
+    if (pipSince === null) return
+    // Hepsi bitince özet bir süre görünür, sonra pencere kendiliğinden kapanır
+    const t = setTimeout(() => setPipSince(null), 12_000)
+    return () => clearTimeout(t)
+  }, [jobs, pipSince])
+  const pip = useMemo(() => (pipSince === null ? null : pipSession(jobs, pipSince)), [jobs, pipSince])
+  const pipVisible = !cloud && !!pip && pip.total > 0 && page !== 'jobs' && pip.jobs.some((j) => j.createdAt > pipHiddenAt)
+  // Kart görünür olunca kuyruk sayfası önceden yüklenir: büyüme geçişi "Yükleniyor…" ekranına dönüşmesin
+  useEffect(() => {
+    if (pipVisible) void PAGE_LOADERS.JobsPage().catch(() => undefined)
+  }, [pipVisible])
+  /**
+   * Sayfa değişimini görünüm geçişiyle yapar: aynı adı taşıyan öğe (PiP kartı ↔ kuyruk) birbirine dönüşür.
+   * Yeni sayfa tembel yükleniyorsa geçiş, hedef öğe ekrana gelene kadar (en çok 1,5 sn) bekler.
+   */
+  const withTransition = (change: () => void, ready: () => boolean): void => {
+    const d = document as Document & { startViewTransition?: (cb: () => Promise<void>) => { finished: Promise<void> } }
+    if (!d.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change()
+    const root = document.documentElement
+    root.classList.add('vt-run')
+    const t = d.startViewTransition(async () => {
+      flushSync(change)
+      const until = performance.now() + 1500
+      while (!ready() && performance.now() < until) await new Promise((r) => requestAnimationFrame(r))
+    })
+    void t.finished.finally(() => root.classList.remove('vt-run'))
+  }
+  const expandPip = (): void =>
+    withTransition(
+      () => {
+        try {
+          if (pip?.current) sessionStorage.setItem('forge.jobs.focus', pip.current.id)
+        } catch {
+          /* depolama kapalı */
+        }
+        setPrevPage(page)
+        setPage('jobs')
+      },
+      () => !!document.querySelector('.jobs-list')
+    )
+  const minimizeJobs =
+    pip && !pip.finished
+      ? (): void =>
+          withTransition(
+            () => setPage(prevPage === 'jobs' ? 'home' : prevPage),
+            () => !!document.querySelector('.pip')
+          )
+      : undefined
   const missingKeys = !cloud && settings && (!settings.hasKeys.anthropic || !settings.hasKeys.meshy || !settings.hasKeys.elevenlabs)
   const update = useUpdate()
   // Arka planda inen güncelleme hazır olunca bir kez haber ver
@@ -229,7 +293,8 @@ export default function App() {
     },
     briefId: page === 'home' ? brief?.id : undefined,
     openAssistant: () => setAssistant(true),
-    openSettings: (section) => openSettingsSection(section)
+    openSettings: (section) => openSettingsSection(section),
+    minimizeJobs
   }
 
   const commands = useMemo(() => {
@@ -394,7 +459,7 @@ export default function App() {
 
   return (
     <NavCtx.Provider value={nav}>
-      <div className="app">
+      <div className={`app ${pipVisible ? 'has-pip' : ''}`}>
         <Sidebar
           page={page}
           go={nav.go}
@@ -524,6 +589,7 @@ export default function App() {
                 </Suspense>
               </PageBoundary>
             </div>
+            {pipVisible && pip && <ProductionPip session={pip} onExpand={expandPip} onClose={() => setPipHiddenAt(Date.now())} shifted={assistant} />}
             {assistant && !cloud && <AssistantPanel onClose={() => setAssistant(false)} />}
           </div>
         </div>

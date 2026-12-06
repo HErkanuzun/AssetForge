@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useMemo, useState } from 'react'
+import { PIP_VT_NAME } from '../components/ProductionPip'
 import type { Artifact, Job } from '../../../shared/types'
 import { StatusPill } from '../components/ui'
 import { forgeUrl, useStore } from '../store'
@@ -279,7 +280,16 @@ const SORT_LABEL = (): Record<JobSort, string> => ({
 export default function JobsPage() {
   const { jobs, refreshJobs } = useStore()
   const nav = useNav()
-  const [sel, setSel] = useState<string>('')
+  // Resim içinde resim kartından gelindiyse kartta gösterilen iş seçili açılır
+  const [sel, setSel] = useState<string>(() => {
+    try {
+      const focus = sessionStorage.getItem('forge.jobs.focus') ?? ''
+      sessionStorage.removeItem('forge.jobs.focus')
+      return focus
+    } catch {
+      return ''
+    }
+  })
   const [text, setText] = useState('')
   // Süzgeç ve sıralama hatırlanır; arama metni hatırlanmaz
   const [view, setView] = useState<{ filter: JobFilter; sort: JobSort }>(() => {
@@ -303,13 +313,20 @@ export default function JobsPage() {
   const totals = jobs.reduce((t, j) => ({ usd: t.usd + j.cost.claudeUsd, credits: t.credits + j.cost.meshyCredits }), { usd: 0, credits: 0 })
 
   return (
-    <div className="page split">
+    <div className="page split" style={{ viewTransitionName: PIP_VT_NAME }}>
       <div className="jobs-list">
         <div className="row between">
           <h1>{L('Üretim İşleri', 'Production Jobs')}</h1>
-          <button className="icon-btn" onClick={refreshJobs} title={L('Yenile', 'Refresh')}>
-            ⟳
-          </button>
+          <span className="row" style={{ gap: 4 }}>
+            {nav.minimizeJobs && (
+              <button className="icon-btn" onClick={nav.minimizeJobs} title={L('Küçült: üretimi köşedeki pencerede izle', 'Minimize: follow the production in the corner window')}>
+                <Icon name="shrink" size={14} />
+              </button>
+            )}
+            <button className="icon-btn" onClick={refreshJobs} title={L('Yenile', 'Refresh')}>
+              ⟳
+            </button>
+          </span>
         </div>
         <div className="muted small">{L(`Toplam: Claude $${totals.usd.toFixed(2)} · Meshy ${totals.credits} kredi`, `Total: Claude $${totals.usd.toFixed(2)} · Meshy ${totals.credits} credits`)}</div>
         <BatchPanel />

@@ -23,6 +23,11 @@ as drafts, ready or sent to production, and you can reopen any of them.
 3D preview, renders and the quality report. Jobs run in the background; you can keep working or close the
 window if the web server keeps AssetForge in the tray.
 
+When production starts, a small **production window** appears in the bottom-right corner on every page: how
+many jobs are done, the running job and its steps as they follow one another, and what is up next. Click it
+and it grows into the queue; the minimize button in the queue shrinks it back into the corner and returns to
+the page you were on. Hiding it does not stop production.
+
 How many jobs run at once and how many independent steps of one job run in parallel is set in **Settings →
 General and project** (**Concurrent jobs**, **Parallel steps per job**). With **Node cache** on, a step that
 runs again with the same input reuses its earlier result instead of paying for it again.
