@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { AssetKind, Brief } from '../../../shared/types'
 import { useNav } from '../App'
 import { Icon } from '../components/icons'
@@ -7,6 +7,7 @@ import KindArt, { KIND_THEME } from '../components/KindArt'
 import { ago, jobProgress } from '../components/Thumb'
 import { useStore } from '../store'
 import SetupCard from '../components/SetupCard'
+import { useAmbientMotion } from '../components/ambient'
 import { llmReady } from '../../../shared/llmReady'
 
 import { L } from '../../../shared/i18n'
@@ -38,63 +39,91 @@ const QUICK = [
   L('Ormanda gezen kurt — yürüyüş ve uluma', 'A wolf roaming the forest — walk and howl')
 ]
 
+/** Kahraman görselinin bütün katmanları aynı koordinat sistemini paylaşır: üst üste birebir oturur */
+const HA_BOX = { viewBox: '0 0 600 400', preserveAspectRatio: 'xMaxYMid slice' } as const
+const SPARKS = Array.from({ length: 18 }, (_, i) => ({
+  x: 420 + Math.cos(i * 1.7) * (60 + (i % 5) * 26),
+  y: 140 + Math.sin(i * 2.3) * 50,
+  r: 1.5 + (i % 3),
+  rise: 70 + (i % 4) * 20,
+  dur: 2.4 + (i % 5) * 0.5,
+  delay: (i % 7) * 0.35
+}))
+
+/** SVG kullanıcı biriminde bir noktaya oturan HTML katmanı (styles.css .ha-at: aynı xMaxYMid slice ölçeği) */
+const at = (x: number, y: number, w: number, h: number, extra?: Record<string, string | number>): CSSProperties => ({ '--x': x, '--y': y, '--w': w, '--h': h, ...extra }) as CSSProperties
+
+/**
+ * Katmanlı çizim: durağan parçalar (ışık, altıgen, kartlar) SVG olarak bir kez çizilir. Oynayan yörüngeler ve kıvılcımlar
+ * HTML katmanlarıdır ve yalnız transform/opacity ile oynar: animasyonu bileşimci (GPU) yürütür, arayüz iş parçacığında her
+ * karede stil/yerleşim hesaplanmaz. Eskiden hepsi tek SVG'deydi ve kıvılcımlar SMIL ile `cy` değiştiriyordu: her karede
+ * bütün SVG, içindeki HTML kartlar ve büyük gradyanla birlikte yeniden yerleşip çiziliyordu (görünür pencerede saniyede
+ * ~3000 yerleşim, ~1,9 çekirdek). SVG içi CSS animasyonu da bileşimciye geçmez (~%35 çekirdek), bu yüzden HTML.
+ * Bileşimcide de 60 kare/sn ~%38 çekirdek tutar; bu yüzden yalnız bakılırken oynar (useAmbientMotion).
+ */
 function HeroArt() {
+  // Yalnız bakılırken oynar (pencere odakta, görsel ekranda, son 1 dk'da girdi var): components/ambient.ts
+  const ref = useRef<HTMLDivElement>(null)
+  useAmbientMotion(ref)
   return (
-    <svg className="hero-art" viewBox="0 0 600 400" preserveAspectRatio="xMaxYMid slice">
-      <defs>
-        <radialGradient id="ha-core" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#fff3d6" />
-          <stop offset=".25" stopColor="#ffb547" />
-          <stop offset=".6" stopColor="#ff6a2b" stopOpacity=".55" />
-          <stop offset="1" stopColor="#e2235f" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="ha-hex" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffb547" />
-          <stop offset=".55" stopColor="#ff6a2b" />
-          <stop offset="1" stopColor="#e2235f" />
-        </linearGradient>
-      </defs>
-      <circle cx="390" cy="200" r="190" fill="url(#ha-core)" opacity=".45" />
-      <g fill="none" stroke="#ffb98a" strokeOpacity=".22">
-        <ellipse cx="390" cy="200" rx="230" ry="70">
-          <animateTransform attributeName="transform" type="rotate" from="0 390 200" to="360 390 200" dur="60s" repeatCount="indefinite" />
-        </ellipse>
-        <ellipse cx="390" cy="200" rx="170" ry="120" strokeDasharray="4 10">
-          <animateTransform attributeName="transform" type="rotate" from="360 390 200" to="0 390 200" dur="80s" repeatCount="indefinite" />
-        </ellipse>
-        <circle cx="390" cy="200" r="140" strokeDasharray="1 8" />
-      </g>
-      {/* tel kafes altıgen + örs */}
-      <g transform="translate(390 200)">
-        <path d="M0-118 102-59v118L0 118-102 59v-118z" fill="url(#ha-hex)" opacity=".92" />
-        <path d="M0-118 102-59v118L0 118-102 59v-118z" fill="none" stroke="#fff" strokeOpacity=".35" />
-        <path d="M0-118V0M102-59 0 0-102-59M0 0v118" stroke="#000" strokeOpacity=".22" strokeWidth="2" />
-        <path d="M-60-12h92c0 18 11 26 26 26v12H18l11 33h-66l11-33h-15c-11 0-19-11-19-22z" fill="#14070a" fillOpacity=".9" />
-      </g>
+    <div ref={ref} className="hero-art" aria-hidden="true">
+      <svg {...HA_BOX}>
+        <defs>
+          <radialGradient id="ha-core" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stopColor="#fff3d6" />
+            <stop offset=".25" stopColor="#ffb547" />
+            <stop offset=".6" stopColor="#ff6a2b" stopOpacity=".55" />
+            <stop offset="1" stopColor="#e2235f" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="390" cy="200" r="190" fill="url(#ha-core)" opacity=".45" />
+      </svg>
+      <div className="ha-at ha-orbit" style={at(390, 200, 462, 142)}>
+        <svg viewBox="-231 -71 462 142">
+          <ellipse rx="230" ry="70" fill="none" stroke="#ffb98a" strokeOpacity=".22" />
+        </svg>
+      </div>
+      <div className="ha-at ha-orbit rev" style={at(390, 200, 342, 242)}>
+        <svg viewBox="-171 -121 342 242">
+          <ellipse rx="170" ry="120" fill="none" stroke="#ffb98a" strokeOpacity=".22" strokeDasharray="4 10" />
+        </svg>
+      </div>
+      <svg {...HA_BOX}>
+        <defs>
+          <linearGradient id="ha-hex" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ffb547" />
+            <stop offset=".55" stopColor="#ff6a2b" />
+            <stop offset="1" stopColor="#e2235f" />
+          </linearGradient>
+        </defs>
+        <circle cx="390" cy="200" r="140" fill="none" stroke="#ffb98a" strokeOpacity=".22" strokeDasharray="1 8" />
+        {/* tel kafes altıgen + örs */}
+        <g transform="translate(390 200)">
+          <path d="M0-118 102-59v118L0 118-102 59v-118z" fill="url(#ha-hex)" opacity=".92" />
+          <path d="M0-118 102-59v118L0 118-102 59v-118z" fill="none" stroke="#fff" strokeOpacity=".35" />
+          <path d="M0-118V0M102-59 0 0-102-59M0 0v118" stroke="#000" strokeOpacity=".22" strokeWidth="2" />
+          <path d="M-60-12h92c0 18 11 26 26 26v12H18l11 33h-66l11-33h-15c-11 0-19-11-19-22z" fill="#14070a" fillOpacity=".9" />
+        </g>
+      </svg>
       {/* kıvılcımlar */}
-      {Array.from({ length: 18 }, (_, i) => {
-        const x = 420 + Math.cos(i * 1.7) * (60 + (i % 5) * 26)
-        const y = 140 + Math.sin(i * 2.3) * 50
-        return (
-          <circle key={i} cx={x} cy={y} r={1.5 + (i % 3)} fill="#ffe2a8">
-            <animate attributeName="cy" values={`${y};${y - 70 - (i % 4) * 20}`} dur={`${2.4 + (i % 5) * 0.5}s`} repeatCount="indefinite" begin={`${(i % 7) * 0.35}s`} />
-            <animate attributeName="opacity" values="0;1;0" dur={`${2.4 + (i % 5) * 0.5}s`} repeatCount="indefinite" begin={`${(i % 7) * 0.35}s`} />
-          </circle>
-        )
-      })}
+      {SPARKS.map((s, i) => (
+        <i key={i} className="ha-at ha-spark" style={at(s.x, s.y, s.r * 2, s.r * 2, { '--rise': -s.rise, animationDuration: `${s.dur}s`, animationDelay: `${s.delay}s` })} />
+      ))}
       {/* yörüngedeki küçük asset kartları: hepsi altıgenin sağında, başlık metnine binmesin (geniş ekranda araba kartı
           eskiden başlığın son kelimesini kapatıyordu) */}
-      {(['vehicle', 'character', 'sfx'] as const).map((k, i) => (
-        <g key={k} transform={`translate(${[536, 520, 470][i]} ${[200, 70, 300][i]}) rotate(${[-8, 6, -4][i]})`} opacity=".9">
-          <rect x="-34" y="-40" width="68" height="80" rx="12" fill="#0c0d13" stroke="#fff" strokeOpacity=".15" />
-          <foreignObject x="-34" y="-40" width="68" height="80">
-            <div style={{ width: 68, height: 80, borderRadius: 12, overflow: 'hidden' }}>
-              <KindArt kind={k} />
-            </div>
-          </foreignObject>
-        </g>
-      ))}
-    </svg>
+      <svg {...HA_BOX}>
+        {(['vehicle', 'character', 'sfx'] as const).map((k, i) => (
+          <g key={k} transform={`translate(${[536, 520, 470][i]} ${[200, 70, 300][i]}) rotate(${[-8, 6, -4][i]})`} opacity=".9">
+            <rect x="-34" y="-40" width="68" height="80" rx="12" fill="#0c0d13" stroke="#fff" strokeOpacity=".15" />
+            <foreignObject x="-34" y="-40" width="68" height="80">
+              <div style={{ width: 68, height: 80, borderRadius: 12, overflow: 'hidden' }}>
+                <KindArt kind={k} />
+              </div>
+            </foreignObject>
+          </g>
+        ))}
+      </svg>
+    </div>
   )
 }
 

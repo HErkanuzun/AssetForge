@@ -10,7 +10,7 @@ import { AiFillButton } from '../components/AiFill'
 import { Fold, filled } from '../components/Fold'
 import { applyBibleIdentity, applyBibleTech, bibleIdentitySpec, bibleTechSpec, categoriesSpec, materialsSpec, paletteSpec, toCategory, toMaterial, toPalette } from '../../../shared/aiForms'
 
-import { L } from '../../../shared/i18n'
+import { L, locale } from '../../../shared/i18n'
 import { isMobile, MOBILE, mobileSuggestions, platformOf, type Platform } from '../../../shared/platform'
 import { searchOn } from '../../../shared/ueSearch'
 
@@ -356,7 +356,7 @@ export default function BiblePage() {
               title={L('Üretim kuralları', 'Production rules')}
               desc={L('Üçgen bütçesi, doku, materyal ve Unreal klasörü', 'Triangle budget, textures, material and Unreal folder')}
               actions={<AiFillButton spec={() => bibleTechSpec(b)} onApply={(r) => r.values && setTech(applyBibleTech(r.values, b.technical))} />}
-              preview={`${isMobile(b) ? L('Mobil', 'Mobile') + ' · ' : ''}${b.technical.defaultTriBudget.toLocaleString()} tri · ${b.technical.textureRes.toUpperCase()} · ${b.technical.ueContentRoot}`}
+              preview={`${isMobile(b) ? L('Mobil', 'Mobile') + ' · ' : ''}${b.technical.defaultTriBudget.toLocaleString(locale())} tri · ${b.technical.textureRes.toUpperCase()} · ${b.technical.ueContentRoot}`}
             >
               <div className="grid3">
                 <Field

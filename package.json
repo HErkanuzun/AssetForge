@@ -99,7 +99,13 @@
     },
     "files": [
       "out/**/*",
+      "!out/cloud/**",
+      "!node_modules/**",
       "package.json"
+    ],
+    "electronLanguages": [
+      "en-US",
+      "tr"
     ],
     "extraResources": [
       {
@@ -159,6 +165,10 @@
       {
         "from": "THIRD_PARTY_NOTICES.md",
         "to": "THIRD_PARTY_NOTICES.md"
+      },
+      {
+        "from": "THIRD_PARTY_LICENSES.txt",
+        "to": "THIRD_PARTY_LICENSES.txt"
       }
     ],
     "electronFuses": {

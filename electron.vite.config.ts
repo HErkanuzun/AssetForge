@@ -6,7 +6,10 @@ import pkg from './package.json'
 
 export default defineConfig({
   main: {
-    build: { externalizeDeps: true }
+    // Bağımlılıklar out/main'e gömülür; app.asar'a ham node_modules girmez (paket: build.files "!node_modules/**").
+    // Eskiden ~50 MB / 8400 dosyalık node_modules kopyası taşınıyordu: arayüz paketleri (react, three…) zaten
+    // out/renderer'a gömülü olduğundan hiç yüklenmiyordu. electron ve Node yerleşikleri electron-vite'ta hep dışarıda.
+    build: { externalizeDeps: false }
   },
   preload: {
     build: { externalizeDeps: true }

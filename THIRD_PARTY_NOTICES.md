@@ -43,7 +43,7 @@ The Windows app is built on [Electron](https://www.electronjs.org/) (MIT), which
 
 ## npm packages shipped with the app
 
-Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. Each package's full license text is included in its folder under `resources/app.asar` in the installation.
+Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. These packages are bundled into the app's code. Their full license and notice texts ship as [`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt) in the installation folder.
 
 139 packages: MIT (113), ISC (17), BSD-3-Clause (3), Apache-2.0 (2), Python-2.0 (1), Unlicense (1), BSD-2-Clause (1), BlueOak-1.0.0 (1).
 

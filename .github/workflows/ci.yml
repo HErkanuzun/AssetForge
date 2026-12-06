@@ -35,12 +35,14 @@ jobs:
         shell: bash
         run: |
           npm run notices
-          if git diff --quiet -- THIRD_PARTY_NOTICES.md; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+          if git diff --quiet -- THIRD_PARTY_NOTICES.md THIRD_PARTY_LICENSES.txt; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v7
         if: steps.notices.outputs.changed == 'true'
         with:
           name: third-party-notices
-          path: THIRD_PARTY_NOTICES.md
+          path: |
+            THIRD_PARTY_NOTICES.md
+            THIRD_PARTY_LICENSES.txt
           retention-days: 3
       - run: npm run typecheck
       - run: npm run lint
@@ -102,7 +104,7 @@ jobs:
           if [ "$(git rev-parse HEAD)" != "$TESTED" ]; then echo "::notice::Branch moved on; skipping."; echo "sha=" >> "$GITHUB_OUTPUT"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add THIRD_PARTY_NOTICES.md
+          git add THIRD_PARTY_NOTICES.md THIRD_PARTY_LICENSES.txt
           git commit --no-verify -m "Update third-party notices"
           git push --no-verify origin "HEAD:refs/heads/$BRANCH"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"

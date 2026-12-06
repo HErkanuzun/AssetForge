@@ -179,19 +179,31 @@ p {
   cursor: pointer;
 }
 .pulse {
+  position: relative;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 0 rgba(255, 106, 43, 0.6);
+}
+/* Yayılan halka bileşimcide (transform/opacity) oynar. Eskiden box-shadow ile her karede yeniden boyanıyordu: üretim
+   sürerken görünür pencerede ~%38 çekirdek. 3,2857 = (7 + 2×8) / 7: eski 8 px'lik yayılmayla aynı halka. */
+.pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(255, 106, 43, 0.6);
   animation: pulse 1.6s infinite;
 }
 @keyframes pulse {
-  70% {
-    box-shadow: 0 0 0 8px rgba(255, 106, 43, 0);
+  0% {
+    transform: scale(1);
+    opacity: 1;
   }
+  70%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 106, 43, 0);
+    transform: scale(3.2857);
+    opacity: 0;
   }
 }
 .content {
@@ -1132,7 +1144,79 @@ select.input {
   height: 100%;
   width: 56%;
   pointer-events: none;
+}
+/* Katmanlı kahraman görseli (HomePage HeroArt). Durağan SVG'ler bir kez çizilir; yörüngeler ve kıvılcımlar HTML
+   katmanıdır ve yalnız transform/opacity ile oynar, böylece animasyonu bileşimci yürütür. .ha-at bir öğeyi SVG kullanıcı
+   biriminde (--x, --y merkez; --w, --h boyut) SVG'lerle aynı "xMaxYMid slice" ölçeğine oturtur: ölçek
+   max(genişlik/600, yükseklik/400), sağa yaslı, dikeyde ortalı. */
+.hero-art {
+  container-type: size;
+}
+.hero-art > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   opacity: 0.95;
+}
+.ha-at {
+  --s: max(100cqw / 600, 100cqh / 400);
+  position: absolute;
+  left: calc(100cqw - (600 - var(--x) + var(--w) / 2) * var(--s));
+  top: calc(50cqh + (var(--y) - 200 - var(--h) / 2) * var(--s));
+  width: calc(var(--w) * var(--s));
+  height: calc(var(--h) * var(--s));
+}
+.ha-at > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ha-orbit {
+  opacity: 0.95;
+  animation: ha-spin 60s linear infinite;
+}
+.ha-orbit.rev {
+  animation-duration: 80s;
+  animation-direction: reverse;
+}
+.ha-spark {
+  border-radius: 50%;
+  background: #ffe2a8;
+  animation-name: ha-rise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-fill-mode: backwards;
+}
+@keyframes ha-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ha-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(calc(var(--rise) * var(--s)));
+    opacity: 0;
+  }
+}
+/* Bakılmıyorken dur (components/ambient.ts): kaldığı yerden sürer */
+.hero-art[data-still] .ha-orbit,
+.hero-art[data-still] .ha-spark {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ha-orbit,
+  .ha-spark {
+    animation: none;
+  }
 }
 .hero-kicker {
   display: inline-flex;

@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { TexMap } from '../../../../shared/texture'
+import { watchAmbient } from '../ambient'
 import { makeRenderer, NoWebGL } from '../webgl'
 
 export type TexShape = 'sphere' | 'cube' | 'plane'
@@ -39,9 +40,15 @@ export function TexPreview3D(props: { canvases: Record<TexMap, HTMLCanvasElement
     controls.enablePan = false
     controls.minDistance = 2
     controls.maxDistance = 8
-    controls.autoRotate = true
     controls.autoRotateSpeed = 0.8
-    controls.addEventListener('start', () => (controls.autoRotate = false))
+    // Kendiliğinden dönüş: kullanıcı tutunca kapanır; bakılmıyorken (odak yok, ekranda değil, 1 dk girdi yok) durur
+    let spin = true
+    let looking = true
+    const syncSpin = (): void => {
+      controls.autoRotate = spin && looking
+    }
+    syncSpin()
+    controls.addEventListener('start', () => ((spin = false), syncSpin()))
     const key = new THREE.DirectionalLight(0xfff1e0, 2.6)
     key.position.set(3, 4, 3)
     scene.add(key)
@@ -70,6 +77,27 @@ export function TexPreview3D(props: { canvases: Record<TexMap, HTMLCanvasElement
       displacementMap: maps.Height
     })
     let mesh: THREE.Mesh | null = null
+    // İsteğe bağlı çizim (ModelViewer gibi): yalnız kamera, boyut, şekil ya da doku değişince çizilir
+    // Sahne durulunca döngü tamamen kapanır (boştayken kare istenmez); ilk değişiklikte invalidate yeniden açar.
+    let dirty = true
+    let looping = false
+    let stopped = false
+    const frame = (): void => {
+      if (!controls.update() && !dirty) {
+        renderer.setAnimationLoop(null)
+        looping = false
+        return
+      }
+      dirty = false
+      renderer.render(scene, camera)
+    }
+    const invalidate = (): void => {
+      dirty = true
+      if (looping || stopped) return
+      looping = true
+      renderer.setAnimationLoop(frame)
+    }
+    controls.addEventListener('change', invalidate)
     const setShape = (s: TexShape) => {
       if (mesh) {
         scene.remove(mesh)
@@ -101,14 +129,17 @@ export function TexPreview3D(props: { canvases: Record<TexMap, HTMLCanvasElement
       scene.add(mesh)
       camera.position.set(0, s === 'plane' ? 2.4 : 0.6, s === 'plane' ? 3.4 : 4.2)
       controls.target.set(0, s === 'plane' ? -0.4 : 0, 0)
+      invalidate()
     }
     api.current = {
       refresh: () => {
         for (const t of Object.values(maps)) t.needsUpdate = true
+        invalidate()
       },
       shape: setShape,
       flip: (gl) => {
         mat.normalScale.set(1, gl ? 1 : -1)
+        invalidate()
       }
     }
 
@@ -117,17 +148,23 @@ export function TexPreview3D(props: { canvases: Record<TexMap, HTMLCanvasElement
       renderer.setSize(w, h)
       camera.aspect = w / h
       camera.updateProjectionMatrix()
+      invalidate()
     }
     resize()
     const ro = new ResizeObserver(resize)
     ro.observe(el)
-    renderer.setAnimationLoop(() => {
-      controls.update()
-      renderer.render(scene, camera)
+    const unwatch = watchAmbient(el, (on) => {
+      looking = on
+      syncSpin()
+      invalidate()
     })
+    invalidate()
     return () => {
       ro.disconnect()
+      unwatch()
+      stopped = true
       renderer.setAnimationLoop(null)
+      controls.removeEventListener('change', invalidate)
       controls.dispose()
       mesh?.geometry.dispose()
       mat.dispose()

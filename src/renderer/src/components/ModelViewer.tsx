@@ -48,6 +48,28 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
     const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 1000)
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
+    // İsteğe bağlı çizim: sahne yalnız bir şey değişince çizilir (kamera, boyut, model, görünüm). Eskiden duran bir
+    // model de saniyede 60 kez çiziliyordu. Sönümlü dönüşte update() kamera durulana dek true döner.
+    // Sahne durulunca döngü tamamen kapanır (boştayken kare istenmez); ilk değişiklikte invalidate yeniden açar.
+    let dirty = true
+    let looping = false
+    let stopped = false
+    const frame = (): void => {
+      if (!controls.update() && !dirty) {
+        renderer.setAnimationLoop(null)
+        looping = false
+        return
+      }
+      dirty = false
+      renderer.render(scene, camera)
+    }
+    const invalidate = (): void => {
+      dirty = true
+      if (looping || stopped) return
+      looping = true
+      renderer.setAnimationLoop(frame)
+    }
+    controls.addEventListener('change', invalidate)
     scene.add(new THREE.HemisphereLight(0xffffff, 0x30343f, 1.4))
     const key = new THREE.DirectionalLight(0xffffff, 2.4)
     key.position.set(3, 6, 4)
@@ -84,6 +106,7 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
         apply.current = (v, showCollision) => {
           for (const [m, orig] of mats) m.material = v === 'lit' ? orig : v === 'wire' ? wire : normals
           for (const u of ucx) u.visible = showCollision
+          invalidate()
         }
         scene.add(root)
         const box = new THREE.Box3()
@@ -101,6 +124,7 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
         camera.near = radius / 100
         camera.far = radius * 100
         camera.updateProjectionMatrix()
+        invalidate()
         setInfo({ tris: Math.round(tris), meshes, collision: ucx.length, size: [size.x, size.y, size.z].map((v) => Math.round(v * 100) / 100) as [number, number, number] })
       })
       .catch((e: Error) => setErr(e.message || L('Model okunamadı', 'Could not read the model')))
@@ -110,18 +134,18 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
       renderer.setSize(w, height)
       camera.aspect = w / height
       camera.updateProjectionMatrix()
+      invalidate()
     }
     resize()
     const ro = new ResizeObserver(resize)
     ro.observe(el)
-    renderer.setAnimationLoop(() => {
-      controls.update()
-      renderer.render(scene, camera)
-    })
+    invalidate()
     return () => {
       disposed = true
       ro.disconnect()
+      stopped = true
       renderer.setAnimationLoop(null)
+      controls.removeEventListener('change', invalidate)
       controls.dispose()
       renderer.dispose()
       el.removeChild(renderer.domElement)

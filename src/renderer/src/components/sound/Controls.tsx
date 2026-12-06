@@ -175,6 +175,8 @@ export function Meter({ read }: { read: () => [number, number] }) {
   useEffect(() => {
     let raf = 0
     const hold = [0, 0]
+    // Değişmeyen değer yazılmaz: ses yokken her kare stil yeniden hesaplanmasın
+    const shown = [-1, -1]
     const tick = () => {
       const v = read()
       ;[l, r].forEach((el, i) => {
@@ -182,7 +184,10 @@ export function Meter({ read }: { read: () => [number, number] }) {
         const db = v[i] > 0 ? 20 * Math.log10(v[i]) : -96
         const f = Math.max(0, Math.min(1, (db + 48) / 48))
         hold[i] = Math.max(f, hold[i] - 0.015)
-        if (el.current) el.current.style.setProperty('--lv', String(hold[i]))
+        if (el.current && hold[i] !== shown[i]) {
+          shown[i] = hold[i]
+          el.current.style.setProperty('--lv', String(hold[i]))
+        }
         if (v[i] >= 0.99) setClip(true)
       })
       raf = requestAnimationFrame(tick)

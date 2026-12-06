@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import type { ChapterStatus, StoryChapter, StoryRoom } from '../../../shared/types'
 import { STATUS_LABEL, makeCards, normalizeStoryRoom, readingMinutes, totals, wordCount, type StoryAiResponse } from '../../../shared/story'
 import { newId } from '../../../shared/design'
-import { L } from '../../../shared/i18n'
+import { L, locale } from '../../../shared/i18n'
 import { useStore } from '../store'
 import { Icon } from '../components/icons'
 import { Empty, PageHead, confirmDialog } from '../components/overlay'
@@ -266,7 +266,7 @@ export default function StoryPage() {
       lead={
         <span className="story-stats">
           <span>{L(`${t.chapters} bölüm`, `${t.chapters} chapters`)}</span>
-          <span>{L(`${t.words.toLocaleString()} kelime`, `${t.words.toLocaleString()} words`)}</span>
+          <span>{L(`${t.words.toLocaleString(locale())} kelime`, `${t.words.toLocaleString(locale())} words`)}</span>
           <span>{L(`${room.cards.length} kart`, `${room.cards.length} cards`)}</span>
           <span>{L(`${room.circles.length} döngü`, `${room.circles.length} loops`)}</span>
         </span>
@@ -538,7 +538,7 @@ function Desk(props: {
                 <span className="chap-title">{ch.title || <i>{L('Başlıksız', 'Untitled')}</i>}</span>
                 <span className="chap-meta">
                   <span className={`dot st-${ch.status}`} />
-                  {STATUS_LABEL[ch.status]} · {wordCount(ch.text).toLocaleString()}
+                  {STATUS_LABEL[ch.status]} · {wordCount(ch.text).toLocaleString(locale())}
                 </span>
               </span>
             </li>
@@ -658,7 +658,9 @@ function Desk(props: {
             <input className="input" value={c.pov ?? ''} placeholder={L('Karakter', 'Character')} onChange={(e) => setChapter(c.id, { pov: e.target.value || undefined })} />
           </label>
           <span className="grow" />
-          <span className="muted small">{L(`${words.toLocaleString()} kelime · ~${readingMinutes(words)} dk okuma`, `${words.toLocaleString()} words · ~${readingMinutes(words)} min read`)}</span>
+          <span className="muted small">
+            {L(`${words.toLocaleString(locale())} kelime · ~${readingMinutes(words)} dk okuma`, `${words.toLocaleString(locale())} words · ~${readingMinutes(words)} min read`)}
+          </span>
         </div>
       </section>
 

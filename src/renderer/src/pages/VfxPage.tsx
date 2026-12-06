@@ -136,6 +136,10 @@ export default function VfxPage() {
     let raf = 0
     let start = performance.now()
     let lastShown = -1
+    // Görüntü değişmediyse yeniden boyanmaz: eskiden kare sayısından bağımsız saniyede 60 kez boyanıyordu (durakken,
+    // atlas görünümünde de). Anahtar: boyut + görünüm + arka plan + karışım + ızgara + kare; sonuç her üretimde yenidir.
+    let lastKey = ''
+    let lastR: VfxResult | null = null
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw)
       const cv = stage.current
@@ -148,10 +152,19 @@ export default function VfxPage() {
       if (cv.width !== w || cv.height !== h) {
         cv.width = w
         cv.height = h
+        lastKey = ''
       }
+      const fresh = (k: string): boolean => {
+        if (k === lastKey && r === lastR) return false
+        lastKey = k
+        lastR = r
+        return true
+      }
+      const base = `${w}x${h}|${s.view}|${s.bg}|${s.add}|${s.cols}x${s.rows}`
       const g = cv.getContext('2d')!
-      paintBg(g, w, h, s.bg)
       if (s.view === 'atlas') {
+        if (!fresh(base)) return
+        paintBg(g, w, h, s.bg)
         const k = Math.min(w / r.w, h / r.h) * 0.92
         const aw = r.w * k
         const ah = r.h * k
@@ -176,6 +189,8 @@ export default function VfxPage() {
         if (f !== lastShown && f >= 0 && f % 2 === 0) setFrame(f)
       } else start = now - (frameRef.current / s.frames) * s.duration * 1000
       lastShown = f
+      if (!fresh(`${base}|${f}`)) return
+      paintBg(g, w, h, s.bg)
       if (f < 0) return
       const side = Math.min(w, h) * 0.94
       const cellPx = r.cell

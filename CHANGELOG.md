@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **Lighter and faster, nothing removed:** the packaged app is ready about 30 % sooner (674 → 484 ms to the first screen) and uses less memory (233 → 199 MB private). The installed app is about 100 MB smaller (421 → 319 MB): the app's dependencies are bundled into its code (app.asar 60 MB in 8,488 files → 8 MB in 55 files), and only the Chromium language packs for the app's own languages (English, Turkish) ship.
+- The full license texts of the bundled open-source packages ship as `THIRD_PARTY_LICENSES.txt` in the installation folder (they used to sit inside app.asar).
+
+### Fixed
+- **Idle CPU:** the Home page artwork kept about two CPU cores busy for as long as the window was visible. It now runs on the GPU compositor and pauses while you are not looking (window not focused, artwork scrolled away, or no mouse or keyboard input for a minute), then continues where it stopped. It looks the same.
+- The "generating" pulse dot and the live dot on closing questions no longer repaint every frame (about 40 % of a core while a job ran).
+- **3D previews** (model viewer, texture preview) draw only when something changes and request no frames when still; a model that is not moving was redrawn on every display refresh. The texture preview's automatic turn pauses while you are not looking; turning it yourself always works.
+- The **VFX preview** repaints only when the flipbook frame changes (on a 180 Hz display: 69 % → 12 % of a core).
+- Sound level meters no longer restyle the page while there is no sound.
+- Word counts and triangle budgets are formatted in the app's language.
+
 ## [0.47.0] - 2026-12-06
 
 ### Added
