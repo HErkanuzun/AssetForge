@@ -1,0 +1,140 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Kütüphane → Unreal'ı denetle (components/UeAuditModal.tsx) ve kartlardaki Unreal rozeti */
+
+.ua-tabs {
+  margin-bottom: 12px;
+}
+.ua-busy,
+.ua-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 4px;
+  color: var(--muted);
+}
+.ua-empty svg {
+  color: var(--ok);
+}
+.ua-note {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line2);
+  background: var(--panel2);
+  margin-bottom: 12px;
+}
+.ua-note.err {
+  border-color: color-mix(in srgb, var(--err) 45%, transparent);
+}
+.ua-note.err > svg {
+  color: var(--err);
+  flex: none;
+  margin-top: 2px;
+}
+.ua-note p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.ua-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(52vh, 520px);
+  overflow: auto;
+}
+.ua-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+}
+.ua-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ua-main b {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ua-main b span {
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.ua-main code {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ua-main .muted {
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.ua-st {
+  flex: none;
+  min-width: 92px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--panel3);
+  color: var(--muted);
+}
+.ua-st.ok {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+}
+.ua-st.moved,
+.ua-st.orphan {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+.ua-st.missing {
+  color: var(--err);
+  background: color-mix(in srgb, var(--err) 14%, transparent);
+}
+.ua-foot {
+  margin: 12px 0 0;
+  font-size: 12px;
+}
+
+/* Kütüphane kartı: son denetimin sonucu */
+.acard .ua-badge {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.6);
+}
+.acard .ua-badge.ok {
+  color: var(--ok);
+}
+.acard .ua-badge.moved {
+  color: var(--warn);
+}
+.acard .ua-badge.missing {
+  color: var(--err);
+}

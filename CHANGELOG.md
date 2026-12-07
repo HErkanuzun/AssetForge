@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Check Unreal** (Library): lists where this project's assets are in the open Unreal project, and changes nothing there. Each asset is In place, Moved (some files outside its expected folder), Not in Unreal (generated but not found) or Not sent yet. Leftovers are files of assets no longer in the project. **Show** selects files in the Content Browser, and **Select the missing** selects those assets in the Library to send again. With Make searchable done, the whole `/Game` folder is searched by tag; otherwise only the AssetForge root, by file name. Library cards then carry a small UE badge.
 - **Cozy / life sim genre profile** for farming, town and life-sim games: low to moderate budgets, 1K textures, tool actions (hoe, watering can, harvest, fishing) each with an animation, a small effect and a gentle sound, and no gore or harsh impacts unless you ask.
 
 ### Fixed

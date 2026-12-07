@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { UeAuditReport } from '../shared/ueAudit'
 import type {
   PixelDoc,
   FlipbookMeta,
@@ -318,6 +319,10 @@ export interface ForgeApi {
   ueTidy(apply: boolean): Promise<{ applied: boolean; moves: { id: string; from: string; to: string }[]; clashes: { id: string; from: string; to: string }[]; moved: number; errors: string[] }>
   ueCollections(): Promise<{ added: number; matched: number; collections: Record<string, number> }>
   ueSearchable(): Promise<{ written: string[]; config: string; resaved: number; tagged: number }>
+  /** AssetForge asset'lerinin Unreal'daki durumu (yerinde / taşınmış / yok / kalıntı); hiçbir şey değişmez */
+  ueAudit(): Promise<UeAuditReport>
+  /** Content Browser'ı verilen paketlere götürür */
+  ueShow(paths: string[]): Promise<{ shown: number }>
   /** İlk açılış kurulum kartı için yerel denetimler */
   setupStatus(): Promise<{ blender: boolean }>
   testClaude(): Promise<string>

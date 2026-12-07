@@ -77,6 +77,19 @@ its own folder, grouped by kind and category, and everything that belongs to it 
   writes them to `Config/DefaultGame.ini` (nothing else in the file changes; with source control the change shows
   up there) and saves the assets imported earlier again so their tags are read. Assets imported afterwards are
   tagged right away. With one asset selected, the Library's **Search line** button copies the line to paste.
+- **Check Unreal**: the Library's **Check Unreal** button lists where this project's assets are in the open
+  Unreal project, and changes nothing there:
+  - **In place**: in its expected folder.
+  - **Moved**: some files are outside it, for example moved by hand in the Content Browser. **Show** selects them
+    in the Content Browser; **Tidy up in Unreal…** puts them back.
+  - **Not in Unreal**: generated but not found. **Select the missing** selects them in the Library so you can
+    generate or send them again.
+  - **Not sent yet**: not generated yet.
+  - **Leftovers**: files of assets that are no longer in this project.
+
+  With **Make searchable…** done, the whole `/Game` folder is searched by tag, so moved files and leftovers are
+  found anywhere. Without it, only the AssetForge root folder is searched by file name, and files moved out of it
+  show as Not in Unreal. After a check, Library cards carry a small **UE** badge with the result.
 
 Projects saved before this layout existed keep the **classic** layout (`<root>/<category>/`), so assets already
 in Unreal do not move. Switching layouts in the Project Bible does not move existing assets; new imports use

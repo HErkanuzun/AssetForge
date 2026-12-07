@@ -3,7 +3,8 @@
 // geçici ve boş bir UE 5.8 projesine aktarılır. Editörde denetlenir: model kendi klasöründe (tür / kategori / asset; Unreal'ın
 // reddettiği karakterler temizlenmiş), dokular onun Textures alt klasöründe, kit sesi ana asset'in Audio alt klasöründe,
 // her asset'te AssetForge metaverisi; "Unreal'da bul" betiği hepsini bulur; "Unreal'da aranabilir yap" metaveriyi Asset
-// Registry etiketi yapar (ayar, DefaultGame.ini, eski asset'lerin yeniden kaydı).
+// Registry etiketi yapar (ayar, DefaultGame.ini, eski asset'lerin yeniden kaydı). "Unreal'ı denetle" yerinde, taşınmış, eksik ve
+// kalıntı asset'leri ayırır; Content Browser'ı taşınana götürür.
 // Kullanıcının projelerine dokunulmaz: proje AF_UE_TMP (varsayılan D:\GameDev) altında kurulur, sonunda kapatılıp silinir.
 //   AF_UELAYOUT_LIVE=1 npx vitest run tests/ueLayout.live.test.ts
 import fs from 'node:fs'
@@ -17,6 +18,8 @@ import { assetBaseName, defaultBible } from '../src/shared/templates'
 import { uePaths } from '../src/shared/ueLayout'
 import { syncUeCollections } from '../src/main/integrations/ueCollections'
 import { makeUeSearchable } from '../src/main/integrations/ueSearch'
+import { auditUe, showInUe } from '../src/main/integrations/ueAudit'
+import { PRODUCED } from '../src/shared/ueAudit'
 import { UE_SEARCH_TAGS } from '../src/shared/ueSearch'
 import type { Artifact, AssetSpec, Job, Project } from '../src/shared/types'
 import { writeBoxGlb } from './helpers/glb'
@@ -269,5 +272,54 @@ print("OUT " + json.dumps(out))
       expect((await tagOf([smOf(after)]))[smOf(after)]).toBe('P04')
     },
     15 * MIN
+  )
+
+  it(
+    '"Unreal’ı denetle": yerinde, taşınmış, eksik, gönderilmemiş ve kalıntı; taşınan Content Browser’da gösterilir',
+    async () => {
+      // Önceki adımlar: P01 + kit sesi S01, düzenlenmiş P02, etiketli P03 ve P04. P04'ün mesh'ini kullanıcı başka klasöre taşır.
+      const done = (a: AssetSpec) => ({ ...a, status: PRODUCED }) as AssetSpec
+      const box = done(asset('P01', 'Ahşap kutu', 'model', 'Sandık & Kutu, v2'))
+      const hit = done(asset('S01', 'Kutu kırılma', 'sfx', 'Ses', 'P01'))
+      const safe = done(asset('P02', 'Demir kasa', 'model', 'Kasalar'))
+      const moved = done(asset('P04', 'Yeni fıçı', 'model', 'Fici'))
+      const lost = done(asset('P05', 'Kayıp sandık', 'model', 'Sandık'))
+      const later = asset('P06', 'Sonraki çit', 'model', 'Cit')
+      const sm = `${bible.technical.naming.staticMesh}${assetBaseName(moved)}`
+      const from = `${uePaths(bible, moved).own}/${sm}`
+      const to = `/Game/Tasinan/${sm}`
+      const mv = await py<{ ok: boolean }>(`
+import unreal, json
+EAL = unreal.EditorAssetLibrary
+ok = EAL.rename_asset(${JSON.stringify(from)}, ${JSON.stringify(to)})
+EAL.save_directory("/Game/Tasinan", only_if_is_dirty=True, recursive=True)
+EAL.save_directory(${JSON.stringify(ROOT)}, only_if_is_dirty=True, recursive=True)
+print("OUT " + json.dumps({"ok": bool(ok)}))
+`)
+      expect(mv.ok).toBe(true)
+
+      // P03 projeden silinmiş sayılır: Unreal'daki dosyaları kalıntı
+      const tagged = { ...bible, technical: { ...bible.technical, ueSearchTags: true } }
+      const project = { bible: tagged, assets: [box, hit, safe, moved, lost, later] } as unknown as Project
+      const r = await auditUe(project)
+      console.log('[denetim]', JSON.stringify(r, null, 1))
+      const st = Object.fromEntries(r.rows.map((x) => [x.id, x.state]))
+      expect(st).toEqual({ P01: 'ok', S01: 'ok', P02: 'ok', P04: 'moved', P05: 'missing', P06: 'pending' })
+      expect(r.rows.find((x) => x.id === 'P04')!.outside).toEqual([to])
+      expect(r.orphans.map((o) => o.id)).toEqual(['P03'])
+      expect(r.tags).toBe(true)
+      expect(r.scanned).toBeGreaterThan(5)
+
+      // Etiketsiz: yalnız AssetForge kökü, dosya adından; kökten taşınan mesh görünmez, kalıntı aranmaz
+      const plain = await auditUe({ ...project, bible: { ...bible, technical: { ...bible.technical, ueSearchTags: false } } })
+      const pst = Object.fromEntries(plain.rows.map((x) => [x.id, x.state]))
+      expect(pst).toMatchObject({ P01: 'ok', S01: 'ok', P02: 'ok', P05: 'missing', P06: 'pending' })
+      expect(plain.rows.find((x) => x.id === 'P04')!.paths).not.toContain(to)
+      expect(plain.orphans).toEqual([])
+
+      // "Göster": taşınan seçilir; olmayan yol sayılmaz
+      expect(await showInUe([to, '/Game/Yok/SM_Yok'])).toEqual({ shown: 1 })
+    },
+    10 * MIN
   )
 })

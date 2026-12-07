@@ -15,6 +15,8 @@ import { assetsAddSpec, toAssets } from '../../../shared/aiForms'
 import { searchOn, ueSearchQuery } from '../../../shared/ueSearch'
 
 import { L, statusLabel } from '../../../shared/i18n'
+import type { UeAuditReport } from '../../../shared/ueAudit'
+import UeAuditModal, { UE_STATE_LABEL } from '../components/UeAuditModal'
 const STATUS_COLOR: Record<string, string> = { Üretildi: 'var(--ok)', Brief: 'var(--accent2)' }
 
 export default function LibraryPage() {
@@ -22,6 +24,8 @@ export default function LibraryPage() {
   // "Unreal'da bul" bu bilgisayardaki editörde çalışır: masaüstünde ya da web'den bağlanan sahipte
   const canUe = !import.meta.env.VITE_FORGE_CLOUD && (!me || me.role === 'owner')
   const [finding, setFinding] = useState(false)
+  const [auditOpen, setAuditOpen] = useState(false)
+  const [audit, setAudit] = useState<UeAuditReport | null>(null)
   const nav = useNav()
   const [view, setView] = useState<'gallery' | 'table'>('gallery')
   const [kind, setKind] = useState<AssetKind | ''>('')
@@ -46,6 +50,8 @@ export default function LibraryPage() {
   }, [p.assets, kind, q])
 
   const sel = new Set(selectedAssets)
+  // Son "Unreal'ı denetle" sonucu kartlarda rozet olur (henüz gönderilmemişler rozetsiz)
+  const ueState = useMemo(() => new Map((audit?.rows ?? []).filter((r) => r.state !== 'pending').map((r) => [r.id, r.state])), [audit])
   const selAssets = p.assets.filter((a) => sel.has(a.id))
   const suggested = selAssets[0] ? suggestPipeline(selAssets[0]) : ''
   const pl = pipelineId || (p.pipelines.some((x) => x.id === suggested) ? suggested : p.pipelines[0]?.id) || ''
@@ -77,6 +83,18 @@ export default function LibraryPage() {
         <h1 style={{ margin: 0 }}>{L('Kütüphane', 'Library')}</h1>
         <span className="muted">{L(`${p.assets.length} asset`, `${p.assets.length} ${p.assets.length === 1 ? 'asset' : 'assets'}`)}</span>
         <span className="spacer" />
+        {canUe && p.assets.length > 0 && (
+          <button
+            className="btn ghost"
+            title={L(
+              'Bu projenin asset’leri açık Unreal projesinde yerinde mi, taşınmış mı, eksik mi? Unreal’da hiçbir şey değişmez.',
+              'Are this project’s assets in place, moved or missing in the open Unreal project? Nothing changes in Unreal.'
+            )}
+            onClick={() => setAuditOpen(true)}
+          >
+            <Icon name="gauge" size={14} /> {L('Unreal’ı denetle', 'Check Unreal')}
+          </button>
+        )}
         <div className="composer" style={{ padding: '2px 4px 2px 12px', maxWidth: 280, borderRadius: 12 }}>
           <Icon name="search" size={15} style={{ color: 'var(--muted)', alignSelf: 'center' }} />
           <input className="input" style={{ border: 0, background: 'none', boxShadow: 'none', flex: 1 }} placeholder={L('Ara…', 'Search…')} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -150,6 +168,11 @@ export default function LibraryPage() {
                   {runningIds.has(a.id) ? L('üretiliyor', 'generating') : statusLabel(a.status) || L('bekliyor', 'pending')}
                 </span>
                 <span className="tick">{sel.has(a.id) && <Icon name="check" size={13} strokeWidth={3} />}</span>
+                {ueState.has(a.id) && (
+                  <span className={`ua-badge ${ueState.get(a.id)}`} title={L('Son Unreal denetimi: ', 'Last Unreal check: ') + UE_STATE_LABEL(ueState.get(a.id)!)}>
+                    UE {ueState.get(a.id) === 'ok' ? '✓' : '!'}
+                  </span>
+                )}
               </div>
               <div className="meta">
                 <b>{a.name}</b>
@@ -235,6 +258,19 @@ export default function LibraryPage() {
             <Icon name="x" size={14} />
           </button>
         </div>
+      )}
+      {canUe && (
+        <UeAuditModal
+          open={auditOpen}
+          onClose={() => setAuditOpen(false)}
+          report={audit}
+          onReport={setAudit}
+          onSelect={(ids) => {
+            setKind('')
+            setQ('')
+            setSelectedAssets(ids)
+          }}
+        />
       )}
     </div>
   )

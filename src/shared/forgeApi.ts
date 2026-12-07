@@ -161,6 +161,8 @@ export function createApi(b: ForgeBridge): ForgeApi {
     ueTidy: (apply) => call('ue:tidy', apply),
     ueCollections: () => call('ue:collections'),
     ueSearchable: () => call('ue:searchable'),
+    ueAudit: () => call('ue:audit'),
+    ueShow: (paths) => call('ue:show', paths),
     setupStatus: () => call('setup:status'),
     testClaude: () => call('test:claude'),
     testMeshy: () => call('test:meshy'),

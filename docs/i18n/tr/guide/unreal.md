@@ -1,4 +1,4 @@
-<!-- source: 6af3616d7e (guide/unreal.md) -->
+<!-- source: 69928d99f9 (guide/unreal.md) -->
 # Unreal Engine
 
 AssetForge **açık Unreal Editor**'ü Python ile yönetir. Projenize hiçbir eklenti kurulmaz ve `.uproject`
@@ -80,6 +80,19 @@ türüne ve kategorisine göre gruplanmış kendi klasörünü alır ve ona ait 
   orada görünür) ve daha önce aktarılan asset'leri etiketleri okunsun diye yeniden kaydeder. Sonra aktarılanlar
   hemen etiketli gelir. Kütüphane'de tek bir asset seçiliyken **Arama satırı** düğmesi yapıştırılacak satırı
   kopyalar.
+- **Unreal'ı denetle**: Kütüphane'deki **Unreal'ı denetle** düğmesi bu projenin asset'lerinin açık Unreal
+  projesinde nerede olduğunu listeler, orada hiçbir şeyi değiştirmez:
+  - **Yerinde**: beklenen klasöründe.
+  - **Taşınmış**: bazı dosyaları onun dışında, örneğin Content Browser'da elle taşınmış. **Göster** onları
+    Content Browser'da seçer; **Unreal'da düzenle…** yerlerine geri alır.
+  - **Unreal'da yok**: üretilmiş ama bulunamadı. **Eksik asset'leri seç** onları Kütüphane'de seçer; yeniden
+    üretip gönderebilirsiniz.
+  - **Gönderilmedi**: henüz üretilmedi.
+  - **Kalıntı**: artık bu projede olmayan asset'lerin dosyaları.
+
+  **Aranabilir yap…** yapıldıysa bütün `/Game` klasörü etiketle taranır; taşınan dosyalar ve kalıntılar her yerde
+  bulunur. Yapılmadıysa yalnız AssetForge kök klasörü dosya adından taranır, oradan dışarı taşınanlar Unreal'da
+  yok görünür. Denetimden sonra Kütüphane kartlarında sonucu gösteren küçük bir **UE** rozeti olur.
 
 Bu düzenden önce kaydedilmiş projeler **klasik** düzende kalır (`<kök>/<kategori>/`); böylece Unreal'daki
 asset'ler yer değiştirmez. Proje Kitabı'nda düzeni değiştirmek var olan asset'leri taşımaz; yeni aktarılanlar

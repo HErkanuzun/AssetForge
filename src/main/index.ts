@@ -66,6 +66,7 @@ import { revealInUe } from './integrations/ueReveal'
 import { tidyUe } from './integrations/ueTidy'
 import { syncUeCollections } from './integrations/ueCollections'
 import { makeUeSearchable } from './integrations/ueSearch'
+import { auditUe, showInUe } from './integrations/ueAudit'
 import { gameDataCsv, normalizeGameData } from '../shared/gamedata'
 import { generateGameData } from './providers/gamedata'
 import type { GameDataTable } from '../shared/types'
@@ -674,6 +675,8 @@ function registerIpc(): void {
   handle('ue:tidy', (apply: boolean) => tidyUe(loadProject(dir()), apply === true))
   handle('ue:collections', () => syncUeCollections(loadProject(dir())))
   handle('ue:searchable', () => makeUeSearchable(loadProject(dir())))
+  handle('ue:audit', () => auditUe(loadProject(dir())))
+  handle('ue:show', (paths: string[]) => showInUe(paths))
   handle('world:env', async (regionId: string) => {
     const region = loadProject(dir()).world?.regions.find((r) => r.id === regionId)
     if (!region) throw new Error(L('Bölge bulunamadı', 'Region not found'))
