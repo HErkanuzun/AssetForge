@@ -162,6 +162,7 @@ Any step can be swapped: an OpenAI-compatible endpoint, a custom backend install
 
 | Version | Highlights |
 |---|---|
+| **0.55** | **Check Unreal:** see which of your assets are in place, moved, missing or left over in the open Unreal project, and jump to them; a Cozy / life sim genre profile; readable layouts down to the smallest window; Electron 45.6.1 and CI actions pinned to fixed commits |
 | **0.54** | **Your game's design language:** upload 4–10 images of your game (or start from scratch) and everything new follows its style; genre profiles with the right budgets and base animation and sound sets; a question list per asset kind; **Guided** or **Auto** production |
 | **0.53** | **Pixel Studio with AI:** sprites and animation drawn by Claude or an image model, pixelizing techniques (dithering, outline, cleanup), pixel density presets and a Canvas resize, frame durations and tags, Motion generator |
 | **0.52** | Full-window sign-in screen with announcements and plans, content-sized layout on wide screens, step timeline for jobs, pre-release channel |
@@ -196,7 +197,7 @@ Details: [ROADMAP.md](ROADMAP.md)
 | 0.4 – 0.16 | Nov 2026 ✅ | First public alpha, ComfyUI, agent tasks, vehicle rig, game design, world, game data, release page |
 | 0.17 – 0.23 | Nov – Dec 2026 ✅ | English UI, auto-update, frozen format and MCP API, documentation site, live Unreal tests, no-key LLM, accounts |
 | 0.24 – 0.41 | Dec 2026 ✅ | Browser access and cloud backup, Story Room, Sound Studio, Beat Maker, SFX Lab, Texture Lab, Pixel Studio, Ambience, VFX Lab, Music Room, UI Studio |
-| 0.42 – 0.54 | Dec 2026 ✅ | Unreal housekeeping, mobile target, lighter app, adaptive layout, quality control, new look, Pixel Studio with AI, design language from your game |
+| 0.42 – 0.55 | Dec 2026 ✅ | Unreal housekeeping, mobile target, lighter app, adaptive layout, quality control, new look, Pixel Studio with AI, design language from your game, Unreal check |
 | 0.8 | Mar 2027 | Content: vehicle rig tier 3, Niagara templates, more pipeline templates |
 | 0.9 | Apr 2027 | Beta: signed installer |
 | **1.0** | May 2027 | Stable release: frozen project format and MCP API, upgrade path from 0.x |

@@ -8,7 +8,7 @@ AssetForge follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH
 
 ## Where we are: v0.54.0 (alpha), December 2026
 
-About **88 %** of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor; the Unreal vehicle setup and some services are still untested live, and releases are unsigned.
+About **89 %** of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor; the Unreal vehicle setup and some services are still untested live, and releases are unsigned.
 
 | Area | Status |
 |---|---|
@@ -57,6 +57,7 @@ About **88 %** of the way to 1.0. The core pipeline and every content type (soun
 | Pre-release channel from a `development` branch | ✅ Done in 0.52 |
 | Pixel Studio: AI sprites and animation, pixelizing and drawing techniques, density, frame timing and tags | ✅ Done in 0.53 |
 | Design language learned from your game's images, genre profiles, question playbooks, guided or automatic production | ✅ Done in 0.54 |
+| Check Unreal: where each asset is in the open Unreal project (in place, moved, missing, leftovers) | ✅ Done in 0.55 |
 
 ## Direction
 
