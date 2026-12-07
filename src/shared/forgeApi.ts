@@ -179,6 +179,10 @@ export function createApi(b: ForgeBridge): ForgeApi {
       toAssets: (id) => call('brief:toAssets', id),
       onEvent: (cb) => b.on('brief:event', cb)
     },
+    style: {
+      import: (files) => call('style:import', files),
+      analyze: (input) => call('style:analyze', input)
+    },
     library: {
       thumbs: () => call('library:thumbs')
     },

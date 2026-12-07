@@ -11,7 +11,7 @@
 ![Unreal Engine](https://img.shields.io/badge/Unreal%20Engine-5.x-313131?logo=unrealengine)
 ![MCP](https://img.shields.io/badge/MCP-servidor%20%2B%20cliente-8a2be2)
 ![Versión](https://img.shields.io/badge/versi%C3%B3n-0.53.0%20alpha-orange)
-![Hacia la 1.0](https://img.shields.io/badge/hacia%20la%201.0-88%25-2ea44f)
+![Hacia la 1.0](https://img.shields.io/badge/hacia%20la%201.0-89%25-2ea44f)
 
 [English](README.md) · [Türkçe](README.tr.md) · **Español** · [简体中文](README.zh-CN.md)
 
@@ -49,6 +49,8 @@ AssetForge **no depende de ninguna herramienta**: cada generador es un conector 
 ### Taller: descríbelo y la fábrica lo hace
 
 Escribe "una camioneta oxidada cruzando el desierto". El director de IA hace unas preguntas con opciones (ritmo, terreno, estilo, paleta, presupuesto de polígonos) y arma un **kit de producción**: el modelo, el sonido del motor, puertas e impactos, VFX de polvo, variantes de daño y animaciones. Un clic lo envía todo a la cola.
+
+¿Ya tienes un juego? **Introduce your game** aprende su lenguaje de diseño a partir de 4–10 de tus imágenes, para que los nuevos personajes, efectos, sonidos y música encajen con él; si empiezas desde cero, lo defines con unas pocas elecciones. ¿Lo escribiste todo de una vez? Cambia a **Auto** y el director completa lo que falta y monta el kit sin preguntar.
 
 <img src="docs/screenshots/home.webp" alt="Taller de AssetForge: describe un asset y la fábrica de IA produce todo el conjunto" width="100%" />
 
@@ -112,6 +114,7 @@ Cualquier paso se puede cambiar: un endpoint compatible con OpenAI, un backend i
 
 | Versión | Lo más destacado |
 |---|---|
+| **0.54** | **El lenguaje de diseño de tu juego:** sube 4–10 imágenes de tu juego (o empieza desde cero) y todo lo nuevo sigue su estilo; perfiles de género con presupuestos y conjuntos base de animación y sonido; una lista de preguntas por tipo de asset; producción **Guided** o **Auto** |
 | **0.53** | **Pixel Studio con IA:** sprites y animación dibujados por Claude o un modelo de imagen, técnicas de pixelizado, densidad de píxeles, duración por fotograma y etiquetas |
 | **0.52** | Nueva pantalla de inicio de sesión con anuncios y planes, diseño ajustado al contenido en pantallas anchas, línea de tiempo de trabajos, canal de pre-lanzamientos |
 | **0.51** | Ventana de producción en imagen dentro de imagen |
@@ -123,7 +126,7 @@ Historial completo: [CHANGELOG.md](CHANGELOG.md)
 
 ## Dónde estamos
 
-Versión actual: **0.53.0 (alpha)**, cerca del 88 % del camino hacia la 1.0. El pipeline principal y todos los tipos de contenido están probados en un editor de Unreal en vivo. En curso: workflows de ComfyUI listos y pasos en paralelo, prueba en vivo del vehículo en Unreal, verificación en vivo de Kimodo y firma de código. Después: rig de vehículos nivel 3, plantillas Niagara, instalador firmado (beta, abril de 2027) y la **1.0** estable (mayo de 2027). Detalles en [ROADMAP.md](ROADMAP.md).
+Versión actual: **0.53.0 (alpha)**, cerca del 89 % del camino hacia la 1.0. El pipeline principal y todos los tipos de contenido están probados en un editor de Unreal en vivo. En curso: workflows de ComfyUI listos y pasos en paralelo, prueba en vivo del vehículo en Unreal, verificación en vivo de Kimodo y firma de código. Después: rig de vehículos nivel 3, plantillas Niagara, instalador firmado (beta, abril de 2027) y la **1.0** estable (mayo de 2027). Detalles en [ROADMAP.md](ROADMAP.md).
 
 ## Descarga e instalación
 

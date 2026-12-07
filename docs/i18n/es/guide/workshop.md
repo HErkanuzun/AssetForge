@@ -1,4 +1,4 @@
-<!-- source: c2cb886925 (guide/workshop.md) -->
+<!-- source: 3fa5907d21 (guide/workshop.md) -->
 # Crea tu primer asset
 
 ## 1. Descríbelo en el Workshop {#1-describe-it-in-the-workshop}
@@ -15,6 +15,12 @@ presupuesto de polígonos, tamaño, mundo del juego. Elige respuestas o escribe 
 paleta de colores) y aparece un **Production kit**: el modelo y todo lo que va con él, por ejemplo sonido de
 motor, sonidos de puerta y de impacto, VFX de polvo, variantes con daños y animaciones. Desmarca lo que no
 necesites.
+
+Bajo el cuadro de texto, **Guided** (la opción por defecto) deja que el director pregunte paso a paso. **Auto** sirve
+para cuando lo has escrito todo de una vez: el director completa lo que falta y monta el kit sin preguntar. El mismo
+selector está arriba del chat, y **You decide the rest** bajo una pregunta deja que el director termine. Para que todo
+encaje con el aspecto de tu juego, usa primero la tarjeta **Introduce your game**; consulta
+[El lenguaje de diseño de tu juego](game-style.md).
 
 **Send to production** añade el kit a la Library y lo pone en cola. Los briefs se guardan; el Workshop los lista
 como borradores, listos o enviados a producción, y puedes volver a abrir cualquiera.

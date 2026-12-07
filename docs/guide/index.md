@@ -43,8 +43,10 @@ are filled. Each card remembers whether you left it open.
 
 1. [Install and set up](install.md): requirements, API keys, Blender, Unreal, updates.
 2. [Make your first asset](workshop.md): the Workshop brief chat, the Library and the production queue.
-3. [Keyboard shortcuts](shortcuts.md): the command palette, the menu and every studio's keys.
-4. [Pipelines and quality checks](pipelines.md): how production works and how to change it.
+3. [Your game's design language](game-style.md): upload your game's designs (or start from scratch) so everything new
+   matches its style; guided or automatic production.
+4. [Keyboard shortcuts](shortcuts.md): the command palette, the menu and every studio's keys.
+5. [Pipelines and quality checks](pipelines.md): how production works and how to change it.
 
 ## Build a game
 

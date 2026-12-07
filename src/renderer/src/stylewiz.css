@@ -1,0 +1,431 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Atölye → Oyununu tanıt (components/StyleWizard.tsx) ve Atölye'deki tasarım dili kartı */
+
+.style-wiz {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 8px 0 30px;
+}
+.sw-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.sw-head h2 {
+  margin: 0;
+  font: 700 20px var(--font-display);
+}
+.sw-steps {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sw-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--dim);
+  padding: 4px 10px 4px 4px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.sw-step i {
+  font-style: normal;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  border: 1px solid var(--line2);
+}
+.sw-step.on {
+  color: #fff;
+  border-color: rgba(255, 140, 80, 0.55);
+}
+.sw-step.on i {
+  background: var(--grad);
+  border-color: transparent;
+  color: #1a0a04;
+}
+.sw-step.done {
+  color: var(--muted);
+}
+.sw-step.done i {
+  background: var(--ok);
+  border-color: transparent;
+  color: #04170f;
+}
+
+.sw-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+.sw-big {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  padding: 26px 26px 24px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: radial-gradient(120% 90% at 0% 0%, rgba(255, 106, 43, 0.14), transparent 60%), var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sw-big:hover {
+  border-color: rgba(255, 140, 80, 0.5);
+  transform: translateY(-2px);
+}
+.sw-big svg {
+  color: var(--accent2);
+}
+.sw-big b {
+  font: 700 18px var(--font-display);
+}
+.sw-big span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sw-card {
+  padding: 20px 22px;
+}
+.sw-card textarea.input {
+  resize: vertical;
+  font: 13px var(--font);
+  line-height: 1.45;
+}
+.sw-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip-btn {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  padding: 5px 11px;
+  border-radius: 16px;
+  font: 600 12px var(--font);
+  cursor: pointer;
+}
+.chip-btn:hover {
+  color: #fff;
+}
+.chip-btn.on {
+  color: #fff;
+  border-color: rgba(255, 140, 80, 0.6);
+  background: rgba(255, 106, 43, 0.14);
+}
+
+.sw-need {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.sw-need > div:first-child {
+  flex: 1;
+  min-width: 280px;
+}
+.sw-need p {
+  margin: 4px 0 0;
+}
+.sw-meter {
+  width: 220px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.sw-meter .bar {
+  position: relative;
+  height: 8px;
+  overflow: visible;
+}
+.sw-meter .bar > div {
+  border-radius: 4px;
+}
+.sw-meter .bar i {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.45);
+}
+.sw-meter.low .bar > div {
+  background: linear-gradient(90deg, #ff4f9a, #ff8a3d);
+}
+.sw-meter.good span {
+  color: var(--ok);
+}
+
+.sw-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.sw-slot {
+  border: 1px dashed var(--line2);
+  border-radius: 14px;
+  padding: 12px 12px 10px;
+  background: rgba(255, 255, 255, 0.02);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.sw-slot.short {
+  border-color: rgba(255, 140, 80, 0.4);
+}
+.sw-slot.full {
+  border-style: solid;
+  border-color: rgba(60, 220, 150, 0.35);
+}
+.sw-slot.drag {
+  border-color: var(--accent);
+  background: rgba(255, 106, 43, 0.08);
+}
+.sw-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.sw-thumbs.strip {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin: 10px 0;
+}
+.sw-thumb {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex: none;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #0a0b10;
+}
+.sw-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.sw-thumb button {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.sw-thumb:hover button {
+  opacity: 1;
+}
+.sw-add {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  border: 1px dashed var(--line2);
+  background: none;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.sw-add:hover {
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.sw-summary {
+  margin: 12px 0 0;
+  width: 100%;
+  font-size: 14px !important;
+  color: #fff;
+}
+.sw-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 4px 0 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.sw-palette span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sw-palette i {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.sw-gaps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(63, 214, 255, 0.06);
+  border: 1px solid rgba(63, 214, 255, 0.22);
+  font-size: 12.5px;
+  margin-bottom: 12px;
+}
+.sw-gaps > div {
+  flex: 1;
+}
+.sw-fix {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  margin: 6px 0 10px;
+}
+.sw-fix textarea {
+  flex: 1;
+}
+
+.sw-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+.sw-kind {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 8px 12px 8px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+.sw-kind:hover {
+  border-color: rgba(255, 140, 80, 0.5);
+}
+.sw-kind-art {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 11px;
+  overflow: hidden;
+}
+.sw-kind b {
+  display: block;
+  font-size: 13px;
+}
+.sw-kind span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+/* Atölye: tasarım dili kartı */
+.style-card {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin: 18px 0 6px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 140, 80, 0.22);
+  background: radial-gradient(80% 140% at 0% 50%, rgba(255, 106, 43, 0.1), transparent 70%), var(--panel);
+  flex-wrap: wrap;
+}
+.style-card .sc-icon {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--grad);
+  color: #1a0a04;
+}
+.style-card .sc-body {
+  flex: 1;
+  min-width: 260px;
+}
+.style-card .sc-body b {
+  font: 700 15px var(--font-display);
+}
+.style-card .sc-body p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.style-card .sc-refs {
+  display: flex;
+  gap: 6px;
+}
+.style-card .sc-refs img {
+  width: 46px;
+  height: 46px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+.style-card .sc-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.style-card .sc-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.mode-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ellipsis2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sw-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 820px;
+}
+.sw-make .composer {
+  max-width: none;
+}

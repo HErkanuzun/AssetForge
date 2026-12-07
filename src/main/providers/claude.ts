@@ -15,6 +15,7 @@ import { getSecret, getSettings, providerFor, providerKey } from '../settings'
 import { sniffImage, truncateWords } from '../util'
 import { aiLang } from '../../shared/i18n'
 import { platformLine } from '../../shared/platform'
+import { styleContext } from '../../shared/gameStyle'
 import { L } from '../../shared/i18n'
 
 type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
@@ -162,6 +163,7 @@ export function bibleContext(b: Bible): string {
     `TECH: default triangle budget ${b.technical.defaultTriBudget}, textures ${b.technical.textureRes}, PBR ${b.technical.pbr ? 'yes' : 'no'}, engine Unreal Engine 5`,
     platformLine(b)
   ]
+  if (b.style?.promptStyle?.trim()) lines.push(styleContext(b.style))
   if (b.categories.length) {
     lines.push('CATEGORY RULES:')
     for (const c of b.categories) lines.push(`- ${c.code} ${c.name}: ${c.styleNotes} (budget ${c.triBudget || 'default'} tris, ${c.textureRes})`)

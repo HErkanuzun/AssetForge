@@ -233,6 +233,7 @@ export function builtinTools(): AgentTool[] {
           `${L('PROJE', 'PROJECT')}: ${p.bible.projectName || p.name} · ${p.bible.genre} · ${p.bible.setting}`,
           L(`Sanat yönü: ${clip(p.bible.artDirection, 400)}`, `Art direction: ${clip(p.bible.artDirection, 400)}`),
           L(`Gerçekçilik: ${p.bible.realism}`, `Realism: ${p.bible.realism}`),
+          p.bible.style?.summary ? L(`Tasarım dili: ${clip(p.bible.style.summary, 300)}`, `Design language: ${clip(p.bible.style.summary, 300)}`) : '',
           `Asset: ${p.assets.length} — ${L('türler', 'kinds')}: ${by((a) => a.kind)
             .map(([k, n]) => `${k} ${n}`)
             .join(', ')} — ${L('durumlar', 'statuses')}: ${by((a) => a.status)
@@ -259,7 +260,9 @@ export function builtinTools(): AgentTool[] {
               .join('; ') || NONE_LC
           }`,
           `${L('Servisler: Claude anahtarı', 'Services: Claude key')} ${getSecret('anthropic') ? HAS : NONE} · Meshy ${getSecret('meshy') ? HAS : NONE} · ElevenLabs ${getSecret('elevenlabs') ? HAS : NONE} · Blender ${s.blenderPath && fs.existsSync(s.blenderPath) ? L('bulundu', 'found') : NONE} · Kimodo ${km?.healthy ? L('hazır', 'ready') : km?.running ? L('açılıyor', 'starting') : L('kapalı', 'off')} · Unreal ${ue.length ? ue.map((n) => `${n.projectName} (UE ${n.engineVersion})`).join(', ') : L('açık değil', 'not open')}`
-        ].join('\n')
+        ]
+          .filter(Boolean)
+          .join('\n')
       }
     }),
 

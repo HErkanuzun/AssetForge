@@ -12,7 +12,7 @@
 ![Electron](https://img.shields.io/badge/Electron-React%20%2B%20TypeScript-47848f?logo=electron)
 ![MCP](https://img.shields.io/badge/MCP-server%20%2B%20client-8a2be2)
 ![Version](https://img.shields.io/badge/version-0.53.0%20alpha-orange)
-![Road to 1.0](https://img.shields.io/badge/road%20to%201.0-88%25-2ea44f)
+![Road to 1.0](https://img.shields.io/badge/road%20to%201.0-89%25-2ea44f)
 
 **English** · [Türkçe](README.tr.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
@@ -54,6 +54,8 @@ AssetForge is **tool-agnostic**: every generator is an interchangeable connector
 ### Workshop: describe it, the factory makes it
 
 Type "a rusty pickup driving through the desert". The AI director asks a few clickable questions (pace, terrain, style, palette, polygon budget) and builds a **production kit**: the model plus engine sound, door and impact effects, dust VFX, damage variants and animations. One click sends everything to the queue.
+
+Have a game already? **Introduce your game** learns its design language from 4–10 of your images, so new characters, effects, sounds and music match it; starting from scratch, you set it up with a few choices. Wrote everything at once? Switch to **Auto** and the director fills the gaps and builds the kit without asking.
 
 <img src="docs/screenshots/home.webp" alt="AssetForge Workshop: describe a game asset and the AI factory produces the whole set" width="100%" />
 
@@ -160,6 +162,7 @@ Any step can be swapped: an OpenAI-compatible endpoint, a custom backend install
 
 | Version | Highlights |
 |---|---|
+| **0.54** | **Your game's design language:** upload 4–10 images of your game (or start from scratch) and everything new follows its style; genre profiles with the right budgets and base animation and sound sets; a question list per asset kind; **Guided** or **Auto** production |
 | **0.53** | **Pixel Studio with AI:** sprites and animation drawn by Claude or an image model, pixelizing techniques (dithering, outline, cleanup), pixel density presets and a Canvas resize, frame durations and tags, Motion generator |
 | **0.52** | Full-window sign-in screen with announcements and plans, content-sized layout on wide screens, step timeline for jobs, pre-release channel |
 | **0.51** | Picture-in-picture production window with zoom transitions |
@@ -172,13 +175,13 @@ Full history: [CHANGELOG.md](CHANGELOG.md)
 
 ## Where we are
 
-Current version: **0.53.0 (alpha)**, about 88 % of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor.
+Current version: **0.53.0 (alpha)**, about 89 % of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor.
 
 | ✅ Done | 🟡 In progress | ⏭️ Next |
 |---|---|---|
 | Pipeline editor, runner and QA retry loop | ComfyUI: ready-made workflows, independent steps at the same time | Vehicle rig tier 3 (suspension, brakes) |
 | Meshy, ElevenLabs, Blender, UE5 import, MCP | Unreal vehicle setup tested in a live editor | Niagara templates for VFX sprites |
-| Brief chat, production kits, Project Bible, spreadsheet import | Kimodo live generation verified end to end | Signed installer (beta) |
+| Brief chat (guided or auto), production kits, design language learned from your images, Project Bible, spreadsheet import | Kimodo live generation verified end to end | Signed installer (beta) |
 | Animation systems verified in UE 5.8 | Code signing (ready; waiting for a certificate) | 1.0: stable release, upgrade path from 0.x |
 | All in-app studios (Pixel, Texture, VFX, Sound, Beat Maker, SFX, Ambience, Music, UI, Story, Dialogue) | | 1.x: native Unreal Editor plugin, more AI providers, Linux/macOS research |
 | Auto-update, frozen project format and MCP API, docs site, end-to-end Unreal test | | |
@@ -193,7 +196,7 @@ Details: [ROADMAP.md](ROADMAP.md)
 | 0.4 – 0.16 | Nov 2026 ✅ | First public alpha, ComfyUI, agent tasks, vehicle rig, game design, world, game data, release page |
 | 0.17 – 0.23 | Nov – Dec 2026 ✅ | English UI, auto-update, frozen format and MCP API, documentation site, live Unreal tests, no-key LLM, accounts |
 | 0.24 – 0.41 | Dec 2026 ✅ | Browser access and cloud backup, Story Room, Sound Studio, Beat Maker, SFX Lab, Texture Lab, Pixel Studio, Ambience, VFX Lab, Music Room, UI Studio |
-| 0.42 – 0.53 | Dec 2026 ✅ | Unreal housekeeping, mobile target, lighter app, adaptive layout, quality control, new look, Pixel Studio with AI |
+| 0.42 – 0.54 | Dec 2026 ✅ | Unreal housekeeping, mobile target, lighter app, adaptive layout, quality control, new look, Pixel Studio with AI, design language from your game |
 | 0.8 | Mar 2027 | Content: vehicle rig tier 3, Niagara templates, more pipeline templates |
 | 0.9 | Apr 2027 | Beta: signed installer |
 | **1.0** | May 2027 | Stable release: frozen project format and MCP API, upgrade path from 0.x |

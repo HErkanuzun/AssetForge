@@ -1,4 +1,4 @@
-<!-- source: 00a4bbe1e2 (guide/index.md) -->
+<!-- source: 33235331ac (guide/index.md) -->
 # AssetForge 文档
 
 AssetForge 是一款免费、开源的 Windows 应用，可以把一段简短的描述变成可直接用于 Unreal Engine 5 的游戏资产：
@@ -41,8 +41,9 @@ Project Bible 和 Game Design 等较长的表单被拆分成卡片。点击卡�
 
 1. [安装与设置](install.md)：系统要求、API 密钥、Blender、Unreal、更新。
 2. [制作第一个资产](workshop.md)：Workshop 的 brief 对话、Library 和生产队列。
-3. [键盘快捷键](shortcuts.md)：命令面板、菜单以及各个工作室的按键。
-4. [Pipelines 与质量检查](pipelines.md)：生产如何运作以及如何修改。
+3. [你的游戏的设计语言](game-style.md)：上传你的游戏设计图（或从零开始），让新内容都符合它的风格；引导式或自动生产。
+4. [键盘快捷键](shortcuts.md)：命令面板、菜单以及各个工作室的按键。
+5. [Pipelines 与质量检查](pipelines.md)：生产如何运作以及如何修改。
 
 ## 制作游戏 {#build-a-game}
 

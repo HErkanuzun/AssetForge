@@ -1,4 +1,4 @@
-<!-- source: 00a4bbe1e2 (guide/index.md) -->
+<!-- source: 33235331ac (guide/index.md) -->
 # AssetForge belgeleri
 
 AssetForge, kısa bir tariften Unreal Engine 5 için oyuna hazır asset'ler üreten ücretsiz ve açık kaynaklı bir
@@ -46,8 +46,10 @@ olduğunu gösterir. Her kart açık mı kapalı mı bıraktığınızı hatırl
 
 1. [Kurulum ve ayarlar](install.md): gereksinimler, API anahtarları, Blender, Unreal, güncellemeler.
 2. [İlk asset'inizi üretin](workshop.md): Atölye'deki brief sohbeti, Kütüphane ve üretim kuyruğu.
-3. [Klavye kısayolları](shortcuts.md): komut paleti, menü ve her stüdyonun tuşları.
-4. [Hatlar ve kalite denetimleri](pipelines.md): üretimin nasıl işlediği ve nasıl değiştirileceği.
+3. [Oyununuzun tasarım dili](game-style.md): oyununuzun tasarımlarını yükleyin (ya da sıfırdan başlayın), yeni her
+   şey onun tarzında üretilsin; konuşarak ya da otomatik üretim.
+4. [Klavye kısayolları](shortcuts.md): komut paleti, menü ve her stüdyonun tuşları.
+5. [Hatlar ve kalite denetimleri](pipelines.md): üretimin nasıl işlediği ve nasıl değiştirileceği.
 
 ## Oyun yapın {#build-a-game}
 

@@ -8,7 +8,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import { designContext } from '../../shared/design'
-import type { AssetKind, AssetSpec, Brief, BriefEvent, BriefInput, BriefQuestion, BriefSpec, KitItem, Project } from '../../shared/types'
+import type { AssetKind, AssetSpec, Brief, BriefEvent, BriefInput, BriefMode, BriefQuestion, BriefSpec, KitItem, Project } from '../../shared/types'
+import { directorContext, modeInstruction } from '../../shared/gameStyle'
 import { briefsDir, loadBrief, saveBrief } from '../project'
 import { cliTurn, type TurnMsg } from '../ai/cli'
 import { getSettings, providerFor } from '../settings'
@@ -133,6 +134,7 @@ HOW TO RUN THE INTERVIEW
 - Options must be concrete and production-meaningful, with a one-line trade-off. Put your recommendation first with "${REC}".
 - If the user says "sen seç", "fark etmez" or similar, decide yourself (consistent with the project bible) and move on.
 - After every answer call update_brief (and set_kit when the kit changes) BEFORE the next question.
+- Follow the MODE line at the end of the system text (GUIDED = interview, AUTO = decide and finish in one turn). The DESIGN LANGUAGE, GENRE RANGES and QUESTION PLAYBOOKS sections tell you which style to keep, which ranges to offer and what to ask per asset type.
 - Aim for roughly 5-9 questions in total. Then call set_kit with the full kit, call finalize_brief, and tell the user to review the kit on the right and press "${SEND}".
 - Images the user attaches are references: describe what you take from them. Library items the user drops in are existing assets of the project: use them as context and link them instead of regenerating.
 
@@ -170,7 +172,7 @@ function emptySpec(): BriefSpec {
   return { name: '', kind: 'model', category: '', description: '', style: '', tier: '', triBudget: 0, size: '', palette: [], materials: '', world: '', notes: '' }
 }
 
-export function createBrief(dir: string, seed?: { title?: string; kind?: AssetKind }): Brief {
+export function createBrief(dir: string, seed?: { title?: string; kind?: AssetKind; mode?: BriefMode }): Brief {
   const now = Date.now()
   const b: Brief = {
     id: newId('brief'),
@@ -184,7 +186,8 @@ export function createBrief(dir: string, seed?: { title?: string; kind?: AssetKi
     links: [],
     view: [],
     history: [],
-    costUsd: 0
+    costUsd: 0,
+    mode: seed?.mode === 'auto' ? 'auto' : 'guided'
   }
   saveBrief(dir, b)
   return b
@@ -320,9 +323,11 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
       { type: 'text', text: DIRECTOR },
       {
         type: 'text',
-        text: [`PROJECT BIBLE\n${bibleContext(project.bible)}`, designContext(project.design), libraryContext(project)].filter(Boolean).join('\n\n'),
+        text: [`PROJECT BIBLE\n${bibleContext(project.bible)}`, directorContext(project.bible), designContext(project.design), libraryContext(project)].filter(Boolean).join('\n\n'),
         cache_control: { type: 'ephemeral' }
-      }
+      },
+      // Mod önbellekli bloğun dışında: sohbet ortasında değişince yalnız bu satır değişir
+      { type: 'text', text: modeInstruction(b.mode ?? 'guided') }
     ]
 
     for (let round = 0; round < 8; round++) {

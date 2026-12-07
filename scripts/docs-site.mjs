@@ -23,7 +23,7 @@ export const SITE_URL = 'https://herkanuzun.github.io/AssetForge/'
 
 /** Kenar çubuğu; sıra = önceki / sonraki bağlantılarının sırası. Yollar docs/ köküne göredir (CHANGELOG.md depo kökünden) */
 export const NAV = [
-  { id: 'start', title: 'Get started', pages: ['guide/index.md', 'guide/install.md', 'guide/workshop.md', 'guide/shortcuts.md', 'guide/pipelines.md'] },
+  { id: 'start', title: 'Get started', pages: ['guide/index.md', 'guide/install.md', 'guide/workshop.md', 'guide/game-style.md', 'guide/shortcuts.md', 'guide/pipelines.md'] },
   {
     id: 'build',
     title: 'Build a game',

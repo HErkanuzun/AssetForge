@@ -14,6 +14,11 @@ size, material, polygon budget, colour palette) and a **Production kit** appears
 that belongs with it, for example engine sound, door and impact sounds, dust VFX, damage variants and
 animations. Untick what you don't need.
 
+Under the text box, **Guided** (the default) lets the director ask step by step. **Auto** is for when you have
+written everything at once: the director fills the gaps itself and builds the kit without asking. The same switch is
+at the top of the chat, and **You decide the rest** under a question lets the director finish. To have everything
+match your game's look, use the **Introduce your game** card first; see [Your game's design language](game-style.md).
+
 **Send to production** adds the kit to the Library and queues it. Briefs are saved; the Workshop lists them
 as drafts, ready or sent to production, and you can reopen any of them.
 

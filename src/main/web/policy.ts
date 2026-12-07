@@ -41,6 +41,8 @@ const EDIT = new Set([
   'project:save',
   'assets:import',
   'bible:extract',
+  'style:import',
+  'style:analyze',
   'design:generate',
   'ai:ask',
   'ai:fill',

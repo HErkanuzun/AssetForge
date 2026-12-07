@@ -5,7 +5,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net,
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { AccountSignUp, AgentInput, AssetKind, Bible, Brief, BriefInput, CliEngine, ConnectEvent, ConnectService, Job, Project, SettingsPatch } from '../shared/types'
+import type { AccountSignUp, AgentInput, AssetKind, Bible, Brief, BriefInput, BriefMode, CliEngine, ConnectEvent, ConnectService, Job, Project, SettingsPatch } from '../shared/types'
 import { connectCancel, connectStart, connectTryClipboard } from './connect'
 import { buildDiagnostics, saveDiagnostics } from './diagnostics'
 import { initLog, logDir, writeLog } from './log'
@@ -36,6 +36,8 @@ import { normalizeComfyUrl } from '../shared/comfyServers'
 import { addBackend, backendFolder, backendLogs, backendStatuses, backendUrl, ensureBackend, getBackend, installBackend, removeBackend, stopBackend, updateRecipe } from './integrations/backends'
 import { gradioEndpoints } from './providers/gradio'
 import { briefToAssets, createBrief, libraryThumbnails, sendBrief } from './providers/brief'
+import { analyzeStyle, importStyleRefs, type Shrink } from './providers/style'
+import { genrePipeline, type StyleAnalyzeInput } from '../shared/gameStyle'
 import { Runner } from './engine/runner'
 import { BatchManager, listBatches, readReport, type StartOptions } from './engine/batch'
 import { clearCache } from './engine/nodeCache'
@@ -721,17 +723,21 @@ function registerIpc(): void {
   handle('gradio:inspect', (url: string) => gradioEndpoints(normalizeComfyUrl(url)))
 
   // Brief Chat
-  handle('brief:create', (seed?: { title?: string; kind?: AssetKind }) => ({ ...createBrief(dir(), seed), history: [] }))
+  handle('brief:create', (seed?: { title?: string; kind?: AssetKind; mode?: BriefMode }) => ({ ...createBrief(dir(), seed), history: [] }))
   handle('brief:list', () => listBriefs(dir()))
   handle('brief:get', (id: string) => {
     const b = loadBrief(dir(), id)
     return b ? { ...b, history: [] } : null
   })
   handle('brief:send', (id: string, input: BriefInput) => sendBrief(dir(), loadProject(dir()), id, input, (ev) => emit('brief:event', ev)))
-  handle('brief:patch', (id: string, patch: Partial<Pick<Brief, 'title' | 'kit' | 'status' | 'committedAssetIds'>>) => {
+  handle('brief:patch', (id: string, patch: Partial<Pick<Brief, 'title' | 'kit' | 'status' | 'committedAssetIds' | 'mode'>>) => {
     const b = loadBrief(dir(), id)
     if (!b) throw new Error(L('Brief bulunamadı', 'Brief not found'))
-    Object.assign(b, patch, { updatedAt: Date.now() })
+    // Yalnız bilinen alanlar: sohbet geçmişi ve maliyet arayüzden değiştirilemez
+    const { title, kit, status, committedAssetIds, mode } = patch
+    Object.assign(b, Object.fromEntries(Object.entries({ title, kit, status, committedAssetIds }).filter(([, v]) => v !== undefined)), mode ? { mode: mode === 'auto' ? 'auto' : 'guided' } : {}, {
+      updatedAt: Date.now()
+    })
     saveBrief(dir(), b)
     return { ...b, history: [] }
   })
@@ -739,9 +745,23 @@ function registerIpc(): void {
   handle('brief:toAssets', (id: string) => {
     const b = loadBrief(dir(), id)
     if (!b) throw new Error(L('Brief bulunamadı', 'Brief not found'))
-    return briefToAssets(b, loadProject(dir()).assets, suggestPipeline)
+    const p = loadProject(dir())
+    // Oyun türünün tercih ettiği hazır hat (ör. 2D oyunda karakter → 2D sprite hattı), yoksa genel öneri
+    return briefToAssets(b, p.assets, (a) => (a.dynamic ? undefined : genrePipeline(p.bible, a.kind)) ?? suggestPipeline(a))
   })
   handle('library:thumbs', () => libraryThumbnails(dir()))
+
+  // Tasarım dili: oyunun görsellerini projeye al, birlikte bakıp tasarım dilini çıkar (Atölye → Oyununu tanıt)
+  const shrinkImage: Shrink = (file) => {
+    const img = nativeImage.createFromPath(file)
+    if (img.isEmpty()) return null
+    const { width, height } = img.getSize()
+    if (Math.max(width, height) <= 1568 && fs.statSync(file).size < 4 * 1024 * 1024) return null
+    const small = width >= height ? img.resize({ width: 1568, quality: 'best' }) : img.resize({ height: 1568, quality: 'best' })
+    return { buf: small.toJPEG(88), ext: '.jpg' }
+  }
+  handle('style:import', (files: string[]) => importStyleRefs(dir(), Array.isArray(files) ? files.slice(0, 40) : [], shrinkImage))
+  handle('style:analyze', (input: StyleAnalyzeInput) => analyzeStyle(dir(), input))
 
   // Kimodo (NVIDIA hareket üretimi)
   handle('kimodo:status', () => kimodoStatus())

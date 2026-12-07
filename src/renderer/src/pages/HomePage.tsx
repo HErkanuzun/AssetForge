@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import type { AssetKind, Brief } from '../../../shared/types'
+import type { AssetKind, Brief, BriefMode, StyleProfile } from '../../../shared/types'
 import { useNav } from '../App'
 import { Icon } from '../components/icons'
 import KindArt, { KIND_THEME } from '../components/KindArt'
 import { ago, jobProgress } from '../components/Thumb'
-import { useStore } from '../store'
+import { forgeUrl, useStore } from '../store'
 import SetupCard from '../components/SetupCard'
 import { useAmbientMotion } from '../components/ambient'
 import { llmReady } from '../../../shared/llmReady'
+import StyleWizard, { type WizardStep } from '../components/StyleWizard'
+import { genreProfile, styleRefPath } from '../../../shared/gameStyle'
 
 import { L } from '../../../shared/i18n'
 const TILES: { kind: AssetKind; hint: string; start: string }[] = [
@@ -127,12 +129,81 @@ function HeroArt() {
   )
 }
 
+/** Atölye: oyunun tasarım dili. Yoksa "oyununu tanıt" çağrısı, varsa özeti, görselleri ve paleti */
+function StyleCard({ open }: { open: (step: WizardStep, source?: StyleProfile['source']) => void }) {
+  const { project, settings } = useStore()
+  const st = project?.bible.style
+  if (!st?.promptStyle)
+    return (
+      <div className="style-card">
+        <div className="sc-icon">
+          <Icon name="wand" size={22} />
+        </div>
+        <div className="sc-body">
+          <b>{L('Oyununu tanıt', 'Introduce your game')}</b>
+          <p>
+            {L(
+              'Elinde oyun varsa tasarımlarından birkaç görsel yükle: tasarım dilini tanıyayım, yeni karakter, efekt, ses ve müzik o tarzda üretilsin. Oyunun yoksa tasarım dilini sıfırdan birlikte kuralım.',
+              'If you have a game, upload a few images of its designs: I learn its design language and new characters, effects, sounds and music follow it. No game yet? Set up the design language together from scratch.'
+            )}
+          </p>
+        </div>
+        <div className="row">
+          <button className="btn primary" onClick={() => open('about', 'existing')}>
+            <Icon name="image" size={15} /> {L('Oyunum var', 'I have a game')}
+          </button>
+          <button className="btn" onClick={() => open('about', 'scratch')}>
+            <Icon name="spark" size={15} /> {L('Sıfırdan başla', 'Start from scratch')}
+          </button>
+        </div>
+      </div>
+    )
+  return (
+    <div className="style-card">
+      {st.refs.length > 0 ? (
+        <div className="sc-refs">
+          {st.refs.slice(0, 4).map((f) => (
+            <img key={f} src={forgeUrl(styleRefPath(settings?.projectDir, f))} alt="" />
+          ))}
+        </div>
+      ) : (
+        <div className="sc-icon">
+          <Icon name="wand" size={22} />
+        </div>
+      )}
+      <div className="sc-body">
+        <b>
+          {L('Tasarım dili', 'Design language')} · {genreProfile(st.genreProfile).label}
+          {!!project?.bible.palette.length && (
+            <span className="sc-dots">
+              {project.bible.palette.slice(0, 8).map((p) => (
+                <i key={p.code} style={{ background: p.hex }} />
+              ))}
+            </span>
+          )}
+        </b>
+        <p className="ellipsis2">{st.summary || st.promptStyle}</p>
+      </div>
+      <div className="row">
+        <button className="btn" onClick={() => open('review')}>
+          <Icon name="edit" size={14} /> {L('Düzenle', 'Edit')}
+        </button>
+        <button className="btn primary" onClick={() => open('make')}>
+          <Icon name="bolt" size={15} /> {L('Bu tarzda üret', 'Make in this style')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function HomePage() {
   const { jobs, toast, project, settings, me } = useStore()
   const nav = useNav()
   const [text, setText] = useState('')
   const [briefs, setBriefs] = useState<Brief[]>([])
   const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState<BriefMode>('guided')
+  const [wizard, setWizard] = useState<{ step: WizardStep; source?: StyleProfile['source'] } | null>(null)
   const ta = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -144,7 +215,7 @@ export default function HomePage() {
   const canSettings = !me || me.role === 'owner'
   const connectLlm = () => nav.openSettings('connect')
 
-  const start = async (msg: string, kind?: AssetKind) => {
+  const start = async (msg: string, kind?: AssetKind, how: BriefMode = mode) => {
     const m = msg.trim()
     if (!m || busy) return
     if (noLlm) {
@@ -154,7 +225,7 @@ export default function HomePage() {
     }
     setBusy(true)
     try {
-      const b = await window.forge.brief.create({ title: m.length > 48 ? m.slice(0, 46) + '…' : m, kind })
+      const b = await window.forge.brief.create({ title: m.length > 48 ? m.slice(0, 46) + '…' : m, kind, mode: how })
       nav.openBrief(b.id, m)
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -164,6 +235,13 @@ export default function HomePage() {
 
   const active = jobs.filter((j) => j.status === 'running' || j.status === 'queued')
   const recent = [...active, ...jobs.filter((j) => j.status !== 'running' && j.status !== 'queued')].slice(0, 6)
+
+  if (wizard)
+    return (
+      <div className="home">
+        <StyleWizard initial={wizard} onClose={() => setWizard(null)} onStart={(m, kind, how) => start(m, kind, how)} />
+      </div>
+    )
 
   return (
     <div className="home">
@@ -223,6 +301,21 @@ export default function HomePage() {
               )}
             </p>
           )}
+          <div className="mode-switch">
+            <div className="seg small">
+              <button className={mode === 'guided' ? 'on' : ''} onClick={() => setMode('guided')}>
+                <Icon name="chat" size={13} /> {L('Konuşarak', 'Guided')}
+              </button>
+              <button className={mode === 'auto' ? 'on' : ''} onClick={() => setMode('auto')}>
+                <Icon name="bolt" size={13} /> {L('Otomatik', 'Auto')}
+              </button>
+            </div>
+            <span>
+              {mode === 'guided'
+                ? L('Yönetmen adım adım sorar.', 'The director asks step by step.')
+                : L('Her şeyi yazdıysan sormadan kiti çıkarır.', 'If you wrote it all, it builds the kit without asking.')}
+            </span>
+          </div>
           <div className="quick">
             {QUICK.map((q) => (
               <button key={q} onClick={() => start(q)}>
@@ -234,6 +327,8 @@ export default function HomePage() {
       </section>
 
       <SetupCard />
+
+      <StyleCard open={(step, source) => setWizard({ step, source })} />
 
       <div className="section-title">
         {L('Ne tür bir şey?', 'What kind of thing?')} <span className="muted">{L('Bir karoya tıkla, yönetmen oradan başlasın', 'Click a tile and the director starts from there')}</span>

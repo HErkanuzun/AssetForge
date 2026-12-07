@@ -1,4 +1,4 @@
-<!-- source: 00a4bbe1e2 (guide/index.md) -->
+<!-- source: 33235331ac (guide/index.md) -->
 # Documentación de AssetForge
 
 AssetForge es una aplicación gratuita y de código abierto para Windows que convierte una breve descripción en
@@ -49,8 +49,10 @@ junto al título indica cuántos de sus campos están rellenos. Cada tarjeta rec
 
 1. [Instalación y configuración](install.md): requisitos, claves de API, Blender, Unreal, actualizaciones.
 2. [Crea tu primer asset](workshop.md): el chat de brief del Workshop, la Library y la cola de producción.
-3. [Atajos de teclado](shortcuts.md): la paleta de comandos, el menú y las teclas de cada estudio.
-4. [Pipelines y controles de calidad](pipelines.md): cómo funciona la producción y cómo cambiarla.
+3. [El lenguaje de diseño de tu juego](game-style.md): sube los diseños de tu juego (o empieza desde cero) para que
+   todo lo nuevo siga su estilo; producción guiada o automática.
+4. [Atajos de teclado](shortcuts.md): la paleta de comandos, el menú y las teclas de cada estudio.
+5. [Pipelines y controles de calidad](pipelines.md): cómo funciona la producción y cómo cambiarla.
 
 ## Crea un juego {#build-a-game}
 

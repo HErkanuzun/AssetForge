@@ -1,4 +1,4 @@
-<!-- source: c2cb886925 (guide/workshop.md) -->
+<!-- source: 3fa5907d21 (guide/workshop.md) -->
 # 制作第一个资产
 
 ## 1. 在 Workshop 中描述 {#1-describe-it-in-the-workshop}
@@ -12,6 +12,10 @@
 AI 导演会用几个可点击的问题回应：风格、颜色、多边形预算、尺寸、游戏世界。选择答案或自己输入。随着对话进行，
 右侧的 **Brief card** 会逐步填好（风格、类别、尺寸、材质、多边形预算、调色板），并出现一个 **Production kit**：
 模型以及与它配套的一切，例如引擎声、车门和撞击声、扬尘 VFX、损坏变体和动画。取消勾选你不需要的项目。
+
+输入框下方的 **Guided**（默认）让导演一步步提问。**Auto** 适合你一次写完所有内容的情况：导演会自行补全缺失的部分，
+不提问就搭好 kit。对话顶部也有同样的切换，问题下方的 **You decide the rest** 让导演直接完成。想让所有内容符合你的
+游戏外观，请先使用 **Introduce your game** 卡片；参见[你的游戏的设计语言](game-style.md)。
 
 **Send to production** 会把这套内容加入 Library 并排入队列。brief 会被保存；Workshop 会把它们列为草稿、就绪或
 已送去生产，你可以重新打开任意一个。

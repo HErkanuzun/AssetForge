@@ -13,6 +13,7 @@ export type DocsLang = (typeof DOCS_LANGS)[number]
 export const DOCS_PAGE: Record<string, string> = {
   home: 'guide/workshop/',
   library: 'guide/workshop/#3-the-library',
+  style: 'guide/game-style/',
   anim: 'guide/animation/',
   sound: 'guide/sound/',
   texture: 'guide/texture-lab/',

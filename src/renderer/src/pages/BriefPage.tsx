@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { AssetSpec, Brief, BriefOption, KitItem } from '../../../shared/types'
+import type { AssetSpec, Brief, BriefMode, BriefOption, KitItem } from '../../../shared/types'
 import { suggestPipeline } from '../../../shared/templates'
 import { Icon, ForgeMark } from '../components/icons'
 import KindArt, { KIND_THEME } from '../components/KindArt'
@@ -112,6 +112,18 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
     setLinks([])
   }
 
+  const setMode = async (mode: BriefMode) => {
+    if (!brief || (brief.mode ?? 'guided') === mode) return
+    setBrief({ ...brief, mode })
+    setBrief(await window.forge.brief.patch(id, { mode }))
+  }
+
+  /** Bekleyen soruda "gerisini sen seç": otomatik moda geç, yönetmen eksikleri kendi doldurup kiti tamamlasın */
+  const decideRest = async () => {
+    await setMode('auto')
+    submit(L('Gerisini sen seç: önerdiğin seçenekleri kullan ve kiti tamamla.', 'You decide the rest: use your recommended options and finish the kit.'))
+  }
+
   const addLink = (assetId: string) => setLinks((l) => (l.includes(assetId) ? l : [...l, assetId]))
 
   const onDrop = (e: React.DragEvent) => {
@@ -218,6 +230,20 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
               {L('Yönetmenle tasarım konuşması', 'Design conversation with the director')} · {brief.view.filter((v) => v.kind === 'question').length} {L('soru', 'questions')}
             </div>
           </div>
+          <div
+            className="seg small"
+            title={L(
+              'Konuşarak: yönetmen adım adım sorar · Otomatik: sormadan eksikleri doldurup kiti çıkarır',
+              'Guided: the director asks step by step · Auto: fills the gaps and builds the kit without asking'
+            )}
+          >
+            <button className={(brief.mode ?? 'guided') === 'guided' ? 'on' : ''} disabled={busy} onClick={() => setMode('guided')}>
+              <Icon name="chat" size={13} /> {L('Konuşarak', 'Guided')}
+            </button>
+            <button className={brief.mode === 'auto' ? 'on' : ''} disabled={busy} onClick={() => setMode('auto')}>
+              <Icon name="bolt" size={13} /> {L('Otomatik', 'Auto')}
+            </button>
+          </div>
           {brief.costUsd > 0 && <span className="chip">${brief.costUsd.toFixed(3)}</span>}
           <button className={`btn ${drawer ? 'primary' : ''}`} onClick={() => setDrawer(!drawer)}>
             <Icon name="library" size={15} /> {L('Kütüphane', 'Library')}
@@ -311,6 +337,20 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                       <Icon name="check" size={15} /> {L('Seçimleri gönder', 'Send choices')} ({multi.length})
                     </button>
                     <span className="muted small">{L('ya da aşağıya kendi cevabını yaz', 'or type your own answer below')}</span>
+                  </div>
+                )}
+                {live && (
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <button
+                      className="btn ghost small"
+                      onClick={decideRest}
+                      title={L(
+                        'Kalan soruları yönetmen tasarım diline göre kendisi cevaplar ve kiti tamamlar',
+                        'The director answers the remaining questions from the design language and finishes the kit'
+                      )}
+                    >
+                      <Icon name="bolt" size={13} /> {L('Gerisini sen seç', 'You decide the rest')}
+                    </button>
                   </div>
                 )}
                 {v.answer && <div className="q-answer">→ {v.answer}</div>}

@@ -39,6 +39,7 @@ import type {
   Brief,
   BriefEvent,
   BriefInput,
+  BriefMode,
   ImportResult,
   Job,
   KimodoStatus,
@@ -56,6 +57,7 @@ import type {
   UiTheme
 } from '../shared/types'
 import type { LedgerEntry } from '../shared/licenses'
+import type { StyleAnalyzeInput, StyleAnalyzeResult } from '../shared/gameStyle'
 import type { NewsFeed } from '../shared/news'
 import type { AiAnswer, AiEngine, AiFillResult, AiFormSpec, AiQuestion } from '../shared/aiFill'
 import type { StoryAiRequest, StoryAiResponse } from '../shared/story'
@@ -330,14 +332,19 @@ export interface ForgeApi {
   /** Bırakılan dosyanın kullanılabilir yolu (tarayıcıda sunucuya yüklenir) */
   dropFile(f: File): Promise<string>
   brief: {
-    create(seed?: { title?: string; kind?: AssetKind }): Promise<Brief>
+    create(seed?: { title?: string; kind?: AssetKind; mode?: BriefMode }): Promise<Brief>
     list(): Promise<Brief[]>
     get(id: string): Promise<Brief | null>
     send(id: string, input: BriefInput): Promise<Brief>
-    patch(id: string, patch: Partial<Pick<Brief, 'title' | 'kit' | 'status' | 'committedAssetIds'>>): Promise<Brief>
+    patch(id: string, patch: Partial<Pick<Brief, 'title' | 'kit' | 'status' | 'committedAssetIds' | 'mode'>>): Promise<Brief>
     remove(id: string): Promise<void>
     toAssets(id: string): Promise<AssetSpec[]>
     onEvent(cb: (e: BriefEvent) => void): () => void
+  }
+  /** Tasarım dili: oyunun görsellerini projeye al (style_refs/), tasarım dilini tanı */
+  style: {
+    import(files: string[]): Promise<string[]>
+    analyze(input: StyleAnalyzeInput): Promise<StyleAnalyzeResult>
   }
   library: {
     thumbs(): Promise<Record<string, string>>

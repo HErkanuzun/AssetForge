@@ -57,12 +57,12 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, M
 
 const assetText = (ctx: ExecCtx) => [ctx.asset.name, ctx.asset.description, ctx.asset.category, ctx.asset.subcategory, ctx.asset.role ?? ''].join(' ')
 
-/** Proje Kitabı piksel sanatı diyorsa en yakın komşu ölçekleme */
+/** Proje Kitabı (ya da tasarım dili) piksel sanatı diyorsa en yakın komşu ölçekleme */
 export function isPixelArt(ctx: ExecCtx, p: Params): boolean {
   const v = str(p.pixel, 'auto')
   if (v === 'yes' || v === 'true') return true
   if (v === 'no' || v === 'false') return false
-  return /pixel|piksel|8-bit|16-bit|retro/i.test(`${ctx.bible.artDirection} ${ctx.bible.realism}`)
+  return /pixel|piksel|8-bit|16-bit|retro/i.test(`${ctx.bible.artDirection} ${ctx.bible.realism} ${ctx.bible.style?.promptStyle ?? ''}`)
 }
 
 export async function runFlipbook(ctx: ExecCtx, p: Params, img: ImageArt): Promise<ImageArt> {

@@ -143,6 +143,36 @@ export interface VoiceCast {
   instructions?: string
 }
 
+/** Tasarım dili: yönetmen sohbetine, prompt motoruna ve kalite kontrolüne giden kısa, somut stil tarifi */
+export interface StyleProfile {
+  /** 'existing' = oyunun tasarımlarından tanındı; 'scratch' = sıfırdan, sözle kuruldu */
+  source: 'existing' | 'scratch'
+  /** Tür profili (src/shared/gameStyle.ts GENRE_PROFILES id'si): bütçe aralıkları, temel animasyon / ses setleri, hatlar */
+  genreProfile: string
+  /** Arayüz dilinde 2-3 cümlelik özet: kullanıcıya "böyle anladım" diye gösterilir */
+  summary: string
+  /** İngilizce, her üretim promptuna eklenecek tek cümlelik stil tarifi */
+  promptStyle: string
+  shapes: string
+  colors: string
+  materials: string
+  lighting: string
+  detail: string
+  proportions: string
+  ui: string
+  vfx: string
+  audio: string
+  /** Bu oyunda asla olmaması gerekenler */
+  avoid: string[]
+  /** Tanımada kullanılan görseller (proje klasörüne göreli, style_refs/…) */
+  refs: string[]
+  /** refs ile aynı sırada her görselin grubu (src/shared/gameStyle.ts RefSlotId: characters, environment…) */
+  refGroups?: string[]
+  analyzedAt: number
+  /** Kullanıcı "doğru" dedi */
+  confirmedAt?: number
+}
+
 export interface Bible {
   projectName: string
   genre: string
@@ -155,6 +185,9 @@ export interface Bible {
   audioDirection: string
   /** Ses kadrosu */
   voices?: VoiceCast[]
+  /** Oyunun tasarım dili (src/shared/gameStyle.ts): yüklenen tasarımlardan tanınır ya da sıfırdan kurulur; yönetmen ve
+   *  bütün üretim promptları buna uyar */
+  style?: StyleProfile
   palette: PaletteEntry[]
   materials: MaterialEntry[]
   categories: CategoryRule[]
@@ -1362,7 +1395,11 @@ export interface Brief {
   summary?: string
   costUsd: number
   committedAssetIds?: string[]
+  /** 'guided' (varsayılan) = yönetmen soru sorar; 'auto' = verilenle ve tasarım diliyle eksikleri kendi doldurup kiti tek seferde çıkarır */
+  mode?: BriefMode
 }
+
+export type BriefMode = 'guided' | 'auto'
 
 export type BriefEvent =
   { type: 'delta'; briefId: string; text: string } | { type: 'thinking'; briefId: string; on: boolean } | { type: 'brief'; brief: Brief } | { type: 'error'; briefId: string; error: string }

@@ -1,4 +1,4 @@
-<!-- source: c2cb886925 (guide/workshop.md) -->
+<!-- source: 3fa5907d21 (guide/workshop.md) -->
 # İlk asset'inizi üretin
 
 ## 1. Atölye'de tarif edin {#1-describe-it-in-the-workshop}
@@ -14,6 +14,11 @@ dünyası. Yanıtları seçin ya da kendiniz yazın. Siz konuşurken sağdaki **
 boyut, malzeme, poligon bütçesi, renk paleti) ve bir **Üretim kiti** belirir: model ve ona ait her şey, örneğin
 motor sesi, kapı ve çarpma sesleri, toz VFX'i, hasar varyantları ve animasyonlar. İstemediklerinizin işaretini
 kaldırın.
+
+Yazı kutusunun altındaki **Konuşarak** (varsayılan) seçeneğinde yönetmen adım adım sorar. **Otomatik** her şeyi tek
+seferde yazdığınızda içindir: yönetmen eksikleri kendisi doldurur ve kiti soru sormadan kurar. Aynı seçim sohbetin
+üstünde de vardır; bir sorunun altındaki **Gerisini sen seç** yönetmenin bitirmesine izin verir. Her şeyin oyununuzun
+görünüşüne uymasını istiyorsanız önce **Oyununu tanıt** kartını kullanın; bkz. [Oyununuzun tasarım dili](game-style.md).
 
 **Üretime gönder** kiti Kütüphane'ye ekler ve kuyruğa alır. Brief'ler kaydedilir; Atölye onları taslak, hazır ya
 da üretime gönderilmiş olarak listeler ve istediğinizi yeniden açabilirsiniz.

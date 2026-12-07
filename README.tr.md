@@ -12,7 +12,7 @@
 ![Electron](https://img.shields.io/badge/Electron-React%20%2B%20TypeScript-47848f?logo=electron)
 ![MCP](https://img.shields.io/badge/MCP-sunucu%20%2B%20istemci-8a2be2)
 ![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.53.0%20alpha-orange)
-![1.0 yolu](https://img.shields.io/badge/1.0%20yolunda-%2588-2ea44f)
+![1.0 yolu](https://img.shields.io/badge/1.0%20yolunda-%2589-2ea44f)
 
 [English](README.md) · **Türkçe** · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
@@ -54,6 +54,8 @@ AssetForge **araçlardan bağımsızdır**: her üretici değiştirilebilir bir 
 ### Atölye: anlat, fabrika üretsin
 
 "Çölde giden paslı bir pikap" yaz. Yapay zekâ yönetmen birkaç tıklanabilir soru sorar (tempo, zemin, stil, palet, poligon bütçesi) ve bir **üretim kiti** hazırlar: model, motor sesi, kapı ve çarpışma sesleri, toz VFX'i, hasar varyantları ve animasyonlar. Tek tıkla hepsi kuyruğa girer.
+
+Elinde oyun mu var? **Oyununu tanıt**, 4–10 görselinden oyunun tasarım dilini öğrenir; yeni karakter, efekt, ses ve müzik o tarzda üretilir. Sıfırdan başlıyorsan tasarım dilini birkaç seçimle kurarsın. Her şeyi tek seferde mi yazdın? **Otomatik**'e geç: yönetmen eksikleri doldurur ve kiti soru sormadan kurar.
 
 <img src="docs/screenshots/tr/home.webp" alt="AssetForge Atölye: bir oyun asset'ini anlat, yapay zekâ fabrikası bütün seti üretsin" width="100%" />
 
@@ -160,6 +162,7 @@ Her adım değiştirilebilir: OpenAI uyumlu bir uç nokta, git deposundan kurula
 
 | Sürüm | Öne çıkanlar |
 |---|---|
+| **0.54** | **Oyununun tasarım dili:** oyunundan 4–10 görsel yükle (ya da sıfırdan başla), yeni her şey onun tarzında üretilsin; türe göre doğru bütçeler ve temel animasyon / ses setleri; her asset türü için soru listesi; **Konuşarak** ya da **Otomatik** üretim |
 | **0.53** | **Yapay zekâlı Piksel Atölyesi:** Claude ya da görsel modeliyle sprite ve animasyon, pikselleştirme teknikleri (dithering, kontur, kırıntı temizliği), piksel yoğunluğu ön ayarları ve Tuval boyutlandırma, kare süreleri ve etiketler, Hareket üreteci |
 | **0.52** | Duyuru ve planlarla tam pencere giriş ekranı, geniş ekranda içeriğe göre yerleşim, işler için adım zaman çizelgesi, ön sürüm kanalı |
 | **0.51** | Yakınlaşma geçişli, resim içinde resim üretim penceresi |
@@ -172,13 +175,13 @@ Bütün geçmiş: [CHANGELOG.md](CHANGELOG.md)
 
 ## Neredeyiz
 
-Şu anki sürüm: **0.53.0 (alpha)**; 1.0 yolunun yaklaşık %88'i tamam. Çekirdek hat ve bütün içerik türleri (ses, müzik, VFX, arayüz, 2D, materyaller, karakterler, kitler, arazi, bölge ışığı ve yerleştirme) canlı bir Unreal editöründe test edildi.
+Şu anki sürüm: **0.53.0 (alpha)**; 1.0 yolunun yaklaşık %89'u tamam. Çekirdek hat ve bütün içerik türleri (ses, müzik, VFX, arayüz, 2D, materyaller, karakterler, kitler, arazi, bölge ışığı ve yerleştirme) canlı bir Unreal editöründe test edildi.
 
 | ✅ Tamam | 🟡 Sürüyor | ⏭️ Sırada |
 |---|---|---|
 | Hat editörü, çalıştırıcı ve kalite kontrol döngüsü | ComfyUI: hazır workflow'lar, bağımsız adımların aynı anda çalışması | Araç rig'i 3. seviye (süspansiyon, fren) |
 | Meshy, ElevenLabs, Blender, UE5 aktarımı, MCP | Unreal araç kurulumunun canlı editörde testi | VFX sprite'ları için Niagara şablonları |
-| Brief sohbeti, üretim kitleri, Proje Kitabı, tablo içe aktarma | Kimodo canlı üretiminin uçtan uca doğrulanması | İmzalı kurulum (beta) |
+| Brief sohbeti (konuşarak ya da otomatik), üretim kitleri, görsellerden öğrenilen tasarım dili, Proje Kitabı, tablo içe aktarma | Kimodo canlı üretiminin uçtan uca doğrulanması | İmzalı kurulum (beta) |
 | UE 5.8'de doğrulanmış animasyon sistemleri | Kod imzalama (hazır; sertifika bekleniyor) | 1.0: kararlı sürüm, 0.x projelerinden yükseltme yolu |
 | Bütün uygulama içi stüdyolar (Piksel, Doku, VFX, Ses, Ritim, Efekt, Ortam, Müzik, Arayüz, Hikâye, Diyalog) | | 1.x: Unreal Editor eklentisi, daha fazla yapay zekâ sağlayıcısı, Linux/macOS araştırması |
 | Otomatik güncelleme, dondurulmuş proje biçimi ve MCP API'si, belge sitesi, uçtan uca Unreal testi | | |
@@ -193,7 +196,7 @@ Ayrıntılar: [ROADMAP.md](ROADMAP.md)
 | 0.4 – 0.16 | Kasım 2026 ✅ | İlk açık alfa, ComfyUI, ajan görevleri, araç rig'i, oyun tasarımı, evren, oyun verisi, yayın sayfası |
 | 0.17 – 0.23 | Kasım – Aralık 2026 ✅ | İngilizce arayüz, otomatik güncelleme, dondurulmuş biçim ve MCP API'si, belge sitesi, canlı Unreal testleri, anahtarsız LLM, hesaplar |
 | 0.24 – 0.41 | Aralık 2026 ✅ | Tarayıcıdan erişim ve bulut yedeği, Hikâye Odası, Ses Stüdyosu, Ritim Makinesi, Efekt Lab, Doku Lab, Piksel Atölyesi, Ortam Sesi, VFX Lab, Müzik Odası, Arayüz Stüdyosu |
-| 0.42 – 0.53 | Aralık 2026 ✅ | Unreal düzeni, mobil hedef, hafif uygulama, uyarlanabilir yerleşim, kalite kontrol, yeni görünüm, yapay zekâlı Piksel Atölyesi |
+| 0.42 – 0.54 | Aralık 2026 ✅ | Unreal düzeni, mobil hedef, hafif uygulama, uyarlanabilir yerleşim, kalite kontrol, yeni görünüm, yapay zekâlı Piksel Atölyesi, oyunundan öğrenilen tasarım dili |
 | 0.8 | Mart 2027 | İçerik: araç rig'i 3. seviye, Niagara şablonları, daha fazla hat şablonu |
 | 0.9 | Nisan 2027 | Beta: imzalı kurulum |
 | **1.0** | Mayıs 2027 | Kararlı sürüm: dondurulmuş proje biçimi ve MCP API'si, 0.x'ten yükseltme yolu |
