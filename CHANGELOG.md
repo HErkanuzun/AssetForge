@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Security
+- Electron 45.6.1: Chromium 156.0.8078.129 and Node.js 24.23.0, with fixes from upstream Chromium, V8, ANGLE, Skia, Dawn and zstd.
+- Every GitHub Actions step is pinned to a full commit SHA instead of a movable version tag, and the Python linter in CI has a fixed version. A test fails if a workflow uses an unpinned action.
+
 ## [0.54.0] - 2026-12-07
 
 ### Added

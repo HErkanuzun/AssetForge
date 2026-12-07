@@ -89,4 +89,5 @@ update to them. See [docs/RELEASING.md](docs/RELEASING.md#branches-and-pre-relea
 - **Settings → Actions → General → Workflow permissions:** keep "Read repository contents" (the workflows ask for more where they need it).
 - **Settings → Actions → General → Fork pull request workflows:** "Require approval for first-time contributors" (the default) or stricter.
 - **Settings → Rules → Rulesets → `main`:** block force pushes and deletion. Do not require status checks: the Dependabot job adds a notices commit that has no check run of its own, so a required check would block it.
+- Every action in `.github/workflows/` is pinned to a full commit SHA with its version in a comment (`@<sha> # v7.0.1`), and tools installed with pip carry an exact version; `tests/workflows.test.ts` fails otherwise. Dependabot proposes new SHAs monthly; check the release notes before merging one.
 - To try the triage on any pull request without posting: `node scripts/pr-triage.mjs <number> --dry-run`.
