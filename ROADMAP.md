@@ -59,6 +59,7 @@ About **90 %** of the way to 1.0. The core pipeline and every content type (soun
 | Design language learned from your game's images, genre profiles, question playbooks, guided or automatic production | ✅ Done in 0.54 |
 | Check Unreal: where each asset is in the open Unreal project (in place, moved, missing, leftovers) | ✅ Done in 0.55 |
 | Use without an account, optional first-run questions, anonymous install count with an admin summary | ✅ Done in 0.56 |
+| Web version on GitHub Pages with a home page; production sent from the web to the signed-in desktop | ✅ Done in 0.57 |
 
 ## Direction
 

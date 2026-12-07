@@ -1,9 +1,10 @@
-<!-- source: a6deebd897 (guide/accounts.md) -->
+<!-- source: 373f495afd (guide/accounts.md) -->
 # Hesaplar ve gizlilik
 
 Bir hesap sunucusuna bağlı bir AssetForge derlemesi bir giriş ekranıyla açılır. Ücretsiz bir hesap oluşturun,
 giriş yapın ya da **Hesapsız devam et**'i seçin: bu bilgisayardaki her özellik iki durumda da çalışır. Hesap,
-projelerinizi yedekler; böylece onları başka bir bilgisayarda açabilirsiniz. Dosyalarınız bilgisayarınızda kalır.
+projelerinizi yedekler; böylece onları başka bir bilgisayarda açabilirsiniz. [Web sürümünün](#use-assetforge-in-the-browser)
+üretimi masaüstünüze göndermesini de sağlar. Dosyalarınız bilgisayarınızda kalır.
 
 Kaynak koddan hesap sunucusu olmadan yapılan derlemeler (`account.config.json` boş) hiçbir zaman hesap istemez.
 
@@ -72,16 +73,47 @@ bir değişiklik olup olmadığına bakar.
 
 ## AssetForge'u tarayıcıda kullanın {#use-assetforge-in-the-browser}
 
-Web sürümü aynı hesapla herhangi bir tarayıcıda açılır. Bulut projelerinizi düzenler: **Oyun Tasarımı, Evren, Oyun
-Verisi, Proje Kitabı** ve **Hatlar**. Değişiklikler siz yazarken hesabınıza kaydedilir; aynı hesaptaki bir masaüstü
-onları birkaç dakika içinde alır (iki yerde yapılan değişiklikler birleştirilir).
+**[herkanuzun.github.io/AssetForge/app/](https://herkanuzun.github.io/AssetForge/app/)** adresini herhangi bir
+tarayıcıda açın (telefon, tablet, Mac, Linux ya da başka bir bilgisayar): kurulacak bir şey yok. **Oyun Tasarımı,
+Evren, Oyun Verisi, Proje Kitabı** ve **Hatlar** düzenlenir. [Giriş sayfasında](https://herkanuzun.github.io/AssetForge/)
+aynı bağlantı ve Windows indirmesi vardır.
 
-- Başka bir bulut projesini açmak, yenisini başlatmak ya da birini silmek için üstteki proje adına tıklayın.
+- **Hesapla** bulut projelerinizi düzenler. Değişiklikler siz yazarken hesabınıza kaydedilir; aynı hesaptaki bir
+  masaüstü onları birkaç dakika içinde alır (iki yerde yapılan değişiklikler birleştirilir).
+- **Hesapsız** (giriş ekranında **Hesapsız devam et**) projeleriniz yalnızca o tarayıcıda tutulur ve sunucuya
+  hiçbir şey gitmez. Tarayıcının site verilerini temizlemek onları siler. Sonra ücretsiz bir hesap açarsanız
+  (Ayarlar'dan ya da üstteki proje seçiciden) hesabınıza taşınırlar: açık olan bulutta açılır. Sığmayan projeler
+  (50'den fazlası ya da 4 MB'tan büyükler) tarayıcıda kalır.
+- Başka bir projeyi açmak, yenisini başlatmak ya da birini silmek için üstteki proje adına tıklayın.
 - **Ayarlar**'da hesabınız, parolanız, kullanım paylaşımı ve arayüz dili vardır.
-- Üretim (Blender, Unreal, ComfyUI, Meshy, ElevenLabs), bölümleri yapay zekâ ile doldurma, Kütüphane, Animasyon ve
-  Yayın bir bilgisayardaki dosya ve araçlara ihtiyaç duyar; bu yüzden masaüstü uygulamasında kalır. Düğmeleri bunu
-  söyler.
+- Üretim masaüstünüzde yapılır: bkz. [Web'den masaüstünüzde üretin](#produce-on-your-desktop-from-the-web).
+  Bölümleri yapay zekâ ile doldurma, Kütüphane, Animasyon ve Yayın bir bilgisayardaki dosya ve araçlara ihtiyaç
+  duyar; bu yüzden masaüstü uygulamasında kalır. Düğmeleri bunu söyler.
 - Oturumunuz o tarayıcıda tutulur. Ortak bilgisayarlarda **Çıkış yap**'ı kullanın.
+
+## Web'den masaüstünüzde üretin {#produce-on-your-desktop-from-the-web}
+
+Üretim Blender, Unreal, yerel modeller ve dosyalar için yer ister; bu yüzden her zaman bir bilgisayardaki
+AssetForge'da yapılır. Web sürümü işi oraya gönderir:
+
+1. AssetForge'u Windows bilgisayarınıza kurun ve aynı hesapla giriş yapın. Açık bırakın (simge durumunda olabilir).
+2. Tarayıcıda **Hatlar**'ı açın, bir hat seçin ve **Masaüstünde üret**'e basın. Asset'leri seçin (bir seferde en
+   çok 50) ve **Masaüstüne gönder**'e basın. Pencere işi hangi bilgisayarın yapacağını gösterir: açık olan birkaç
+   saniye içinde başlar; kapalı olan, AssetForge açıldığında sıradakileri alır.
+3. Proje o bilgisayarda yoksa masaüstü onu indirir (**Belgeler/AssetForge/** altına, projenin adıyla); varsa önce
+   buluttaki son değişiklikleri alır. Sonra her iş gibi üretir: **Üretim** sayfasında görürsünüz ve bildirim
+   gelir. Dosyalar o proje klasörüne kaydedilir.
+4. Bitince asset'ler üretildi olarak işaretlenir ve proje buluta geri gider; web sürümü bunu gösterir. Hatlar
+   sayfasındaki (ve **Ayarlar → Hesabım**'daki) **Masaüstüne gönderilen işler** listesi her işin durumunu ve kaç
+   asset'in bittiğini gösterir.
+
+- Sıradaki bir iş web'den iptal edilebilir. Başlamış bir iş masaüstünün **Üretim** sayfasından durdurulur.
+- Masaüstü web işlerini birer birer, kendi kuyruğunun yanında ve kendi ayarları, anahtarları ve bütçeleriyle yapar.
+- Bir bilgisayarda **kapatmak** için: **Ayarlar → Hesabım → Web'den gelen üretimi bu bilgisayarda çalıştır**.
+  Bulut yedeği kapalıyken bilgisayar iş kuyruğuyla hiç konuşmaz.
+- Sunucudan yalnızca iş (proje, hat ve asset kimlikleri) ve durumu geçer, kısa bir özetle (asset adları, kaçının
+  bittiği). Modeller, görseller, sesler ve klasör yolları hiç geçmez.
+- Hesapsız web sürümü iş gönderemez: masaüstünün kimin işlerini alacağını bilmesi gerekir.
 
 ## Gizlilik {#privacy}
 
@@ -92,6 +124,8 @@ onları birkaç dakika içinde alır (iki yerde yapılan değişiklikler birleş
 | AssetForge sürümü, Windows sürümü, arayüz dili | Her açılışta |
 | Hangi sayfaları açtığınız (yalnızca sayfa adı ve zaman) | Yalnızca **Hangi sayfaları açtığımı paylaş**'ı açarsanız (varsayılan olarak kapalı) |
 | Anahtarlar, belirteçler, yollar ya da medya olmadan proje dosyalarınız ve tercihleriniz | **Bulut yedeği** açıkken (varsayılan olarak açık); bkz. [Bulut yedeği](#cloud-backup) |
+| Giriş yapmış her masaüstü: rastgele bir kimlik, bilgisayarın adı, AssetForge sürümü, Windows sürümü, web işlerini alıp almadığı, en son ne zaman açık olduğu | Giriş yapılmış ve bulut yedeği açıkken 15 saniyede bir; 90 gün görünmezse silinir |
+| Web'den gönderilen işler: proje, hat, asset kimlikleri, işi hangi bilgisayarın aldığı, durumu ve kısa bir özet (asset adları, kaçının bittiği) | Gönderdiğinizde; 30 gün sonra silinir |
 
 | Bu kurulum için saklanan, hesapla ya da hesapsız (hesaba bağlanmaz) | Ne zaman |
 |---|---|
@@ -135,6 +169,10 @@ onunla doğrudan konuşur; çalıştırmanız gereken kendi sunucunuz yoktur.
    yanıtları. Tabloları uygulamanın hiç okuyamadığı özel `af_private` şemasındadır; uygulama yalnızca üç sınırlı
    işlevle kendi kurulumunu ekleyebilir (tek ağdan günde en fazla 20, toplamda 5000 yeni kurulum) ve özeti
    yalnızca yöneticiler okur.
+   Ardından [`server/remote.sql`](../../server/remote.sql) dosyasını çalıştırın: web sürümü üretimi bir masaüstüne
+   gönderebilsin diye `af_devices` ve `af_remote_jobs`. Herkes yalnızca kendi bilgisayarlarına ve işlerine ulaşır;
+   bir işi yalnızca gönderenin kendi bilgisayarlarından biri alabilir ve aynı anda en çok 20 iş bekleyebilir.
+   Çalıştırılana kadar masaüstü sessiz kalır, web sürümü "Sunucuda masaüstüne iş gönderme kurulu değil" der.
 3. **Authentication → Sign In / Providers → Email**: açık. İnsanların adreslerini bir kodla doğrulaması için
    **Confirm email**'i açık bırakın.
 4. **Authentication → Emails → SMTP Settings**: kendi e-posta göndericinizi kurun. Supabase'in yerleşik göndericisi
@@ -249,8 +287,13 @@ gösterir.
 ## Web sürümünü yayınlayın (geliştiriciler) {#host-the-web-version-maintainers}
 
 Web sürümü aynı Supabase projesiyle doğrudan konuşan statik bir sitedir; çalıştırılacak bir sunucu yoktur.
+Bu deponun **Docs** iş akışı onu zaten belge sitesine, giriş sayfasının (`scripts/landing.mjs`) yanına `/app/`
+olarak derler; belgelere ya da arayüze dokunan her `main` gönderiminde.
 
-1. Projelerin saklanabilmesi için `server/cloud.sql` dosyasını çalıştırın (yukarıya bakın).
+Başka bir yerde yayınlamak için:
+
+1. Projelerin saklanabilmesi ve masaüstüne gönderilebilmesi için `server/cloud.sql` ve `server/remote.sql`
+   dosyalarını çalıştırın (yukarıya bakın).
 2. Derleyin: `npm run build:cloud`. Site `out/cloud` klasörüne yazılır (bir `index.html` ve bir `assets` klasörü;
    bağlantılar görelidir, böylece her yoldan çalışır). `account.config.json` dosyasındaki adresi ve publishable
    anahtarı kullanır; içerik güvenlik politikası da yalnızca o adrese bağlantıya izin verir.

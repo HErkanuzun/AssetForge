@@ -4,7 +4,7 @@
 
 <br />
 
-[![下载 Windows 版](https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20%E5%AE%89%E8%A3%85%E7%A8%8B%E5%BA%8F-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![文档](https://img.shields.io/badge/%E6%96%87%E6%A1%A3-%E6%8C%87%E5%8D%97%E4%B8%8E%E5%8F%82%E8%80%83-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/zh-CN/) [![更新内容](https://img.shields.io/badge/%E6%9B%B4%E6%96%B0-changelog-8a2be2?style=for-the-badge)](CHANGELOG.md)
+[![在浏览器中打开](https://img.shields.io/badge/%E5%9C%A8%E6%B5%8F%E8%A7%88%E5%99%A8%E4%B8%AD-%E6%89%93%E5%BC%80-ff9a5c?style=for-the-badge&logo=googlechrome&logoColor=white)](https://herkanuzun.github.io/AssetForge/app/) [![下载 Windows 版](https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20%E5%AE%89%E8%A3%85%E7%A8%8B%E5%BA%8F-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![文档](https://img.shields.io/badge/%E6%96%87%E6%A1%A3-%E6%8C%87%E5%8D%97%E4%B8%8E%E5%8F%82%E8%80%83-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/zh-CN/) [![更新内容](https://img.shields.io/badge/%E6%9B%B4%E6%96%B0-changelog-8a2be2?style=for-the-badge)](CHANGELOG.md)
 
 [![许可证: AGPL-3.0](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-blue)](LICENSE)
 ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%2010%2F11-0078d4)
@@ -114,6 +114,7 @@ AssetForge **不绑定任何工具**：每个生成器都是可替换的连接�
 
 | 版本 | 亮点 |
 |---|---|
+| **0.57** | **浏览器中的 AssetForge：** GitHub Pages 上的主页和网页版（无需安装，任何设备，可免账号试用）；**在桌面端生成** 将网页上的任务发送到你的电脑，由它下载项目并把文件保存在本机 |
 | **0.56** | **无需账号即可使用：** 选择“无账号继续”后所有功能可用；首次启动时四个可选问题；可关闭的匿名安装计数；温和提示账号可备份项目；管理员可查看安装与回答汇总 |
 | **0.55** | **检查 Unreal：** 查看你的资产在打开的 Unreal 项目中是在原位、被移动、缺失还是残留，并一键定位；新增“治愈 / 生活模拟”类型档案；最小窗口下布局依然清晰；Electron 45.6.1，CI 动作固定到具体提交 |
 | **0.54** | **你的游戏的设计语言：** 上传 4–10 张游戏图片（或从零开始），新内容都遵循它的风格；按类型设定的预算和基础动画 / 音效集；每种资产的提问清单；**Guided** 或 **Auto** 生产 |

@@ -2,7 +2,8 @@
 
 When a build of AssetForge is connected to an account server, it opens on a sign-in screen. Create a free
 account, sign in, or choose **Continue without an account**: every feature on this computer works either way.
-An account backs up your projects so you can open them on another computer. Your files stay on your computer.
+An account backs up your projects so you can open them on another computer, and lets the
+[web version](#use-assetforge-in-the-browser) send production to your desktop. Your files stay on your computer.
 
 Builds made from the source code without an account server (`account.config.json` empty) never ask for an
 account.
@@ -76,16 +77,51 @@ you switch projects and every few minutes.
 
 ## Use AssetForge in the browser
 
-The web version opens in any browser with the same account. It edits your cloud projects: **Game Design,
-World, Game Data, Project Bible** and **Pipelines**. Changes are saved to your account as you type, and a
-desktop with the same account picks them up within a few minutes (changes made in both places are merged).
+Open **[herkanuzun.github.io/AssetForge/app/](https://herkanuzun.github.io/AssetForge/app/)** in any browser
+(a phone, a tablet, a Mac, Linux or another PC): nothing to install. It edits **Game Design, World, Game Data,
+Project Bible** and **Pipelines**. The [home page](https://herkanuzun.github.io/AssetForge/) has the same link
+and the Windows download.
 
-- Click the project name at the top to open another cloud project, start a new one or delete one.
+- **With an account** it edits your cloud projects. Changes are saved to your account as you type, and a
+  desktop with the same account picks them up within a few minutes (changes made in both places are merged).
+- **Without an account** (**Continue without an account** on the sign-in screen) your projects are kept in
+  that browser only and nothing is sent to the server. Clearing the browser's site data deletes them. Open a
+  free account later (Settings, or the project picker at the top) and they move to your account: the one you
+  had open opens in the cloud. Projects that don't fit (more than 50, or larger than 4 MB) stay in the browser.
+- Click the project name at the top to open another project, start a new one or delete one.
 - **Settings** has your account, password, usage sharing and interface language.
-- Production (Blender, Unreal, ComfyUI, Meshy, ElevenLabs), filling sections with AI, the Library,
-  Animation and Release need files and tools on a computer, so they stay in the desktop app. Their buttons
-  say so.
+- Production runs on your desktop: see [Produce on your desktop from the web](#produce-on-your-desktop-from-the-web).
+  Filling sections with AI, the Library, Animation and Release need files and tools on a computer, so they stay
+  in the desktop app. Their buttons say so.
 - Your session is kept in that browser. **Sign out** on shared computers.
+
+## Produce on your desktop from the web
+
+Production needs Blender, Unreal, local models and room for the files, so it always happens in AssetForge on a
+computer. The web version sends it there:
+
+1. Install AssetForge on your Windows computer and sign in with the same account. Leave it open (minimized is
+   fine).
+2. In the browser, open **Pipelines**, choose a pipeline and press **Produce on desktop**. Pick the assets
+   (up to 50 at a time) and press **Send to desktop**. The window shows which computer will do it: one that is
+   on starts within seconds; one that is off picks the queue up when AssetForge opens.
+3. The desktop downloads the project if it isn't on that computer yet (into **Documents/AssetForge/**, named
+   after the project) or first takes the latest changes from the cloud, then produces it like any other job:
+   you see it in its **Jobs** page and get a notification. The files are saved in that project folder.
+4. When it finishes, the assets are marked as produced and the project goes back to the cloud, so the web
+   version shows it. The **Jobs sent to a desktop** list on the Pipelines page (and in **Settings → My
+   account**) shows each job's status and how many assets are done.
+
+- A job still in the queue can be cancelled from the web. A job that has started is stopped on the desktop's
+  **Jobs** page.
+- The desktop works through web jobs one at a time, next to its own queue and with its own settings, keys and
+  budgets.
+- **Turn it off** on a computer with **Settings → My account → Run production from the web on this computer**.
+  With cloud backup off, the computer doesn't talk to the job queue at all.
+- Only the job (project, pipeline and asset ids) and its status go through the server, with a short summary
+  (asset names and how many finished). Models, images, sounds and folder paths never do.
+- Without an account the web version can't send jobs: the desktop has to know whose jobs to take.
+
 
 ## Privacy
 
@@ -96,6 +132,8 @@ desktop with the same account picks them up within a few minutes (changes made i
 | AssetForge version, Windows version, interface language | Each start |
 | Which pages you open (page name and time only) | Only if you turn on **Share which pages I open** (off by default) |
 | Your project files and preferences, without keys, tokens, paths or media | While **cloud backup** is on (on by default); see [Cloud backup](#cloud-backup) |
+| Each signed-in desktop: a random id, the computer's name, AssetForge version, Windows version, whether it takes web jobs, when it was last online | Every 15 seconds while signed in with cloud backup on; deleted after 90 days offline |
+| Jobs sent from the web: project, pipeline, asset ids, which computer took it, status and a short summary (asset names, how many finished) | When you send one; deleted after 30 days |
 
 | Stored for this install, with or without an account (not linked to the account) | When |
 |---|---|
@@ -139,6 +177,10 @@ app talks to it directly, so there is no server of your own to run.
    Its tables sit in the private `af_private` schema, which the app cannot read at all; the app can only add
    its own install through three limited functions (at most 20 new installs a day from one network, 5000 in
    all), and only admins can read the summary.
+   Then run [`server/remote.sql`](../../server/remote.sql): `af_devices` and `af_remote_jobs`, so the web version
+   can send production to a desktop. Each person reaches only their own computers and jobs; a job can only be
+   taken by one of the sender's own computers, and at most 20 can wait at a time. Until it runs, the desktop
+   stays quiet and the web version says "Sending work to a desktop is not set up on the server".
 3. **Authentication → Sign In / Providers → Email**: on. Leave **Confirm email** on so people verify their
    address with a code.
 4. **Authentication → Emails → SMTP Settings**: set up your own email sender. Supabase's built-in sender only
@@ -253,8 +295,12 @@ built-in set.
 ## Host the web version (maintainers)
 
 The web version is a static site that talks to the same Supabase project directly; there is no server to run.
+This repository's **Docs** workflow already builds it into the documentation site at `/app/`, next to the home
+page (`scripts/landing.mjs`), on every push to `main` that touches the docs or the interface.
 
-1. Run `server/cloud.sql` (see above) so projects can be stored.
+To host it somewhere else:
+
+1. Run `server/cloud.sql` and `server/remote.sql` (see above) so projects can be stored and sent to a desktop.
 2. Build it: `npm run build:cloud`. The site is written to `out/cloud` (an `index.html` and an `assets`
    folder; links are relative, so it works from any path). It uses the address and publishable key in
    `account.config.json`, and its content security policy only allows connections to that address.

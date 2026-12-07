@@ -4,7 +4,7 @@
 
 <br />
 
-[![Windows için indir](https://img.shields.io/badge/%C4%B0ndir-Windows%20kurulum-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![Belgeler](https://img.shields.io/badge/Belgeler-rehber%20ve%20ba%C5%9Fvuru-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/tr/) [![Yenilikler](https://img.shields.io/badge/Yenilikler-s%C3%BCr%C3%BCm%20notlar%C4%B1-8a2be2?style=for-the-badge)](CHANGELOG.md)
+[![Tarayıcıda aç](https://img.shields.io/badge/Taray%C4%B1c%C4%B1da-a%C3%A7-ff9a5c?style=for-the-badge&logo=googlechrome&logoColor=white)](https://herkanuzun.github.io/AssetForge/app/) [![Windows için indir](https://img.shields.io/badge/%C4%B0ndir-Windows%20kurulum-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![Belgeler](https://img.shields.io/badge/Belgeler-rehber%20ve%20ba%C5%9Fvuru-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/tr/) [![Yenilikler](https://img.shields.io/badge/Yenilikler-s%C3%BCr%C3%BCm%20notlar%C4%B1-8a2be2?style=for-the-badge)](CHANGELOG.md)
 
 [![Lisans: AGPL-3.0](https://img.shields.io/badge/lisans-AGPL--3.0-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4)
@@ -162,6 +162,7 @@ Her adım değiştirilebilir: OpenAI uyumlu bir uç nokta, git deposundan kurula
 
 | Sürüm | Öne çıkanlar |
 |---|---|
+| **0.57** | **Tarayıcıda AssetForge:** GitHub Pages'te bir giriş sayfası ve web sürümü (kurulum yok, her cihazda, hesapsız denenir); **Masaüstünde üret** web'deki işi bilgisayarına gönderir, o da projeyi indirip dosyaları oraya kaydeder |
 | **0.56** | **Hesapsız kullan:** **Hesapsız devam et** ile her özellik açık; dört isteğe bağlı ilk giriş sorusu; kapatılabilen anonim kurulum sayımı; hesabın projeleri yedeklediğini hatırlatan nazik bir öneri; yöneticiye kurulum ve yanıt özeti |
 | **0.55** | **Unreal'ı denetle:** asset'lerin açık Unreal projesinde yerinde mi, taşınmış mı, eksik mi, kalıntı mı olduğunu gör ve onlara git; Sevimli / yaşam simülasyonu tür profili; en dar pencerede de okunur yerleşim; Electron 45.6.1 ve sabit commit'lere kilitli CI eylemleri |
 | **0.54** | **Oyununun tasarım dili:** oyunundan 4–10 görsel yükle (ya da sıfırdan başla), yeni her şey onun tarzında üretilsin; türe göre doğru bütçeler ve temel animasyon / ses setleri; her asset türü için soru listesi; **Konuşarak** ya da **Otomatik** üretim |
@@ -198,7 +199,7 @@ Ayrıntılar: [ROADMAP.md](ROADMAP.md)
 | 0.4 – 0.16 | Kasım 2026 ✅ | İlk açık alfa, ComfyUI, ajan görevleri, araç rig'i, oyun tasarımı, evren, oyun verisi, yayın sayfası |
 | 0.17 – 0.23 | Kasım – Aralık 2026 ✅ | İngilizce arayüz, otomatik güncelleme, dondurulmuş biçim ve MCP API'si, belge sitesi, canlı Unreal testleri, anahtarsız LLM, hesaplar |
 | 0.24 – 0.41 | Aralık 2026 ✅ | Tarayıcıdan erişim ve bulut yedeği, Hikâye Odası, Ses Stüdyosu, Ritim Makinesi, Efekt Lab, Doku Lab, Piksel Atölyesi, Ortam Sesi, VFX Lab, Müzik Odası, Arayüz Stüdyosu |
-| 0.42 – 0.56 | Aralık 2026 ✅ | Unreal düzeni, mobil hedef, hafif uygulama, uyarlanabilir yerleşim, kalite kontrol, yeni görünüm, yapay zekâlı Piksel Atölyesi, oyunundan öğrenilen tasarım dili, Unreal denetimi, hesapsız kullanım |
+| 0.42 – 0.57 | Aralık 2026 ✅ | Unreal düzeni, mobil hedef, hafif uygulama, uyarlanabilir yerleşim, kalite kontrol, yeni görünüm, yapay zekâlı Piksel Atölyesi, oyunundan öğrenilen tasarım dili, Unreal denetimi, hesapsız kullanım, masaüstünde üreten web sürümü |
 | 0.8 | Mart 2027 | İçerik: araç rig'i 3. seviye, Niagara şablonları, daha fazla hat şablonu |
 | 0.9 | Nisan 2027 | Beta: imzalı kurulum |
 | **1.0** | Mayıs 2027 | Kararlı sürüm: dondurulmuş proje biçimi ve MCP API'si, 0.x'ten yükseltme yolu |

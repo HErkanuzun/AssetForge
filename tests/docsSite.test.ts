@@ -130,7 +130,17 @@ describe('site', () => {
     const stub = read(tmp, 'guide', 'install.html')
     expect(stub).toContain('location.replace("../"+pick+"/guide/install/"+location.hash)')
     expect(stub).toContain('url=../en/guide/install/')
-    expect(read(tmp, 'index.html')).toContain("location.replace(pick+'/guide/'+location.hash)")
+    // Kök: giriş sayfası. Tarayıcıda aç (app/ Docs iş akışında eklenir), indir, belgeler; göreli bağlantıların hepsi var
+    const landing = read(tmp, 'index.html')
+    expect(landing).toContain('href="app/"')
+    expect(landing).toContain('https://github.com/HErkanuzun/AssetForge/releases/latest')
+    expect(landing).toContain('data-href-tr="tr/guide/"')
+    expect(landing).not.toMatch(/https?:\/\/(?!github\.com\/HErkanuzun)[^"']+\.(js|css|woff2?)/)
+    const rel = [...landing.matchAll(/(?:href|src|data-src-tr|data-src-en|data-href-tr|data-href-en)="([^"]+)"/g)]
+      .map((m) => m[1].split('#')[0])
+      .filter((u) => u && !/^[a-z]+:/.test(u) && u !== 'app/' && u !== './')
+    expect(rel.length).toBeGreaterThan(10)
+    for (const u of rel) expect(fs.existsSync(path.join(tmp, u.endsWith('/') ? u + 'index.html' : u)), u).toBe(true)
     // dil ve sürüm kökleri (…/tr/, …/v/<sürüm>/, …/v/<sürüm>/tr/) rehberin girişine gider (v0.39 raporu: 404'tü)
     const minor = result.versions[0]
     for (const lang of langs) {

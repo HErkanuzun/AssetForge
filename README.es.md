@@ -4,7 +4,7 @@
 
 <br />
 
-[![Descargar para Windows](https://img.shields.io/badge/Descargar-Instalador%20Windows-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![Documentación](https://img.shields.io/badge/Docs-gu%C3%ADas%20y%20referencia-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/es/) [![Novedades](https://img.shields.io/badge/Novedades-changelog-8a2be2?style=for-the-badge)](CHANGELOG.md)
+[![Abrir en el navegador](https://img.shields.io/badge/Abrir-en%20el%20navegador-ff9a5c?style=for-the-badge&logo=googlechrome&logoColor=white)](https://herkanuzun.github.io/AssetForge/app/) [![Descargar para Windows](https://img.shields.io/badge/Descargar-Instalador%20Windows-ff6a3d?style=for-the-badge&logo=windows)](https://github.com/HErkanuzun/AssetForge/releases/latest) [![Documentación](https://img.shields.io/badge/Docs-gu%C3%ADas%20y%20referencia-2f2f2f?style=for-the-badge&logo=readthedocs)](https://herkanuzun.github.io/AssetForge/es/) [![Novedades](https://img.shields.io/badge/Novedades-changelog-8a2be2?style=for-the-badge)](CHANGELOG.md)
 
 [![Licencia: AGPL-3.0](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11-0078d4)
@@ -114,6 +114,7 @@ Cualquier paso se puede cambiar: un endpoint compatible con OpenAI, un backend i
 
 | Versión | Lo más destacado |
 |---|---|
+| **0.57** | **AssetForge en el navegador:** una página de inicio y la versión web en GitHub Pages (sin instalar nada, en cualquier dispositivo, se prueba sin cuenta); **Producir en el escritorio** envía trabajos desde la web a tu ordenador, que descarga el proyecto y guarda allí los archivos |
 | **0.56** | **Úsalo sin cuenta:** con **Continuar sin cuenta** todo funciona; cuatro preguntas opcionales al empezar; un recuento anónimo de instalaciones que puedes desactivar; un aviso amable de que una cuenta guarda copia de tus proyectos; vista de administración de instalaciones y respuestas |
 | **0.55** | **Revisar Unreal:** comprueba qué assets están en su sitio, movidos, ausentes o sobrantes en el proyecto de Unreal abierto y ve a ellos; perfil de género Cozy / simulación de vida; diseño legible hasta la ventana más pequeña; Electron 45.6.1 y acciones de CI fijadas a commits |
 | **0.54** | **El lenguaje de diseño de tu juego:** sube 4–10 imágenes de tu juego (o empieza desde cero) y todo lo nuevo sigue su estilo; perfiles de género con presupuestos y conjuntos base de animación y sonido; una lista de preguntas por tipo de asset; producción **Guided** o **Auto** |

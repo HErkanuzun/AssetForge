@@ -15,6 +15,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { writeLanding } from './landing.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DOCS = path.join(ROOT, 'docs')
@@ -719,7 +720,8 @@ export function buildSite(out = path.join(ROOT, 'site'), opts = {}) {
       `<!doctype html><html lang="en"><meta charset="utf-8"><title>AssetForge docs</title><meta name="robots" content="noindex">` +
       `<script>${pickLangJs(latest.langs)}location.replace(${toJs}+location.hash)</script>` +
       `<noscript><meta http-equiv="refresh" content="0; url=${fallbackHref}"></noscript><a href="${fallbackHref}">AssetForge documentation</a></html>`
-    fs.writeFileSync(path.join(out, 'index.html'), redirect(`pick+'/guide/'`, 'en/guide/'))
+    // Kök: giriş sayfası (tarayıcıda aç → app/, Windows için indir, belgeler). app/ = npm run build:cloud (Docs iş akışı)
+    writeLanding(out, ROOT, version)
     // Dil ve sürüm kökleri (…/tr/, …/v/0.39/, …/v/0.39/tr/) rehberin girişine gider; yoksa 404 olurlardı
     for (const s of sources) {
       for (const prefix of s.prefixes) {
