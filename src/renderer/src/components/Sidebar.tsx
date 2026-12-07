@@ -75,6 +75,8 @@ export function Sidebar(props: {
   page: Page
   go: (p: Page) => void
   allowed: (p: Page) => boolean
+  /** Web sürümünde masaüstünde çalışan sayfa: menüde işaretlenir, açılınca tanıtılır */
+  desktopOnly?: (p: Page) => boolean
   canSettings: boolean
   running: number
   missingKeys: boolean
@@ -108,6 +110,11 @@ export function Sidebar(props: {
 
   const badge = (id: Page) => (
     <>
+      {props.desktopOnly?.(id) && (
+        <span className="side-desk" title={L('Masaüstü uygulamasında çalışır', 'Runs in the desktop app')}>
+          <Icon name="monitor" size={11} />
+        </span>
+      )}
       {id === 'jobs' && props.running > 0 && <span className="side-badge">{props.running}</span>}
       {id === 'settings' && props.missingKeys && <span className="side-badge warn">!</span>}
       {id === 'settings' && !props.missingKeys && props.updateWaiting && <span className="side-badge">↑</span>}

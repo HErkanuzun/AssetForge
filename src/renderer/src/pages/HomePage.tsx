@@ -103,7 +103,8 @@ function HeroArt() {
         <g transform="translate(390 200)">
           <path d="M0-118 102-59v118L0 118-102 59v-118z" fill="url(#ha-hex)" opacity=".92" />
           <path d="M0-118 102-59v118L0 118-102 59v-118z" fill="none" stroke="#fff" strokeOpacity=".35" />
-          <path d="M0-118V0M102-59 0 0-102-59M0 0v118" stroke="#000" strokeOpacity=".22" strokeWidth="2" />
+          {/* küpün iç kenarları (Y); fill="none" olmazsa SVG açık yolu siyaha boyar ve üstte siyah bir üçgen çıkar */}
+          <path d="M102-59 0 0-102-59M0 0v118" fill="none" stroke="#000" strokeOpacity=".22" strokeWidth="2" />
           <path d="M-60-12h92c0 18 11 26 26 26v12H18l11 33h-66l11-33h-15c-11 0-19-11-19-22z" fill="#14070a" fillOpacity=".9" />
         </g>
       </svg>

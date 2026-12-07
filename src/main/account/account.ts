@@ -4,8 +4,9 @@
 // sonra OFFLINE_DAYS gün çevrimdışı kullanılabilir. Sunucuya giden: hesap (e-posta, ad), açılış ve son görülme, uygulama
 // sürümü, işletim sistemi, arayüz dili; yalnızca kabul edenin hangi sayfaları açtığı. Bulut depolama açıksa proje dosyası ve
 // gizli olmayan ayarlar da gider (cloud.ts); API anahtarları, token'lar ve model / görsel / ses dosyaları hiç gitmez.
-// Hesapsız da kullanılabilir ("Hesapsız devam et"): o zaman yalnızca bu kurulumun anonim sayımı (rastgele kimlik, sürüm,
-// sistem, dil; kapatılabilir) ve kullanıcı doldurursa ilk giriş soruları gider (server/guests.sql).
+// Hesapsız da denenebilir ("Ücretsiz dene"): her sayfa açık, yapay zekâ istekleri ve üretim GUEST_TRIAL kez ücretsiz
+// (sayaç bu bilgisayarda, src/shared/trial.ts); sonrası ücretsiz hesapla. Hesapsızken yalnızca bu kurulumun anonim
+// sayımı (rastgele kimlik, sürüm, sistem, dil; kapatılabilir) ve kullanıcı doldurursa ilk giriş soruları gider (server/guests.sql).
 import { app, safeStorage } from 'electron'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
@@ -15,6 +16,7 @@ import fileConfig from '../../../account.config.json'
 import { docsUrl } from '../../shared/docs'
 import { getLang, L } from '../../shared/i18n'
 import { cleanSurvey, toAdminInstalls } from '../../shared/survey'
+import { GUEST_TRIAL } from '../../shared/trial'
 import type { AccountResult, AccountSignUp, AccountState, AccountStatus, AccountUser, AdminInstalls, AdminUserRow, SurveyAnswers } from '../../shared/types'
 import * as api from './client'
 import { AccountError, type AccountConfig, type Session } from './client'
@@ -62,6 +64,8 @@ interface Install {
   forgetId?: string
   /** "İlk üretimin hazır, hesap aç" kartı kapatıldı */
   nudged?: boolean
+  /** Hesapsız denemede kullanılan hak (yapay zekâ isteği ya da üretim başlatma) */
+  trialUsed?: number
 }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -76,6 +80,8 @@ let activeWaiters: (() => void)[] = []
 let refreshing: Promise<Session> | null = null
 let flushing: Promise<void> | null = null
 let inst: Install = { id: '' }
+/** Bu oturumda deneme hakkı bitmişken istenen işlem sayısı (arayüz artışta hesap penceresini açar) */
+let trialAsk = 0
 
 /**
  * Sunucu: account.config.json (derlemeye gömülür). Geliştirmede FORGE_ACCOUNT_URL / FORGE_ACCOUNT_KEY ile değiştirilebilir,
@@ -181,6 +187,8 @@ function setState(status: AccountStatus, notice?: string): void {
     st.anonStats = inst.anonStats !== false
     st.survey = !inst.survey
     st.guestNudge = status === 'guest' && !inst.nudged
+    if (status === 'guest') st.trial = { used: Math.min(GUEST_TRIAL, inst.trialUsed ?? 0), limit: GUEST_TRIAL }
+    if (trialAsk) st.trialAsk = trialAsk
   }
   state = st
   emitFn(state)
@@ -360,6 +368,43 @@ export function continueAsGuest(): AccountState {
   return state
 }
 
+/** Deneme hakkı bitti: işlem yapılmaz, arayüz "ücretsiz hesap aç" penceresini açar */
+export class TrialError extends Error {
+  readonly trial = true
+}
+
+/**
+ * Hesapsız denemede bir hak ayırır (yapay zekâ isteği ya da üretim başlatma). Hak kalmadıysa TrialError atar.
+ * Dönen işlev hakkı geri verir: istek hata verirse çağrılır, başarısız deneme sayılmaz. Giriş yapılmışken,
+ * çevrimdışı hesapta ve üyelik kapalıyken hiçbir şey yapmaz.
+ */
+export function reserveTrial(cost: number): () => void {
+  const none = () => undefined
+  if (!cfg || state.status !== 'guest' || !(cost > 0)) return none
+  const used = inst.trialUsed ?? 0
+  if (used + cost > GUEST_TRIAL) {
+    trialAsk++
+    setState(state.status, state.notice)
+    throw new TrialError(
+      L(
+        `Ücretsiz deneme hakların bitti (${GUEST_TRIAL}/${GUEST_TRIAL}). Ücretsiz hesap aç, sınırsız devam et: yaptıkların kaybolmaz.`,
+        `Your free tries are used up (${GUEST_TRIAL}/${GUEST_TRIAL}). Create a free account to carry on without limits: nothing you made is lost.`
+      )
+    )
+  }
+  inst.trialUsed = used + cost
+  writeInstall()
+  setState(state.status, state.notice)
+  let back = false
+  return () => {
+    if (back) return
+    back = true
+    inst.trialUsed = Math.max(0, (inst.trialUsed ?? 0) - cost)
+    writeInstall()
+    setState(state.status, state.notice)
+  }
+}
+
 /** Hesapsızken ilk üretimden sonra çıkan hesap kartı kapatıldı: bir daha gösterilmez */
 export function dismissNudge(): AccountState {
   need()
@@ -413,6 +458,7 @@ export async function initAccount(emit: (s: AccountState) => void): Promise<void
   timers = []
   emitFn = () => undefined
   activeWaiters = []
+  trialAsk = 0
   refreshing = null
   recoverySession = null
   cfg = loadConfig()

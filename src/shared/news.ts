@@ -174,10 +174,12 @@ export const BUILTIN_FEED: NewsFeed = {
       name: { tr: 'Ücretsiz', en: 'Free' },
       price: { tr: 'Açık kaynak', en: 'Open source' },
       features: [
-        { tr: 'Tüm stüdyolar ve hatlar', en: 'Every studio and pipeline' },
+        { tr: 'Bütün stüdyolar ve hatlar, sınırsız', en: 'Every studio and pipeline, unlimited' },
+        { tr: '3B, doku, ses, müzik, animasyon, VFX, UI, piksel', en: '3D, textures, sound, music, animation, VFX, UI, pixel' },
         { tr: 'Kendi anahtarların ya da yerel modeller', en: 'Your own keys or local models' },
-        { tr: 'Unreal Engine 5’e teslim', en: 'Delivery into Unreal Engine 5' },
-        { tr: 'Projelerinin bulut yedeği', en: 'Cloud backup of your projects' }
+        { tr: 'Kalite kontrol ve Unreal Engine 5’e teslim', en: 'Quality checks and delivery into Unreal Engine 5' },
+        { tr: 'Projelerinin bulut yedeği', en: 'Cloud backup of your projects' },
+        { tr: 'Web’de tasarla, kendi bilgisayarında üret', en: 'Design on the web, produce on your own computer' }
       ],
       highlight: true
     }

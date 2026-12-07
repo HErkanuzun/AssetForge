@@ -9,6 +9,8 @@ export const RELEASES = 'https://github.com/HErkanuzun/AssetForge/releases/lates
 const REPO = 'https://github.com/HErkanuzun/AssetForge'
 /** Giriş sayfasında gösterilen ekran görüntüleri (docs/screenshots ve tr/ kopyası) */
 export const LANDING_SHOTS = ['home', 'pipeline', 'design', 'story', 'gamedata', 'jobs']
+/** Web sürümünde masaüstü stüdyolarının tanıtımında gösterilenler (app/ → ../shots/; src/renderer/src/cloud/tour.ts) */
+export const APP_SHOTS = ['anim', 'sound', 'beatmaker', 'sfxlab', 'ambience', 'music', 'uistudio', 'texture', 'vfx', 'pixel-ai', 'quality']
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
@@ -324,7 +326,7 @@ export function writeLanding(out, root, version) {
   for (const lang of ['', 'tr']) {
     const dir = path.join(out, 'shots', lang)
     fs.mkdirSync(dir, { recursive: true })
-    for (const s of LANDING_SHOTS) {
+    for (const s of [...LANDING_SHOTS, ...APP_SHOTS]) {
       const src = path.join(root, 'docs', 'screenshots', lang, `${s}.webp`)
       if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dir, `${s}.webp`))
     }

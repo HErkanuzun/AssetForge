@@ -10,6 +10,8 @@ import AdminInstallsView from './AdminInstalls'
 import AdminUsers from './AdminUsers'
 import CloudCard from './CloudCard'
 import RemoteCard from './RemoteCard'
+import { accountPerks } from './Trial'
+import { trialLeft } from '../../../shared/trial'
 import { Icon } from './icons'
 import { AsyncButton, Field, TextInput, Toggle } from './ui'
 
@@ -196,24 +198,33 @@ function AnonToggle() {
 function GuestAccount() {
   const acct = useAccount()
   if (!acct) return null
-  const perks: [Parameters<typeof Icon>[0]['name'], string][] = [
-    [
-      'cloud',
-      L(
-        'Projelerin ve tercihlerin buluta yedeklenir: bilgisayar değişse ya da bozulsa da kaybolmaz.',
-        'Your projects and preferences are backed up to the cloud: they survive a new or broken computer.'
-      )
-    ],
-    ['download', L('Başka bir bilgisayarda aynı hesapla açıp kaldığın yerden devam edersin.', 'Sign in on another computer and carry on where you left off.')],
-    ['check', L('API anahtarların, dosyaların ve ürettiklerin yine bu bilgisayarda kalır.', 'Your API keys, files and generated assets still stay on this computer.')]
-  ]
+  const perks = accountPerks()
+  const t = acct.state.trial
   return (
     <>
       <section className="card">
         <CardHead
           title={L('Hesabım', 'My account')}
-          desc={L('Hesapsız kullanıyorsun: projelerin yalnız bu bilgisayarda.', 'You are using AssetForge without an account: your projects live only on this computer.')}
+          desc={L('Hesapsız deniyorsun: projelerin yalnız bu bilgisayarda.', 'You are trying AssetForge without an account: your projects live only on this computer.')}
         />
+        {t && (
+          <div className="trial-row">
+            <span className="trial-meter big" aria-hidden>
+              <i style={{ width: `${(trialLeft(t) / t.limit) * 100}%` }} />
+            </span>
+            <span className="small">
+              {trialLeft(t) > 0
+                ? L(
+                    `${trialLeft(t)} / ${t.limit} ücretsiz deneme kaldı (yapay zekâ isteği ya da üretim başlatma). Gezinmek, düzenlemek ve kaydetmek sınırsız.`,
+                    `${trialLeft(t)} / ${t.limit} free tries left (an AI request or starting production). Browsing, editing and saving are unlimited.`
+                  )
+                : L(
+                    'Ücretsiz deneme hakların bitti. Yapay zekâ ve üretim için ücretsiz hesap aç; gezinmek, düzenlemek ve kaydetmek yine açık.',
+                    'Your free tries are used up. Create a free account for AI and production; browsing, editing and saving stay open.'
+                  )}
+            </span>
+          </div>
+        )}
         <p className="small" style={{ margin: '0 0 8px' }}>
           {L('Ücretsiz bir hesapla:', 'With a free account:')}
         </p>
@@ -227,7 +238,7 @@ function GuestAccount() {
         </ul>
         <div className="row wrap" style={{ marginTop: 12 }}>
           <button className="btn primary" onClick={() => acct.openSignIn('signUp')}>
-            {L('Ücretsiz hesap oluştur', 'Create a free account')}
+            {L('Ücretsiz kayıt ol', 'Sign up free')}
           </button>
           <button className="btn ghost" onClick={() => acct.openSignIn('signIn')}>
             {L('Hesabım var, giriş yap', 'I have an account, sign in')}

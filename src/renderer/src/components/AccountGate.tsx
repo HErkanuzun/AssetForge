@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Üyelik kapısı: sunucu tanımlıysa uygulama giriş ekranıyla açılır. Giriş, kayıt, e-postadaki kodla doğrulama ve
-// şifre sıfırlama burada; "Hesapsız devam et" de uygulamayı açar (her yerel özellik çalışır). Giriş yapılınca ya da
+// şifre sıfırlama burada; "Ücretsiz dene" de uygulamayı açar (her sayfa açık, yapay zekâ ve üretim GUEST_TRIAL kez;
+// hak bitince TrialEnded penceresi ücretsiz hesap önerir). Giriş yapılınca ya da
 // hesapsız devam edilince uygulamanın kendisi (StoreProvider + App) yüklenir. Asıl denetim ana süreçte: girişten önce
 // yalnızca hesap, güncelleme ve tanılama işlemleri çalışır. Hesapsız kullanan sonradan uygulamanın içinden hesap açabilir.
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
@@ -11,6 +12,18 @@ import { DOCS_URL } from '../../../shared/docs'
 import { getLang } from '../../../shared/i18n'
 import { BUILTIN_FEED, pickText, type NewsFeed, type NewsKind } from '../../../shared/news'
 import WelcomeSurvey from './WelcomeSurvey'
+import { TrialCompare, TrialEnded } from './Trial'
+import { EVERYTHING } from '../cloud/tour'
+
+/** Bu bilgisayarda (tarayıcıda) bir kez hesapla girildi: giriş ekranı "Giriş yap" ile açılır, yoksa "Ücretsiz kayıt ol" ile */
+const HAD = 'forge.account.had'
+const hadAccount = (): boolean => {
+  try {
+    return localStorage.getItem(HAD) === '1'
+  } catch {
+    return false
+  }
+}
 
 interface AccountCtxValue {
   state: AccountState
@@ -28,6 +41,8 @@ export default function AccountGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AccountState | null>(null)
   const [failed, setFailed] = useState(false)
   const [asked, setAsked] = useState<'signIn' | 'signUp' | null>(null)
+  const [trialEnded, setTrialEnded] = useState(false)
+  const seenAsk = useRef<number | undefined>(undefined)
   useEffect(() => {
     let alive = true
     window.forge.account
@@ -43,19 +58,40 @@ export default function AccountGate({ children }: { children: ReactNode }) {
   // Hesap açıldı ya da giriş yapıldı: uygulamanın üstündeki giriş ekranı kapanır
   const status = state?.status
   useEffect(() => {
-    if (status !== 'guest') setAsked(null)
+    if (status !== 'guest') {
+      setAsked(null)
+      setTrialEnded(false)
+    }
+    if (status === 'signedIn') {
+      try {
+        localStorage.setItem(HAD, '1')
+      } catch {
+        /* depolama kapalı */
+      }
+    }
   }, [status])
+  // Deneme hakkı bitmişken yapay zekâ ya da üretim istendi: ücretsiz hesap penceresi (açılıştaki eski sayı sayılmaz)
+  const ask = state?.trialAsk ?? 0
+  useEffect(() => {
+    if (seenAsk.current !== undefined && ask > seenAsk.current && status === 'guest') setTrialEnded(true)
+    seenAsk.current = ask
+  }, [ask, status])
   // Durum okunamadıysa uygulama açılır; girişin denetimi zaten ana süreçte
   if (failed) return <>{children}</>
   if (!state) return <div className="gate-loading">{<span className="spinner" />}</div>
   const open = accountOpen(state)
   // Web'den bağlananlar ana bilgisayarın hesabını görmez (durum 'off'); sorular yalnızca masaüstünde
-  const ask = open && !!state.survey && state.required && !window.forge.isWeb && state.status !== 'checking'
+  const survey = open && !!state.survey && state.required && !window.forge.isWeb && state.status !== 'checking'
+  const signIn = (m?: 'signIn' | 'signUp') => {
+    setTrialEnded(false)
+    setAsked(m ?? 'signUp')
+  }
   return (
-    <AccountCtx.Provider value={{ state, setState, openSignIn: (m) => setAsked(m ?? 'signUp') }}>
-      {open ? children : <SignIn state={state} onState={setState} />}
+    <AccountCtx.Provider value={{ state, setState, openSignIn: signIn }}>
+      {open ? children : <SignIn state={state} onState={setState} initial={hadAccount() ? 'signIn' : 'signUp'} />}
       {open && state.status === 'guest' && asked && <SignIn state={state} onState={setState} initial={asked} onClose={() => setAsked(null)} />}
-      {ask && !asked && <WelcomeSurvey guest={state.status === 'guest'} onDone={setState} />}
+      {open && state.status === 'guest' && trialEnded && !asked && <TrialEnded state={state} onClose={() => setTrialEnded(false)} onSignIn={signIn} />}
+      {survey && !asked && !trialEnded && <WelcomeSurvey guest={state.status === 'guest'} onDone={setState} />}
     </AccountCtx.Provider>
   )
 }
@@ -154,10 +190,13 @@ function SignIn({
     signIn: L('Kaldığın yerden devam et. Projelerin ve ayarların seni bekliyor.', 'Pick up where you left off. Your projects and settings are waiting.'),
     signUp: onClose
       ? L(
-          'Projelerin şu an yalnız bu bilgisayarda. Ücretsiz hesapla buluta yedeklenir, başka bilgisayarda kaldığın yerden devam edersin.',
-          'Your projects are only on this computer right now. With a free account they are backed up to the cloud and you can carry on from another computer.'
+          'Sınırsız yapay zekâ ve üretim, buluta yedeklenen projeler. Ücretsiz, kart gerekmez; yaptıkların kaybolmaz.',
+          'Unlimited AI and production, projects backed up to the cloud. Free, no card needed; nothing you made is lost.'
         )
-      : L('Bir dakikada hazır: ücretsiz, açık kaynak, kart gerekmez.', 'Ready in a minute: free, open source, no card needed.'),
+      : L(
+          'Bir dakikada hazır: ücretsiz, açık kaynak, kart gerekmez. Bütün stüdyolar ve hatlar sınırsız.',
+          'Ready in a minute: free, open source, no card needed. Every studio and pipeline, unlimited.'
+        ),
     verify: '',
     forgot: L('E-posta adresine bir sıfırlama kodu gönderelim.', 'We will send a reset code to your email address.'),
     reset: L('En az 8 karakterlik yeni bir şifre seç.', 'Choose a new password of at least 8 characters.')
@@ -183,7 +222,7 @@ function SignIn({
                 {L('Giriş yap', 'Sign in')}
               </button>
               <button type="button" role="tab" aria-selected={mode === 'signUp'} className={mode === 'signUp' ? 'active' : ''} onClick={() => go('signUp')}>
-                {L('Kayıt ol', 'Sign up')}
+                {L('Ücretsiz kayıt ol', 'Sign up free')}
               </button>
             </div>
           )}
@@ -277,7 +316,7 @@ function SignIn({
             {
               {
                 signIn: L('Giriş yap', 'Sign in'),
-                signUp: L('Hesap oluştur', 'Create account'),
+                signUp: L('Ücretsiz kayıt ol', 'Sign up free'),
                 verify: L('Doğrula', 'Verify'),
                 forgot: L('Sıfırlama kodu gönder', 'Send reset code'),
                 reset: L('Şifreyi kaydet ve giriş yap', 'Save password and sign in')
@@ -311,18 +350,19 @@ function SignIn({
           {!onClose && (mode === 'signIn' || mode === 'signUp') && (
             <div className="gate-guest">
               <span className="gate-or small">{L('ya da', 'or')}</span>
+              <TrialCompare web={!!window.forge.isCloud} />
               <button type="button" className="btn ghost gate-submit" disabled={busy} onClick={() => void guest()}>
-                {L('Hesapsız devam et', 'Continue without an account')}
+                {L('Hesapsız ücretsiz dene', 'Try it free without an account')}
               </button>
               <p className="dim small">
                 {window.forge.isCloud
                   ? L(
-                      'Projelerin bu tarayıcıda kalır, sunucuya hiçbir şey gitmez. Hesap açınca buluta taşınır; masaüstündeki AssetForge’a üretim göndermek de hesapla olur.',
-                      'Your projects stay in this browser and nothing is sent to the server. Open an account later to move them to the cloud; sending production to AssetForge on your desktop also needs an account.'
+                      'Her sayfayı gez; projen bu tarayıcıda kalır, sunucuya hiçbir şey gitmez. Ücretsiz hesap açınca buluta taşınır; masaüstündeki AssetForge’a üretim göndermek de hesapla olur.',
+                      'Browse every page; your project stays in this browser and nothing is sent to the server. A free account moves it to the cloud; sending production to AssetForge on your desktop also needs an account.'
                     )
                   : L(
-                      'Her özellik açık. Hesap istediğinde Ayarlar → Hesabım’dan açarsın: projelerin buluta yedeklenir. Hesapsızken yalnızca bu kurulumun anonim sayımı gider (rastgele kimlik, sürüm, sistem, dil; ad ve e-posta yok, Ayarlar’dan kapatılır).',
-                      'Every feature works. Open an account later from Settings → My account to back up your projects. Without an account only an anonymous count of this install is sent (a random id, version, system, language; no name or email; turn it off in Settings).'
+                      'Her sayfayı ve stüdyoyu gez; yapay zekâ ve üretimi ücretsiz dene. Hak bitince ücretsiz hesapla sınırsız devam edersin, yaptıkların kaybolmaz. Hesapsızken yalnızca bu kurulumun anonim sayımı gider (rastgele kimlik, sürüm, sistem, dil; ad ve e-posta yok, Ayarlar’dan kapatılır).',
+                      'Browse every page and studio and try AI and production for free. When the tries run out, carry on without limits with a free account; nothing you made is lost. Without an account only an anonymous count of this install is sent (a random id, version, system, language; no name or email; turn it off in Settings).'
                     )}{' '}
                 <a href={state.privacyUrl} target="_blank" rel="noreferrer">
                   {L('Gizlilik', 'Privacy')}
@@ -415,6 +455,18 @@ function GateStory() {
           </li>
         ))}
       </ol>
+
+      <section className="gate-all">
+        <b>{L('Ücretsiz hesapta hepsi açık', 'All included in the free account')}</b>
+        <ul>
+          {EVERYTHING.map((x) => (
+            <li key={x.label}>
+              <Icon name={x.icon} size={12} />
+              {x.label}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {item && (
         <section className="gate-news" aria-live="polite" onMouseEnter={() => (hover.current = true)} onMouseLeave={() => (hover.current = false)}>

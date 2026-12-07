@@ -280,11 +280,21 @@ describe('web sürümü köprüsü', () => {
     expect(first.name).toBe('İlk projem')
     const saved = await forge.project.save({ ...first, name: 'Tarayıcıda düzenlendi' })
     expect(saved.rev).toBe(2)
-    await forge.cloud.create('İkinci')
+    // Hesapsız: bu tarayıcıda tek proje; ikincisi ücretsiz hesap ister
+    await expect(forge.cloud.create('İkinci')).rejects.toThrow(/kayıt ol|Sign up free/)
     let list = await forge.cloud.list()
-    expect(new Set(list.map((x) => x.name))).toEqual(new Set(['İkinci', 'Tarayıcıda düzenlendi']))
+    expect(list.map((x) => x.name)).toEqual(['Tarayıcıda düzenlendi'])
+    // 0.57'den kalan, tarayıcısında iki projesi olan misafir: açabilir, hesap açınca ikisi de taşınır
+    const local = JSON.parse(store.get('forge.cloud.local')!)
+    const [firstId] = Object.keys(local.projects)
+    const old = structuredClone(local.projects[firstId])
+    old.name = old.data.name = 'İkinci'
+    local.projects['local-eski'] = old
+    store.set('forge.cloud.local', JSON.stringify(local))
+    expect((await forge.cloud.download('local-eski'))?.name).toBe('İkinci')
+    list = await forge.cloud.list()
     expect(list.find((x) => x.localDir)?.name).toBe('İkinci')
-    const back = await forge.cloud.download(list.find((x) => x.name === 'Tarayıcıda düzenlendi')!.id)
+    const back = await forge.cloud.download(firstId)
     expect(back?.name).toBe('Tarayıcıda düzenlendi')
     // Sunucuya hiçbir şey gitmedi
     expect(S.projects.size).toBe(before)

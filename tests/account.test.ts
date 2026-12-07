@@ -19,6 +19,7 @@ import * as account from '../src/main/account/account'
 import { friendlyError } from '../src/main/account/client'
 import { ago, summarize, usersCsv } from '../src/shared/accountStats'
 import type { AccountState, AdminUserRow } from '../src/shared/types'
+import { GUEST_TRIAL } from '../src/shared/trial'
 
 // --- Sahte Supabase -------------------------------------------------------------------------------------------
 interface FakeUser {
@@ -582,6 +583,42 @@ describe('hesapsız kullanım ve anonim sayım', () => {
     expect(account.accountState().status).toBe('guest')
     await vi.waitFor(() => expect(S.installs.get(id)?.opens).toBe(2))
     expect(S.installs.size).toBe(1)
+  })
+
+  it('hesapsız deneme: yapay zekâ ve üretim sınırlı; hata veren istek hak harcamaz; sayaç bu bilgisayarda; hesapla sınırsız', async () => {
+    await init()
+    // Giriş ekranında ve hesapsız seçilmeden sayaç yok
+    expect(account.accountState().trial).toBeUndefined()
+    account.reserveTrial(1)()
+    expect(account.continueAsGuest().trial).toEqual({ used: 0, limit: GUEST_TRIAL })
+    // Ücretsiz işlem hak harcamaz; hata veren istek hakkını geri alır (iki kez çağrılsa da bir kez)
+    account.reserveTrial(0)
+    const refund = account.reserveTrial(1)
+    expect(account.accountState().trial?.used).toBe(1)
+    refund()
+    refund()
+    expect(account.accountState().trial?.used).toBe(0)
+    for (let i = 0; i < GUEST_TRIAL; i++) account.reserveTrial(1)
+    expect(account.accountState().trial).toEqual({ used: GUEST_TRIAL, limit: GUEST_TRIAL })
+    expect(account.accountState().trialAsk).toBeUndefined()
+    // Hak bitti: işlem yapılmaz, arayüz hesap penceresini açsın diye sayı artar
+    expect(() => account.reserveTrial(1)).toThrow(account.TrialError)
+    expect(() => account.reserveTrial(1)).toThrow(/ücretsiz hesap|free account/i)
+    expect(account.accountState().trialAsk).toBe(2)
+    expect(account.accountState().trial?.used).toBe(GUEST_TRIAL)
+    // Sayaç kalıcı (install.json) ve sunucuya gitmez
+    expect(JSON.parse(fs.readFileSync(installFile, 'utf8')).trialUsed).toBe(GUEST_TRIAL)
+    await init()
+    expect(account.accountState()).toMatchObject({ status: 'guest', trial: { used: GUEST_TRIAL } })
+    expect(account.accountState().trialAsk).toBeUndefined()
+    expect(JSON.stringify(S.guestCalls)).not.toMatch(/trial/i)
+    // Ücretsiz hesap: sınırsız
+    S.autoconfirm = true
+    await account.signUpAccount({ name: 'Can', email: 'can@ornek.com', password: '12345678', usageStats: false })
+    expect(account.accountState().status).toBe('signedIn')
+    expect(account.accountState().trial).toBeUndefined()
+    for (let i = 0; i < 3; i++) account.reserveTrial(1)()
+    expect(JSON.parse(fs.readFileSync(installFile, 'utf8')).trialUsed).toBe(GUEST_TRIAL)
   })
 
   it('"hesap aç" kartı yalnızca hesapsızken; kapatılınca yeniden açılışta da kapalı', async () => {

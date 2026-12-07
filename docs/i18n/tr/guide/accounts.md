@@ -1,9 +1,9 @@
-<!-- source: 373f495afd (guide/accounts.md) -->
+<!-- source: 05db721a21 (guide/accounts.md) -->
 # Hesaplar ve gizlilik
 
-Bir hesap sunucusuna bağlı bir AssetForge derlemesi bir giriş ekranıyla açılır. Ücretsiz bir hesap oluşturun,
-giriş yapın ya da **Hesapsız devam et**'i seçin: bu bilgisayardaki her özellik iki durumda da çalışır. Hesap,
-projelerinizi yedekler; böylece onları başka bir bilgisayarda açabilirsiniz. [Web sürümünün](#use-assetforge-in-the-browser)
+Bir hesap sunucusuna bağlı bir AssetForge derlemesi bir giriş ekranıyla açılır. **Ücretsiz kayıt ol**'u seçin,
+giriş yapın ya da önce göz atmak için **Hesapsız ücretsiz dene**'yi seçin. Ücretsiz hesabın sınırı yoktur:
+projelerinizi yedekler, böylece onları başka bir bilgisayarda açabilirsiniz; [web sürümünün](#use-assetforge-in-the-browser)
 üretimi masaüstünüze göndermesini de sağlar. Dosyalarınız bilgisayarınızda kalır.
 
 Kaynak koddan hesap sunucusu olmadan yapılan derlemeler (`account.config.json` boş) hiçbir zaman hesap istemez.
@@ -28,12 +28,19 @@ ya da hesabı siler.
 
 ## AssetForge'u hesapsız kullanın {#use-assetforge-without-an-account}
 
-Giriş ekranında **Hesapsız devam et**'i seçin. Uygulama tüm özellikleriyle açılır: projeler, üretim, Kütüphane,
-Unreal, ComfyUI, MCP ve web sunucusu çalışır. Bir dahaki sefere AssetForge doğrudan açılır.
+Giriş ekranında **Hesapsız ücretsiz dene**'yi seçin. Bütün sayfalar ve stüdyolar açılır; projenizi dilediğiniz
+kadar düzenleyip kaydedebilir, Unreal, ComfyUI ve araçlarınızı kurabilirsiniz. **Yapay zekâ istekleri ve üretim
+başlatma 10 kez ücretsizdir**: Atölye'ye ya da asistana yazılan her mesaj, bir stüdyodaki her yapay zekâ ile
+doldurma ya da üretme ve başlattığınız her üretim (kaç asset içerirse içersin) bir hak kullanır. Hata veren
+istek sayılmaz. Bir dahaki sefere AssetForge doğrudan açılır.
 
-- Projeleriniz yalnızca bu bilgisayardadır. Yedeklemek için **Ayarlar → Hesabım**'ı açıp **Ücretsiz hesap
-  oluştur**'u (ya da **Hesabım var, giriş yap**'ı) seçin. Projeleriniz yerinde kalır ve giriş yapınca buluta
-  gönderilir. İlk üretiminiz bitince AssetForge bunu bir kez hatırlatır; kartı kapatırsanız bir daha çıkmaz.
+- Üstteki çubuk kalan hakkı gösterir; tıklayınca kayıt açılır. Haklar bitince AssetForge sınırsız devam etmek
+  için **Ücretsiz kayıt ol**'u (ya da giriş yapmayı) önerir. Yaptıklarınız kaybolmaz: gezinmek, düzenlemek ve
+  kaydetmek açık kalır.
+- Hak sayısı yalnızca bu bilgisayarda tutulur, hiçbir yere gönderilmez.
+- Projeleriniz yalnızca bu bilgisayardadır. Yedeklemek için **Ayarlar → Hesabım**'ı açıp **Ücretsiz kayıt ol**'u
+  (ya da **Hesabım var, giriş yap**'ı) seçin. Projeleriniz yerinde kalır ve giriş yapınca buluta gönderilir.
+  İlk üretiminiz bitince AssetForge bunu bir kez hatırlatır; kartı kapatırsanız bir daha çıkmaz.
 - Hesapsızken yalnızca bu kurulumun anonim sayımı gönderilir (bkz. [Gizlilik](#privacy)).
 - Hesaptan çıkış yapınca giriş ekranı aynı seçenekle yeniden gelir.
 
@@ -75,15 +82,16 @@ bir değişiklik olup olmadığına bakar.
 
 **[herkanuzun.github.io/AssetForge/app/](https://herkanuzun.github.io/AssetForge/app/)** adresini herhangi bir
 tarayıcıda açın (telefon, tablet, Mac, Linux ya da başka bir bilgisayar): kurulacak bir şey yok. **Oyun Tasarımı,
-Evren, Oyun Verisi, Proje Kitabı** ve **Hatlar** düzenlenir. [Giriş sayfasında](https://herkanuzun.github.io/AssetForge/)
-aynı bağlantı ve Windows indirmesi vardır.
+Evren, Oyun Verisi, Proje Kitabı** ve **Hatlar** düzenlenir. Diğer sayfalar da (Atölye, Üretim kuyruğu, Kütüphane
+ve stüdyolar) menüde ekran simgesiyle görünür: masaüstü uygulamasında çalışırlar, açınca ne yaptıklarını
+anlatırlar. [Giriş sayfasında](https://herkanuzun.github.io/AssetForge/) aynı bağlantı ve Windows indirmesi vardır.
 
 - **Hesapla** bulut projelerinizi düzenler. Değişiklikler siz yazarken hesabınıza kaydedilir; aynı hesaptaki bir
   masaüstü onları birkaç dakika içinde alır (iki yerde yapılan değişiklikler birleştirilir).
-- **Hesapsız** (giriş ekranında **Hesapsız devam et**) projeleriniz yalnızca o tarayıcıda tutulur ve sunucuya
-  hiçbir şey gitmez. Tarayıcının site verilerini temizlemek onları siler. Sonra ücretsiz bir hesap açarsanız
-  (Ayarlar'dan ya da üstteki proje seçiciden) hesabınıza taşınırlar: açık olan bulutta açılır. Sığmayan projeler
-  (50'den fazlası ya da 4 MB'tan büyükler) tarayıcıda kalır.
+- **Hesapsız** (giriş ekranında **Hesapsız ücretsiz dene**) projeniz yalnızca o tarayıcıda tutulur ve sunucuya
+  hiçbir şey gitmez: denerken bir proje. Tarayıcının site verilerini temizlemek onu siler. Sonra **Ücretsiz kayıt
+  ol**'u seçerseniz (üst çubuktan, Ayarlar'dan ya da proje seçiciden) hesabınıza taşınır ve bulutta açılır.
+  Sığmayan projeler (50'den fazlası ya da 4 MB'tan büyükler) tarayıcıda kalır.
 - Başka bir projeyi açmak, yenisini başlatmak ya da birini silmek için üstteki proje adına tıklayın.
 - **Ayarlar**'da hesabınız, parolanız, kullanım paylaşımı ve arayüz dili vardır.
 - Üretim masaüstünüzde yapılır: bkz. [Web'den masaüstünüzde üretin](#produce-on-your-desktop-from-the-web).
@@ -131,6 +139,9 @@ AssetForge'da yapılır. Web sürümü işi oraya gönderir:
 |---|---|
 | Rastgele bir kurulum kimliği, AssetForge sürümü, Windows sürümü, arayüz dili, hesapla mı açık olduğu, ilk ve son açık olduğu zaman | Her açılışta ve günde bir kez; **Kaç kişinin kullandığını saymaya katıl**'ı kapatmadıkça |
 | İlk giriş yanıtlarınız: ne için kullandığınız, ekip büyüklüğü, stüdyo ya da ekip adı, nereden duyduğunuz | Yalnızca doldurursanız |
+
+Hesapsızken kalan ücretsiz deneme hakkı yalnızca bu bilgisayarda (`install.json` içinde) tutulur, hiçbir yere
+gönderilmez.
 
 **Asla gönderilmez:** API anahtarları, belirteçler, klasör yolları, bilgisayarınızdaki dosyalar, üretilen modeller,
 görseller ve sesler, asistan sohbetleri ve yapay zekâ kutularına yazdığınız istemler.

@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Try it free without an account:** every page and studio opens and you can edit and save as much as you like; AI requests and starting production are free 10 times (a Workshop or assistant message, an AI fill-in or generation in a studio, a production however many assets it has; a request that fails does not count). The top bar shows the tries left. When they run out, a window offers **Sign up free** to carry on without limits; nothing you made is lost. The count stays on this computer and is never sent ([guide](docs/guide/accounts.md#use-assetforge-without-an-account)).
+- **The whole app in the web version:** the Workshop, Queue, Library and every studio are in the web menu too, marked with a screen icon; opening one shows what it does with a screenshot, and how to get it (sign up free, or the Windows download and **Produce on desktop**).
+- The sign-in screen lists everything included in the free account, compares trying without an account with a free account, and opens on **Sign up free** the first time.
+
+### Changed
+- In the web version, trying without an account keeps one project in the browser; **Sign up free** for more (the project moves to the cloud).
+- Clearer free wording everywhere: **Sign up free**, **Try it free without an account**; the free plan card lists every studio.
+
+### Fixed
+- The cube on the Workshop page had a black triangle on top; it now shows its edges.
+
 ## [0.57.1] - 2026-12-07
 
 ### Fixed

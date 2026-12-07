@@ -14,6 +14,7 @@ import { getLang, L, LANG_STORAGE_KEY, langFromSetting } from '../../../shared/i
 import { merge3, same } from '../../../shared/merge'
 import { upgradeProject } from '../../../shared/projectFormat'
 import { cleanRunPayload, toRemoteDevice, toRemoteJob } from '../../../shared/remote'
+import { WEB_GUEST_PROJECTS } from '../../../shared/trial'
 import { defaultProject } from '../../../shared/templates'
 import type { CloudProject, CloudState, Project, RemoteDevice, RemoteJob, RemoteState, SettingsPatch, SettingsPublic, WebMe } from '../../../shared/types'
 import * as acct from './cloudAccount'
@@ -369,8 +370,17 @@ const stripRev = (p: Project): Project => {
   return data as Project
 }
 
-function localCreate(name: string): Project {
+function localCreate(name: string, first = false): Project {
   const s = readLocal()
+  // Hesapsız web: bu tarayıcıda WEB_GUEST_PROJECTS proje; fazlası ücretsiz hesapla (projeler de buluta taşınır)
+  if (!first && Object.keys(s.projects).length >= WEB_GUEST_PROJECTS) {
+    throw new Error(
+      L(
+        `Hesapsız denerken bu tarayıcıda ${WEB_GUEST_PROJECTS} proje tutulur. Ücretsiz kayıt ol: sınırsız proje, mevcut projen de buluta taşınır.`,
+        `Without an account this browser keeps ${WEB_GUEST_PROJECTS} project. Sign up free for unlimited projects; your current project moves to the cloud too.`
+      )
+    )
+  }
   const p = defaultProject(name.trim().slice(0, 120) || L('Yeni proje', 'New project'))
   const id = localId()
   s.projects[id] = { name: p.name, data: p, rev: 1, updated: new Date().toISOString() }
@@ -389,7 +399,7 @@ function localOpen(id: string): Project {
 function localLoad(): Project {
   const s = readLocal()
   const id = s.current && s.projects[s.current] ? s.current : Object.keys(s.projects)[0]
-  return id ? localOpen(id) : localCreate(L('İlk projem', 'My first project'))
+  return id ? localOpen(id) : localCreate(L('İlk projem', 'My first project'), true)
 }
 function localSave(p: Project): { rev: number } {
   const s = readLocal()

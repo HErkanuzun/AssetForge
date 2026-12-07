@@ -8,6 +8,7 @@ import { L } from '../../../shared/i18n'
 import type { CloudProject, CloudState } from '../../../shared/types'
 import { useStore } from '../store'
 import { Icon } from './icons'
+import { WEB_GUEST_PROJECTS } from '../../../shared/trial'
 import { CardHead, confirmDialog, Empty, Modal, Tip } from './overlay'
 import { AsyncButton, Toggle } from './ui'
 import { useAccount } from './AccountGate'
@@ -97,26 +98,41 @@ export function CloudProjectList({ offline = false, onOpened, refreshKey = 0 }: 
           </button>
         </p>
       )}
-      {cloud && (
-        <form
-          className="cloud-new"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void switchTo(
-              async () => {
-                const p = await window.forge.cloud.create(newName)
-                setNewName('')
-                return p
-              },
-              (n) => L(`“${n}” oluşturuldu`, `“${n}” was created`)
-            )
-          }}
-        >
-          <input className="input" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={L('Yeni proje adı', 'New project name')} maxLength={120} />
-          <button className="btn small" type="submit" disabled={offline}>
-            <Icon name="plus" size={15} /> {L('Yeni proje', 'New project')}
+      {local && list && list.length >= WEB_GUEST_PROJECTS ? (
+        <div className="trial-row">
+          <Icon name="user" size={14} />
+          <span className="small">
+            {L(
+              `Hesapsız denerken ${WEB_GUEST_PROJECTS} proje. Yeni proje için ücretsiz kayıt ol: sınırsız proje, bu proje de buluta taşınır.`,
+              `${WEB_GUEST_PROJECTS} project while trying without an account. Sign up free to start more: unlimited projects, and this one moves to the cloud too.`
+            )}
+          </span>
+          <button type="button" className="btn primary small" onClick={() => account?.openSignIn('signUp')}>
+            {L('Ücretsiz kayıt ol', 'Sign up free')}
           </button>
-        </form>
+        </div>
+      ) : (
+        cloud && (
+          <form
+            className="cloud-new"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void switchTo(
+                async () => {
+                  const p = await window.forge.cloud.create(newName)
+                  setNewName('')
+                  return p
+                },
+                (n) => L(`“${n}” oluşturuldu`, `“${n}” was created`)
+              )
+            }}
+          >
+            <input className="input" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={L('Yeni proje adı', 'New project name')} maxLength={120} />
+            <button className="btn small" type="submit" disabled={offline}>
+              <Icon name="plus" size={15} /> {L('Yeni proje', 'New project')}
+            </button>
+          </form>
+        )
       )}
       {list === null ? (
         <p className="dim small">{L('Yükleniyor…', 'Loading…')}</p>

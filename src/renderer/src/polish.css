@@ -2131,3 +2131,219 @@ ul.remote-jobs {
   margin: 0 0 6px;
   font: 600 13px var(--font-display);
 }
+
+/* Hesapsız deneme: üst çubuktaki kalan hak, ayarlardaki satır, giriş ekranındaki karşılaştırma */
+.trial-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 106, 43, 0.35);
+  background: rgba(255, 106, 43, 0.1);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.trial-chip:hover {
+  background: rgba(255, 106, 43, 0.18);
+}
+.trial-chip.low {
+  border-color: rgba(251, 191, 36, 0.45);
+}
+.trial-chip.out {
+  border-color: transparent;
+  background: var(--grad);
+  color: #fff;
+}
+.trial-meter {
+  position: relative;
+  width: 38px;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.trial-meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--grad);
+  transition: width 0.4s var(--gate-ease, ease);
+}
+.trial-chip.out .trial-meter {
+  display: none;
+}
+.trial-meter.big {
+  flex: none;
+  width: 96px;
+  height: 7px;
+}
+.trial-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 106, 43, 0.05);
+}
+.trial-row .small {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.trial-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.trial-compare > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.trial-compare > div.hl {
+  border-color: rgba(255, 106, 43, 0.4);
+  background: rgba(255, 106, 43, 0.07);
+}
+.trial-compare b {
+  font-size: 12px;
+  color: var(--text);
+}
+/* Giriş ekranı: ücretsiz hesapta açık olan her şey */
+.gate-all {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gate-all > b {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.gate-all ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gate-all li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 12px;
+  color: var(--text);
+}
+.gate-all li svg {
+  color: var(--accent2);
+}
+/* Web sürümü: masaüstünde çalışan sayfa menüde işaretli, açılınca tanıtılır */
+.side-desk {
+  margin-left: auto;
+  display: inline-grid;
+  place-items: center;
+  color: var(--dim);
+  opacity: 0.8;
+}
+.side.narrow .side-desk {
+  display: none;
+}
+.dpv {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 36px;
+  max-width: var(--content-w, 1440px);
+  margin: 0 auto;
+  padding: 40px 36px;
+}
+.dpv-text {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.dpv-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dpv h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.6vw, 36px);
+  line-height: 1.1;
+}
+.dpv-lead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.dpv-points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dpv-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.dpv-points li svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ok);
+}
+.dpv-how {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+.dpv-cta {
+  gap: 10px;
+}
+.dpv-shot {
+  margin: 0;
+  border: 1px solid var(--line2);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.85);
+}
+.dpv-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 1100px) {
+  .dpv {
+    grid-template-columns: 1fr;
+    padding: 28px 22px;
+  }
+}

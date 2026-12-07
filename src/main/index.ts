@@ -141,6 +141,7 @@ import {
   dismissNudge,
   initAccount,
   recoverAccount,
+  reserveTrial,
   resendAccount,
   setAnonStats,
   setNewPassword,
@@ -160,6 +161,7 @@ import { syncWebServer, webError, webRunning, webUrls, type Handler } from './we
 import { createInvite, listInvites, listUsers, ownerSet, removeUser, revokeInvite, setOwner, setRole } from './web/access'
 import type { WebRole, WebStatus } from '../shared/types'
 import { L } from '../shared/i18n'
+import { trialCost } from '../shared/trial'
 
 // Geliştirme/deneme: ayrı ayar klasörü (gerçek ayarlara dokunmadan ikinci bir örnek)
 if (process.env.FORGE_USER_DATA) app.setPath('userData', path.resolve(process.env.FORGE_USER_DATA))
@@ -461,7 +463,20 @@ function registerFileProtocol(): void {
 /** Tüm işlemler: masaüstü IPC'si ve web sunucusu aynı işleyicileri kullanır */
 const registry = new Map<string, Handler>()
 
-function handle<T extends unknown[], R>(channel: string, fn: (...args: T) => R | Promise<R>): void {
+function handle<T extends unknown[], R>(channel: string, raw: (...args: T) => R | Promise<R>): void {
+  // Hesapsız deneme: yapay zekâ istekleri ve üretim başlatma bir hak harcar; istek hata verirse hak geri verilir
+  const cost = trialCost(channel)
+  const fn = !cost
+    ? raw
+    : async (...args: T): Promise<R> => {
+        const refund = reserveTrial(cost)
+        try {
+          return await raw(...args)
+        } catch (e) {
+          refund()
+          throw e
+        }
+      }
   registry.set(channel, fn as unknown as Handler)
   ipcMain.handle(channel, async (_e, ...args) => {
     // Üyelik açıksa girişten önce yalnızca hesap, güncelleme ve tanılama işlemleri

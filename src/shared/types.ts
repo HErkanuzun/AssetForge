@@ -1917,6 +1917,10 @@ export interface AccountState {
   survey?: boolean
   /** Hesapsızken ilk üretimden sonra "hesap aç" kartı gösterilebilir (henüz kapatılmadı) */
   guestNudge?: boolean
+  /** Hesapsız deneme: kullanılan ve toplam hak (yapay zekâ isteği ya da üretim başlatma; src/shared/trial.ts) */
+  trial?: { used: number; limit: number }
+  /** Deneme hakkı bitmişken istenen işlem sayısı: arttıkça arayüz "ücretsiz hesap aç" penceresini açar */
+  trialAsk?: number
 }
 
 /** İlk giriş soruları: hepsi isteğe bağlı, seçenekler src/shared/survey.ts'te */

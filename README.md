@@ -162,6 +162,7 @@ Any step can be swapped: an OpenAI-compatible endpoint, a custom backend install
 
 | Version | Highlights |
 |---|---|
+| **0.58** | **Try it free:** every page and studio is open without an account, with 10 free AI requests or productions, then a free account for unlimited use; the web version shows every studio too |
 | **0.57** | **AssetForge in the browser:** a home page and the web version on GitHub Pages (nothing to install, any device, try it without an account); **Produce on desktop** sends jobs from the web to your computer, which downloads the project and saves the files there |
 | **0.56** | **Use it without an account:** every feature works after **Continue without an account**; four optional first-run questions; an anonymous install count you can turn off; a gentle reminder that an account backs your projects up; an admin view of installs and answers |
 | **0.55** | **Check Unreal:** see which of your assets are in place, moved, missing or left over in the open Unreal project, and jump to them; a Cozy / life sim genre profile; readable layouts down to the smallest window; Electron 45.6.1 and CI actions pinned to fixed commits |
@@ -199,7 +200,7 @@ Details: [ROADMAP.md](ROADMAP.md)
 | 0.4 – 0.16 | Nov 2026 ✅ | First public alpha, ComfyUI, agent tasks, vehicle rig, game design, world, game data, release page |
 | 0.17 – 0.23 | Nov – Dec 2026 ✅ | English UI, auto-update, frozen format and MCP API, documentation site, live Unreal tests, no-key LLM, accounts |
 | 0.24 – 0.41 | Dec 2026 ✅ | Browser access and cloud backup, Story Room, Sound Studio, Beat Maker, SFX Lab, Texture Lab, Pixel Studio, Ambience, VFX Lab, Music Room, UI Studio |
-| 0.42 – 0.57 | Dec 2026 ✅ | Unreal housekeeping, mobile target, lighter app, adaptive layout, quality control, new look, Pixel Studio with AI, design language from your game, Unreal check, use without an account, web version with production on your desktop |
+| 0.42 – 0.58 | Dec 2026 ✅ | Unreal housekeeping, mobile target, lighter app, adaptive layout, quality control, new look, Pixel Studio with AI, design language from your game, Unreal check, use without an account, web version with production on your desktop, free trial |
 | 0.8 | Mar 2027 | Content: vehicle rig tier 3, Niagara templates, more pipeline templates |
 | 0.9 | Apr 2027 | Beta: signed installer |
 | **1.0** | May 2027 | Stable release: frozen project format and MCP API, upgrade path from 0.x |

@@ -162,6 +162,7 @@ Her adım değiştirilebilir: OpenAI uyumlu bir uç nokta, git deposundan kurula
 
 | Sürüm | Öne çıkanlar |
 |---|---|
+| **0.58** | **Ücretsiz dene:** hesapsız her sayfa ve stüdyo açık, 10 ücretsiz yapay zekâ isteği ya da üretim; sonra sınırsız kullanım için ücretsiz hesap. Web sürümü de bütün stüdyoları gösteriyor |
 | **0.57** | **Tarayıcıda AssetForge:** GitHub Pages'te bir giriş sayfası ve web sürümü (kurulum yok, her cihazda, hesapsız denenir); **Masaüstünde üret** web'deki işi bilgisayarına gönderir, o da projeyi indirip dosyaları oraya kaydeder |
 | **0.56** | **Hesapsız kullan:** **Hesapsız devam et** ile her özellik açık; dört isteğe bağlı ilk giriş sorusu; kapatılabilen anonim kurulum sayımı; hesabın projeleri yedeklediğini hatırlatan nazik bir öneri; yöneticiye kurulum ve yanıt özeti |
 | **0.55** | **Unreal'ı denetle:** asset'lerin açık Unreal projesinde yerinde mi, taşınmış mı, eksik mi, kalıntı mı olduğunu gör ve onlara git; Sevimli / yaşam simülasyonu tür profili; en dar pencerede de okunur yerleşim; Electron 45.6.1 ve sabit commit'lere kilitli CI eylemleri |
@@ -199,7 +200,7 @@ Ayrıntılar: [ROADMAP.md](ROADMAP.md)
 | 0.4 – 0.16 | Kasım 2026 ✅ | İlk açık alfa, ComfyUI, ajan görevleri, araç rig'i, oyun tasarımı, evren, oyun verisi, yayın sayfası |
 | 0.17 – 0.23 | Kasım – Aralık 2026 ✅ | İngilizce arayüz, otomatik güncelleme, dondurulmuş biçim ve MCP API'si, belge sitesi, canlı Unreal testleri, anahtarsız LLM, hesaplar |
 | 0.24 – 0.41 | Aralık 2026 ✅ | Tarayıcıdan erişim ve bulut yedeği, Hikâye Odası, Ses Stüdyosu, Ritim Makinesi, Efekt Lab, Doku Lab, Piksel Atölyesi, Ortam Sesi, VFX Lab, Müzik Odası, Arayüz Stüdyosu |
-| 0.42 – 0.57 | Aralık 2026 ✅ | Unreal düzeni, mobil hedef, hafif uygulama, uyarlanabilir yerleşim, kalite kontrol, yeni görünüm, yapay zekâlı Piksel Atölyesi, oyunundan öğrenilen tasarım dili, Unreal denetimi, hesapsız kullanım, masaüstünde üreten web sürümü |
+| 0.42 – 0.58 | Aralık 2026 ✅ | Unreal düzeni, mobil hedef, hafif uygulama, uyarlanabilir yerleşim, kalite kontrol, yeni görünüm, yapay zekâlı Piksel Atölyesi, oyunundan öğrenilen tasarım dili, Unreal denetimi, hesapsız kullanım, masaüstünde üreten web sürümü, ücretsiz deneme |
 | 0.8 | Mart 2027 | İçerik: araç rig'i 3. seviye, Niagara şablonları, daha fazla hat şablonu |
 | 0.9 | Nisan 2027 | Beta: imzalı kurulum |
 | **1.0** | Mayıs 2027 | Kararlı sürüm: dondurulmuş proje biçimi ve MCP API'si, 0.x'ten yükseltme yolu |

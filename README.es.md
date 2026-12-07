@@ -114,6 +114,7 @@ Cualquier paso se puede cambiar: un endpoint compatible con OpenAI, un backend i
 
 | Versión | Lo más destacado |
 |---|---|
+| **0.58** | **Pruébalo gratis:** todas las páginas y estudios abiertos sin cuenta, con 10 peticiones de IA o producciones gratis; después, una cuenta gratuita sin límites. La versión web también muestra todos los estudios |
 | **0.57** | **AssetForge en el navegador:** una página de inicio y la versión web en GitHub Pages (sin instalar nada, en cualquier dispositivo, se prueba sin cuenta); **Producir en el escritorio** envía trabajos desde la web a tu ordenador, que descarga el proyecto y guarda allí los archivos |
 | **0.56** | **Úsalo sin cuenta:** con **Continuar sin cuenta** todo funciona; cuatro preguntas opcionales al empezar; un recuento anónimo de instalaciones que puedes desactivar; un aviso amable de que una cuenta guarda copia de tus proyectos; vista de administración de instalaciones y respuestas |
 | **0.55** | **Revisar Unreal:** comprueba qué assets están en su sitio, movidos, ausentes o sobrantes en el proyecto de Unreal abierto y ve a ellos; perfil de género Cozy / simulación de vida; diseño legible hasta la ventana más pequeña; Electron 45.6.1 y acciones de CI fijadas a commits |

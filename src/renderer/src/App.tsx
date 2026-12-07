@@ -12,6 +12,8 @@ import { CloudProjectsModal } from './components/CloudCard'
 import { CLOUD_PAGES, desktopOnlyMessage } from './cloud/desktopOnly'
 import { Icon } from './components/icons'
 import GuestNudge from './components/GuestNudge'
+import DesktopPreview from './components/DesktopPreview'
+import { TrialChip } from './components/Trial'
 import { Sidebar, groupOf } from './components/Sidebar'
 import { CommandPalette, buildCommands, type Command } from './components/CommandPalette'
 import BriefPage from './pages/BriefPage'
@@ -107,9 +109,12 @@ const TITLES: Record<Page, string> = {
   settings: L('Ayarlar', 'Settings')
 }
 
-// Herkese açık web sürümü: yalnız projeyi düzenleyen sayfalar (üretim, kütüphane, animasyon, yayın masaüstünde)
+// Herkese açık web sürümü: projeyi düzenleyen sayfalar çalışır; masaüstüne kalanlar (üretim, kütüphane, stüdyolar,
+// yayın) menüde görünür ve açılınca ne yaptıklarını tanıtır (DesktopPreview)
 const cloud = !!import.meta.env.VITE_FORGE_CLOUD
 const allowed = (p: Page) => !cloud || (CLOUD_PAGES as readonly string[]).includes(p)
+const desktopOnly = (p: Page) => cloud && !allowed(p)
+const everyPage = () => true
 
 export default function App() {
   const { project, settings, jobs, toasts, deferredCount, closePending, me, readOnly, loadError, reload, toast } = useStore()
@@ -284,7 +289,6 @@ export default function App() {
   const nav: Nav = {
     page,
     go: (p) => {
-      if (!allowed(p)) return toast(desktopOnlyMessage(), 'info')
       if (p === 'home' && page === 'home') setBrief(null)
       setPage(p)
     },
@@ -394,6 +398,7 @@ export default function App() {
     )
   else if (!project && !settingsOnly) body = <div className="stage-empty">{L('Yükleniyor…', 'Loading…')}</div>
   else if (page === 'settings' && !canSettings) body = <div className="stage-empty">{L('Ayarlar yalnızca proje sahibine açık.', 'Only the project owner can open Settings.')}</div>
+  else if (desktopOnly(page)) body = <DesktopPreview key={page} page={page} title={TITLES[page]} onPipelines={() => setPage('pipeline')} />
   else if (page === 'home') body = brief ? <BriefPage key={brief.id} id={brief.id} firstMessage={brief.first} onBack={() => setBrief(null)} /> : <HomePage />
   else if (page === 'library') body = <LibraryPage />
   else if (page === 'anim') body = <AnimPage />
@@ -464,7 +469,8 @@ export default function App() {
         <Sidebar
           page={page}
           go={nav.go}
-          allowed={allowed}
+          allowed={cloud ? everyPage : allowed}
+          desktopOnly={cloud ? desktopOnly : undefined}
           canSettings={canSettings}
           running={running}
           missingKeys={!!missingKeys}
@@ -510,6 +516,7 @@ export default function App() {
               <kbd>Ctrl K</kbd>
             </button>
             <span className="spacer" />
+            <TrialChip />
             <a
               className="btn ghost small"
               href={docsUrl(page)}

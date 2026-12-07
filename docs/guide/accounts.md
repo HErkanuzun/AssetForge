@@ -1,8 +1,8 @@
 # Accounts and privacy
 
-When a build of AssetForge is connected to an account server, it opens on a sign-in screen. Create a free
-account, sign in, or choose **Continue without an account**: every feature on this computer works either way.
-An account backs up your projects so you can open them on another computer, and lets the
+When a build of AssetForge is connected to an account server, it opens on a sign-in screen. **Sign up free**,
+sign in, or choose **Try it free without an account** to look around first. A free account has no limits: it
+backs up your projects so you can open them on another computer, and lets the
 [web version](#use-assetforge-in-the-browser) send production to your desktop. Your files stay on your computer.
 
 Builds made from the source code without an account server (`account.config.json` empty) never ask for an
@@ -29,14 +29,20 @@ the account.
 
 ## Use AssetForge without an account
 
-Choose **Continue without an account** on the sign-in screen. The app opens with every feature: projects,
-production, the Library, Unreal, ComfyUI, MCP and the web server all work. Next time AssetForge opens straight
-away.
+Choose **Try it free without an account** on the sign-in screen. Every page and studio opens and you can edit
+and save your project, set up Unreal, ComfyUI and your tools as much as you like. **AI requests and starting
+production are free 10 times**: each Workshop or assistant message, each AI fill-in or generation in a studio,
+and each production you start (however many assets it has) uses one try. A request that fails does not count.
+Next time AssetForge opens straight away.
 
+- The bar at the top shows how many tries are left; click it to sign up. When they run out, AssetForge asks
+  you to **Sign up free** (or sign in) to carry on without limits. Nothing you made is lost: browsing, editing
+  and saving stay open.
+- The count of tries is kept only on this computer and is never sent.
 - Your projects live only on this computer. To back them up, open **Settings → My account** and choose
-  **Create a free account** (or **I have an account, sign in**). Your projects stay where they are and are
-  uploaded once you are signed in. After your first finished production AssetForge reminds you once; close the
-  card and it does not come back.
+  **Sign up free** (or **I have an account, sign in**). Your projects stay where they are and are uploaded once
+  you are signed in. After your first finished production AssetForge reminds you once; close the card and it
+  does not come back.
 - Without an account only an anonymous count of this install is sent (see [Privacy](#privacy)).
 - Signing out of an account brings back the sign-in screen, with the same choice.
 
@@ -79,15 +85,17 @@ you switch projects and every few minutes.
 
 Open **[herkanuzun.github.io/AssetForge/app/](https://herkanuzun.github.io/AssetForge/app/)** in any browser
 (a phone, a tablet, a Mac, Linux or another PC): nothing to install. It edits **Game Design, World, Game Data,
-Project Bible** and **Pipelines**. The [home page](https://herkanuzun.github.io/AssetForge/) has the same link
-and the Windows download.
+Project Bible** and **Pipelines**. The other pages (Workshop, Queue, Library and the studios) are in the menu
+too, marked with a screen icon: they run in the desktop app, and opening one shows what it does. The
+[home page](https://herkanuzun.github.io/AssetForge/) has the same link and the Windows download.
 
 - **With an account** it edits your cloud projects. Changes are saved to your account as you type, and a
   desktop with the same account picks them up within a few minutes (changes made in both places are merged).
-- **Without an account** (**Continue without an account** on the sign-in screen) your projects are kept in
-  that browser only and nothing is sent to the server. Clearing the browser's site data deletes them. Open a
-  free account later (Settings, or the project picker at the top) and they move to your account: the one you
-  had open opens in the cloud. Projects that don't fit (more than 50, or larger than 4 MB) stay in the browser.
+- **Without an account** (**Try it free without an account** on the sign-in screen) your project is kept in
+  that browser only and nothing is sent to the server: one project while you try it. Clearing the browser's
+  site data deletes it. **Sign up free** later (the top bar, Settings or the project picker) and it moves to
+  your account and opens in the cloud. Projects that don't fit (more than 50, or larger than 4 MB) stay in the
+  browser.
 - Click the project name at the top to open another project, start a new one or delete one.
 - **Settings** has your account, password, usage sharing and interface language.
 - Production runs on your desktop: see [Produce on your desktop from the web](#produce-on-your-desktop-from-the-web).
@@ -139,6 +147,9 @@ computer. The web version sends it there:
 |---|---|
 | A random install id, AssetForge version, Windows version, interface language, whether it is signed in, first and last time it was open | Each start and once a day, unless you turn off **Count this install** |
 | Your first-run answers: what you use it for, team size, studio or team name, where you heard of it | Only if you fill them in |
+
+How many free tries are left without an account is kept on this computer only (in `install.json`) and never
+sent.
 
 **Never sent:** API keys, tokens, folder paths, files on your computer, generated models, images and sounds,
 assistant chats and prompts you type into AI boxes.
