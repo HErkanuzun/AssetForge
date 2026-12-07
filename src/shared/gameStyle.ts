@@ -73,8 +73,12 @@ export type Range = [number, number]
 export interface GenreProfile {
   id: string
   label: string
-  /** Serbest metin türünü (Proje Kitabı → tür) bu profile eşler */
+  /** Serbest tür metninde bu profili açıkça gösteren sözcükler (Proje Kitabı → tür) */
   match: RegExp
+  /** Zayıf ipuçları (macera, fantastik…): yalnız başına da seçtirir, ama güçlü bir sözcüğü geçemez */
+  hint?: RegExp
+  /** Güçlü sözcüğün puanı (varsayılan 3). 2D, boyutu değiştirdiği için her şeyin önüne geçer. */
+  weight?: number
   dimension: '3d' | '2d'
   /** Üçgen aralıkları (2D'de 0) */
   tris: { hero: Range; npc: Range; creature: Range; vehicle: Range; prop: Range }
@@ -99,7 +103,9 @@ export function genreProfiles(): GenreProfile[] {
     {
       id: 'pixel2d',
       label: L('2D / piksel / platform', '2D / pixel / platformer'),
-      match: /pixel|piksel|\b2d\b|2 ?boyut|platform|retro|metroidvania|side.?scroll|sprite/i,
+      match: /pixel|piksel|\b2d\b|2 ?boyut|(?<!(?:cross|multi)[- ]?|çapraz |çok )platform(?!lu|lar|s\b)|metroidvania|side.?scroll|sprite/i,
+      hint: /retro|8.?bit|16.?bit/i,
+      weight: 10,
       dimension: '2d',
       tris: T(NONE, NONE, NONE, NONE, NONE),
       textureRes: '1k',
@@ -122,7 +128,7 @@ export function genreProfiles(): GenreProfile[] {
     {
       id: 'racing',
       label: L('Yarış / araç', 'Racing / driving'),
-      match: /yar[ıi]ş|racing|\brace\b|drift|rally|ralli|go.?kart|karting|driving|sürüş/i,
+      match: /yar[ıi]ş|racing|\brace\b|\bdrift|\brally|ralli|go.?kart|karting|\bdriving|sürüş/i,
       dimension: '3d',
       tris: T([30000, 50000], [10000, 20000], [10000, 25000], [60000, 120000], [500, 8000]),
       textureRes: '4k',
@@ -135,7 +141,7 @@ export function genreProfiles(): GenreProfile[] {
     {
       id: 'mobile',
       label: L('Mobil / casual', 'Mobile / casual'),
-      match: /mobil|mobile|casual|hyper|idle game|tıkla|clicker|puzzle|bulmaca|match.?3|kart oyunu|card game/i,
+      match: /(?<!oto)mobil(?!ya)|\bmobile|\bcasual|idle (game|oyun)|clicker|tıklama oyunu|puzzle|bulmaca|match.?3|kart oyunu|card game/i,
       dimension: '3d',
       tris: T([3000, 10000], [1500, 5000], [2000, 8000], [3000, 12000], [200, 3000]),
       textureRes: '1k',
@@ -148,7 +154,7 @@ export function genreProfiles(): GenreProfile[] {
     {
       id: 'horror',
       label: L('Korku / gerilim', 'Horror / thriller'),
-      match: /korku|horror|gerilim|thriller|psikolojik|survival horror|creepy|ürkütücü/i,
+      match: /korku|horror|gerilim|thriller|psikolojik|creepy|ürkütücü/i,
       dimension: '3d',
       tris: T([30000, 60000], [15000, 30000], [20000, 50000], [30000, 60000], [500, 10000]),
       textureRes: '2k',
@@ -161,7 +167,7 @@ export function genreProfiles(): GenreProfile[] {
     {
       id: 'shooter',
       label: L('Nişancı (FPS / TPS)', 'Shooter (FPS / TPS)'),
-      match: /\bfps\b|\btps\b|shooter|nişancı|atış|first.?person|military|askeri|battle royale/i,
+      match: /\bfps\b|\btps\b|shooter|nişancı|(?<!\p{L})atış|first.?person|military|askeri|battle royale/iu,
       dimension: '3d',
       tris: T([30000, 50000], [15000, 30000], [15000, 35000], [40000, 80000], [1000, 30000]),
       textureRes: '2k',
@@ -174,7 +180,8 @@ export function genreProfiles(): GenreProfile[] {
     {
       id: 'openworld',
       label: L('Açık dünya / hayatta kalma', 'Open world / survival'),
-      match: /açık dünya|open.?world|survival|hayatta kalma|crafting|sandbox|craft|keşif|exploration/i,
+      match: /açık dünya|open.?world|\bsurvival|hayatta kalma|crafting|\bcraft\b|minecraft|sandbox/i,
+      hint: /keşif|exploration/i,
       dimension: '3d',
       tris: T([30000, 50000], [15000, 25000], [10000, 30000], [30000, 70000], [300, 8000]),
       textureRes: '2k',
@@ -187,7 +194,7 @@ export function genreProfiles(): GenreProfile[] {
     {
       id: 'topdown',
       label: L('Top-down / izometrik / strateji', 'Top-down / isometric / strategy'),
-      match: /top.?down|izometrik|isometric|strateji|strategy|rts|moba|arpg|diablo|tower defense|kule savunma|tactics|taktik/i,
+      match: /top.?down|izometrik|isometric|strateji|strategy|\brts\b|\bmoba\b|\barpg\b|diablo|tower defense|kule savunma|tactics|taktik/i,
       dimension: '3d',
       tris: T([10000, 25000], [5000, 15000], [5000, 20000], [8000, 25000], [300, 5000]),
       textureRes: '2k',
@@ -198,9 +205,25 @@ export function genreProfiles(): GenreProfile[] {
       notes: 'The camera is far away: silhouettes and colour coding matter more than surface detail; keep budgets moderate.'
     },
     {
+      id: 'cozy',
+      label: L('Sevimli / yaşam simülasyonu', 'Cozy / life sim'),
+      match: /cozy|çiftlik|\bfarm|life.?sim|yaşam sim|hasat|harvest|kasaba|town.?build|wholesome|rahatlatıcı|relaxing/i,
+      hint: /sevimli|\bcute|tatlı/i,
+      dimension: '3d',
+      tris: T([8000, 20000], [5000, 12000], [3000, 12000], [5000, 15000], [200, 4000]),
+      textureRes: '1k',
+      animations: ['idle', 'walk', 'run', 'pick up / put down', 'use tool (hoe, watering can, axe)', 'harvest', 'fish', 'sit', 'wave / emote', 'happy reaction'],
+      audio: ['gentle music loops (day, night, seasons)', 'nature ambience and birdsong', 'soft footsteps per surface', 'tool foley', 'harvest / pickup pop', 'animal sounds', 'UI pops and chimes'],
+      vfx: ['sparkle', 'dust puff', 'water splash', 'falling leaves / petals', 'heart / happy bubble', 'crop growth puff'],
+      pipelines: {},
+      notes:
+        'Cozy games are read at a glance and should feel soft: offer low to moderate budgets, chunky readable shapes and gentle sounds; avoid gore, harsh impacts or aggressive effects unless the developer asks. Every tool action gets an animation, a small effect and a satisfying sound.'
+    },
+    {
       id: 'action3p',
       label: L('Üçüncü şahıs aksiyon / macera', 'Third-person action / adventure'),
-      match: /aksiyon|action|macera|adventure|souls|hack|slash|rpg|fantastik|fantasy|dövüş|fight|brawler/i,
+      match: /üçüncü şahıs|third.?person|3rd.?person|aksiyon|\baction|souls.?like|hack.?(and|&|n).?slash|dövüş|\bfight|brawler|beat.?em.?up/i,
+      hint: /macera|adventure|\brpg|fantastik|fantasy/i,
       dimension: '3d',
       tris: T([40000, 60000], [15000, 30000], [15000, 40000], [30000, 80000], [1000, 15000]),
       textureRes: '2k',
@@ -226,18 +249,29 @@ export function genreProfiles(): GenreProfile[] {
   ]
 }
 
-export const GENRE_IDS = ['pixel2d', 'racing', 'mobile', 'horror', 'shooter', 'openworld', 'topdown', 'action3p', 'general'] as const
+export const GENRE_IDS = ['pixel2d', 'racing', 'mobile', 'horror', 'shooter', 'openworld', 'topdown', 'cozy', 'action3p', 'general'] as const
 
 export function genreProfile(id: string | undefined): GenreProfile {
   const all = genreProfiles()
   return all.find((g) => g.id === id) ?? all[all.length - 1]
 }
 
-/** Serbest tür metnini (TR / EN) en yakın profile eşler; bulamazsa 'general' */
+const hits = (re: RegExp | undefined, t: string) => (re ? [...t.matchAll(new RegExp(re.source, re.flags + 'g'))].length : 0)
+
+/**
+ * Serbest tür metnini (TR / EN) en yakın profile eşler; bulamazsa 'general'.
+ * Her profil puan toplar: güçlü sözcük 3 (2D'de 10), zayıf ipucu 1. Eşitlikte listede önce gelen kazanır.
+ */
 export function matchGenreProfile(text: string): string {
   const t = text.trim()
-  if (!t) return 'general'
-  return genreProfiles().find((g) => g.match.test(t))?.id ?? 'general'
+  let best = 'general'
+  let top = 0
+  if (!t) return best
+  for (const g of genreProfiles()) {
+    const score = hits(g.match, t) * (g.weight ?? 3) + hits(g.hint, t)
+    if (score > top) [best, top] = [g.id, score]
+  }
+  return best
 }
 
 /** Projenin geçerli tür profili: tasarım dilindeki seçim, yoksa Proje Kitabı türünden */

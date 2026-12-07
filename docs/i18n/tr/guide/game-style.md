@@ -1,4 +1,4 @@
-<!-- source: 792ace7c05 (guide/game-style.md) -->
+<!-- source: 555613d71f (guide/game-style.md) -->
 # Oyununuzun tasarım dili
 
 AssetForge, yönetmen bir şey üretmeden önce oyununuzun nasıl göründüğünü öğrenebilir. Bundan sonra her yeni
@@ -113,6 +113,7 @@ Profil, yönetmenin sunduğu aralıkları belirler:
 | Nişancı (FPS / TPS) | 30k–50k | 1k–30k | 2K | Silahlar ateş, şarjör ve vuruş sesleri ve namlu alevi olan kahraman prop'lardır |
 | Açık dünya / hayatta kalma | 30k–50k | 300–8k | 2K | Düşük prop bütçesi, modüler ve döşenebilir asset'ler, her zemin için adım sesi |
 | Top-down / izometrik / strateji | 10k–25k | 300–5k | 2K | Yüzey detayından çok siluet ve renk kodlaması |
+| Sevimli / yaşam simülasyonu | 8k–20k | 200–4k | 1K | Çiftlik, kasaba ve yaşam simülasyonu: her alet hareketi (çapa, sulama, hasat, balık) bir animasyon, küçük bir efekt ve yumuşak bir ses alır; sen istemedikçe kan ya da sert vuruş yok |
 | Üçüncü şahıs aksiyon / macera | 40k–60k | 1k–15k | 2K | Her yeteneğe bir animasyon, bir efekt ve bir ses |
 | Genel 3D | 25k–50k | 1k–15k | 2K | Tür verilmediğinde kullanılır |
 

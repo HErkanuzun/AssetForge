@@ -96,7 +96,22 @@ describe('tür profilleri', () => {
       ['üçüncü şahıs aksiyon macera', 'action3p'],
       ['fantasy RPG', 'action3p'],
       ['', 'general'],
-      ['simülasyon', 'general']
+      ['simülasyon', 'general'],
+      // Güçlü sözcük zayıf ipucunu geçer; eşitlikte listede önce gelen
+      ['sevimli çiftlik macerası, üçüncü şahıs', 'cozy'],
+      ['cozy farming sim', 'cozy'],
+      ['mobilya dekorasyonlu kasaba', 'cozy'],
+      ['third person adventure', 'action3p'],
+      ['üçüncü şahıs nişancı', 'shooter'],
+      ['2D cozy farming', 'pixel2d'],
+      ['platform', 'pixel2d'],
+      // Sözcük içinde geçen parçalar eşleşmez
+      ['cross-platform shooter', 'shooter'],
+      ['çok platformlu korku', 'horror'],
+      ['hyper-realistic horror', 'horror'],
+      ['otomobil yarışı', 'racing'],
+      ['sports game', 'general'],
+      ['satış simülasyonu', 'general']
     ]
     for (const [t, id] of cases) expect(matchGenreProfile(t), t).toBe(id)
   })

@@ -117,6 +117,7 @@ The profile sets the ranges the director offers:
 | Shooter (FPS / TPS) | 30k–50k | 1k–30k | 2K | Weapons are hero props with fire, reload and impact sounds and a muzzle flash |
 | Open world / survival | 30k–50k | 300–8k | 2K | Low prop budgets, modular and tileable assets, footsteps for every surface |
 | Top-down / isometric / strategy | 10k–25k | 300–5k | 2K | Silhouette and colour coding over surface detail |
+| Cozy / life sim | 8k–20k | 200–4k | 1K | Farming, town and life-sim games: tool actions (hoe, watering can, harvest, fishing) each get an animation, a small effect and a gentle sound; no gore or harsh impacts unless you ask |
 | Third-person action / adventure | 40k–60k | 1k–15k | 2K | Each ability gets an animation, an effect and a sound |
 | General 3D | 25k–50k | 1k–15k | 2K | Used when no genre is given |
 

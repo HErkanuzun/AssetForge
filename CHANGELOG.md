@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Cozy / life sim genre profile** for farming, town and life-sim games: low to moderate budgets, 1K textures, tool actions (hoe, watering can, harvest, fishing) each with an animation, a small effect and a gentle sound, and no gore or harsh impacts unless you ask.
+
+### Fixed
+- The genre you type picks its profile more reliably. "Third person" now counts, and general words such as "adventure" or "fantasy" no longer outweigh a clear genre: "cozy farming adventure" picks Cozy, "third-person shooter" picks Shooter. Parts of other words no longer match: "cross-platform" is not a platformer, "hyper-realistic" is not mobile, "sports" is not strategy.
+
 ### Security
 - Electron 45.6.1: Chromium 156.0.8078.129 and Node.js 24.23.0, with fixes from upstream Chromium, V8, ANGLE, Skia, Dawn and zstd.
 - Every GitHub Actions step is pinned to a full commit SHA instead of a movable version tag, and the Python linter in CI has a fixed version. A test fails if a workflow uses an unpinned action.
