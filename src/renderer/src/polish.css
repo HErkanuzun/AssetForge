@@ -2048,3 +2048,86 @@ textarea.input {
     display: none;
   }
 }
+
+/* ------------------------------------------------------------------ Web'den üretim (masaüstünde) */
+.remote-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.remote-line svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.remote-line.ok {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+.remote-line.ok svg {
+  color: #8ff0c8;
+}
+.remote-line.warn {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.remote-line.warn svg {
+  color: var(--warn, #f59e0b);
+}
+.remote-line.busy svg {
+  color: var(--accent2);
+}
+.remote-line.dim {
+  color: var(--muted);
+}
+ul.remote-jobs {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.remote-jobs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.rj-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.rj-main b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip.busy {
+  background: rgba(255, 106, 43, 0.1);
+  border-color: rgba(255, 140, 80, 0.32);
+  color: var(--accent2);
+}
+.chip.warn {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #fcd38d;
+}
+.pl-remote {
+  margin: 0 0 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+.pl-remote h4 {
+  margin: 0 0 6px;
+  font: 600 13px var(--font-display);
+}

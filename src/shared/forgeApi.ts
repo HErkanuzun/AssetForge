@@ -234,6 +234,15 @@ export function createApi(b: ForgeBridge): ForgeApi {
       news: () => call('account:news'),
       onState: (cb) => b.on('account:state', cb)
     },
+    remote: {
+      state: () => call('remote:state'),
+      setEnabled: (on) => call('remote:enable', on),
+      devices: () => call('remote:devices'),
+      jobs: () => call('remote:jobs'),
+      send: (input) => call('remote:send', input),
+      cancel: (id) => call('remote:cancel', id),
+      onState: (cb) => b.on('remote:state', cb)
+    },
     cloud: {
       state: () => call('cloud:state'),
       sync: () => call('cloud:sync'),

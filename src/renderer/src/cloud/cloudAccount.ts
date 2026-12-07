@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Web sürümünde üyelik: masaüstündeki akışın (src/main/account/account.ts) tarayıcı karşılığı. Aynı Supabase sunucusu,
-// aynı istemci (shared/accountClient.ts). Oturum bu tarayıcıda (localStorage) tutulur; web sürümü hesapsız açılmaz.
+// aynı istemci (shared/accountClient.ts). Oturum bu tarayıcıda (localStorage) tutulur. Hesapsız da açılır: projeler bu
+// tarayıcıda kalır (cloudBridge.ts), hesap açılınca buluta taşınır; masaüstüne iş göndermek hesap ister.
 import fileConfig from '../../../../account.config.json'
 import * as api from '../../../shared/accountClient'
 import { AccountError, type AccountConfig, type Session } from '../../../shared/accountClient'
@@ -9,6 +10,7 @@ import { getLang, L } from '../../../shared/i18n'
 import type { AccountResult, AccountSignUp, AccountState, AccountStatus, AccountUser } from '../../../shared/types'
 
 const STORE = 'forge.cloud.session'
+const GUEST = 'forge.cloud.guest'
 const MIN_PASSWORD = 8
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -33,7 +35,23 @@ const cfg = cloudConfig()
 let stored: Stored | null = read()
 let recovery: Session | null = null
 let refreshing: Promise<Session> | null = null
-let state: AccountState = { required: true, status: stored ? 'checking' : 'signedOut', privacyUrl: docsUrl('privacy') }
+function guestFlag(): boolean {
+  try {
+    return localStorage.getItem(GUEST) === '1'
+  } catch {
+    return false
+  }
+}
+function setGuest(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(GUEST, '1')
+    else localStorage.removeItem(GUEST)
+  } catch {
+    /* depolama kapalı: bu sekmede hesapsız */
+  }
+}
+
+let state: AccountState = { required: true, status: stored ? 'checking' : guestFlag() ? 'guest' : 'signedOut', privacyUrl: docsUrl('privacy') }
 const listeners = new Set<(s: AccountState) => void>()
 
 function read(): Stored | null {
@@ -143,7 +161,7 @@ async function checkin(open: boolean): Promise<void> {
 
 /** Açılış: kayıtlı oturum varsa doğrulanır */
 export async function initCloudAccount(): Promise<void> {
-  if (!cfg || !stored) return setState('signedOut')
+  if (!cfg || !stored) return setState(guestFlag() ? 'guest' : 'signedOut')
   try {
     await freshSession(true)
   } catch (e) {
@@ -161,8 +179,17 @@ async function begin(s: Session, o: { name?: string; usageStats?: boolean } = {}
   stored = { session: s, name: o.name ?? String(meta.name ?? ''), admin: false, usageStats: o.usageStats ?? meta.usage_stats === true }
   recovery = null
   write()
+  setGuest(false)
   await checkin(true).catch(() => undefined)
   setState('signedIn')
+}
+
+/** Hesapsız devam: projeler bu tarayıcıda tutulur */
+export function continueAsGuest(): AccountState {
+  if (stored) return state
+  setGuest(true)
+  setState('guest')
+  return state
 }
 
 export async function signUp(input: AccountSignUp): Promise<AccountResult> {

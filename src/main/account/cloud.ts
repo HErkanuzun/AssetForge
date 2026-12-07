@@ -100,7 +100,11 @@ function writeMarker(dir: string, id: string, userId: string): void {
   }
 }
 
+/** Açık proje dışındaki bir klasör eşitlenirken (web'den gelen iş) görünen durum değişmez */
+let quiet = false
+
 function set(patch: Partial<CloudState>, replace = false): void {
+  if (quiet) return
   state = replace ? (patch as CloudState) : { ...state, ...patch }
   deps?.emit(state)
 }
@@ -346,6 +350,61 @@ export async function listCloudProjects(): Promise<CloudProject[]> {
     updatedAt: r.updated_at,
     localDir: dirOf.get(r.id)
   }))
+}
+
+/** Açık olmayabilecek bir klasörde sıradaki eşitleme işi; açık proje değilse görünen bulut durumu değişmez */
+function background<T>(dir: string, fn: () => Promise<T>): Promise<T> {
+  return serial(async () => {
+    quiet = !deps || keyOf(deps.dir()) !== keyOf(dir)
+    try {
+      return await fn()
+    } finally {
+      quiet = false
+    }
+  })
+}
+
+const safeFolder = (name: string) =>
+  [...name]
+    .map((c) => (c.charCodeAt(0) < 32 || '<>:"/\\|?*'.includes(c) ? ' ' : c))
+    .join('')
+    .replace(/[. ]+$/, '')
+    .trim()
+    .slice(0, 60) || 'AssetForge'
+
+/**
+ * Web'den gelen iş için: bulut projesinin bu bilgisayardaki klasörü ve en son hali. Bu bilgisayarda hiç yoksa
+ * Belgeler/AssetForge altına (adıyla, gerekirse numaralı) indirilir; varsa önce buluttaki değişiklikler alınır.
+ */
+export async function prepareCloudProject(id: string, name: string): Promise<{ dir: string; project: Project; downloaded: boolean }> {
+  const a = await cloudAuth()
+  if (!a) throw new Error(L('Bulut projeleri için giriş yapın', 'Sign in to use cloud projects'))
+  const linked = Object.entries(readStore().links).find(([k, l]) => l.id === id && l.userId === a.userId && fs.existsSync(path.join(k, PROJECT_FILE)))
+  if (linked) {
+    // Bağ anahtarı Windows'ta küçük harflidir: klasörün gerçek yazılışı kullanılır
+    let dir = linked[0]
+    try {
+      dir = fs.realpathSync.native(dir)
+    } catch {
+      /* okunamadı: anahtar da çalışır */
+    }
+    await background(dir, () => pullNow(dir))
+    return { dir, project: loadProject(dir), downloaded: false }
+  }
+  const root = path.join(app.getPath('documents'), 'AssetForge')
+  const base = safeFolder(name)
+  let dir = path.join(root, base)
+  for (let i = 2; fs.existsSync(dir) && fs.readdirSync(dir).length > 0; i++) dir = path.join(root, `${base} (${i})`)
+  await downloadCloudProject(id, dir)
+  return { dir, project: loadProject(dir), downloaded: true }
+}
+
+/** Açık olmayabilecek bir projenin değişikliklerini buluta gönderir (web'den gelen iş bitince) */
+export function pushProject(dir: string): Promise<void> {
+  return background(dir, () => pushNow(dir)).catch((e) => {
+    if (deps && keyOf(deps.dir()) === keyOf(dir)) fail(e)
+    else console.warn('[cloud] web işinin projesi gönderilemedi:', (e as Error).message)
+  })
 }
 
 /** Bulut projesini bir klasöre indirir ve o klasörü bu projeye bağlar */

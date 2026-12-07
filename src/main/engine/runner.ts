@@ -21,6 +21,8 @@ export interface RunOptions {
   /** Aynı girdiyle çalışan düğümde önceki sonucu kullan (varsayılan: Ayarlar) */
   useCache?: boolean
   batchId?: string
+  /** Açık proje dışındaki projenin işi: proje adı (Job.external) */
+  external?: string
   /** Art arda kalite hatası sayacının grubu: aynı üretimden (ör. bir brief) çıkan, farklı hatlarla başlatılan işler ortak sayılır */
   group?: string
   /** Kuyruktaki iş başlamadan önce sorulur; metin dönerse iş başlamadan iptal edilir (ör. bütçe tavanı) */
@@ -114,7 +116,8 @@ export class Runner {
         nodes: Object.fromEntries(pipeline.nodes.map((n) => [n.id, freshState()])),
         cost: { claudeUsd: 0, meshyCredits: 0, audioChars: 0 },
         warnings: [...(lic?.warnings ?? [])],
-        batchId: opts.batchId
+        batchId: opts.batchId,
+        ...(opts.external ? { external: opts.external } : {})
       }
       const parent = asset.parentId ? project.assets.find((a) => a.id === asset.parentId) : undefined
       const snapshot: Snapshot = structuredClone({ pipeline: ruled, asset, bible: project.bible, parent })

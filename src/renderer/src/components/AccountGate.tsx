@@ -315,10 +315,15 @@ function SignIn({
                 {L('Hesapsız devam et', 'Continue without an account')}
               </button>
               <p className="dim small">
-                {L(
-                  'Her özellik açık. Hesap istediğinde Ayarlar → Hesabım’dan açarsın: projelerin buluta yedeklenir. Hesapsızken yalnızca bu kurulumun anonim sayımı gider (rastgele kimlik, sürüm, sistem, dil; ad ve e-posta yok, Ayarlar’dan kapatılır).',
-                  'Every feature works. Open an account later from Settings → My account to back up your projects. Without an account only an anonymous count of this install is sent (a random id, version, system, language; no name or email; turn it off in Settings).'
-                )}{' '}
+                {window.forge.isCloud
+                  ? L(
+                      'Projelerin bu tarayıcıda kalır, sunucuya hiçbir şey gitmez. Hesap açınca buluta taşınır; masaüstündeki AssetForge’a üretim göndermek de hesapla olur.',
+                      'Your projects stay in this browser and nothing is sent to the server. Open an account later to move them to the cloud; sending production to AssetForge on your desktop also needs an account.'
+                    )
+                  : L(
+                      'Her özellik açık. Hesap istediğinde Ayarlar → Hesabım’dan açarsın: projelerin buluta yedeklenir. Hesapsızken yalnızca bu kurulumun anonim sayımı gider (rastgele kimlik, sürüm, sistem, dil; ad ve e-posta yok, Ayarlar’dan kapatılır).',
+                      'Every feature works. Open an account later from Settings → My account to back up your projects. Without an account only an anonymous count of this install is sent (a random id, version, system, language; no name or email; turn it off in Settings).'
+                    )}{' '}
                 <a href={state.privacyUrl} target="_blank" rel="noreferrer">
                   {L('Gizlilik', 'Privacy')}
                 </a>
@@ -326,7 +331,10 @@ function SignIn({
             </div>
           )}
           <p className="gate-trust small">
-            <Icon name="check" size={12} /> {L('Anahtarların ve dosyaların bu bilgisayarda kalır', 'Your keys and files stay on this computer')}
+            <Icon name="check" size={12} />{' '}
+            {window.forge.isCloud
+              ? L('Üretilen dosyalar kendi bilgisayarında kalır', 'Produced files stay on your own computer')
+              : L('Anahtarların ve dosyaların bu bilgisayarda kalır', 'Your keys and files stay on this computer')}
           </p>
         </form>
       </main>

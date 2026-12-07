@@ -230,7 +230,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const offJobs = window.forge.onJobUpdate((job) => {
       const prev = lastStatus.current.get(job.id)
       lastStatus.current.set(job.id, job.status)
-      if (job.status === 'done' && prev !== 'done') {
+      if (job.status === 'done' && prev !== 'done' && job.external) {
+        // Web'den istenen, başka bir projenin işi: durumu o projenin dosyasına ana süreç yazar
+        toast(L(`✓ ${job.assetName} hazır (${job.external}, web’den)`, `✓ ${job.assetName} is ready (${job.external}, from the web)`), 'ok')
+      } else if (job.status === 'done' && prev !== 'done') {
         update((p) => ({ ...p, assets: p.assets.map((a) => (a.id === job.assetId ? { ...a, status: 'Üretildi' } : a)) }))
         toast(L(`✓ ${job.assetName} hazır (${job.pipelineName})`, `✓ ${job.assetName} is ready (${job.pipelineName})`), 'ok')
         window.forge.library.thumbs().then(setThumbs, () => undefined)

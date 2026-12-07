@@ -10,6 +10,7 @@ import { useStore } from '../store'
 import { Icon } from './icons'
 import { CardHead, confirmDialog, Empty, Modal, Tip } from './overlay'
 import { AsyncButton, Toggle } from './ui'
+import { useAccount } from './AccountGate'
 
 const size = (b: number) => (b < 1024 ? `${b} B` : b < 1024 * 1024 ? `${Math.round(b / 1024)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
 const norm = (p?: string) =>
@@ -46,6 +47,9 @@ export function CloudProjectList({ offline = false, onOpened, refreshKey = 0 }: 
   const [list, setList] = useState<CloudProject[] | null>(null)
   const [newName, setNewName] = useState('')
   const cloud = isCloud()
+  const account = useAccount()
+  // Web, hesapsız: projeler bu tarayıcıda
+  const local = cloud && account?.state.status === 'guest'
 
   const refresh = useCallback(async () => {
     try {
@@ -79,9 +83,20 @@ export function CloudProjectList({ offline = false, onOpened, refreshKey = 0 }: 
   return (
     <div className="cloud-list">
       <div className="cloud-list-head">
-        <b>{L('Buluttaki projeler', 'Projects in the cloud')}</b>
+        <b>{local ? L('Bu tarayıcıdaki projeler', 'Projects in this browser') : L('Buluttaki projeler', 'Projects in the cloud')}</b>
         {list && <span className="count">{list.length}</span>}
       </div>
+      {local && (
+        <p className="dim small">
+          {L(
+            'Hesapsızken projeler yalnızca bu tarayıcıda durur. Ücretsiz hesap açınca buluta taşınır, her cihazdan açılır ve masaüstünde üretilebilir. ',
+            'Without an account, projects live only in this browser. Open a free account to move them to the cloud, open them from any device and produce them on your desktop. '
+          )}
+          <button type="button" className="link" onClick={() => account?.openSignIn('signUp')}>
+            {L('Ücretsiz hesap aç', 'Open a free account')}
+          </button>
+        </p>
+      )}
       {cloud && (
         <form
           className="cloud-new"

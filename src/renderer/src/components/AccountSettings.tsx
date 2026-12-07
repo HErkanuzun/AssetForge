@@ -9,6 +9,7 @@ import { useAccount } from './AccountGate'
 import AdminInstallsView from './AdminInstalls'
 import AdminUsers from './AdminUsers'
 import CloudCard from './CloudCard'
+import RemoteCard from './RemoteCard'
 import { Icon } from './icons'
 import { AsyncButton, Field, TextInput, Toggle } from './ui'
 
@@ -93,6 +94,7 @@ export default function AccountSettings() {
       </section>
 
       <CloudCard offline={offline} />
+      <RemoteCard offline={offline} />
 
       <section className="card">
         <CardHead title={L('Şifre ve oturum', 'Password and session')} />

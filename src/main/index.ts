@@ -70,7 +70,7 @@ import { auditUe, showInUe } from './integrations/ueAudit'
 import { gameDataCsv, normalizeGameData } from '../shared/gamedata'
 import { generateGameData } from './providers/gamedata'
 import type { GameDataTable } from '../shared/types'
-import { deleteBrief, listBriefs, listJobs, loadBrief, loadProject, saveBrief, setLiveJobCheck } from './project'
+import { deleteBrief, listBriefs, listJobs, loadBrief, loadProject, saveBrief, saveProject, setLiveJobCheck } from './project'
 import { clientFor, extractBible, planAnimSystem, suggestMotion, testClaude } from './providers/claude'
 import { cliLogin, cliStatus, cliTest } from './ai/cli'
 import { assignClaudeApi } from './settings'
@@ -119,10 +119,13 @@ import {
   listCloudProjects,
   noteProjectSaved,
   noteSettingsChanged,
+  prepareCloudProject,
+  pushProject,
   stopCloud,
   syncCloud,
   takeCloudSettingsOnce
 } from './account/cloud'
+import { initRemote, remoteCancel, remoteDevices, remoteJobs, remoteOnJob, remoteState, remoteTick, setRemoteEnabled, stopRemote } from './account/remote'
 import { currentCaller } from './web/caller'
 import { dropUser, emit, onlineClients, setDesktopSink } from './web/hub'
 import { beginCall, canWaitFor, describeBusy, longCalls, type BusyItem, type BusyState, type CloseAsk, type CloseChoice } from './closeGuard'
@@ -160,6 +163,8 @@ import { L } from '../shared/i18n'
 
 // Geliştirme/deneme: ayrı ayar klasörü (gerçek ayarlara dokunmadan ikinci bir örnek)
 if (process.env.FORGE_USER_DATA) app.setPath('userData', path.resolve(process.env.FORGE_USER_DATA))
+// Deneme: web'den gelen işlerin indirdiği projeler gerçek Belgeler klasörü yerine buraya
+if (process.env.FORGE_DOCUMENTS_DIR) app.setPath('documents', path.resolve(process.env.FORGE_DOCUMENTS_DIR))
 
 initLog(app.getPath('logs'))
 console.info(`[app] AssetForge ${app.getVersion()} başlıyor (Electron ${process.versions.electron}, ${process.platform} ${process.arch})`)
@@ -315,6 +320,9 @@ function guardClose(kind: 'window' | 'quit'): Promise<void> {
   return closeAsk
 }
 
+/** İki klasör yolu aynı mı (Windows'ta büyük / küçük harf fark etmez) */
+const sameDir = (a: string, b: string): boolean => !!a && !!b && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase()
+
 /** Açılıştaki arayüz dili (sabit metinler bu dille oluştu) */
 const BOOT_LANG = getLang()
 
@@ -322,6 +330,7 @@ const runner = new Runner(
   (job: Job) => {
     emit('job:update', job)
     taskbarJob(job)
+    remoteOnJob(job)
     // Geliştirme: FORGE_AUTORUN ile başlatılan iş bitince sonucu yazdırıp kapan
     if (process.env.FORGE_AUTORUN && ['done', 'failed', 'canceled'].includes(job.status)) {
       console.log('[autorun] ' + JSON.stringify(job, null, 1))
@@ -883,6 +892,17 @@ function registerIpc(): void {
   handle('account:track', (page: string) => trackPage(page))
   // Giriş ekranının duyuruları ve planları (girişten önce de açık: account: kanalı)
   handle('account:news', () => getNews())
+  // Web'den (ya da başka bilgisayardan) istenen üretim: bu bilgisayar işi alır, dosyalar burada kalır
+  handle('remote:state', () => remoteState())
+  handle('remote:enable', (on: boolean) => setRemoteEnabled(on === true))
+  handle('remote:devices', () => remoteDevices())
+  handle('remote:jobs', () => remoteJobs())
+  handle('remote:cancel', (id: string) => remoteCancel(String(id ?? '')))
+  handle('remote:send', () => {
+    throw new Error(
+      L('Masaüstünde üretimi doğrudan başlatın; masaüstüne iş göndermek web sürümünden yapılır', 'Start production directly on the desktop; sending work to a desktop is done from the web version')
+    )
+  })
   handle('cloud:state', () => cloudState())
   handle('cloud:sync', () => syncCloud())
   handle('cloud:list', () => listCloudProjects())
@@ -1060,10 +1080,35 @@ app.whenReady().then(() => {
   initCloud({
     enabled: () => getSettings().cloudSync !== false,
     dir: () => getSettings().projectDir,
-    onPulled: (d, p) => emit('project:changed', adoptSynced(d, p)),
+    onPulled: (d, p) => {
+      // Web'den gelen iş başka bir projeyi eşitleyebilir: arayüze yalnızca açık projenin yeni hali gider
+      const r = adoptSynced(d, p)
+      if (sameDir(d, getSettings().projectDir)) emit('project:changed', r)
+    },
     emit: (st) => emit('cloud:state', st)
   })
   onProjectSaved(noteProjectSaved)
+  initRemote({
+    cloudOn: () => getSettings().cloudSync !== false,
+    prepare: prepareCloudProject,
+    start: (p, d, pl, ids) => runner.start(p, d, pl, ids, { group: 'web', external: sameDir(d, getSettings().projectDir) ? undefined : p.name }),
+    finished: (d, done) => {
+      // Açık proje değilse asset durumlarını arayüz yazamaz: dosyaya burada yazılır (açıksa arayüz yazdı ve kaydetti)
+      if (done.length && !sameDir(d, getSettings().projectDir)) {
+        try {
+          const p = loadProject(d)
+          saveProject(d, { ...p, assets: p.assets.map((a) => (done.includes(a.id) ? { ...a, status: 'Üretildi' } : a)) })
+        } catch (e) {
+          console.warn('[remote] asset durumları yazılamadı:', (e as Error).message)
+        }
+      }
+      void pushProject(d)
+    },
+    notify: (title, body) => {
+      if (Notification.isSupported()) new Notification({ title, body }).show()
+    },
+    emit: (st) => emit('remote:state', st)
+  })
   let signedIn = false
   const cloudOnSignIn = async (): Promise<void> => {
     // Bu bilgisayarda bu hesapla ilk giriş: buluttaki tercihler (dil, model, ticari mod…) bir kez alınır
@@ -1077,7 +1122,7 @@ app.whenReady().then(() => {
   void initAccount((s) => {
     emit('account:state', s)
     const now = s.status === 'signedIn'
-    if (now && !signedIn) void cloudOnSignIn()
+    if (now && !signedIn) void cloudOnSignIn().then(() => remoteTick())
     signedIn = now
   })
   // Pencereli ya da yalnızca sunucu (--headless ya da Ayarlar → Web ve paylaşım → "Pencere açılmasın"); giriş gerekiyorsa pencere
@@ -1154,6 +1199,7 @@ app.on('before-quit', (e) => {
 app.on('will-quit', () => {
   stopWatching()
   stopCloud()
+  stopRemote()
   shutdownAccount()
 })
 

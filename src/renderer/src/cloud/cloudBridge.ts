@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Herkese açık web sürümü (npm run build:cloud): window.forge, masaüstü yerine doğrudan Supabase'e bağlanır.
 // Hesap, projeler (server/cloud.sql) ve tercihler bulutta; tasarım, evren, oyun verisi, Proje Kitabı ve hatlar tarayıcıda
-// düzenlenir. Üretim (Blender, Unreal, ComfyUI, Meshy…), yapay zekâ ve dosya işlemleri masaüstü uygulamasında kalır:
+// düzenlenir. Hesapsız açılırsa projeler bu tarayıcıda (localStorage) tutulur, hesap açılınca buluta taşınır.
+// Üretim hesabın masaüstüne gönderilir (server/remote.sql); yapay zekâ ve dosya işlemleri masaüstü uygulamasında kalır:
 // bu işlemler anlaşılır bir hatayla döner, durum sorguları ise "bağlı değil" yanıtı verir ki sayfalar açılsın.
 import type { ForgeApi } from '../../../preload/api'
 import { BUILTIN_FEED } from '../../../shared/news'
@@ -12,8 +13,9 @@ import { createApi } from '../../../shared/forgeApi'
 import { getLang, L, LANG_STORAGE_KEY, langFromSetting } from '../../../shared/i18n'
 import { merge3, same } from '../../../shared/merge'
 import { upgradeProject } from '../../../shared/projectFormat'
+import { cleanRunPayload, toRemoteDevice, toRemoteJob } from '../../../shared/remote'
 import { defaultProject } from '../../../shared/templates'
-import type { CloudProject, CloudState, Project, SettingsPatch, SettingsPublic, WebMe } from '../../../shared/types'
+import type { CloudProject, CloudState, Project, RemoteDevice, RemoteJob, RemoteState, SettingsPatch, SettingsPublic, WebMe } from '../../../shared/types'
 import * as acct from './cloudAccount'
 import { desktopOnlyMessage } from './desktopOnly'
 
@@ -287,6 +289,7 @@ async function save(p: Project): Promise<{ rev: number; project?: Project }> {
 /** Başka yerde yapılan değişiklik var mı: varsa yeni hali arayüze gönder (arayüz kendi düzenlemesini üstüne birleştirir) */
 async function poll(): Promise<void> {
   if (!currentId || acct.accountState().status !== 'signedIn') return
+  await migrating
   const rows = await list()
   const meta = rows.find((r) => r.id === currentId)
   if (!meta || meta.rev <= latestRev) {
@@ -300,7 +303,10 @@ async function poll(): Promise<void> {
   emit('project:changed', toProject(g.data, g.rev))
 }
 
-const state = (): CloudState => ({ status: acct.accountState().status === 'signedIn' ? 'idle' : 'signedOut', projectId: currentId ?? undefined, lastSync: lastSync || undefined })
+const state = (): CloudState =>
+  isGuest()
+    ? { status: 'off', projectId: readLocal().current }
+    : { status: acct.accountState().status === 'signedIn' ? 'idle' : 'signedOut', projectId: currentId ?? undefined, lastSync: lastSync || undefined }
 
 async function cloudList(): Promise<CloudProject[]> {
   return (await list()).map((r) => ({
@@ -324,6 +330,196 @@ async function remove(id: string): Promise<void> {
     latestRev = 0
   }
 }
+
+// --- Hesapsız: projeler bu tarayıcıda ------------------------------------------------------------------------
+const LOCAL = 'forge.cloud.local'
+interface LocalProject {
+  name: string
+  data: Project
+  rev: number
+  updated: string
+}
+interface LocalStore {
+  current?: string
+  projects: Record<string, LocalProject>
+}
+const isGuest = () => acct.accountState().status === 'guest'
+
+function readLocal(): LocalStore {
+  try {
+    const s = JSON.parse(localStorage.getItem(LOCAL) ?? 'null') as LocalStore | null
+    return s && typeof s.projects === 'object' && s.projects ? s : { projects: {} }
+  } catch {
+    return { projects: {} }
+  }
+}
+function writeLocal(s: LocalStore): void {
+  try {
+    if (Object.keys(s.projects).length) localStorage.setItem(LOCAL, JSON.stringify(s))
+    else localStorage.removeItem(LOCAL)
+  } catch {
+    throw new Error(
+      L('Tarayıcının depolama alanı doldu. Ücretsiz bir hesap açın: projeleriniz buluta taşınır.', 'The browser’s storage is full. Open a free account to move your projects to the cloud.')
+    )
+  }
+}
+const localId = () => `local-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+const stripRev = (p: Project): Project => {
+  const { rev: _rev, ...data } = p
+  return data as Project
+}
+
+function localCreate(name: string): Project {
+  const s = readLocal()
+  const p = defaultProject(name.trim().slice(0, 120) || L('Yeni proje', 'New project'))
+  const id = localId()
+  s.projects[id] = { name: p.name, data: p, rev: 1, updated: new Date().toISOString() }
+  s.current = id
+  writeLocal(s)
+  return toProject(p, 1)
+}
+function localOpen(id: string): Project {
+  const s = readLocal()
+  const p = s.projects[id]
+  if (!p) throw new Error(L('Proje bu tarayıcıda bulunamadı', 'The project was not found in this browser'))
+  s.current = id
+  writeLocal(s)
+  return toProject(p.data, p.rev)
+}
+function localLoad(): Project {
+  const s = readLocal()
+  const id = s.current && s.projects[s.current] ? s.current : Object.keys(s.projects)[0]
+  return id ? localOpen(id) : localCreate(L('İlk projem', 'My first project'))
+}
+function localSave(p: Project): { rev: number } {
+  const s = readLocal()
+  const id = s.current && s.projects[s.current] ? s.current : null
+  if (!id) throw new Error(L('Açık proje yok', 'No project is open'))
+  const data = stripRev(p)
+  if (jsonBytes(data) > CLOUD_LIMITS.projectBytes) throw friendly(new Error('too large'))
+  const rev = s.projects[id].rev + 1
+  s.projects[id] = { name: data.name, data, rev, updated: new Date().toISOString() }
+  writeLocal(s)
+  return { rev }
+}
+function localList(): CloudProject[] {
+  const s = readLocal()
+  return Object.entries(s.projects)
+    .map(([id, p]) => ({
+      id,
+      name: p.name,
+      rev: p.rev,
+      bytes: jsonBytes(p.data),
+      source: 'web' as const,
+      createdAt: p.updated,
+      updatedAt: p.updated,
+      localDir: id === s.current ? `cloud:${id}` : undefined
+    }))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+function localRemove(id: string): void {
+  const s = readLocal()
+  delete s.projects[id]
+  if (s.current === id) s.current = undefined
+  writeLocal(s)
+}
+
+/**
+ * Hesap açıldı ya da giriş yapıldı: bu tarayıcıdaki projeler hesaba yüklenir, açık olan bulutta açılır. Yüklenemeyen
+ * (sınır, boyut) proje tarayıcıda kalır; bir sonraki girişte yeniden denenir.
+ */
+let migrating: Promise<void> = Promise.resolve()
+/** Son istenen kayıt (taşıma bitince başlar): masaüstüne iş gönderilmeden önce beklenir */
+let lastSave: Promise<unknown> = Promise.resolve()
+async function migrateLocal(): Promise<void> {
+  const s = readLocal()
+  const entries = Object.entries(s.projects)
+  if (!entries.length) return
+  const a = await acct.cloudAuth()
+  let openId: string | null = null
+  let moved = 0
+  for (const [id, p] of entries) {
+    try {
+      const { data } = sanitizeProject(p.data)
+      const r = await rpc<SaveReply>(a.cfg, a.token, 'af_project_save', { p_id: null, p_name: data.name, p_data: data, p_base_rev: null, p_source: 'web' })
+      if (id === s.current) openId = r.id
+      delete s.projects[id]
+      if (s.current === id) s.current = undefined
+      writeLocal(s)
+      moved++
+    } catch (e) {
+      console.warn('[cloud] tarayıcıdaki proje buluta taşınamadı:', friendly(e).message)
+    }
+  }
+  if (openId) emit('project:changed', await open(openId))
+  if (moved) console.info(`[cloud] tarayıcıdaki ${moved} proje hesaba taşındı`)
+}
+
+// --- Masaüstünde üretim (server/remote.sql) ---------------------------------------------------------------
+// Web üretim yapmaz: açık bulut projesi için iş sıraya konur, aynı hesapla açık masaüstü alır ve dosyaları kendi diskine
+// kaydeder. Sonuç (asset durumları) masaüstünün bulut yedeğiyle projeye geri gelir.
+
+function remoteError(e: unknown): Error {
+  if (e instanceof AccountError && (e.code === 'PGRST202' || e.status === 404))
+    return new Error(L('Sunucuda masaüstüne iş gönderme kurulu değil (server/remote.sql)', 'Sending work to a desktop is not set up on the server (server/remote.sql)'))
+  const m = e instanceof Error ? e.message : String(e)
+  if (/too many queued/i.test(m)) return new Error(L('Sırada en çok 20 iş bekleyebilir; masaüstünün almasını bekleyin', 'At most 20 jobs can wait in the queue; let the desktop pick them up first'))
+  if (/project not found/i.test(m)) return new Error(L('Proje bulutta bulunamadı; sayfayı yenileyin', 'The project was not found in the cloud; reload the page'))
+  return friendly(e)
+}
+
+const needAccount = () =>
+  new Error(L('Masaüstünde üretmek için ücretsiz bir hesap açın ve masaüstünde aynı hesapla giriş yapın', 'To produce on your desktop, open a free account and sign in with it on the desktop'))
+
+async function remoteDevices(): Promise<RemoteDevice[]> {
+  if (isGuest()) return []
+  const a = await acct.cloudAuth()
+  const rows = await rpc<unknown[] | null>(a.cfg, a.token, 'af_devices_list').catch((e) => {
+    throw remoteError(e)
+  })
+  return (rows ?? []).map(toRemoteDevice)
+}
+
+async function remoteJobs(): Promise<RemoteJob[]> {
+  if (isGuest()) return []
+  const a = await acct.cloudAuth()
+  const rows = await rpc<unknown[] | null>(a.cfg, a.token, 'af_remote_list').catch((e) => {
+    throw remoteError(e)
+  })
+  return (rows ?? []).map(toRemoteJob)
+}
+
+async function remoteSend(input: unknown): Promise<RemoteJob> {
+  if (isGuest()) throw needAccount()
+  const run = cleanRunPayload(input)
+  if (!run) throw new Error(L('Üretilecek asset seçin', 'Choose the assets to produce'))
+  if (!currentId) throw new Error(L('Açık bulut projesi yok', 'No cloud project is open'))
+  // Masaüstü projenin son halini almalı: bekleyen kayıt önce biter
+  await lastSave
+  await saving
+  const a = await acct.cloudAuth()
+  const device = (input as { deviceId?: unknown })?.deviceId
+  const row = await rpc<unknown>(a.cfg, a.token, 'af_remote_enqueue', {
+    p_project: currentId,
+    p_kind: 'run',
+    p_payload: run,
+    p_device: typeof device === 'string' && device ? device : null
+  }).catch((e) => {
+    throw remoteError(e)
+  })
+  return toRemoteJob(row)
+}
+
+async function remoteCancel(id: string): Promise<boolean> {
+  const a = await acct.cloudAuth()
+  return (
+    (await rpc<boolean>(a.cfg, a.token, 'af_remote_cancel', { p_id: id }).catch((e) => {
+      throw remoteError(e)
+    })) === true
+  )
+}
+
+const remoteState = (): RemoteState => ({ available: acct.accountState().status === 'signedIn', enabled: false, deviceName: '' })
 
 // --- Kanal tablosu ----------------------------------------------------------------------------------------
 const EMPTY = new Set([
@@ -364,9 +560,39 @@ async function call<T>(channel: string, ...args: unknown[]): Promise<T> {
   return r as T
 }
 
+/** Hesapsızken proje kanalları bu tarayıcıdaki projelere gider */
+function routeLocal(channel: string, a: unknown[]): { hit: boolean; value?: unknown } {
+  switch (channel) {
+    case 'project:load':
+      return { hit: true, value: localLoad() }
+    case 'project:save':
+      return { hit: true, value: localSave(a[0] as Project) }
+    case 'cloud:sync':
+      return { hit: true, value: state() }
+    case 'cloud:list':
+      return { hit: true, value: localList() }
+    case 'cloud:download':
+      return { hit: true, value: localOpen(String(a[0])) }
+    case 'cloud:create':
+      return { hit: true, value: localCreate(String(a[0] ?? '')) }
+    case 'cloud:delete':
+      localRemove(String(a[0]))
+      return { hit: true }
+  }
+  return { hit: false }
+}
+
 async function route(channel: string, a: unknown[]): Promise<unknown> {
   if (EMPTY.has(channel)) return []
   if (channel in FIXED) return FIXED[channel]()
+  if (isGuest()) {
+    const r = routeLocal(channel, a)
+    if (r.hit) return r.value
+  } else if (channel === 'project:save') {
+    const job = migrating.then(() => save(a[0] as Project))
+    lastSave = job.catch(() => undefined)
+    return job
+  } else if (channel.startsWith('project:') || channel.startsWith('cloud:')) await migrating
   switch (channel) {
     // Hesap
     case 'account:state':
@@ -393,6 +619,13 @@ async function route(channel: string, a: unknown[]): Promise<unknown> {
       return acct.remove()
     case 'account:track':
       return acct.track(String(a[0]))
+    case 'account:guest':
+      return acct.continueAsGuest()
+    // Masaüstüne özgü: web'de anonim kurulum sayımı ve ilk giriş soruları yok
+    case 'account:nudged':
+    case 'account:survey':
+    case 'account:anon':
+      return acct.accountState()
     // Bulut sürümünün içerik güvenliği yalnız hesap sunucusuna izin verir: yerleşik duyurular
     case 'account:news':
       return BUILTIN_FEED
@@ -432,6 +665,17 @@ async function route(channel: string, a: unknown[]): Promise<unknown> {
       return remove(String(a[0])).catch((e) => {
         throw friendly(e)
       })
+    // Masaüstünde üretim
+    case 'remote:state':
+      return remoteState()
+    case 'remote:devices':
+      return remoteDevices()
+    case 'remote:jobs':
+      return remoteJobs()
+    case 'remote:send':
+      return remoteSend(a[0])
+    case 'remote:cancel':
+      return remoteCancel(String(a[0] ?? ''))
   }
   throw new DesktopOnlyError()
 }
@@ -462,6 +706,7 @@ export function installCloudBridge(): void {
       pulledPrefs = true
       void pullPrefs().catch(() => undefined)
     }
+    if (s.status === 'signedIn') migrating = migrating.then(migrateLocal).catch((e) => console.warn('[cloud] taşıma:', (e as Error).message))
     if (s.status === 'signedOut') pulledPrefs = false
   })
   void acct.initCloudAccount()

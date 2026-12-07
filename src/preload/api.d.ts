@@ -49,6 +49,9 @@ import type {
   SettingsPatch,
   SettingsPublic,
   SurveyAnswers,
+  RemoteDevice,
+  RemoteJob,
+  RemoteState,
   UeNode,
   UpdateState,
   WebMe,
@@ -419,6 +422,22 @@ export interface ForgeApi {
     /** Giriş ekranının duyuruları ve üyelik planları (belge sitesindeki news.json; internet yoksa son indirilen ya da yerleşik içerik) */
     news(): Promise<NewsFeed>
     onState(cb: (s: AccountState) => void): () => void
+  }
+  /** Web'den istenen üretim: işi hesabın masaüstü yapar, dosyalar o bilgisayarda kalır (server/remote.sql) */
+  remote: {
+    /** Masaüstü: bu bilgisayarın durumu */
+    state(): Promise<RemoteState>
+    /** Masaüstü: web'den gelen işleri bu bilgisayarda çalıştır */
+    setEnabled(on: boolean): Promise<RemoteState>
+    /** Hesabın masaüstleri */
+    devices(): Promise<RemoteDevice[]>
+    /** Hesabın son web işleri */
+    jobs(): Promise<RemoteJob[]>
+    /** Web: açık bulut projesinde bu hatla şu asset'leri masaüstünde üret */
+    send(input: { pipelineId: string; assetIds: string[]; deviceId?: string }): Promise<RemoteJob>
+    /** Henüz alınmamış işi iptal et */
+    cancel(id: string): Promise<boolean>
+    onState(cb: (s: RemoteState) => void): () => void
   }
   /** Bulut depolama: projeler ve gizli olmayan ayarlar hesaba yedeklenir (server/cloud.sql) */
   cloud: {

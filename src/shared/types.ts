@@ -1148,6 +1148,8 @@ export interface Job {
   warnings: string[]
   /** Toplu üretimin parçasıysa */
   batchId?: string
+  /** Açık proje dışındaki bir projenin işi (web'den istenen üretim): o projenin adı; açık projenin asset'leri değişmez */
+  external?: string
   /** Kalite kontrol sonucu: geçti mi, son / seçilen puan, eşik tutmayınca en iyi deneme mi tutuldu */
   quality?: { passed: boolean; score?: number; kept?: boolean }
 }
@@ -2009,6 +2011,61 @@ export interface CloudProject {
   updatedAt: string
   /** Bu bilgisayarda bağlı olduğu klasör */
   localDir?: string
+}
+
+// ---------------------------------------------------------------------------
+// Web'den (ya da başka bilgisayardan) istenen üretim: işi hesabın masaüstü yapar, dosyalar orada kalır (server/remote.sql)
+
+/** Hesaba bağlı bir masaüstü (AssetForge açıkken birkaç saniyede bir kendini bildirir) */
+export interface RemoteDevice {
+  id: string
+  name: string
+  platform?: string
+  appVersion?: string
+  /** Web'den gelen işleri kabul ediyor (masaüstünde Ayarlar → Hesabım) */
+  accepts: boolean
+  lastSeen: string
+  /** Son 2 dakikada görüldü */
+  online: boolean
+}
+
+export type RemoteJobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled'
+
+/** Masaüstünün geri yazdığı kısa özet (dosya ve klasör yolu yok) */
+export interface RemoteJobSummary {
+  total: number
+  done: number
+  failed: number
+  assets: { id: string; name: string; status: string }[]
+}
+
+export interface RemoteJob {
+  id: string
+  projectId: string
+  projectName: string
+  deviceId?: string
+  deviceName?: string
+  kind: 'run'
+  pipelineId: string
+  assetIds: string[]
+  status: RemoteJobStatus
+  result?: RemoteJobSummary
+  error?: string
+  createdAt: string
+  updatedAt: string
+  finishedAt?: string
+}
+
+/** Masaüstünde web'den üretimin durumu */
+export interface RemoteState {
+  /** Hesapla açık ve sunucu destekliyor */
+  available: boolean
+  /** Web'den gelen işleri bu bilgisayarda çalıştır */
+  enabled: boolean
+  deviceName: string
+  /** Şu an bu bilgisayarda çalışan web işi */
+  active?: RemoteJob
+  error?: string
 }
 
 // ---------------------------------------------------------------------------

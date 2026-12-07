@@ -32,7 +32,15 @@ interface Row {
   updated_at: string
 }
 const KEY = 'pk_test_web'
-const S = { projects: new Map<string, Row>(), settings: new Map<string, Record<string, unknown>>(), n: 0, tokens: new Map<string, string>() }
+const S = {
+  projects: new Map<string, Row>(),
+  settings: new Map<string, Record<string, unknown>>(),
+  n: 0,
+  tokens: new Map<string, string>(),
+  devices: [] as Record<string, unknown>[],
+  jobs: [] as Record<string, unknown>[],
+  saveCalls: 0
+}
 const user = { id: 'u-web', email: 'ayse@ornek.com', created_at: '2026-01-01T00:00:00Z', email_confirmed_at: '2026-01-01T00:00:00Z', user_metadata: { name: 'Ayşe' }, identities: [{}] }
 function issue() {
   const a = `at_${++S.n}`
@@ -87,6 +95,32 @@ function rpc(fn: string, b: Record<string, unknown>, uid: string): [number, unkn
     case 'af_settings_save':
       S.settings.set(uid, b.p_data as Record<string, unknown>)
       return [200, new Date().toISOString()]
+    case 'af_devices_list':
+      return [200, S.devices]
+    case 'af_remote_enqueue': {
+      if (!mine(b.p_project)) return [400, { code: 'P0002', message: 'project not found' }]
+      const j = {
+        id: uuid(),
+        project_id: b.p_project,
+        project_name: mine(b.p_project)!.name,
+        device_id: b.p_device,
+        kind: b.p_kind,
+        payload: b.p_payload,
+        status: 'queued',
+        created_at: new Date().toISOString(),
+        // Gönderildiği an projenin buluttaki sürümü: masaüstü bu hali alır
+        rev: mine(b.p_project)!.rev
+      }
+      S.jobs.unshift(j)
+      return [200, j]
+    }
+    case 'af_remote_list':
+      return [200, S.jobs]
+    case 'af_remote_cancel': {
+      const j = S.jobs.find((x) => x.id === b.p_id && x.status === 'queued')
+      if (j) j.status = 'canceled'
+      return [200, !!j]
+    }
   }
   return [404, { code: 'PGRST202', message: `Could not find the function public.${fn}` }]
 }
@@ -210,9 +244,66 @@ describe('web sürümü köprüsü', () => {
     expect((await forge.web.me()).role).toBe('owner')
   })
 
+  it('üretim masaüstüne gönderilir: bekleyen kayıt önce biter, iş açık projeye bağlanır', async () => {
+    expect((await forge.remote.state()).available).toBe(true)
+    expect(await forge.remote.devices()).toEqual([])
+    S.devices.push({ id: 'd1', name: 'HERKAN-PC', accepts: true, last_seen: new Date().toISOString(), online: true })
+    expect((await forge.remote.devices())[0]).toMatchObject({ id: 'd1', name: 'HERKAN-PC', online: true, accepts: true })
+    const p = await forge.project.load()
+    const pending = forge.project.save({ ...p, name: 'Gönderilmeden önce' })
+    const job = await forge.remote.send({ pipelineId: 'pl_1', assetIds: ['a', 'a', 'b'], deviceId: 'd1' })
+    await pending
+    const row = S.projects.get(job.projectId)!
+    expect(row.name).toBe('Gönderilmeden önce')
+    expect(S.jobs[0]).toMatchObject({ rev: row.rev, device_id: 'd1', kind: 'run', payload: { pipelineId: 'pl_1', assetIds: ['a', 'b'] } })
+    expect(job).toMatchObject({ status: 'queued', projectName: 'Gönderilmeden önce', pipelineId: 'pl_1', assetIds: ['a', 'b'] })
+    await expect(forge.remote.send({ pipelineId: 'pl_1', assetIds: [] })).rejects.toThrow(/asset/)
+    expect((await forge.remote.jobs())[0].id).toBe(job.id)
+    expect(await forge.remote.cancel(job.id)).toBe(true)
+    expect((await forge.remote.jobs())[0].status).toBe('canceled')
+    // Masaüstü anahtarı web'de yok
+    await expect(forge.remote.setEnabled(true)).rejects.toThrow(/masaüstü/)
+  })
+
   it('çıkış yapınca bulut işlemleri giriş ister', async () => {
     await forge.account.signOut()
     expect((await forge.account.state()).status).toBe('signedOut')
     await expect(forge.project.load()).rejects.toThrow(/Giriş yapılmamış|Not signed in/)
+  })
+
+  it('hesapsız: projeler bu tarayıcıda; hesap açılınca buluta taşınır ve açık olan bulutta açılır', async () => {
+    const before = S.projects.size
+    const st = await forge.account.guest()
+    expect(st.status).toBe('guest')
+    expect(store.get('forge.cloud.guest')).toBe('1')
+    const first = await forge.project.load()
+    expect(first.name).toBe('İlk projem')
+    const saved = await forge.project.save({ ...first, name: 'Tarayıcıda düzenlendi' })
+    expect(saved.rev).toBe(2)
+    await forge.cloud.create('İkinci')
+    let list = await forge.cloud.list()
+    expect(new Set(list.map((x) => x.name))).toEqual(new Set(['İkinci', 'Tarayıcıda düzenlendi']))
+    expect(list.find((x) => x.localDir)?.name).toBe('İkinci')
+    const back = await forge.cloud.download(list.find((x) => x.name === 'Tarayıcıda düzenlendi')!.id)
+    expect(back?.name).toBe('Tarayıcıda düzenlendi')
+    // Sunucuya hiçbir şey gitmedi
+    expect(S.projects.size).toBe(before)
+    expect((await forge.cloud.state()).status).toBe('off')
+    // Masaüstüne iş göndermek hesap ister
+    expect(await forge.remote.devices()).toEqual([])
+    await expect(forge.remote.send({ pipelineId: 'pl', assetIds: ['a'] })).rejects.toThrow(/hesap/)
+    // Hesap açılır (giriş): iki proje hesaba taşınır, açık olan bulutta açılır
+    const changed: Project[] = []
+    const off = forge.onProjectChanged((p) => changed.push(p))
+    await forge.account.signIn('ayse@ornek.com', 'gizli-sifre')
+    await vi.waitFor(() => expect(changed).toHaveLength(1))
+    off()
+    expect(changed[0].name).toBe('Tarayıcıda düzenlendi')
+    expect(S.projects.size).toBe(before + 2)
+    expect(store.has('forge.cloud.local')).toBe(false)
+    expect(store.has('forge.cloud.guest')).toBe(false)
+    list = await forge.cloud.list()
+    expect(list.find((x) => x.localDir)?.name).toBe('Tarayıcıda düzenlendi')
+    expect((await forge.project.load()).name).toBe('Tarayıcıda düzenlendi')
   })
 })

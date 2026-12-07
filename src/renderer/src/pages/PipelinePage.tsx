@@ -20,12 +20,15 @@ import { PIPELINE_TEMPLATES } from '../../../shared/templates'
 import { KIND_LABEL } from '../../../shared/comfyServers'
 import { BUILTIN_WORKFLOWS } from '../../../shared/builtinWorkflows'
 import type { ParamDef } from '../../../shared/nodes'
-import type { Pipeline, PipelineEdge, PipelineNode, SettingsPublic } from '../../../shared/types'
+import type { Pipeline, PipelineEdge, PipelineNode, RemoteDevice, SettingsPublic } from '../../../shared/types'
+import { REMOTE_MAX_ASSETS } from '../../../shared/remote'
 import { ForgeNode, RunStateCtx, type ForgeRFNode } from '../components/ForgeNode'
 import { Field, NumberInput, Select, TextArea, TextInput, Toggle, AsyncButton } from '../components/ui'
 import { useStore } from '../store'
 import { Modal, confirmDialog } from '../components/overlay'
 import { Icon } from '../components/icons'
+import { RemoteDeviceLine, RemoteJobList, useRemote } from '../components/RemoteCard'
+import { useAccount } from '../components/AccountGate'
 
 import { L } from '../../../shared/i18n'
 const nodeTypes = { forge: ForgeNode }
@@ -124,6 +127,12 @@ function Editor({ goJobs }: { goJobs: () => void }) {
   const [showRun, setShowRun] = useState(false)
   const loadedFor = useRef('')
   const rf = useReactFlow()
+  // Web sürümü üretmez: iş hesabın masaüstüne gönderilir, dosyalar o bilgisayara kaydedilir
+  const cloud = !!window.forge.isCloud
+  const account = useAccount()
+  const guest = cloud && account?.state.status === 'guest'
+  const signUp = guest ? () => account?.openSignIn('signUp') : undefined
+  const remote = useRemote(cloud && !guest)
 
   // Pipeline değişince tuvali yeniden kur
   useEffect(() => {
@@ -304,8 +313,12 @@ function Editor({ goJobs }: { goJobs: () => void }) {
         </Modal>
         <div className="spacer" />
         {pipelineJobs.length > 0 && <Select value={shownJob?.id ?? ''} onChange={setJobId} options={pipelineJobs.slice(0, 30).map((j) => ({ value: j.id, label: `${j.assetName} — ${j.status}` }))} />}
-        <button className="btn primary" onClick={() => setShowRun(true)}>
-          ▶ {L('Çalıştır', 'Run')}
+        <button
+          className="btn primary"
+          onClick={() => setShowRun(true)}
+          title={cloud ? L('İşi bu hesapla açık masaüstüne gönderir', 'Sends the job to the desktop signed in with this account') : undefined}
+        >
+          {cloud ? <Icon name="monitor" size={15} /> : '▶'} {cloud ? L('Masaüstünde üret', 'Produce on desktop') : L('Çalıştır', 'Run')}
         </button>
       </div>
       <p className="pl-desc muted">{pipeline.description}</p>
@@ -370,6 +383,13 @@ function Editor({ goJobs }: { goJobs: () => void }) {
             </>
           ) : (
             <div className="muted small">
+              {cloud && (
+                <div className="pl-remote">
+                  <h4>{L('Masaüstüne gönderilen işler', 'Jobs sent to a desktop')}</h4>
+                  <RemoteDeviceLine devices={remote.devices} onSignUp={signUp} error={remote.error} />
+                  {!guest && <RemoteJobList jobs={remote.jobs} onChanged={() => void remote.refresh()} limit={6} />}
+                </div>
+              )}
               <p>{L('Bir node seçin ya da soldaki listeden ekleyin.', 'Select a node or add one from the list on the left.')}</p>
               <p>
                 {L(
@@ -393,8 +413,30 @@ function Editor({ goJobs }: { goJobs: () => void }) {
         <RunDialog
           onClose={() => setShowRun(false)}
           preselected={selectedAssets}
+          remote={cloud ? remote.devices : undefined}
+          remoteError={remote.error}
+          onSignUp={signUp}
           onRun={async (ids) => {
             await saveNow()
+            if (cloud) {
+              let job
+              try {
+                job = await window.forge.remote.send({ pipelineId, assetIds: ids })
+              } catch (e) {
+                toast((e as Error).message, 'error')
+                return
+              }
+              const d = job.deviceName ?? remote.devices?.find((x) => x.accepts && x.online)?.name
+              toast(
+                d
+                  ? L(`${ids.length} asset masaüstüne gönderildi (${d})`, `${ids.length} asset(s) sent to the desktop (${d})`)
+                  : L(`${ids.length} asset sıraya kondu; masaüstü açılınca üretilir`, `${ids.length} asset(s) queued; produced when a desktop opens`),
+                'ok'
+              )
+              setShowRun(false)
+              void remote.refresh()
+              return
+            }
             const started = await window.forge.run.start(pipelineId, ids)
             toast(L(`${started.length} iş başladı`, `${started.length} jobs started`), 'ok')
             setJobId(started[0]?.id ?? '')
@@ -407,7 +449,23 @@ function Editor({ goJobs }: { goJobs: () => void }) {
   )
 }
 
-function RunDialog({ onClose, onRun, preselected }: { onClose: () => void; onRun: (ids: string[]) => Promise<void>; preselected: string[] }) {
+function RunDialog({
+  onClose,
+  onRun,
+  preselected,
+  remote,
+  remoteError,
+  onSignUp
+}: {
+  onClose: () => void
+  onRun: (ids: string[]) => Promise<void>
+  preselected: string[]
+  remoteError?: string
+  /** Web, hesapsız: gönderim yerine hesap açma */
+  onSignUp?: () => void
+  /** Web sürümü: işi alacak masaüstleri (tanımlıysa iş masaüstüne gönderilir) */
+  remote?: RemoteDevice[] | null
+}) {
   const { project } = useStore()
   const [q, setQ] = useState('')
   const [ids, setIds] = useState<string[]>(preselected)
@@ -416,6 +474,7 @@ function RunDialog({ onClose, onRun, preselected }: { onClose: () => void; onRun
     <div className="modal-back" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>{L('Hangi asset(ler) üretilsin?', 'Which asset(s) should be generated?')}</h2>
+        {remote !== undefined && <RemoteDeviceLine devices={remote} onSignUp={onSignUp} error={remoteError} />}
         <input className="input" autoFocus placeholder={L('Ara…', 'Search…')} value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="modal-list">
           {assets.map((a) => (
@@ -427,14 +486,29 @@ function RunDialog({ onClose, onRun, preselected }: { onClose: () => void; onRun
           {!assets.length && <p className="muted">{L("Asset yok — önce Asset Listesi'nden içe aktarın.", 'No assets — import some in the Asset List first.')}</p>}
         </div>
         <div className="row between">
-          <span className="muted">{L(`${ids.length} seçili`, `${ids.length} selected`)}</span>
+          <span className="muted">
+            {L(`${ids.length} seçili`, `${ids.length} selected`)}
+            {remote !== undefined && ids.length > REMOTE_MAX_ASSETS && L(` · bir seferde en çok ${REMOTE_MAX_ASSETS}`, ` · at most ${REMOTE_MAX_ASSETS} at a time`)}
+          </span>
           <div className="row">
             <button className="btn ghost" onClick={onClose}>
               {L('Vazgeç', 'Cancel')}
             </button>
-            <AsyncButton className="primary" disabled={!ids.length} onClick={() => onRun(ids)}>
-              ▶ {L('Başlat', 'Start')}
-            </AsyncButton>
+            {onSignUp ? (
+              <button
+                className="btn primary"
+                onClick={() => {
+                  onClose()
+                  onSignUp()
+                }}
+              >
+                {L('Ücretsiz hesap aç', 'Open a free account')}
+              </button>
+            ) : (
+              <AsyncButton className="primary" disabled={!ids.length || (remote !== undefined && ids.length > REMOTE_MAX_ASSETS)} onClick={() => onRun(ids)}>
+                {remote !== undefined ? L('Masaüstüne gönder', 'Send to desktop') : `▶ ${L('Başlat', 'Start')}`}
+              </AsyncButton>
+            )}
           </div>
         </div>
       </div>
