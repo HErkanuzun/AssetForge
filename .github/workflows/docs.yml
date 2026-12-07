@@ -14,6 +14,7 @@ on:
       - 'package-lock.json'
       - 'scripts/docs-site.mjs'
       - 'scripts/landing.mjs'
+      - 'scripts/landing/**'
       - 'build/icon.png'
       - 'src/renderer/**'
       - 'src/shared/**'
