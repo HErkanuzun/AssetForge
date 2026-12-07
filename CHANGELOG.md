@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-07
+
 ### Added
 - **Pixel Studio, sprites and animation with AI:** **Sprite from a description** draws a character, creature, item, prop, tile, icon or effect with your choice of view and pixel density (16×16 up to 128×128). **Claude draws** the grid pixel by pixel with your palette, follows pixel art rules (silhouette, one light source, clusters, clean lines, optional dark outline) and can animate: idle, walk, run, attack, jump, hurt, death, cast or a motion you describe, up to 12 frames, each type with its production guidance (walk contact/down/passing/up, attack anticipation/smear/impact/recovery). **Animate this frame** animates your own drawing and keeps its design and colors. **Image model + pixelize** makes a richer picture with an OpenAI-compatible provider or Meshy and brings it down to pixels; the techniques can be changed afterwards without making the picture again ([guide](docs/guide/pixel-studio.md#draw-with-ai)).
 - **Pixel Studio, pixelizing techniques:** dominant color, average or nearest downsampling, ordered (Bayer) or Floyd–Steinberg dithering with a strength slider, background removal from the edges, stray pixel cleanup and an outline, for AI pictures and for **From image**.
