@@ -26,9 +26,12 @@
   line-height: 1.55;
   font-size: 13px;
 }
+.sys-gallery {
+  container-type: inline-size;
+}
 .sys-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 12px;
   align-items: start;
 }
@@ -77,6 +80,16 @@
 .sys-detail dd {
   margin: 0;
   color: #d4d8e2;
+}
+/* Dar sütunda başlık üstte, açıklama altında */
+@container (max-width: 560px) {
+  .sys-detail dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .sys-detail dd {
+    margin-bottom: 10px;
+  }
 }
 .warn-text {
   color: #f5d48a !important;

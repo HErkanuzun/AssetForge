@@ -154,18 +154,30 @@ p {
 .topbar > * {
   -webkit-app-region: no-drag;
 }
+/* Dar pencerede (1100 px) sayfa yolu ve proje adı iki satıra kırılmaz, sonu "…" olur */
 .topbar .crumb {
   color: var(--text);
   font-weight: 600;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .topbar .proj {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 240px;
+  white-space: nowrap;
   padding: 4px 10px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--line);
+}
+.topbar .proj-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .queue-chip {
   display: flex;
@@ -411,6 +423,7 @@ select.input {
   font: inherit;
 }
 .toggle .knob {
+  flex: none;
   width: 34px;
   height: 18px;
   border-radius: 9px;
@@ -2099,6 +2112,12 @@ select.input {
   grid-template-columns: 250px minmax(0, 1fr) 360px;
   gap: 12px;
   padding: 0 12px 12px 0;
+}
+/* Dar pencerede orta sütun (sistem kartları, klip listesi) yer bulsun */
+@media (max-width: 1400px) {
+  .anim {
+    grid-template-columns: 210px minmax(0, 1fr) 300px;
+  }
 }
 .panel {
   display: flex;

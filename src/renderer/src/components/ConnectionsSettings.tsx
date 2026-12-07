@@ -402,7 +402,7 @@ export function McpSettings() {
             'AssetForge exposes its own tools (creating assets, starting generation, viewing results, animation, Unreal Python) over MCP. Once Claude Code or Claude Desktop connects, it can manage your project from chat. Only reachable from this computer (127.0.0.1) and with the secret key below.'
           )}
         />
-        <div className="row" style={{ marginBottom: 8 }}>
+        <div className="row wrap" style={{ marginBottom: 8 }}>
           <Toggle value={s.mcpExpose.enabled} onChange={(v) => patch({ mcpExpose: { ...s.mcpExpose, enabled: v } }).then(refreshMcp)} label={L('Sunucu açık', 'Server on')} />
           <span className="dim small">Port</span>
           <input

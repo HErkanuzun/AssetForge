@@ -361,7 +361,7 @@ export default function HomePage() {
                     {b.spec.name || b.title}
                   </b>
                   <div className="muted small ellipsis">{b.spec.style || b.spec.description || L('Tasarım konuşması', 'Design conversation')}</div>
-                  <div className="row" style={{ marginTop: 8 }}>
+                  <div className="row wrap" style={{ marginTop: 8, rowGap: 6 }}>
                     <span className={`chip ${b.status === 'committed' ? 'ok' : b.status === 'ready' ? 'accent' : ''}`}>
                       {b.status === 'committed' ? L('Üretime gitti', 'Sent to production') : b.status === 'ready' ? L('Hazır', 'Ready') : L('Taslak', 'Draft')}
                     </span>

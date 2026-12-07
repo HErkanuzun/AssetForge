@@ -320,6 +320,15 @@
   margin: 0 8px;
   opacity: 0.6;
 }
+/* Dar pencerede sayfanın adı kısalmasın: grup yolu gizlenir, arama kutusu daralır */
+@media (max-width: 1250px) {
+  .crumb-group {
+    display: none;
+  }
+  .topbar .cmdk-trigger {
+    width: min(340px, 24vw);
+  }
+}
 
 /* ------------------------------------------------------------------ Komut paleti (Ctrl+K) */
 .cmdk-trigger {

@@ -11,6 +11,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - The genre you type picks its profile more reliably. "Third person" now counts, and general words such as "adventure" or "fantasy" no longer outweigh a clear genre: "cozy farming adventure" picks Cozy, "third-person shooter" picks Shooter. Parts of other words no longer match: "cross-platform" is not a platformer, "hyper-realistic" is not mobile, "sports" is not strategy.
+- Narrow windows (down to the 1100 px minimum):
+  - In the Animation Studio, the open system card's text is readable again: its middle column was squeezed until the text was cut off.
+  - Preset cards in the Texture and VFX Labs and the Music Room's roles stay inside their side panel.
+  - The page name and project in the top bar no longer break onto two lines.
+  - The MCP server switch is no longer squashed.
+  - The Workshop's brief cards no longer overflow.
 
 ### Security
 - Electron 45.6.1: Chromium 156.0.8078.129 and Node.js 24.23.0, with fixes from upstream Chromium, V8, ANGLE, Skia, Dawn and zstd.

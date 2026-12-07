@@ -2,8 +2,14 @@
 /* Müzik Odası (Efekt Laboratuvarı'nın fx- ve Doku Laboratuvarı'nın tx- düzenini paylaşır) */
 .mu-roles {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+/* Dar yan panelde (1250 px altı) roller tek sütun: "Exploration" gibi tek sözcükler sığsın */
+@media (max-width: 1250px) {
+  .mu-roles {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .mu-role {
   display: flex;

@@ -482,13 +482,13 @@ export default function App() {
             {cloud ? (
               <button className="proj proj-btn" onClick={() => setProjectsOpen(true)} title={L('Projelerim: aç, yeni proje, sil', 'My projects: open, new, delete')}>
                 <Icon name="cloud" size={14} />
-                {project?.bible.projectName || project?.name || '…'}
+                <span className="proj-name">{project?.bible.projectName || project?.name || '…'}</span>
                 <Icon name="chevron" size={12} className="proj-caret" />
               </button>
             ) : (
               <span className="proj" title={settings?.projectDir}>
                 <Icon name="folder" size={14} />
-                {project?.bible.projectName || project?.name || '…'}
+                <span className="proj-name">{project?.bible.projectName || project?.name || '…'}</span>
               </span>
             )}
             {cloud && (
