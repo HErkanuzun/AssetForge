@@ -26,6 +26,8 @@ interface Link {
   rev: number
   userId: string
   at: number
+  /** Klasörün bağlandığı andaki yazılışı (anahtar Windows'ta küçük harflidir); eski bağlarda yok */
+  dir?: string
 }
 interface Store {
   links: Record<string, Link>
@@ -205,7 +207,7 @@ async function pushNow(dir: string, mergedBefore = false): Promise<void> {
   if (r.conflict) throw new Error(L('Bulut kopyası sürekli değişiyor; sonra yeniden denenecek', 'The cloud copy keeps changing; will retry later'))
   writeBase(r.id, data)
   const s = readStore()
-  s.links[key] = { id: r.id, rev: r.rev, userId: a.userId, at: Date.now() }
+  s.links[key] = { id: r.id, rev: r.rev, userId: a.userId, at: Date.now(), dir: path.resolve(dir) }
   writeStore(s)
   writeMarker(dir, r.id, a.userId)
   set({ status: 'idle', projectId: r.id, lastSync: Date.now(), dropped: dropped.length, merged, error: undefined })
@@ -238,7 +240,7 @@ async function adopt(a: Auth, dir: string, store: Store): Promise<{ link: Link; 
     deps?.onPulled(dir, out)
   }
   writeBase(m.id, remote.data)
-  const link = { id: m.id, rev: remote.rev, userId: a.userId, at: Date.now() }
+  const link = { id: m.id, rev: remote.rev, userId: a.userId, at: Date.now(), dir: path.resolve(dir) }
   store.links[key] = link
   writeStore(store)
   return { link, merged }
@@ -274,7 +276,7 @@ async function pullNow(dir: string): Promise<void> {
   }
   writeBase(link.id, remote.data)
   const s = readStore()
-  s.links[key] = { ...link, rev: remote.rev, at: Date.now() }
+  s.links[key] = { ...link, rev: remote.rev, at: Date.now(), dir: link.dir ?? path.resolve(dir) }
   writeStore(s)
   // Yereldeki (bulutta olmayan) değişiklikler varsa hemen gönder
   return pushNow(dir, !same(out, local))
@@ -339,7 +341,7 @@ export async function listCloudProjects(): Promise<CloudProject[]> {
   if (!a) return []
   const rows = await rpc<ListRow[]>(a.cfg, a.token, 'af_projects_list')
   const links = readStore().links
-  const dirOf = new Map(Object.entries(links).flatMap(([dir, l]) => (l.userId === a.userId ? [[l.id, dir] as const] : [])))
+  const dirOf = new Map(Object.entries(links).flatMap(([key, l]) => (l.userId === a.userId ? [[l.id, linkDir(key, l)] as const] : [])))
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
@@ -364,6 +366,22 @@ function background<T>(dir: string, fn: () => Promise<T>): Promise<T> {
   })
 }
 
+/**
+ * Bağlı klasörün yazılışı: bağlanırken kaydedilen, yoksa açık proje ya da gerçek yol; hangisi olursa olsun aynı bağ
+ * anahtarına varmalı. Kısa ad (RUNNER~1) ya da bağlantı (junction, yönlendirilmiş Belgeler) çözülürse anahtar değişir,
+ * klasör bağsız sanılır ve bulutta ikinci bir kopya açılırdı.
+ */
+function linkDir(key: string, l: Link): string {
+  const same = (p: string | undefined) => (p && keyOf(p) === key ? p : undefined)
+  let real: string | undefined
+  try {
+    real = fs.realpathSync.native(key)
+  } catch {
+    /* okunamadı */
+  }
+  return same(l.dir) ?? same(deps?.dir()) ?? same(real) ?? key
+}
+
 const safeFolder = (name: string) =>
   [...name]
     .map((c) => (c.charCodeAt(0) < 32 || '<>:"/\\|?*'.includes(c) ? ' ' : c))
@@ -381,13 +399,7 @@ export async function prepareCloudProject(id: string, name: string): Promise<{ d
   if (!a) throw new Error(L('Bulut projeleri için giriş yapın', 'Sign in to use cloud projects'))
   const linked = Object.entries(readStore().links).find(([k, l]) => l.id === id && l.userId === a.userId && fs.existsSync(path.join(k, PROJECT_FILE)))
   if (linked) {
-    // Bağ anahtarı Windows'ta küçük harflidir: klasörün gerçek yazılışı kullanılır
-    let dir = linked[0]
-    try {
-      dir = fs.realpathSync.native(dir)
-    } catch {
-      /* okunamadı: anahtar da çalışır */
-    }
+    const dir = linkDir(...linked)
     await background(dir, () => pullNow(dir))
     return { dir, project: loadProject(dir), downloaded: false }
   }
@@ -419,7 +431,7 @@ export async function downloadCloudProject(id: string, dir: string): Promise<Pro
     saveProject(dir, remote.data)
     writeBase(id, remote.data)
     const s = readStore()
-    s.links[keyOf(dir)] = { id, rev: remote.rev, userId: a.userId, at: Date.now() }
+    s.links[keyOf(dir)] = { id, rev: remote.rev, userId: a.userId, at: Date.now(), dir: path.resolve(dir) }
     writeStore(s)
     writeMarker(dir, id, a.userId)
     return remote.data

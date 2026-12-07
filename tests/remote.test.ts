@@ -10,7 +10,11 @@ import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'af-remote-'))
+// Ev klasörü bir bağlantı (junction / symlink) üzerinden verilir: CI'daki kısa adlı (RUNNER~1) geçici klasör ya da
+// başka yere yönlendirilmiş Belgeler gibi, gerçek yolu (realpath) bağ anahtarından farklı olan bir klasör
+const realHome = fs.mkdtempSync(path.join(os.tmpdir(), 'af-remote-'))
+const home = `${realHome}-link`
+fs.symlinkSync(realHome, home, 'junction')
 vi.mock('electron', () => ({
   app: { getPath: () => home, isPackaged: false, getVersion: () => '0.57.0' },
   safeStorage: { isEncryptionAvailable: () => false }
@@ -169,7 +173,8 @@ afterAll(() => {
   remote.stopRemote()
   cloud.stopCloud()
   account.shutdownAccount()
-  fs.rmSync(home, { recursive: true, force: true })
+  fs.rmSync(home, { force: true })
+  fs.rmSync(realHome, { recursive: true, force: true })
 })
 
 // --- Masaüstü tarafı ------------------------------------------------------------------------------------------
@@ -353,6 +358,25 @@ describe('web’den istenen üretim (masaüstü)', () => {
     expect(started).toHaveLength(2)
     expect(started[1].dir).toBe(dir)
     expect(started[1].project.assets.find((a) => a.id === 'hero')?.name).toBe('Yeni Kahraman')
+    expect(fs.readdirSync(path.join(home, 'AssetForge'))).toHaveLength(1)
+  })
+
+  it('eski bağ (klasör yazılışı kayıtlı değil) da aynı klasörü kullanır, bulutta yeni kopya açmaz', async () => {
+    const row = webProject('Eski')
+    enqueue(row, { pipelineId: pipelineOf(row), assetIds: ['hero'] })
+    await remote.remoteTick()
+    finishAll()
+    await settle()
+    const dir = started[0].dir
+    const store = path.join(home, 'cloud', 'links.json')
+    const s = JSON.parse(fs.readFileSync(store, 'utf8'))
+    for (const l of Object.values(s.links) as { dir?: string }[]) delete l.dir
+    fs.writeFileSync(store, JSON.stringify(s))
+    enqueue(row, { pipelineId: pipelineOf(row), assetIds: ['crate'] })
+    await remote.remoteTick()
+    expect(started).toHaveLength(2)
+    expect(started[1].dir.toLowerCase()).toBe(dir.toLowerCase())
+    expect(S.projects.size).toBe(1)
     expect(fs.readdirSync(path.join(home, 'AssetForge'))).toHaveLength(1)
   })
 

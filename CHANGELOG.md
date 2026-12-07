@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- A cloud project already on this computer is found again when the folder's real path differs from the path it was linked with (a redirected or linked Documents folder, a short 8.3 folder name): web jobs no longer fail with "project not found", and no second cloud copy is opened. 0.57.0 was never published because of this; 0.57.1 contains everything in it.
+
 ## [0.57.0] - 2026-12-07
 
 ### Added
