@@ -10,7 +10,7 @@
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11-0078d4)
 ![Unreal Engine](https://img.shields.io/badge/Unreal%20Engine-5.x-313131?logo=unrealengine)
 ![MCP](https://img.shields.io/badge/MCP-servidor%20%2B%20cliente-8a2be2)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-0.56.0%20alpha-orange)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-0.57.0%20alpha-orange)
 ![Hacia la 1.0](https://img.shields.io/badge/hacia%20la%201.0-89%25-2ea44f)
 
 [English](README.md) · [Türkçe](README.tr.md) · **Español** · [简体中文](README.zh-CN.md)
@@ -129,7 +129,7 @@ Historial completo: [CHANGELOG.md](CHANGELOG.md)
 
 ## Dónde estamos
 
-Versión actual: **0.56.0 (alpha)**, cerca del 89 % del camino hacia la 1.0. El pipeline principal y todos los tipos de contenido están probados en un editor de Unreal en vivo. En curso: workflows de ComfyUI listos y pasos en paralelo, prueba en vivo del vehículo en Unreal, verificación en vivo de Kimodo y firma de código. Después: rig de vehículos nivel 3, plantillas Niagara, instalador firmado (beta, abril de 2027) y la **1.0** estable (mayo de 2027). Detalles en [ROADMAP.md](ROADMAP.md).
+Versión actual: **0.57.0 (alpha)**, cerca del 89 % del camino hacia la 1.0. El pipeline principal y todos los tipos de contenido están probados en un editor de Unreal en vivo. En curso: workflows de ComfyUI listos y pasos en paralelo, prueba en vivo del vehículo en Unreal, verificación en vivo de Kimodo y firma de código. Después: rig de vehículos nivel 3, plantillas Niagara, instalador firmado (beta, abril de 2027) y la **1.0** estable (mayo de 2027). Detalles en [ROADMAP.md](ROADMAP.md).
 
 ## Descarga e instalación
 

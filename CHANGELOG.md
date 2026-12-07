@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-07
+
 ### Added
 - **AssetForge in the browser, on GitHub Pages:** [herkanuzun.github.io/AssetForge/app/](https://herkanuzun.github.io/AssetForge/app/) opens the web version with nothing to install, on any device. The site's new home page explains what AssetForge does, how the web and the desktop work together, and links to the web version, the Windows download and the docs (Turkish or English, picked from the browser).
 - **Produce on desktop** from the web: on the Pipelines page, pick the assets and send them to AssetForge on your computer signed in with the same account. A computer that is on starts within seconds; one that is off picks the queue up when it opens. If the project isn't on that computer it is downloaded into Documents/AssetForge first, otherwise the latest web changes are taken; the files are saved there and only the status and a short summary go back. The web shows which computer will do it and lists the jobs with their status; a queued job can be cancelled ([guide](docs/guide/accounts.md#produce-on-your-desktop-from-the-web)).
