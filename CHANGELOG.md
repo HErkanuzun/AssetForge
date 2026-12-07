@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-07
+
 ### Added
 - **Your game's design language:** the new **Introduce your game** card in the Workshop. **I have a game** asks for the game's name, genre and a short description, then for its designs in five groups (characters, environment, items, interface, effects). It says how many images it needs (at least 4, ideally 10, up to 16 studied together) and shows how close you are. The vision model learns the design language from them: a style sentence for every generation prompt, notes on shapes, colours, materials, lighting, detail, proportions, interface, effects and sound, a **Never** list, a palette, and what the images did not show. You check **Here's what I understood**, edit any field or correct it in words and re-learn, then save it to the Project Bible (fill empty fields, refresh all, or design language only). **Start from scratch** builds the same design language from a few chosen looks and your words. From then on every pipeline prompt and quality review includes it, and the director keeps its options inside it ([guide](docs/guide/game-style.md)).
 - **Genre profiles:** 2D / pixel, racing, mobile, horror, shooter, open world, top-down / strategy, third-person action and general 3D. Each sets the triangle ranges, texture size, the base animation, sound and effect sets the director offers and the ready-made pipelines used: in a 2D game, characters and props become 2D sprites and environments tilesets. The profile is guessed from the genre you type and can be changed.

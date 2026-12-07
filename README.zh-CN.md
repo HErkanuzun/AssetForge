@@ -10,7 +10,7 @@
 ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%2010%2F11-0078d4)
 ![Unreal Engine](https://img.shields.io/badge/Unreal%20Engine-5.x-313131?logo=unrealengine)
 ![MCP](https://img.shields.io/badge/MCP-server%20%2B%20client-8a2be2)
-![版本](https://img.shields.io/badge/%E7%89%88%E6%9C%AC-0.53.0%20alpha-orange)
+![版本](https://img.shields.io/badge/%E7%89%88%E6%9C%AC-0.54.0%20alpha-orange)
 ![1.0 进度](https://img.shields.io/badge/1.0%20%E8%BF%9B%E5%BA%A6-89%25-2ea44f)
 
 [English](README.md) · [Türkçe](README.tr.md) · [Español](README.es.md) · **简体中文**
@@ -126,7 +126,7 @@ AssetForge **不绑定任何工具**：每个生成器都是可替换的连接�
 
 ## 当前进度
 
-当前版本 **0.53.0（alpha）**，距离 1.0 约完成 89 %。核心流水线和所有内容类型都已在 Unreal 编辑器中实机测试。进行中：现成 ComfyUI 工作流与并行步骤、Unreal 车辆设置实机测试、Kimodo 实机验证和代码签名。之后：车辆绑定第 3 级、Niagara 模板、签名安装程序（beta，2027 年 4 月）以及稳定版 **1.0**（2027 年 5 月）。详情见 [ROADMAP.md](ROADMAP.md)。
+当前版本 **0.54.0（alpha）**，距离 1.0 约完成 89 %。核心流水线和所有内容类型都已在 Unreal 编辑器中实机测试。进行中：现成 ComfyUI 工作流与并行步骤、Unreal 车辆设置实机测试、Kimodo 实机验证和代码签名。之后：车辆绑定第 3 级、Niagara 模板、签名安装程序（beta，2027 年 4 月）以及稳定版 **1.0**（2027 年 5 月）。详情见 [ROADMAP.md](ROADMAP.md)。
 
 ## 下载与安装
 
