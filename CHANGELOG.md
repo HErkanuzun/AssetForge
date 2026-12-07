@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **A new website, like a game:** [herkanuzun.github.io/AssetForge](https://herkanuzun.github.io/AssetForge/) is now a tour in levels (Describe, Make, Check, Ship, Design, Web + desktop, Free, FAQ) over a 3D floating forge island drawn with WebGL, where every hammer blow sends a new asset into orbit. Music and effects are made in the browser and the music adapts as you move through the levels (off until you turn it on). Every studio has a live demo: a 3D showcase with a wireframe view, sound effect pads, a beat maker, adaptive music layers, an animated pixel knight with its sprite sheet, seamless textures with a lit preview and a normal map, particle effects with a live flipbook, a Blend Space mannequin and a switchable game UI theme. The Workshop conversation, quality checks and the Unreal folder play out as you scroll, and the Turkish text is much fuller. Nothing is loaded from outside: no fonts, trackers or cookies; the models, sounds and textures are generated from code.
+
 ## [0.58.0] - 2026-12-07
 
 ### Added
