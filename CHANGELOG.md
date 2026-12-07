@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-07
+
 ### Added
 - **Continue without an account** on the sign-in screen: the app opens with every feature (projects, production, the Library, Unreal, ComfyUI, MCP, the web server) and opens straight away from then on. **Settings → My account** explains what a free account adds (cloud backup, carrying on from another computer) and opens sign-up or sign-in on top of the app, so nothing you were doing is lost. After the first finished production a small card says once that the projects live only on this computer; closing it keeps it closed ([guide](docs/guide/accounts.md#use-assetforge-without-an-account)).
 - **First-run questions:** four short, optional questions the first time the app opens: what you will use it for, team size, studio or team name and where you heard about AssetForge. **Skip** closes them. Answers are stored with a random id for this install, never with a name, email or account; if the server cannot be reached they are sent later.
