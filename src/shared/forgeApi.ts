@@ -225,6 +225,11 @@ export function createApi(b: ForgeBridge): ForgeApi {
       signOut: () => call('account:signOut'),
       remove: () => call('account:delete'),
       admin: () => call('account:admin'),
+      adminInstalls: () => call('account:adminInstalls'),
+      guest: () => call('account:guest'),
+      survey: (answers) => call('account:survey', answers),
+      setAnon: (on) => call('account:anon', on),
+      nudged: () => call('account:nudged'),
       track: (page) => call('account:track', page),
       news: () => call('account:news'),
       onState: (cb) => b.on('account:state', cb)

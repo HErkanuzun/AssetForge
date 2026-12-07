@@ -4,14 +4,18 @@
 // sonra OFFLINE_DAYS gün çevrimdışı kullanılabilir. Sunucuya giden: hesap (e-posta, ad), açılış ve son görülme, uygulama
 // sürümü, işletim sistemi, arayüz dili; yalnızca kabul edenin hangi sayfaları açtığı. Bulut depolama açıksa proje dosyası ve
 // gizli olmayan ayarlar da gider (cloud.ts); API anahtarları, token'lar ve model / görsel / ses dosyaları hiç gitmez.
+// Hesapsız da kullanılabilir ("Hesapsız devam et"): o zaman yalnızca bu kurulumun anonim sayımı (rastgele kimlik, sürüm,
+// sistem, dil; kapatılabilir) ve kullanıcı doldurursa ilk giriş soruları gider (server/guests.sql).
 import { app, safeStorage } from 'electron'
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import fileConfig from '../../../account.config.json'
 import { docsUrl } from '../../shared/docs'
 import { getLang, L } from '../../shared/i18n'
-import type { AccountResult, AccountSignUp, AccountState, AccountStatus, AccountUser, AdminUserRow } from '../../shared/types'
+import { cleanSurvey, toAdminInstalls } from '../../shared/survey'
+import type { AccountResult, AccountSignUp, AccountState, AccountStatus, AccountUser, AdminInstalls, AdminUserRow, SurveyAnswers } from '../../shared/types'
 import * as api from './client'
 import { AccountError, type AccountConfig, type Session } from './client'
 
@@ -41,6 +45,26 @@ interface PageEvent {
   at: string
 }
 
+/** Bu kurulum (install.json): hesaptan bağımsız, adı ve e-postası olmayan rastgele bir kimlik ve tercihler */
+interface Install {
+  id: string
+  /** "Hesapsız devam et" seçildi: giriş ekranı yerine uygulama açılır */
+  guest?: boolean
+  /** Anonim sayım (varsayılan açık) */
+  anonStats?: boolean
+  /** İlk giriş soruları yanıtlandı ya da geçildi */
+  survey?: 'done' | 'skipped'
+  /** Son sayımın günü (YYYY-AA-GG) */
+  pingDay?: string
+  /** Gönderilemeyen yanıtlar: sonraki sayımda gider */
+  queued?: SurveyAnswers
+  /** Sayım kapatıldı ama eski kaydın silinmesi sunucuya henüz ulaşmadı */
+  forgetId?: string
+  /** "İlk üretimin hazır, hesap aç" kartı kapatıldı */
+  nudged?: boolean
+}
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 let cfg: AccountConfig | null = null
 let stored: Stored | null = null
 let recoverySession: Session | null = null
@@ -51,6 +75,7 @@ let timers: NodeJS.Timeout[] = []
 let activeWaiters: (() => void)[] = []
 let refreshing: Promise<Session> | null = null
 let flushing: Promise<void> | null = null
+let inst: Install = { id: '' }
 
 /**
  * Sunucu: account.config.json (derlemeye gömülür). Geliştirmede FORGE_ACCOUNT_URL / FORGE_ACCOUNT_KEY ile değiştirilebilir,
@@ -72,6 +97,7 @@ export function loadConfig(): AccountConfig | null {
 
 const sessionFile = () => path.join(app.getPath('userData'), 'account.json')
 const queueFile = () => path.join(app.getPath('userData'), 'usage-queue.json')
+const installFile = () => path.join(app.getPath('userData'), 'install.json')
 const today = () => new Date().toISOString().slice(0, 10)
 const osLabel = () => `${os.version()} (${os.release()}, ${process.arch})`.slice(0, 64)
 
@@ -96,6 +122,25 @@ function writeStored(): void {
     fs.writeFileSync(sessionFile(), JSON.stringify(body))
   } catch (e) {
     console.error('[account] oturum kaydedilemedi:', (e as Error).message)
+  }
+}
+
+function readInstall(): Install {
+  try {
+    const r = JSON.parse(fs.readFileSync(installFile(), 'utf8')) as Install
+    if (r && typeof r.id === 'string' && UUID_RE.test(r.id)) return r
+  } catch {
+    /* ilk açılış ya da bozuk dosya: yeni kimlik */
+  }
+  return { id: randomUUID() }
+}
+
+function writeInstall(): void {
+  try {
+    fs.mkdirSync(path.dirname(installFile()), { recursive: true })
+    fs.writeFileSync(installFile(), JSON.stringify(inst))
+  } catch (e) {
+    console.warn('[account] kurulum bilgisi kaydedilemedi:', (e as Error).message)
   }
 }
 
@@ -132,6 +177,11 @@ function setState(status: AccountStatus, notice?: string): void {
   if (required && stored && status !== 'signedOut') st.user = userOf(stored)
   if (status === 'offline' && stored) st.offlineDaysLeft = Math.max(0, Math.ceil((stored.verifiedAt + OFFLINE_DAYS * DAY - Date.now()) / DAY))
   if (notice) st.notice = notice
+  if (required) {
+    st.anonStats = inst.anonStats !== false
+    st.survey = !inst.survey
+    st.guestNudge = status === 'guest' && !inst.nudged
+  }
   state = st
   emitFn(state)
   if (accountActive()) {
@@ -153,8 +203,8 @@ export async function cloudAuth(): Promise<{ cfg: AccountConfig; token: string; 
 /** Web'den bağlananlar ana bilgisayarın hesabını görmez; onların girişi web sunucusunun kendi kullanıcılarıyla */
 export const accountStateForWeb = (): AccountState => ({ required: false, status: 'off', privacyUrl: state.privacyUrl })
 
-/** Uygulama kullanılabilir mi: üyelik kapalı, giriş yapılmış, çevrimdışı süre içinde ya da kayıtlı oturum doğrulanıyor */
-export const accountActive = (): boolean => !cfg || state.status === 'signedIn' || state.status === 'offline' || state.status === 'checking'
+/** Uygulama kullanılabilir mi: üyelik kapalı, giriş yapılmış, çevrimdışı süre içinde, kayıtlı oturum doğrulanıyor ya da hesapsız */
+export const accountActive = (): boolean => !cfg || state.status === 'signedIn' || state.status === 'offline' || state.status === 'checking' || state.status === 'guest'
 
 /** Giriş yapılınca (ya da zaten yapılmışsa hemen) çalışır: MCP ve web sunucusu gibi arka plan hizmetleri */
 export function whenAccountActive(fn: () => void): void {
@@ -253,6 +303,110 @@ async function validate(): Promise<void> {
   setState('signedIn')
 }
 
+const logPing = (e: unknown) => console.warn('[account] anonim sayım gönderilemedi:', (e as Error).message)
+const counted = () => state.status === 'guest' || state.status === 'signedIn' || state.status === 'offline'
+const member = () => state.status === 'signedIn' || state.status === 'offline'
+
+/** Anonim sayım: bu kurulumun kimliği, sürüm, sistem, dil ve hesapla mı açık (ad, e-posta, kullanıcı kimliği yok) */
+export async function pingInstall(open: boolean): Promise<void> {
+  if (!cfg || inst.anonStats === false || !counted()) return
+  const c = cfg
+  await api.rpc(c, '', 'af_guest_ping', { p_install: inst.id, p_version: app.getVersion(), p_os: osLabel(), p_locale: getLang(), p_member: member(), p_open: open }, 10_000)
+  inst.pingDay = today()
+  const q = inst.queued
+  if (q) {
+    await sendSurvey(q)
+    if (inst.queued === q) delete inst.queued
+  }
+  writeInstall()
+}
+
+/** Sayım kapatıldıysa eski kaydı sunucudan sil (çevrimdışıysa sonra yeniden denenir) */
+async function forgetOld(): Promise<void> {
+  const id = inst.forgetId
+  if (!cfg || !id) return
+  await api.rpc(cfg, '', 'af_guest_forget', { p_install: id }, 10_000)
+  if (inst.forgetId === id) delete inst.forgetId
+  writeInstall()
+}
+
+async function sendSurvey(a: SurveyAnswers): Promise<void> {
+  if (!cfg) return
+  await api.rpc(
+    cfg,
+    '',
+    'af_guest_survey',
+    {
+      p_install: inst.id,
+      p_purpose: a.purpose,
+      p_org_size: a.orgSize ?? null,
+      p_org_name: a.orgName ?? null,
+      p_heard: a.heard ?? null,
+      p_heard_other: a.heardOther ?? null,
+      p_member: member()
+    },
+    10_000
+  )
+}
+
+/** Giriş ekranında "Hesapsız devam et": uygulama açılır, her yerel özellik çalışır; hesap istenince Ayarlar → Hesabım */
+export function continueAsGuest(): AccountState {
+  need()
+  if (stored) return state
+  inst.guest = true
+  writeInstall()
+  setState('guest')
+  void pingInstall(true).catch(logPing)
+  return state
+}
+
+/** Hesapsızken ilk üretimden sonra çıkan hesap kartı kapatıldı: bir daha gösterilmez */
+export function dismissNudge(): AccountState {
+  need()
+  inst.nudged = true
+  writeInstall()
+  setState(state.status, state.notice)
+  return state
+}
+
+/** İlk giriş soruları: answers null ise geçildi. Gönderilemezse sonraki sayımda yeniden denenir; kullanıcı beklemez */
+export async function submitSurvey(answers: SurveyAnswers | null): Promise<AccountState> {
+  need()
+  const a = cleanSurvey(answers)
+  inst.survey = a ? 'done' : 'skipped'
+  writeInstall()
+  if (a) {
+    try {
+      await sendSurvey(a)
+      delete inst.queued
+    } catch (e) {
+      inst.queued = a
+      logPing(e)
+    }
+    writeInstall()
+  }
+  setState(state.status, state.notice)
+  return state
+}
+
+/** Anonim sayımı aç / kapat. Kapatınca bu kurulumun sunucudaki kaydı ve yanıtları silinir, kimlik yenilenir */
+export async function setAnonStats(on: boolean): Promise<AccountState> {
+  need()
+  const was = inst.anonStats !== false
+  inst.anonStats = on === true
+  if (was && !inst.anonStats) {
+    inst.forgetId = inst.id
+    inst.id = randomUUID()
+    delete inst.queued
+    delete inst.pingDay
+  }
+  writeInstall()
+  setState(state.status, state.notice)
+  if (inst.anonStats) await pingInstall(false).catch(logPing)
+  else await forgetOld().catch(logPing)
+  return state
+}
+
 /** Uygulama açılışı: yapılandırmayı ve kayıtlı oturumu okur; oturum varsa doğrulama arka planda sürer */
 export async function initAccount(emit: (s: AccountState) => void): Promise<void> {
   for (const t of timers) clearInterval(t)
@@ -264,7 +418,9 @@ export async function initAccount(emit: (s: AccountState) => void): Promise<void
   cfg = loadConfig()
   stored = cfg ? readStored() : null
   queue = cfg && stored?.usageStats ? readQueue() : []
-  setState(!cfg ? 'off' : stored ? 'checking' : 'signedOut')
+  inst = cfg ? readInstall() : { id: '' }
+  if (cfg && !fs.existsSync(installFile())) writeInstall()
+  setState(!cfg ? 'off' : stored ? 'checking' : inst.guest ? 'guest' : 'signedOut')
   emitFn = emit
   if (!cfg) return
   console.info(`[account] üyelik açık (${new URL(cfg.url).host}); ${stored ? 'kayıtlı oturum doğrulanıyor' : 'giriş bekleniyor'}`)
@@ -273,11 +429,15 @@ export async function initAccount(emit: (s: AccountState) => void): Promise<void
     setInterval(() => void activeCheck(), ACTIVE_CHECK_MS)
   )
   for (const t of timers) t.unref?.()
+  void forgetOld().catch(logPing)
   if (stored) await validate()
+  void pingInstall(true).catch(logPing)
 }
 
 /** Gün değişince "bugün de açık" kaydı; çevrimdışıyken sunucu dönünce yeniden çevrimiçi */
 export async function activeCheck(): Promise<void> {
+  if (inst.forgetId) void forgetOld().catch(logPing)
+  if (inst.pingDay !== today()) void pingInstall(false).catch(logPing)
   if (!stored || (state.status !== 'signedIn' && state.status !== 'offline')) return
   if (state.status === 'signedIn' && stored.activeDay === today()) return
   try {
@@ -306,8 +466,15 @@ async function begin(s: Session, o: { name?: string; usageStats?: boolean } = {}
   }
   recoverySession = null
   writeStored()
+  // Hesap açılınca bir dahaki çıkışta yine giriş ekranı gelir
+  if (inst.guest) {
+    delete inst.guest
+    writeInstall()
+  }
   await checkin(true).catch(logCheckin)
   setState('signedIn')
+  // Sayım: bu kurulum artık hesapla açık (misafirken hesap açanlar yönetici özetinde ayrıca sayılır)
+  void pingInstall(false).catch(logPing)
 }
 
 export async function signUpAccount(input: AccountSignUp): Promise<AccountResult> {
@@ -459,6 +626,13 @@ export async function adminUsers(): Promise<AdminUserRow[]> {
   const s = await freshSession()
   const rows = await api.rpc<Record<string, unknown>[] | null>(c, s.access_token, 'af_admin_users')
   return (rows ?? []).map(toAdminRow)
+}
+
+/** Yönetici görünümü: anonim kurulum sayımı ve ilk giriş sorularının özeti (sunucu yönetici olmayanı reddeder) */
+export async function adminInstalls(): Promise<AdminInstalls> {
+  const c = need()
+  const s = await freshSession()
+  return toAdminInstalls(await api.rpc<unknown>(c, s.access_token, 'af_admin_installs'))
 }
 
 /** Sayfa açılışı: yalnızca kullanıcı paylaşmayı kabul ettiyse sıraya girer, birkaç dakikada bir toplu gider */

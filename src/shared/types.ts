@@ -1886,7 +1886,8 @@ export interface WebMe {
  * off = üyelik kapalı (sunucu tanımlı değil); checking = kayıtlı oturum doğrulanıyor (bu sırada uygulama açık);
  * offline = sunucuya ulaşılamıyor ama son doğrulama yakın (çevrimdışı süre içinde).
  */
-export type AccountStatus = 'off' | 'checking' | 'signedOut' | 'signedIn' | 'offline'
+/** guest: hesapsız devam ediliyor (her yerel özellik açık; bulut yedeği ve masaüstüne iş gönderme hesap ister) */
+export type AccountStatus = 'off' | 'checking' | 'signedOut' | 'signedIn' | 'offline' | 'guest'
 
 export interface AccountUser {
   id: string
@@ -1908,6 +1909,42 @@ export interface AccountState {
   privacyUrl: string
   /** Oturum düştüyse nedeni (ör. hesap silindi, süre doldu) */
   notice?: string
+  /** Bu kurulumun anonim sayımı açık (rastgele kimlik, sürüm, sistem, dil; ad ve e-posta yok) */
+  anonStats?: boolean
+  /** İlk giriş soruları henüz yanıtlanmadı ya da geçilmedi */
+  survey?: boolean
+  /** Hesapsızken ilk üretimden sonra "hesap aç" kartı gösterilebilir (henüz kapatılmadı) */
+  guestNudge?: boolean
+}
+
+/** İlk giriş soruları: hepsi isteğe bağlı, seçenekler src/shared/survey.ts'te */
+export interface SurveyAnswers {
+  purpose: string[]
+  orgSize?: string
+  orgName?: string
+  heard?: string
+  heardOther?: string
+}
+
+/** Yönetici görünümü: anonim kurulum sayımı ve ilk giriş sorularının özeti (server/guests.sql) */
+export interface AdminInstalls {
+  installs: number
+  guests: number
+  members: number
+  /** Önce hesapsız açılıp sonra hesap açan kurulumlar */
+  converted: number
+  active7: number
+  active30: number
+  guests7: number
+  new7: number
+  versions: Record<string, number>
+  locales: Record<string, number>
+  answered: number
+  purpose: Record<string, number>
+  orgSize: Record<string, number>
+  heard: Record<string, number>
+  orgs: { name: string; size?: string; member: boolean; at: string }[]
+  heardOther: string[]
 }
 
 export interface AccountSignUp {

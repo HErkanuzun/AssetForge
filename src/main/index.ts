@@ -5,7 +5,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net,
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { AccountSignUp, AgentInput, AssetKind, Bible, Brief, BriefInput, BriefMode, CliEngine, ConnectEvent, ConnectService, Job, Project, SettingsPatch } from '../shared/types'
+import type { AccountSignUp, SurveyAnswers, AgentInput, AssetKind, Bible, Brief, BriefInput, BriefMode, CliEngine, ConnectEvent, ConnectService, Job, Project, SettingsPatch } from '../shared/types'
 import { connectCancel, connectStart, connectTryClipboard } from './connect'
 import { buildDiagnostics, saveDiagnostics } from './diagnostics'
 import { initLog, logDir, writeLog } from './log'
@@ -131,16 +131,21 @@ import {
   accountAllows,
   accountState,
   accountStateForWeb,
+  adminInstalls,
   adminUsers,
+  continueAsGuest,
   deleteAccount,
+  dismissNudge,
   initAccount,
   recoverAccount,
   resendAccount,
+  setAnonStats,
   setNewPassword,
   shutdownAccount,
   signInAccount,
   signOutAccount,
   signUpAccount,
+  submitSurvey,
   trackPage,
   updateAccount,
   verifyAccount,
@@ -870,6 +875,11 @@ function registerIpc(): void {
   handle('account:signOut', () => signOutAccount())
   handle('account:delete', () => deleteAccount())
   handle('account:admin', () => adminUsers())
+  handle('account:adminInstalls', () => adminInstalls())
+  handle('account:guest', () => continueAsGuest())
+  handle('account:survey', (answers: SurveyAnswers | null) => submitSurvey(answers))
+  handle('account:anon', (on: boolean) => setAnonStats(on))
+  handle('account:nudged', () => dismissNudge())
   handle('account:track', (page: string) => trackPage(page))
   // Giriş ekranının duyuruları ve planları (girişten önce de açık: account: kanalı)
   handle('account:news', () => getNews())

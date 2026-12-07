@@ -258,9 +258,9 @@ export default function SettingsPage() {
     }
   }, [section])
 
-  // Hesabım yalnızca üyelik açıkken
+  // Hesabım yalnızca üyelik açıkken (hesapsız kullanana hesap açma ve anonim sayım)
   const acct = useAccount()
-  const hasAccount = !!acct?.state.required && !!acct.state.user
+  const hasAccount = !!acct?.state.required && (!!acct.state.user || acct.state.status === 'guest')
   // Web sürümünde yalnız hesap ve dil (anahtarlar, araçlar, Unreal, MCP masaüstünde)
   const cloud = !!window.forge.isCloud
   const sections = useMemo(() => (cloud ? SECTIONS.filter((x) => x.id === 'account' || x.id === 'project') : hasAccount ? SECTIONS : SECTIONS.filter((x) => x.id !== 'account')), [hasAccount, cloud])

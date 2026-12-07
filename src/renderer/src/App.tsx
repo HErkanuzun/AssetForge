@@ -11,6 +11,7 @@ import { settingsSectionOf } from './settingsLink'
 import { CloudProjectsModal } from './components/CloudCard'
 import { CLOUD_PAGES, desktopOnlyMessage } from './cloud/desktopOnly'
 import { Icon } from './components/icons'
+import GuestNudge from './components/GuestNudge'
 import { Sidebar, groupOf } from './components/Sidebar'
 import { CommandPalette, buildCommands, type Command } from './components/CommandPalette'
 import BriefPage from './pages/BriefPage'
@@ -596,6 +597,7 @@ export default function App() {
         {cloud && <CloudProjectsModal open={projectsOpen} onClose={() => setProjectsOpen(false)} />}
         <CommandPalette open={cmdk} onClose={() => setCmdk(false)} commands={commands} />
         <ConfirmHost />
+        {!cloud && <GuestNudge />}
         <div className="toasts">
           {closePending && (
             <div className="toast info close-pending">

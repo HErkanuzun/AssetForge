@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Üyelik: sahte bir Supabase (Auth + RPC) sunucusuyla kayıt, e-posta kodu, giriş, oturum yenileme, çevrimdışı süre,
-// şifre sıfırlama, kullanım kayıtları, yönetici listesi, çıkış ve hesap silme. SQL'in kendisi: server/accounts.sql
+// şifre sıfırlama, kullanım kayıtları, yönetici listesi, çıkış ve hesap silme; hesapsız kullanım, anonim kurulum sayımı ve
+// ilk giriş soruları. SQL'in kendisi: server/accounts.sql, server/guests.sql
 import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
@@ -33,7 +34,16 @@ interface FakeUser {
   opens: number
   version?: string
 }
+interface FakeInstall {
+  opens: number
+  member: boolean
+  wasGuest: boolean
+  version: string
+}
 const S = {
+  installs: new Map<string, FakeInstall>(),
+  surveys: new Map<string, Record<string, unknown>>(),
+  guestCalls: [] as { fn: string; auth: boolean }[],
   users: new Map<string, FakeUser>(),
   codes: new Map<string, string>(),
   access: new Map<string, string>(),
@@ -134,6 +144,32 @@ function handle(method: string, url: string, body: Record<string, unknown>, auth
       if (auth) S.access.delete(auth.replace('Bearer ', ''))
       return [204, null]
   }
+  // Anonim sayım: hesapsız da çağrılır (server/guests.sql)
+  if (route.startsWith('POST /rest/v1/rpc/af_guest_')) {
+    const fn = route.slice('POST /rest/v1/rpc/'.length)
+    S.guestCalls.push({ fn, auth: !!auth })
+    const id = String(body.p_install)
+    const rec = () => S.installs.get(id) ?? { opens: 0, member: false, wasGuest: false, version: '' }
+    if (fn === 'af_guest_ping') {
+      const r = rec()
+      r.opens += body.p_open ? 1 : 0
+      r.member = body.p_member === true
+      r.wasGuest ||= !r.member
+      r.version = String(body.p_version)
+      S.installs.set(id, r)
+      return [204, null]
+    }
+    if (fn === 'af_guest_survey') {
+      S.installs.set(id, rec())
+      S.surveys.set(id, body)
+      return [204, null]
+    }
+    if (fn === 'af_guest_forget') {
+      S.installs.delete(id)
+      S.surveys.delete(id)
+      return [204, null]
+    }
+  }
   if (route.startsWith('POST /rest/v1/rpc/')) {
     if (!me) return [401, { code: '28000', message: 'sign in first' }]
     const fn = route.slice('POST /rest/v1/rpc/'.length)
@@ -157,6 +193,22 @@ function handle(method: string, url: string, body: Record<string, unknown>, auth
     if (fn === 'af_delete_account') {
       S.users.delete(me.id)
       return [204, null]
+    }
+    if (fn === 'af_admin_installs') {
+      if (me.role !== 'admin') return [403, { code: '42501', message: 'admins only' }]
+      const all = [...S.installs.values()]
+      return [
+        200,
+        {
+          installs: all.length,
+          guests: all.filter((i) => !i.member).length,
+          members: all.filter((i) => i.member).length,
+          converted: all.filter((i) => i.member && i.wasGuest).length,
+          answered: S.surveys.size,
+          purpose: { game: 2, mod: '1' },
+          orgs: [{ name: 'Kuzey', size: 'solo', member: false, at: '2026-12-01' }, { bad: true }]
+        }
+      ]
     }
     if (fn === 'af_admin_users') {
       if (me.role !== 'admin') return [403, { code: '42501', message: 'admins only' }]
@@ -215,7 +267,11 @@ const states: AccountState[] = []
 const init = () => account.initAccount((s) => states.push(s))
 const sessionFile = path.join(home, 'account.json')
 const queueFile = path.join(home, 'usage-queue.json')
+const installFile = path.join(home, 'install.json')
 const fresh = () => {
+  S.installs.clear()
+  S.surveys.clear()
+  S.guestCalls = []
   S.users.clear()
   S.codes.clear()
   S.access.clear()
@@ -227,6 +283,7 @@ const fresh = () => {
   states.length = 0
   fs.rmSync(sessionFile, { force: true })
   fs.rmSync(queueFile, { force: true })
+  fs.rmSync(installFile, { force: true })
 }
 
 /** Doğrulanmış bir kullanıcıyla giriş yapılmış durum */
@@ -488,6 +545,143 @@ describe('üyelik', () => {
       expect(m).toMatch(/yarın|tomorrow/i)
       expect(m).not.toContain(' / ')
     }
+  })
+})
+
+describe('hesapsız kullanım ve anonim sayım', () => {
+  // Sayım arka planda gider: önceki testin yoldaki isteği bitsin, sonra sahte sunucu boşalsın
+  beforeEach(async () => {
+    await new Promise((r) => setTimeout(r, 40))
+    fresh()
+  })
+  const only = () => [...S.installs.entries()][0]
+
+  it('"Hesapsız devam et": uygulama açılır ve öyle kalır; sayım kimliksiz gider, bulut kapalı', async () => {
+    await init()
+    expect(account.accountState()).toMatchObject({ status: 'signedOut', anonStats: true, survey: true })
+    expect(account.accountAllows('project:load')).toBe(false)
+    const ran: string[] = []
+    account.whenAccountActive(() => ran.push('mcp'))
+    const st = account.continueAsGuest()
+    expect(st.status).toBe('guest')
+    expect(st.user).toBeUndefined()
+    expect(ran).toEqual(['mcp'])
+    expect(account.accountAllows('project:load')).toBe(true)
+    expect(await account.cloudAuth()).toBeNull()
+    await vi.waitFor(() => expect(S.installs.size).toBe(1))
+    const [id, rec] = only()
+    expect(rec).toMatchObject({ member: false, opens: 1, version: '0.23.0' })
+    expect(S.guestCalls.every((c) => !c.auth)).toBe(true)
+    // Bu bilgisayarda yalnızca rastgele kimlik ve tercihler; e-posta, ad yok
+    await vi.waitFor(() => expect(JSON.parse(fs.readFileSync(installFile, 'utf8')).pingDay).toBeTruthy())
+    const file = JSON.parse(fs.readFileSync(installFile, 'utf8'))
+    expect(file).toMatchObject({ id, guest: true })
+    expect(Object.keys(file).sort()).toEqual(['guest', 'id', 'pingDay'])
+    // Yeniden açılış: giriş ekranı yerine yine hesapsız, aynı kimlik
+    await init()
+    expect(account.accountState().status).toBe('guest')
+    await vi.waitFor(() => expect(S.installs.get(id)?.opens).toBe(2))
+    expect(S.installs.size).toBe(1)
+  })
+
+  it('"hesap aç" kartı yalnızca hesapsızken; kapatılınca yeniden açılışta da kapalı', async () => {
+    await init()
+    expect(account.accountState().guestNudge).toBe(false)
+    expect(account.continueAsGuest().guestNudge).toBe(true)
+    expect(account.dismissNudge().guestNudge).toBe(false)
+    await init()
+    expect(account.accountState()).toMatchObject({ status: 'guest', guestNudge: false })
+  })
+
+  it('hesapsızken hesap açınca sayım "hesaplı" olur; çıkışta yine giriş ekranı gelir', async () => {
+    await init()
+    account.continueAsGuest()
+    await vi.waitFor(() => expect(S.installs.size).toBe(1))
+    S.autoconfirm = true
+    await account.signUpAccount({ name: 'Can', email: 'can@ornek.com', password: '12345678', usageStats: false })
+    expect(account.accountState().status).toBe('signedIn')
+    await vi.waitFor(() => expect(only()[1]).toMatchObject({ member: true, wasGuest: true }))
+    expect(S.installs.size).toBe(1)
+    await account.signOutAccount()
+    expect(account.accountState().status).toBe('signedOut')
+    await init()
+    expect(account.accountState().status).toBe('signedOut')
+  })
+
+  it('ilk giriş soruları: tanınmayan seçenek ve fazla metin atılır, bir kez sorulur', async () => {
+    await init()
+    account.continueAsGuest()
+    const st = await account.submitSurvey({
+      purpose: ['game', 'bogus', 'game'],
+      orgSize: 'huge',
+      orgName: '  Kuzey\nStüdyo ' + 'x'.repeat(200),
+      heard: 'other',
+      heardOther: 'bir podcast'
+    })
+    expect(st.survey).toBe(false)
+    const sv = [...S.surveys.values()][0]
+    expect(sv).toMatchObject({ p_purpose: ['game'], p_org_size: null, p_heard: 'other', p_heard_other: 'bir podcast', p_member: false })
+    expect(String(sv.p_org_name)).toMatch(/^Kuzey Stüdyo x+$/)
+    expect(String(sv.p_org_name)).toHaveLength(80)
+    await init()
+    expect(account.accountState().survey).toBe(false)
+  })
+
+  it('geçilen ya da boş bırakılan sorular gönderilmez', async () => {
+    await init()
+    account.continueAsGuest()
+    expect((await account.submitSurvey({ purpose: [], orgName: '   ' })).survey).toBe(false)
+    expect((await account.submitSurvey(null)).survey).toBe(false)
+    expect(S.surveys.size).toBe(0)
+  })
+
+  it('sunucuya ulaşılamazsa yanıtlar saklanır, kullanıcı beklemez; sonraki sayımda gider', async () => {
+    await init()
+    account.continueAsGuest()
+    await vi.waitFor(() => expect(S.installs.size).toBe(1))
+    S.down = true
+    expect((await account.submitSurvey({ purpose: ['learning'] })).survey).toBe(false)
+    expect(S.surveys.size).toBe(0)
+    S.down = false
+    await account.pingInstall(false)
+    expect([...S.surveys.values()][0]).toMatchObject({ p_purpose: ['learning'] })
+    expect(JSON.parse(fs.readFileSync(installFile, 'utf8')).queued).toBeUndefined()
+  })
+
+  it('sayım kapatılınca kayıt ve yanıtlar sunucudan silinir, kimlik yenilenir; çevrimdışıysa sonra silinir', async () => {
+    await init()
+    account.continueAsGuest()
+    await vi.waitFor(() => expect(S.installs.size).toBe(1))
+    const [oldId] = only()
+    await account.submitSurvey({ purpose: ['mod'] })
+    S.down = true
+    expect((await account.setAnonStats(false)).anonStats).toBe(false)
+    expect(S.installs.size).toBe(1)
+    S.down = false
+    await account.activeCheck()
+    await vi.waitFor(() => expect(S.installs.size).toBe(0))
+    expect(S.surveys.size).toBe(0)
+    // Kapalıyken hiçbir sayım gitmez
+    const pings = () => S.guestCalls.filter((c) => c.fn === 'af_guest_ping').length
+    const n = pings()
+    await account.pingInstall(true)
+    await init()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(pings()).toBe(n)
+    // Yeniden açınca yeni bir kimlikle sayılır
+    expect((await account.setAnonStats(true)).anonStats).toBe(true)
+    expect(S.installs.size).toBe(1)
+    expect(only()[0]).not.toBe(oldId)
+  })
+
+  it('hesapla açıkken de sayılır; yönetici özeti yalnızca yöneticiye', async () => {
+    await signedUp()
+    await vi.waitFor(() => expect(only()?.[1]).toMatchObject({ member: true, wasGuest: false }))
+    await expect(account.adminInstalls()).rejects.toThrow()
+    ;[...S.users.values()][0].role = 'admin'
+    const r = await account.adminInstalls()
+    expect(r).toMatchObject({ installs: 1, members: 1, guests: 0, converted: 0, purpose: { game: 2, mod: 1 }, versions: {}, heardOther: [] })
+    expect(r.orgs).toEqual([{ name: 'Kuzey', size: 'solo', member: false, at: '2026-12-01' }])
   })
 })
 

@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Ayarlar → Hesabım: ad, sayfa paylaşımı, bulut yedeği, şifre, çıkış ve hesabı silme. Yöneticiye kullanıcı listesi de görünür.
+// Ayarlar → Hesabım: ad, sayfa paylaşımı, anonim sayım, bulut yedeği, şifre, çıkış ve hesabı silme. Yöneticiye kullanıcı
+// listesi ve kurulum özeti de görünür. Hesapsız kullanana hesabın ne kazandırdığı ve hesap açma / giriş düğmeleri.
 import { CardHead } from './overlay'
 import { useEffect, useState } from 'react'
 import { L } from '../../../shared/i18n'
 import { useStore } from '../store'
 import { useAccount } from './AccountGate'
+import AdminInstallsView from './AdminInstalls'
 import AdminUsers from './AdminUsers'
 import CloudCard from './CloudCard'
+import { Icon } from './icons'
 import { AsyncButton, Field, TextInput, Toggle } from './ui'
 
 const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(L('tr-TR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' }) : '')
@@ -19,7 +22,8 @@ export default function AccountSettings() {
   const [password, setPassword] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   useEffect(() => setName(user?.name ?? ''), [user?.name])
-  if (!acct || !user) return null
+  if (!acct) return null
+  if (!user) return acct.state.status === 'guest' ? <GuestAccount /> : null
   const { state, setState } = acct
   const offline = state.status === 'offline'
 
@@ -79,6 +83,7 @@ export default function AccountSettings() {
             }}
           />
         </Field>
+        <AnonToggle />
         <p className="dim small">
           {L('Neyin saklandığı: ', 'What is stored: ')}
           <a href={state.privacyUrl} target="_blank" rel="noreferrer">
@@ -152,7 +157,91 @@ export default function AccountSettings() {
         </div>
       </section>
 
+      {user.admin && <AdminInstallsView />}
       {user.admin && <AdminUsers />}
+    </>
+  )
+}
+
+/** Anonim kurulum sayımı: hesaplı ya da hesapsız, her kurulumda */
+function AnonToggle() {
+  const acct = useAccount()
+  const { toast } = useStore()
+  // Web sürümünde kurulum yok (ana süreç durumu göndermez)
+  if (!acct || acct.state.anonStats === undefined) return null
+  return (
+    <Field
+      label={L('Anonim kurulum sayımı', 'Anonymous install count')}
+      help={L(
+        'Açıkken günde bir kez bu kurulumun rastgele kimliği, AssetForge sürümü, işletim sistemi, arayüz dili ve hesapla mı açık olduğu gönderilir; ad, e-posta ve dosya gitmez. Kapatınca bu kurulumun sunucudaki kaydı ve ilk giriş yanıtları silinir.',
+        'When on, once a day this install’s random id, AssetForge version, operating system, interface language and whether it is signed in are sent; no name, email or files. Turning it off deletes this install’s record and first-run answers from the server.'
+      )}
+    >
+      <Toggle
+        value={acct.state.anonStats !== false}
+        label={L('Kaç kişinin kullandığını saymaya katıl', 'Count this install')}
+        onChange={(v) =>
+          void window.forge.account.setAnon(v).then(acct.setState, (e: Error) => {
+            toast(e.message, 'error')
+          })
+        }
+      />
+    </Field>
+  )
+}
+
+/** Hesapsız kullanırken: hesabın ne kazandırdığı, hesap açma / giriş ve anonim sayım */
+function GuestAccount() {
+  const acct = useAccount()
+  if (!acct) return null
+  const perks: [Parameters<typeof Icon>[0]['name'], string][] = [
+    [
+      'cloud',
+      L(
+        'Projelerin ve tercihlerin buluta yedeklenir: bilgisayar değişse ya da bozulsa da kaybolmaz.',
+        'Your projects and preferences are backed up to the cloud: they survive a new or broken computer.'
+      )
+    ],
+    ['download', L('Başka bir bilgisayarda aynı hesapla açıp kaldığın yerden devam edersin.', 'Sign in on another computer and carry on where you left off.')],
+    ['check', L('API anahtarların, dosyaların ve ürettiklerin yine bu bilgisayarda kalır.', 'Your API keys, files and generated assets still stay on this computer.')]
+  ]
+  return (
+    <>
+      <section className="card">
+        <CardHead
+          title={L('Hesabım', 'My account')}
+          desc={L('Hesapsız kullanıyorsun: projelerin yalnız bu bilgisayarda.', 'You are using AssetForge without an account: your projects live only on this computer.')}
+        />
+        <p className="small" style={{ margin: '0 0 8px' }}>
+          {L('Ücretsiz bir hesapla:', 'With a free account:')}
+        </p>
+        <ul className="guest-perks">
+          {perks.map(([icon, text]) => (
+            <li key={icon}>
+              <Icon name={icon} size={14} />
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="row wrap" style={{ marginTop: 12 }}>
+          <button className="btn primary" onClick={() => acct.openSignIn('signUp')}>
+            {L('Ücretsiz hesap oluştur', 'Create a free account')}
+          </button>
+          <button className="btn ghost" onClick={() => acct.openSignIn('signIn')}>
+            {L('Hesabım var, giriş yap', 'I have an account, sign in')}
+          </button>
+        </div>
+      </section>
+      <section className="card">
+        <CardHead title={L('Gizlilik', 'Privacy')} />
+        <AnonToggle />
+        <p className="dim small">
+          {L('Neyin gönderildiği: ', 'What is sent: ')}
+          <a href={acct.state.privacyUrl} target="_blank" rel="noreferrer">
+            {L('Gizlilik bildirimi', 'Privacy notice')}
+          </a>
+        </p>
+      </section>
     </>
   )
 }

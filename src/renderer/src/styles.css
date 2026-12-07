@@ -3187,6 +3187,76 @@ a.btn {
   border-radius: 11px;
   font-size: 14px;
 }
+/* Hesapsız kullanırken uygulamanın üstünde açılan giriş / kayıt ekranı */
+.gate.gate-over {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  height: auto;
+}
+.gate-card {
+  position: relative;
+}
+.gate-close {
+  position: fixed;
+  top: 16px;
+  right: 18px;
+  z-index: 1;
+}
+.gate-guest {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+.gate-guest .gate-submit {
+  margin-top: 0;
+}
+.gate-guest p {
+  margin: 0;
+  line-height: 1.5;
+}
+.gate-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+.gate-or::before,
+.gate-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+/* İlk giriş soruları */
+.survey {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.survey fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.survey legend {
+  padding: 0;
+  margin-bottom: 2px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.survey .chip-row {
+  flex-wrap: wrap;
+}
+.survey-note {
+  margin-right: auto;
+  max-width: 46ch;
+}
 .gate-links {
   display: flex;
   justify-content: space-between;
@@ -3282,6 +3352,120 @@ a.btn {
   font-family: var(--font-display);
   font-size: 22px;
   font-variant-numeric: tabular-nums;
+}
+/* Hesapsız kullanırken ilk üretimden sonra bir kez */
+.guest-nudge {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 60;
+  width: min(380px, calc(100vw - 40px));
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line2);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.8);
+  animation: nudge-in 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@keyframes nudge-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.guest-nudge-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(255, 106, 43, 0.14);
+  color: var(--accent2);
+}
+.guest-nudge b {
+  font-size: 13px;
+}
+.guest-nudge p {
+  margin: 4px 0 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.guest-nudge-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.admin-bars-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 14px 24px;
+  margin-top: 6px;
+}
+.admin-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.admin-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 3ch;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.admin-bar-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-bar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+.admin-bar-track span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.admin-bar-n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.admin-orgs {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.guest-perks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.guest-perks li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.guest-perks li svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent2);
 }
 .admin-table td {
   vertical-align: top;

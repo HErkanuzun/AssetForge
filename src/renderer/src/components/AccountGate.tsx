@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Üyelik kapısı: sunucu tanımlıysa uygulama giriş yapılmadan açılmaz. Giriş, kayıt, e-postadaki kodla doğrulama ve
-// şifre sıfırlama burada; giriş yapılınca uygulamanın kendisi (StoreProvider + App) yüklenir. Asıl denetim ana süreçte:
-// girişten önce yalnızca hesap, güncelleme ve tanılama işlemleri çalışır.
+// Üyelik kapısı: sunucu tanımlıysa uygulama giriş ekranıyla açılır. Giriş, kayıt, e-postadaki kodla doğrulama ve
+// şifre sıfırlama burada; "Hesapsız devam et" de uygulamayı açar (her yerel özellik çalışır). Giriş yapılınca ya da
+// hesapsız devam edilince uygulamanın kendisi (StoreProvider + App) yüklenir. Asıl denetim ana süreçte: girişten önce
+// yalnızca hesap, güncelleme ve tanılama işlemleri çalışır. Hesapsız kullanan sonradan uygulamanın içinden hesap açabilir.
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { AccountResult, AccountState } from '../../../shared/types'
 import { L } from '../../../shared/i18n'
@@ -9,20 +10,24 @@ import { ForgeMark, Icon } from './icons'
 import { DOCS_URL } from '../../../shared/docs'
 import { getLang } from '../../../shared/i18n'
 import { BUILTIN_FEED, pickText, type NewsFeed, type NewsKind } from '../../../shared/news'
+import WelcomeSurvey from './WelcomeSurvey'
 
 interface AccountCtxValue {
   state: AccountState
   setState: (s: AccountState) => void
+  /** Hesapsız kullanırken giriş / kayıt ekranını uygulamanın üstünde açar */
+  openSignIn: (mode?: 'signIn' | 'signUp') => void
 }
 const AccountCtx = createContext<AccountCtxValue | null>(null)
 /** Hesap durumu (üyelik kapalıysa required: false) */
 export const useAccount = (): AccountCtxValue | null => useContext(AccountCtx)
 
-export const accountOpen = (s: AccountState) => !s.required || s.status === 'signedIn' || s.status === 'offline' || s.status === 'checking'
+export const accountOpen = (s: AccountState) => !s.required || s.status === 'signedIn' || s.status === 'offline' || s.status === 'checking' || s.status === 'guest'
 
 export default function AccountGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AccountState | null>(null)
   const [failed, setFailed] = useState(false)
+  const [asked, setAsked] = useState<'signIn' | 'signUp' | null>(null)
   useEffect(() => {
     let alive = true
     window.forge.account
@@ -35,16 +40,41 @@ export default function AccountGate({ children }: { children: ReactNode }) {
       off()
     }
   }, [])
+  // Hesap açıldı ya da giriş yapıldı: uygulamanın üstündeki giriş ekranı kapanır
+  const status = state?.status
+  useEffect(() => {
+    if (status !== 'guest') setAsked(null)
+  }, [status])
   // Durum okunamadıysa uygulama açılır; girişin denetimi zaten ana süreçte
   if (failed) return <>{children}</>
   if (!state) return <div className="gate-loading">{<span className="spinner" />}</div>
-  return <AccountCtx.Provider value={{ state, setState }}>{accountOpen(state) ? children : <SignIn state={state} onState={setState} />}</AccountCtx.Provider>
+  const open = accountOpen(state)
+  // Web'den bağlananlar ana bilgisayarın hesabını görmez (durum 'off'); sorular yalnızca masaüstünde
+  const ask = open && !!state.survey && state.required && !window.forge.isWeb && state.status !== 'checking'
+  return (
+    <AccountCtx.Provider value={{ state, setState, openSignIn: (m) => setAsked(m ?? 'signUp') }}>
+      {open ? children : <SignIn state={state} onState={setState} />}
+      {open && state.status === 'guest' && asked && <SignIn state={state} onState={setState} initial={asked} onClose={() => setAsked(null)} />}
+      {ask && !asked && <WelcomeSurvey guest={state.status === 'guest'} onDone={setState} />}
+    </AccountCtx.Provider>
+  )
 }
 
 type Mode = 'signIn' | 'signUp' | 'verify' | 'forgot' | 'reset'
 
-function SignIn({ state, onState }: { state: AccountState; onState: (s: AccountState) => void }) {
-  const [mode, setMode] = useState<Mode>('signIn')
+function SignIn({
+  state,
+  onState,
+  initial = 'signIn',
+  onClose
+}: {
+  state: AccountState
+  onState: (s: AccountState) => void
+  initial?: 'signIn' | 'signUp'
+  /** Hesapsız kullanırken uygulamanın üstünde açıldı: kapatılabilir, "Hesapsız devam et" gösterilmez */
+  onClose?: () => void
+}) {
+  const [mode, setMode] = useState<Mode>(initial)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -103,6 +133,8 @@ function SignIn({ state, onState }: { state: AccountState; onState: (s: AccountS
     else void run(() => window.forge.account.setPassword(password))
   }
 
+  const guest = () => run(async () => onState(await window.forge.account.guest()))
+
   const resend = () =>
     run(async () => {
       if (verifyKind === 'recovery') await window.forge.account.recover(email)
@@ -120,17 +152,27 @@ function SignIn({ state, onState }: { state: AccountState; onState: (s: AccountS
 
   const lead = {
     signIn: L('Kaldığın yerden devam et. Projelerin ve ayarların seni bekliyor.', 'Pick up where you left off. Your projects and settings are waiting.'),
-    signUp: L('Bir dakikada hazır: ücretsiz, açık kaynak, kart gerekmez.', 'Ready in a minute: free, open source, no card needed.'),
+    signUp: onClose
+      ? L(
+          'Projelerin şu an yalnız bu bilgisayarda. Ücretsiz hesapla buluta yedeklenir, başka bilgisayarda kaldığın yerden devam edersin.',
+          'Your projects are only on this computer right now. With a free account they are backed up to the cloud and you can carry on from another computer.'
+        )
+      : L('Bir dakikada hazır: ücretsiz, açık kaynak, kart gerekmez.', 'Ready in a minute: free, open source, no card needed.'),
     verify: '',
     forgot: L('E-posta adresine bir sıfırlama kodu gönderelim.', 'We will send a reset code to your email address.'),
     reset: L('En az 8 karakterlik yeni bir şifre seç.', 'Choose a new password of at least 8 characters.')
   }[mode]
 
   return (
-    <div className="gate">
+    <div className={`gate${onClose ? ' gate-over' : ''}`} role={onClose ? 'dialog' : undefined} aria-modal={onClose ? true : undefined}>
       <GateStory />
       <main className="gate-panel">
         <form className="gate-card" onSubmit={submit}>
+          {onClose && (
+            <button type="button" className="btn ghost small gate-close" onClick={onClose}>
+              <Icon name="back" size={14} /> {L('Uygulamaya dön', 'Back to the app')}
+            </button>
+          )}
           <div className="gate-brand gate-brand-compact">
             <ForgeMark size={36} />
             <b>AssetForge</b>
@@ -266,6 +308,23 @@ function SignIn({ state, onState }: { state: AccountState; onState: (s: AccountS
               </button>
             )}
           </div>
+          {!onClose && (mode === 'signIn' || mode === 'signUp') && (
+            <div className="gate-guest">
+              <span className="gate-or small">{L('ya da', 'or')}</span>
+              <button type="button" className="btn ghost gate-submit" disabled={busy} onClick={() => void guest()}>
+                {L('Hesapsız devam et', 'Continue without an account')}
+              </button>
+              <p className="dim small">
+                {L(
+                  'Her özellik açık. Hesap istediğinde Ayarlar → Hesabım’dan açarsın: projelerin buluta yedeklenir. Hesapsızken yalnızca bu kurulumun anonim sayımı gider (rastgele kimlik, sürüm, sistem, dil; ad ve e-posta yok, Ayarlar’dan kapatılır).',
+                  'Every feature works. Open an account later from Settings → My account to back up your projects. Without an account only an anonymous count of this install is sent (a random id, version, system, language; no name or email; turn it off in Settings).'
+                )}{' '}
+                <a href={state.privacyUrl} target="_blank" rel="noreferrer">
+                  {L('Gizlilik', 'Privacy')}
+                </a>
+              </p>
+            </div>
+          )}
           <p className="gate-trust small">
             <Icon name="check" size={12} /> {L('Anahtarların ve dosyaların bu bilgisayarda kalır', 'Your keys and files stay on this computer')}
           </p>

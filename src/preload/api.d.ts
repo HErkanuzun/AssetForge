@@ -6,6 +6,7 @@ import type {
   AccountResult,
   AccountSignUp,
   AccountState,
+  AdminInstalls,
   AdminUserRow,
   GameData,
   GameDataTable,
@@ -47,6 +48,7 @@ import type {
   Project,
   SettingsPatch,
   SettingsPublic,
+  SurveyAnswers,
   UeNode,
   UpdateState,
   WebMe,
@@ -402,6 +404,16 @@ export interface ForgeApi {
     signOut(): Promise<AccountState>
     remove(): Promise<AccountState>
     admin(): Promise<AdminUserRow[]>
+    /** Yönetici: anonim kurulum sayımı ve ilk giriş sorularının özeti */
+    adminInstalls(): Promise<AdminInstalls>
+    /** Giriş ekranında "Hesapsız devam et" */
+    guest(): Promise<AccountState>
+    /** İlk giriş soruları; null: geçildi */
+    survey(answers: SurveyAnswers | null): Promise<AccountState>
+    /** Anonim sayımı aç / kapat (kapatınca sunucudaki kayıt silinir) */
+    setAnon(on: boolean): Promise<AccountState>
+    /** Hesapsızken çıkan "hesap aç" kartı kapatıldı */
+    nudged(): Promise<AccountState>
     /** Sayfa açılışı (yalnızca kullanıcı paylaşmayı kabul ettiyse gönderilir) */
     track(page: string): Promise<void>
     /** Giriş ekranının duyuruları ve üyelik planları (belge sitesindeki news.json; internet yoksa son indirilen ya da yerleşik içerik) */
