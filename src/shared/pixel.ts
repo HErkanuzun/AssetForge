@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Piksel Atölyesi: palet tabanlı, kare kare animasyonlu sprite belgeleri. Çizim işlemleri, renk azaltma, sprite
 // sheet düzeni, Aseprite uyumlu JSON ve hareketli GIF kodlayıcı. Saf TypeScript (arayüz, ana süreç ve testler).
-import type { PixelDoc } from './types'
+import type { PixelDoc, PixelTag, TagDirection } from './types'
 import { newId } from './design'
 import { L } from './i18n'
 
@@ -132,6 +132,9 @@ export function normalizePixelDoc(v: unknown): PixelDoc {
   const h = dim(r.h)
   const palette = normalizePalette(r.palette)
   const frames = (Array.isArray(r.frames) ? r.frames.slice(0, MAX_FRAMES) : []).map((f) => encodeFrame(decodeFrame(f, w * h, palette.length)))
+  const n = frames.length || 1
+  const durations = normalizeDurations(r.durations, n)
+  const tags = normalizeTags(r.tags, n)
   return {
     id: typeof r.id === 'string' && /^[\w-]{1,80}$/.test(r.id) ? r.id : newId('px'),
     name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 80) : L('Sprite', 'Sprite'),
@@ -140,12 +143,102 @@ export function normalizePixelDoc(v: unknown): PixelDoc {
     palette,
     frames: frames.length ? frames : [encodeFrame(new Uint8Array(w * h))],
     fps: typeof r.fps === 'number' && Number.isFinite(r.fps) ? clamp(Math.round(r.fps), 1, 30) : 8,
+    ...(durations ? { durations } : {}),
+    ...(tags ? { tags } : {}),
     at: typeof r.at === 'number' ? r.at : 0
   }
 }
 
 export function newPixelDoc(name: string, w: number, h: number, palette: string[]): PixelDoc {
   return normalizePixelDoc({ name, w, h, palette, frames: [], fps: 8, at: Date.now() })
+}
+
+// ---------------------------------------------------------------------------
+// Kare süreleri ve animasyon etiketleri
+
+export const TAG_DIRECTIONS: TagDirection[] = ['forward', 'reverse', 'pingpong']
+
+export const MIN_MS = 10
+export const MAX_MS = 5000
+export const MAX_TAGS = 32
+
+/** Kare süresi (ms); 0 ya da eksikse belgenin FPS'i */
+export function frameMs(durations: number[] | undefined, i: number, fps: number): number {
+  const d = durations?.[i]
+  return d && d > 0 ? d : Math.round(1000 / Math.max(1, fps))
+}
+
+export function normalizeDurations(v: unknown, n: number): number[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  const out = Array.from({ length: n }, (_, i) => {
+    const d = v[i]
+    return typeof d === 'number' && Number.isFinite(d) && d > 0 ? clamp(Math.round(d), MIN_MS, MAX_MS) : 0
+  })
+  return out.some((d) => d > 0) ? out : undefined
+}
+
+export function normalizeTags(v: unknown, n: number): PixelTag[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  const out: PixelTag[] = []
+  for (const t of v) {
+    if (!t || typeof t !== 'object' || out.length >= MAX_TAGS) continue
+    const r = t as Record<string, unknown>
+    const name =
+      typeof r.name === 'string'
+        ? r.name
+            .replace(/[^\p{L}\p{N} _-]/gu, '')
+            .trim()
+            .slice(0, 40)
+        : ''
+    const a = typeof r.from === 'number' && Number.isFinite(r.from) ? Math.round(r.from) : -1
+    const b = typeof r.to === 'number' && Number.isFinite(r.to) ? Math.round(r.to) : -1
+    if (!name || a < 0 || b < a || b >= n) continue
+    out.push({ name, from: a, to: b, dir: TAG_DIRECTIONS.includes(r.dir as TagDirection) ? (r.dir as TagDirection) : 'forward' })
+  }
+  return out.length ? out : undefined
+}
+
+/**
+ * Zaman çizelgesinde kare ekleme/silme: süreler karelerle birlikte kayar, etiket aralıkları yeni dizine göre
+ * genişler, daralır ya da (bütün kareleri silinince) düşer.
+ */
+export function spliceTimeline(
+  t: { n: number; durations?: number[]; tags?: PixelTag[] },
+  at: number,
+  remove: number,
+  insert: number,
+  insertMs: number[] = []
+): { durations?: number[]; tags?: PixelTag[] } {
+  const d = Array.from({ length: t.n }, (_, i) => t.durations?.[i] ?? 0)
+  d.splice(at, remove, ...Array.from({ length: insert }, (_, i) => insertMs[i] ?? 0))
+  const n = t.n - remove + insert
+  const map = (i: number, end: boolean): number => {
+    if (i < at) return i
+    if (i >= at + remove) return i - remove + insert
+    // Silinen kare: başlangıç ileri, bitiş geri kayar
+    return end ? at - 1 : at + insert
+  }
+  const tags: PixelTag[] = []
+  for (const g of t.tags ?? []) {
+    let from = map(g.from, false)
+    let to = map(g.to, true)
+    // Etiketin hemen sonuna eklenen kareler etikete katılır (ör. yürüyüşe yeni kare)
+    if (insert && !remove && at === g.to + 1) to += insert
+    from = Math.max(0, from)
+    to = Math.min(n - 1, to)
+    if (to >= from) tags.push({ ...g, from, to })
+  }
+  return { durations: normalizeDurations(d, n), tags: tags.length ? tags : undefined }
+}
+
+/** Oynatma sırası: etiketin yönüne göre kare dizinleri (pingpong uçları tekrarlamaz) */
+export function playOrder(n: number, tag?: PixelTag | null): number[] {
+  const a = tag ? clamp(tag.from, 0, n - 1) : 0
+  const b = tag ? clamp(tag.to, a, n - 1) : n - 1
+  const fwd = Array.from({ length: b - a + 1 }, (_, i) => a + i)
+  if (!tag || tag.dir === 'forward') return fwd
+  if (tag.dir === 'reverse') return fwd.reverse()
+  return fwd.length > 2 ? [...fwd, ...fwd.slice(1, -1).reverse()] : fwd
 }
 
 // ---------------------------------------------------------------------------
@@ -387,9 +480,11 @@ export function sheetRgba(frames: Uint8Array[], doc: { w: number; h: number; pal
   return { layout, rgba }
 }
 
-/** Aseprite "array" biçiminde JSON (Godot, Phaser, Unity içe aktarıcıları okur) */
-export function sheetJson(name: string, image: string, layout: SheetLayout, fps: number, scale: number) {
-  const ms = Math.round(1000 / fps)
+/** Aseprite "array" biçiminde JSON (Godot, Phaser, Unity içe aktarıcıları okur); kare süreleri ve etiketlerle */
+export function sheetJson(name: string, image: string, layout: SheetLayout, fps: number, scale: number, durations?: number[], tags?: PixelTag[]) {
+  const frameTags = tags?.length
+    ? tags.filter((t) => t.to < layout.rects.length).map((t) => ({ name: t.name, from: t.from, to: t.to, direction: t.dir }))
+    : [{ name, from: 0, to: layout.rects.length - 1, direction: 'forward' }]
   return {
     frames: layout.rects.map((r, i) => ({
       filename: `${name} ${i}`,
@@ -398,7 +493,7 @@ export function sheetJson(name: string, image: string, layout: SheetLayout, fps:
       trimmed: false,
       spriteSourceSize: { x: 0, y: 0, w: r.w, h: r.h },
       sourceSize: { w: r.w, h: r.h },
-      duration: ms
+      duration: frameMs(durations, i, fps)
     })),
     meta: {
       app: 'AssetForge Pixel Studio',
@@ -407,7 +502,7 @@ export function sheetJson(name: string, image: string, layout: SheetLayout, fps:
       format: 'RGBA8888',
       size: { w: layout.width, h: layout.height },
       scale: String(scale),
-      frameTags: [{ name, from: 0, to: layout.rects.length - 1, direction: 'forward' }]
+      frameTags
     }
   }
 }
@@ -463,7 +558,7 @@ function lzw(minCode: number, data: Uint8Array): number[] {
   return out
 }
 
-export function encodeGif(frames: Uint8Array[], w: number, h: number, palette: string[], fps: number, scale = 1): Uint8Array {
+export function encodeGif(frames: Uint8Array[], w: number, h: number, palette: string[], fps: number, scale = 1, durations?: number[]): Uint8Array {
   const n = palette.length + 1
   let bits = 1
   while (1 << bits < n) bits++
@@ -484,11 +579,10 @@ export function encodeGif(frames: Uint8Array[], w: number, h: number, palette: s
   b.push(0x21, 0xff, 0x0b)
   for (const ch of 'NETSCAPE2.0') b.push(ch.charCodeAt(0))
   b.push(0x03, 0x01, 0x00, 0x00, 0x00)
-  const delay = Math.max(2, Math.round(100 / fps))
-  for (const f of frames) {
-    // Grafik denetimi: önceki kareyi sil (2), saydam indeks 0
+  for (const [fi, f] of frames.entries()) {
+    // Grafik denetimi: önceki kareyi sil (2), saydam indeks 0; gecikme yüzde bir saniye
     b.push(0x21, 0xf9, 0x04, (2 << 2) | 1)
-    u16(delay)
+    u16(Math.max(2, Math.round(frameMs(durations, fi, fps) / 10)))
     b.push(0, 0)
     b.push(0x2c)
     u16(0)

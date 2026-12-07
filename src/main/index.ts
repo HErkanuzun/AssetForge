@@ -90,7 +90,7 @@ import { saveMusic, sendMusicToUe } from './music'
 import { uiAi, type UiAiRequest } from './ai/uiStudio'
 import { saveUi, sendUiToUe } from './uiStudio'
 import { exportPixel, listPixel, readImage, removePixel, savePixel, type PixelExportFile } from './pixel'
-import { paletteAi, type PaletteAiRequest } from './ai/pixel'
+import { paletteAi, spriteAi, spriteImage, type PaletteAiRequest, type SpriteAiRequest, type SpriteImageRequest } from './ai/pixel'
 import { storyMarkdown } from '../shared/story'
 import { importSounds, listSounds, saveMix } from './sound'
 import { detectTools, openWith, publicTools, revertModelEdit, stopWatching } from './external'
@@ -555,6 +555,8 @@ function registerIpc(): void {
   handle('pixel:export', (name: string, files: PixelExportFile[]) => exportPixel(dir(), String(name ?? ''), files))
   handle('pixel:readImage', (file: string) => readImage(file))
   handle('pixel:palette', (input: PaletteAiRequest) => paletteAi(input))
+  handle('pixel:sprite', (input: SpriteAiRequest) => spriteAi(input))
+  handle('pixel:image', (input: SpriteImageRequest) => spriteImage(dir(), input))
 
   // Dış araçlar (yalnızca masaüstü sahibi): Blender köprüsü, Krita / GIMP / Audacity… ile aç
   handle('external:tools', () => publicTools(detectTools(getSettings().blenderPath, true)))

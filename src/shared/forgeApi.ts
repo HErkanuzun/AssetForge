@@ -57,7 +57,9 @@ export function createApi(b: ForgeBridge): ForgeApi {
       remove: (id) => call('pixel:remove', id),
       export: (name, files) => call('pixel:export', name, files),
       readImage: (file) => call('pixel:readImage', file),
-      palette: (input) => call('pixel:palette', input)
+      palette: (input) => call('pixel:palette', input),
+      sprite: (input) => call('pixel:sprite', input),
+      image: (input) => call('pixel:image', input)
     },
     texture: {
       save: (name, files) => call('texture:save', name, files),

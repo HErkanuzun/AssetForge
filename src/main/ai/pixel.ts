@@ -1,15 +1,36 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Piksel Atölyesi için yapay zekâ: tariften piksel sanatı paleti (kaydetmez)
+// Piksel Atölyesi için yapay zekâ: tariften piksel sanatı paleti, Claude'un doğrudan çizdiği sprite ve animasyon
+// kareleri, görsel modelinden (OpenAI uyumlu ya da Meshy) pikselleştirilecek kaynak görsel
+import fs from 'node:fs'
+import path from 'node:path'
 import { z } from 'zod'
 import type { AiEngine } from '../../shared/aiFill'
-import { MAX_COLORS, normalizePalette, type PaletteAiRequest, type PaletteAiResult } from '../../shared/pixel'
+import { MAX_COLORS, decodeFrame, encodeFrame, normalizePalette, type PaletteAiRequest, type PaletteAiResult } from '../../shared/pixel'
+import {
+  AI_MAX_CELLS,
+  AI_MAX_FRAMES,
+  AI_MAX_SIDE,
+  GRID_ALPHABET,
+  frameToGrid,
+  gridToFrame,
+  spriteImagePrompt,
+  spriteSystem,
+  spriteTask,
+  type SpriteAiRequest,
+  type SpriteAiResult,
+  type SpriteImageRequest,
+  type SpriteImageResult
+} from '../../shared/pixelAi'
 import type { LlmProvider } from '../../shared/types'
 import { aiLang, L } from '../../shared/i18n'
-import { cliProvider, providerFor } from '../settings'
+import { cliProvider, getSettings, providerFor } from '../settings'
 import { bibleContext, structured } from '../providers/claude'
+import { createTask, waitTask } from '../providers/meshy'
+import { openaiImage } from '../providers/openaiMedia'
+import { downloadTo } from '../util'
 import { clipText } from '../../shared/story'
 
-export type { PaletteAiRequest, PaletteAiResult }
+export type { PaletteAiRequest, PaletteAiResult, SpriteAiRequest, SpriteAiResult, SpriteImageRequest, SpriteImageResult }
 
 function providerOf(engine: AiEngine): LlmProvider {
   if (engine === 'claude-code') return cliProvider('claude')
@@ -32,4 +53,100 @@ export async function paletteAi(o: PaletteAiRequest): Promise<PaletteAiResult> {
   const res = await structured(schema, [{ type: 'text', text: system }], [{ type: 'text', text: task }], 'low', 2000, 'prompts', providerOf(o.engine))
   const colors = normalizePalette(res.data.colors).slice(0, count)
   return { name: String(res.data.name ?? '').slice(0, 60) || L('Palet', 'Palette'), colors, note: String(res.data.note ?? ''), usd: res.usd }
+}
+
+// ---------------------------------------------------------------------------
+// Tariften sprite: Claude piksel ızgarasını doğrudan çizer (kaydetmez)
+
+export async function spriteAi(o: SpriteAiRequest): Promise<SpriteAiResult> {
+  const prompt = (o.prompt ?? '').trim()
+  if (!prompt && !o.base) throw new Error(L('Ne çizileceğini yazın', 'Describe what to draw'))
+  const w = Math.round(o.w)
+  const h = Math.round(o.h)
+  if (!(w >= 4 && h >= 4 && w <= AI_MAX_SIDE && h <= AI_MAX_SIDE))
+    throw new Error(
+      L(
+        `Claude en çok ${AI_MAX_SIDE}×${AI_MAX_SIDE} çizer. Daha büyük sprite için görsel modeli yolunu seçin ya da sonra Tuval → Ölçekle ile büyütün.`,
+        `Claude draws up to ${AI_MAX_SIDE}×${AI_MAX_SIDE}. For a larger sprite pick the image model route, or scale it up later with Canvas → Scale.`
+      )
+    )
+  const palette = normalizePalette(o.palette).slice(0, GRID_ALPHABET.length)
+  const frames = Math.min(AI_MAX_FRAMES, Math.max(1, Math.round(o.frames || 1)))
+  if (w * h * frames > AI_MAX_CELLS)
+    throw new Error(
+      L(
+        `Bu boyutta en çok ${Math.max(1, Math.floor(AI_MAX_CELLS / (w * h)))} kare üretilebilir; kare sayısını azaltın.`,
+        `At this size at most ${Math.max(1, Math.floor(AI_MAX_CELLS / (w * h)))} frames can be made; lower the frame count.`
+      )
+    )
+  const baseRows = o.base ? frameToGrid(decodeFrame(o.base, w * h, palette.length), w, h) : undefined
+  const schema = z.object({
+    name: z.string().describe('short sprite name, 1-3 words'),
+    frames: z.array(z.object({ rows: z.array(z.string()).describe(`exactly ${h} strings of exactly ${w} characters`) })).describe(`exactly ${frames} frame${frames > 1 ? 's' : ''}`),
+    note: z.string().describe(`1-2 ${aiLang()} sentences: what you drew and which pixel art choices you made`)
+  })
+  const game = clipText(bibleContext(o.project.bible), 800)
+  const task = spriteTask({
+    prompt: prompt || L('Mevcut çizim', 'The existing drawing'),
+    w,
+    h,
+    palette,
+    kind: o.kind,
+    view: o.view,
+    density: o.density,
+    anim: o.anim,
+    frames,
+    motion: o.motion,
+    baseRows,
+    game
+  })
+  const system = `${spriteSystem(o.outline !== false)}\nAnswer in ${aiLang()} for the name and the note.`
+  const res = await structured(schema, [{ type: 'text', text: system }], [{ type: 'text', text: task }], 'medium', Math.min(32000, 4000 + w * h * frames), 'prompts', providerOf(o.engine))
+  const got = (res.data.frames ?? []).slice(0, frames).map((f) => gridToFrame(f?.rows, w, h, palette.length))
+  const drawn = got.filter((f) => f.some((v) => v !== 0))
+  if (!drawn.length)
+    throw new Error(L('Yapay zekâ boş bir ızgara döndürdü; tarifi biraz daha açık yazıp yeniden deneyin.', 'The AI returned an empty grid; describe it a little more clearly and try again.'))
+  return {
+    name: String(res.data.name ?? '').slice(0, 60) || L('Sprite', 'Sprite'),
+    frames: got.map(encodeFrame),
+    note: String(res.data.note ?? '') + (got.length < frames ? L(` (${got.length}/${frames} kare geldi)`, ` (${got.length}/${frames} frames came back)`) : ''),
+    usd: res.usd
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Görsel modeliyle sprite kaynağı: OpenAI uyumlu (gpt-image vb.) ya da Meshy; pikselleştirmeyi arayüz yapar
+
+function imageProvider(id: string): LlmProvider {
+  const list = getSettings().llmProviders.filter((x) => x.kind === 'openai')
+  const found = id ? list.find((x) => x.id === id) : list[0]
+  if (found) return found
+  throw new Error(
+    L(
+      'OpenAI uyumlu görsel sağlayıcı yok. Ayarlar → Yapay zeka modelleri’nden ekleyin ya da Meshy anahtarı girip Meshy’yi seçin.',
+      'No OpenAI-compatible image provider. Add one under Settings → AI models, or enter a Meshy key and pick Meshy.'
+    )
+  )
+}
+
+export async function spriteImage(dir: string, o: SpriteImageRequest): Promise<SpriteImageResult> {
+  if (!(o.prompt ?? '').trim()) throw new Error(L('Ne çizileceğini yazın', 'Describe what to draw'))
+  const prompt = spriteImagePrompt(o)
+  const out = path.join(dir, 'pixel', 'refs')
+  fs.mkdirSync(out, { recursive: true })
+  const base = `ref_${Date.now().toString(36)}`
+  if (o.source === 'meshy') {
+    const model = 'nano-banana-2'
+    const id = await createTask('text-to-image', { ai_model: model, prompt, aspect_ratio: '1:1', remove_background: o.kind !== 'tile' })
+    const task = await waitTask('text-to-image', id, () => undefined, undefined, 10 * 60 * 1000)
+    const urls = task.image_urls ?? []
+    if (!urls.length) throw new Error(L('Meshy görsel döndürmedi', 'Meshy returned no image'))
+    const files: string[] = []
+    for (const [i, u] of urls.slice(0, 4).entries()) files.push(await downloadTo(u, path.join(out, `${base}_${i + 1}.png`)))
+    return { files, credits: task.consumed_credits ?? 0, model: `Meshy · ${model}` }
+  }
+  const provider = imageProvider(o.source)
+  const model = 'gpt-image-1'
+  const files = await openaiImage({ provider, model, prompt, n: 1, size: '1024x1024', outDir: out, baseName: base })
+  return { files, credits: 0, model: `${provider.name} · ${model}` }
 }

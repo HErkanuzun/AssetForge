@@ -1,49 +1,66 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Piksel Atölyesi: palet tabanlı, kare kare animasyonlu sprite düzenleyici. Kalem, silgi, doldurma, çizgi,
-// dikdörtgen, damlalık, kaydırma, ayna; soğan kabuğu; geri al; görselden ya da üretilenlerden içe aktarma; Claude ile
-// palet; sprite sheet (PNG + Aseprite JSON), ayrı kareler ve hareketli GIF olarak sprites/ altına dışa aktarma.
+// Piksel Atölyesi: palet tabanlı, kare kare animasyonlu sprite düzenleyici. Kalem (pixel-perfect), silgi, doldurma,
+// çizgi, dikdörtgen, dama (dithering) ve gölgelendirme fırçaları, damlalık, kaydırma, ayna; soğan kabuğu; geri al;
+// kontur, kırıntı temizliği, çevirme; tuval boyutu ve piksel yoğunluğu; kare süreleri ve animasyon etiketleri;
+// hareket üretici; ton rampası; yapay zekâ ile sprite ve animasyon; görselden ya da üretilenlerden pikselleştirerek
+// içe aktarma; Claude ile palet; sprite sheet (PNG + Aseprite JSON), ayrı kareler ve hareketli GIF olarak dışa aktarma.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AiEngine } from '../../../shared/aiFill'
 import {
   MAX_COLORS,
   MAX_FRAMES,
+  MAX_MS,
+  MIN_MS,
   PALETTES,
+  PIXEL_MAX,
+  PIXEL_MIN,
   PIXEL_SIZES,
   decodeFrame,
   encodeFrame,
   encodeGif,
   fill,
   flipX,
+  frameMs,
   frameRgba,
   line,
   newPixelDoc,
-  paletteFrom,
-  quantize,
   rect,
   remap,
   removeColor,
   setPx,
   sheetJson,
   sheetRgba,
-  shift
+  playOrder,
+  shift,
+  spliceTimeline
 } from '../../../shared/pixel'
+import { cleanOrphans, ditherPx, flipY, isLCorner, linePoints, outline, pixelizeImage, shadePx, type OutlineMode } from '../../../shared/pixelFx'
 import { L } from '../../../shared/i18n'
-import type { PixelDoc } from '../../../shared/types'
+import type { PixelDoc, PixelTag } from '../../../shared/types'
 import { forgeUrl, useStore } from '../store'
 import { Icon, type IconName } from '../components/icons'
 import { Empty, Modal, PageHead, confirmDialog } from '../components/overlay'
 import { AI_ENGINES, readEngine, saveEngine } from '../components/AiFill'
 import { OpenWith } from '../components/OpenWith'
+import { AiSpriteDialog, TechniqueFields, readTech, techOptions, type Technique } from './PixelAi'
+import { FRAME_ROOM, MenuItem, MotionDialog, PxMenu, RampDialog, ResizeDialog, TagDialog, loadRgba } from './PixelTools'
 import '../sound.css'
 import '../pixel.css'
 
-type Tool = 'pencil' | 'eraser' | 'fill' | 'line' | 'rect' | 'picker' | 'move'
+type Tool = 'pencil' | 'eraser' | 'fill' | 'line' | 'rect' | 'dither' | 'shade' | 'picker' | 'move'
 const TOOLS: { id: Tool; icon: IconName; label: string; key: string }[] = [
   { id: 'pencil', icon: 'edit', label: L('Kalem', 'Pencil'), key: 'B' },
   { id: 'eraser', icon: 'eraser', label: L('Silgi', 'Eraser'), key: 'E' },
   { id: 'fill', icon: 'bucket', label: L('Doldur', 'Fill'), key: 'G' },
   { id: 'line', icon: 'line', label: L('Çizgi', 'Line'), key: 'L' },
   { id: 'rect', icon: 'rect', label: L('Dikdörtgen (Shift: dolu)', 'Rectangle (Shift: filled)'), key: 'R' },
+  { id: 'dither', icon: 'dither', label: L('Dama fırçası: dithering deseni', 'Dither brush: checker pattern'), key: 'D' },
+  {
+    id: 'shade',
+    icon: 'shade',
+    label: L('Gölgelendirme: sol tık paletteki sonraki renge, sağ tık öncekine geçirir', 'Shading: left click moves to the next palette color, right click to the previous'),
+    key: 'S'
+  },
   { id: 'picker', icon: 'dropper', label: L('Damlalık', 'Picker'), key: 'I' },
   { id: 'move', icon: 'move', label: L('Kaydır', 'Move'), key: 'M' }
 ]
@@ -52,7 +69,13 @@ interface Snap {
   frames: Uint8Array[]
   palette: string[]
   cur: number
+  w: number
+  h: number
+  durations?: number[]
+  tags?: PixelTag[]
 }
+
+type Pt = { x: number; y: number }
 
 let lastOpen = ''
 
@@ -73,6 +96,14 @@ export default function PixelPage() {
   const [newOpen, setNewOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [palOpen, setPalOpen] = useState(false)
+  const [aiOpen, setAiOpen] = useState<'new' | 'animate' | null>(null)
+  const [resizeOpen, setResizeOpen] = useState(false)
+  const [motionOpen, setMotionOpen] = useState(false)
+  const [rampOpen, setRampOpen] = useState(false)
+  const [tagEdit, setTagEdit] = useState<{ tag: PixelTag | null; index: number } | null>(null)
+  const [playTag, setPlayTag] = useState('')
+  const [perfect, setPerfect] = useState(() => localStorage.getItem('forge.px.perfect') !== '0')
+  const [allFrames, setAllFrames] = useState(false)
   const undo = useRef<Snap[]>([])
   const redo = useRef<Snap[]>([])
   const bump = () => setTick((t) => t + 1)
@@ -134,8 +165,10 @@ export default function PixelPage() {
     touch()
   }
 
+  useEffect(() => localStorage.setItem('forge.px.perfect', perfect ? '1' : '0'), [perfect])
+
   // ---- geri al
-  const snap = (): Snap => ({ frames: [...frames.current], palette: meta!.palette, cur })
+  const snap = (): Snap => ({ frames: [...frames.current], palette: meta!.palette, cur, w: meta!.w, h: meta!.h, durations: meta!.durations, tags: meta!.tags })
   const pushUndo = () => {
     undo.current.push(snap())
     if (undo.current.length > 80) undo.current.shift()
@@ -143,7 +176,7 @@ export default function PixelPage() {
   }
   const restore = (s: Snap) => {
     frames.current = s.frames
-    setMeta((m) => (m ? { ...m, palette: s.palette } : m))
+    setMeta((m) => (m ? { ...m, palette: s.palette, w: s.w, h: s.h, durations: s.durations, tags: s.tags } : m))
     setCur(Math.min(s.cur, s.frames.length - 1))
     touch()
     bump()
@@ -167,6 +200,31 @@ export default function PixelPage() {
     touch()
     bump()
   }
+  /** Kare ekler/siler; süreler ve etiket aralıkları birlikte kayar (structural içinde çağrılır) */
+  const spliceFrames = (at: number, remove: number, insert: Uint8Array[], ms: number[] = []) => {
+    const m = meta!
+    const tl = spliceTimeline({ n: frames.current.length, durations: m.durations, tags: m.tags }, at, remove, insert.length, ms)
+    const a = [...frames.current]
+    a.splice(at, remove, ...insert)
+    frames.current = a
+    setMeta((x) => (x ? { ...x, durations: tl.durations, tags: tl.tags } : x))
+  }
+  const swapFrames = (i: number, j: number) => {
+    const a = [...frames.current]
+    ;[a[i], a[j]] = [a[j], a[i]]
+    frames.current = a
+    const d = meta!.durations
+    if (d) {
+      const nd = [...d]
+      ;[nd[i], nd[j]] = [nd[j], nd[i]]
+      setMeta((x) => (x ? { ...x, durations: nd } : x))
+    }
+  }
+  /** Seçili kareye (ya da Tüm kareler açıksa hepsine) bir dönüşüm uygular */
+  const applyFrames = (fn: (f: Uint8Array) => Uint8Array) =>
+    structural(() => {
+      frames.current = frames.current.map((f, i) => (allFrames || i === cur ? fn(f) : f))
+    })
 
   // ---- tuval
   const area = useRef<HTMLDivElement>(null)
@@ -208,7 +266,8 @@ export default function PixelPage() {
       g.drawImage(tmp, 0, 0, W, H)
       g.globalAlpha = 1
     }
-    if (onion && cur > 0) put(frames.current[cur - 1], 0.28)
+    if (onion && cur > 0) put(frames.current[cur - 1], 0.3)
+    if (onion && cur < frames.current.length - 1) put(frames.current[cur + 1], 0.14)
     if (frames.current[cur]) put(frames.current[cur], 1)
     if (grid && zoom >= 6) {
       g.strokeStyle = 'rgba(255,255,255,0.07)'
@@ -246,12 +305,29 @@ export default function PixelPage() {
     const r = cv.current!.getBoundingClientRect()
     return { x: Math.floor((e.clientX - r.left) / zoom), y: Math.floor((e.clientY - r.top) / zoom) }
   }
-  const stroke = useRef<{ tool: Tool; v: number; start: { x: number; y: number }; last: { x: number; y: number }; base: Uint8Array; filled: boolean } | null>(null)
+  const stroke = useRef<{ tool: Tool; v: number; dir: 1 | -1; start: Pt; last: Pt; base: Uint8Array; filled: boolean; pts: Pt[] } | null>(null)
   const raf = useRef(0)
   const redraw = () => {
     cancelAnimationFrame(raf.current)
     raf.current = requestAnimationFrame(draw)
   }
+
+  /** Serbest fırça noktası: kalem, silgi, dama, gölge. Pixel-perfect açıksa "L" köşelerini geri alır. */
+  const paint = (s: NonNullable<typeof stroke.current>, data: Uint8Array, p: Pt) => {
+    if (!meta) return
+    const c = { w: meta.w, h: meta.h, data }
+    if (s.tool === 'dither') ditherPx(c, p.x, p.y, s.v, mirror)
+    else if (s.tool === 'shade') shadePx(c, s.base, p.x, p.y, s.dir, meta.palette.length, mirror)
+    else setPx(c, p.x, p.y, s.v, mirror)
+    if (!perfect || (s.tool !== 'pencil' && s.tool !== 'eraser')) return
+    s.pts.push(p)
+    const n = s.pts.length
+    if (n < 3 || !isLCorner(s.pts[n - 3], s.pts[n - 2], s.pts[n - 1])) return
+    const b = s.pts[n - 2]
+    for (const x of mirror ? [b.x, meta.w - 1 - b.x] : [b.x]) if (x >= 0 && x < meta.w && b.y >= 0 && b.y < meta.h) data[b.y * meta.w + x] = s.base[b.y * meta.w + x]
+    s.pts.splice(n - 2, 1)
+  }
+  const freehand = (t: Tool) => t === 'pencil' || t === 'eraser' || t === 'dither' || t === 'shade'
 
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!meta || e.button === 1) return
@@ -259,7 +335,7 @@ export default function PixelPage() {
     const p = at(e)
     const erase = e.button === 2
     const t: Tool = erase && (tool === 'pencil' || tool === 'line' || tool === 'rect' || tool === 'fill') ? (tool === 'pencil' ? 'eraser' : tool) : tool
-    const v = erase || t === 'eraser' ? 0 : color
+    const v = (erase && t !== 'shade') || t === 'eraser' ? 0 : color
     if (t === 'picker') {
       const k = frames.current[cur][p.y * meta.w + p.x]
       if (k) setColor(k)
@@ -277,8 +353,8 @@ export default function PixelPage() {
       bump()
       return
     }
-    if (t === 'pencil' || t === 'eraser') setPx(c, p.x, p.y, v, mirror)
-    stroke.current = { tool: t, v, start: p, last: p, base: data.slice(), filled: e.shiftKey }
+    stroke.current = { tool: t, v, dir: erase ? -1 : 1, start: p, last: p, base: data.slice(), filled: e.shiftKey, pts: [] }
+    if (freehand(t)) paint(stroke.current, data, p)
     try {
       e.currentTarget.setPointerCapture(e.pointerId)
     } catch {
@@ -294,8 +370,9 @@ export default function PixelPage() {
     if (s) {
       const data = frames.current[cur]
       const c = { w: meta.w, h: meta.h, data }
-      if (s.tool === 'pencil' || s.tool === 'eraser') line(c, s.last.x, s.last.y, p.x, p.y, s.v, mirror)
-      else if (s.tool === 'line' || s.tool === 'rect') {
+      if (freehand(s.tool)) {
+        if (p.x !== s.last.x || p.y !== s.last.y) for (const q of linePoints(s.last.x, s.last.y, p.x, p.y).slice(1)) paint(s, data, q)
+      } else if (s.tool === 'line' || s.tool === 'rect') {
         data.set(s.base)
         if (s.tool === 'line') line(c, s.start.x, s.start.y, p.x, p.y, s.v, mirror)
         else rect(c, s.start.x, s.start.y, p.x, p.y, s.v, s.filled || e.shiftKey, mirror)
@@ -334,6 +411,7 @@ export default function PixelPage() {
     const t = TOOLS.find((x) => x.key.toLowerCase() === k)
     if (t) setTool(t.id)
     else if (k === 'x') setMirror((m) => !m)
+    else if (k === 'p') setPerfect((v) => !v)
     else if (k === ',') setCur((c) => Math.max(0, c - 1))
     else if (k === '.') setCur((c) => Math.min(frames.current.length - 1, c + 1))
     else if (e.code === 'Space') {
@@ -442,6 +520,12 @@ export default function PixelPage() {
 
   const pal = meta.palette
   const n = frames.current.length
+  const playTagObj = meta.tags?.find((t) => t.name === playTag) ?? null
+  const tagRows = packTags(meta.tags)
+  const totalMs = (playTagObj ? Array.from({ length: playTagObj.to - playTagObj.from + 1 }, (_, i) => playTagObj.from + i) : frames.current.map((_, i) => i)).reduce(
+    (a, i) => a + frameMs(meta.durations, i, meta.fps),
+    0
+  )
 
   return (
     <div className="page pixel">
@@ -463,6 +547,13 @@ export default function PixelPage() {
           <button className={`px-tool ${grid ? 'on' : ''}`} title={L('Izgara', 'Grid')} onClick={() => setGrid((g) => !g)}>
             <Icon name="grid" size={17} />
           </button>
+          <button
+            className={`px-tool ${perfect ? 'on' : ''}`}
+            title={L('Pixel-perfect kalem (P): serbest çizgilerdeki çift köşeleri siler', 'Pixel-perfect pencil (P): removes doubled corners in freehand lines')}
+            onClick={() => setPerfect((v) => !v)}
+          >
+            <Icon name="perfect" size={17} />
+          </button>
           <span className="px-sep" />
           <button className="px-tool" title={L('Geri al (Ctrl+Z)', 'Undo (Ctrl+Z)')} disabled={!undo.current.length} onClick={doUndo}>
             <Icon name="undo" size={17} />
@@ -483,18 +574,55 @@ export default function PixelPage() {
               </button>
               <button onClick={() => setZoomPref(Math.min(48, zoom + (zoom >= 8 ? 2 : 1)))}>+</button>
             </div>
-            <button
-              className="btn ghost"
-              title={L('Kareyi yatay çevir', 'Flip the frame horizontally')}
-              onClick={() =>
-                structural(() => {
-                  frames.current = frames.current.map((f, i) => (i === cur ? flipX(f, meta.w, meta.h) : f))
-                })
-              }
-            >
-              <Icon name="mirror" size={14} /> {L('Çevir', 'Flip')}
+            <button className="btn ghost" title={L('Tuval boyutu ve piksel yoğunluğu', 'Canvas size and pixel density')} onClick={() => setResizeOpen(true)}>
+              <Icon name="expand" size={14} /> {L('Tuval', 'Canvas')}
             </button>
-            <button className="btn ghost" onClick={() => setImportOpen(true)}>
+            <PxMenu icon="sliders" label={L('Teknikler', 'Techniques')} title={L('Piksel sanatı teknikleri', 'Pixel art techniques')}>
+              {(close) => {
+                const run = (fn: (f: Uint8Array) => Uint8Array) => {
+                  applyFrames(fn)
+                  close()
+                }
+                const ol = (mode: OutlineMode) => run((f) => outline(f, meta.w, meta.h, color, mode))
+                return (
+                  <>
+                    <MenuItem
+                      icon="rect"
+                      label={L('Dış kontur', 'Outer outline')}
+                      hint={L('Seçili renkle, 4 yön (temiz köşeler)', 'Selected color, 4 directions (clean corners)')}
+                      onClick={() => ol('outer4')}
+                    />
+                    <MenuItem
+                      icon="rect"
+                      label={L('Kalın dış kontur', 'Thick outer outline')}
+                      hint={L('Seçili renkle, 8 yön (çaprazlar dahil)', 'Selected color, 8 directions (diagonals too)')}
+                      onClick={() => ol('outer8')}
+                    />
+                    <MenuItem
+                      icon="rect"
+                      label={L('İç kontur', 'Inner outline')}
+                      hint={L('Kenardaki pikseller seçili renge döner', 'Edge pixels turn the selected color')}
+                      onClick={() => ol('inner')}
+                    />
+                    <MenuItem
+                      icon="eraser"
+                      label={L('Kırıntıları temizle', 'Clean stray pixels')}
+                      hint={L('Etrafı tek renk olan tek pikselleri siler', 'Removes single pixels surrounded by one color')}
+                      onClick={() => run((f) => cleanOrphans(f, meta.w, meta.h))}
+                    />
+                    <MenuItem icon="mirror" label={L('Yatay çevir', 'Flip horizontally')} onClick={() => run((f) => flipX(f, meta.w, meta.h))} />
+                    <MenuItem icon="mirror" label={L('Dikey çevir', 'Flip vertically')} onClick={() => run((f) => flipY(f, meta.w, meta.h))} />
+                    <label className="lm-check px-mi-check">
+                      <input type="checkbox" checked={allFrames} onChange={(e) => setAllFrames(e.target.checked)} /> {L(`Bütün karelere uygula (${n})`, `Apply to every frame (${n})`)}
+                    </label>
+                  </>
+                )
+              }}
+            </PxMenu>
+            <button className="btn ghost" title={L('Seçili kareden animasyon kareleri üret', 'Generate animation frames from the selected frame')} onClick={() => setMotionOpen(true)}>
+              <Icon name="anim" size={14} /> {L('Hareket', 'Motion')}
+            </button>
+            <button className="btn ghost" title={L('Görselden pikselleştirerek içe aktar', 'Import from an image by pixelizing it')} onClick={() => setImportOpen(true)}>
               <Icon name="image" size={14} /> {L('Görselden', 'From image')}
             </button>
           </div>
@@ -514,34 +642,71 @@ export default function PixelPage() {
           </div>
           <div className="px-frames">
             <div className="px-strip">
-              {frames.current.map((f, i) => (
-                <button key={i} className={`px-frame ${i === cur ? 'on' : ''}`} onClick={() => setCur(i)}>
-                  <FrameThumb data={f} w={meta.w} h={meta.h} pal={pal} ver={i === cur ? tick : 0} />
-                  <small>{i + 1}</small>
+              <div className="px-timeline" style={{ gridTemplateColumns: `repeat(${n + 1}, 58px)` }}>
+                {(meta.tags ?? []).map((t, i) => (
+                  <button
+                    key={`${t.name}-${i}`}
+                    type="button"
+                    className={`px-tag c${i % 6} ${playTag === t.name ? 'on' : ''}`}
+                    style={{ gridColumn: `${t.from + 1} / ${t.to + 2}`, gridRow: tagRows.rows[i] + 1 }}
+                    title={L(`${t.name}: ${t.from + 1}–${t.to + 1}. kareler · düzenlemek için tıklayın`, `${t.name}: frames ${t.from + 1}–${t.to + 1} · click to edit`)}
+                    onClick={() => setTagEdit({ tag: t, index: i })}
+                  >
+                    <span>{t.name}</span>
+                    {t.dir !== 'forward' && <small>{t.dir === 'pingpong' ? '⇄' : '←'}</small>}
+                  </button>
+                ))}
+                {frames.current.map((f, i) => (
+                  <button key={i} className={`px-frame ${i === cur ? 'on' : ''}`} style={{ gridRow: tagRows.count + 1 }} onClick={() => setCur(i)}>
+                    <FrameThumb data={f} w={meta.w} h={meta.h} pal={pal} ver={i === cur ? tick : 0} />
+                    <small>{i + 1}</small>
+                    {meta.durations?.[i] ? <em>{meta.durations[i]}</em> : null}
+                  </button>
+                ))}
+                <button
+                  className="px-frame add"
+                  style={{ gridRow: tagRows.count + 1 }}
+                  disabled={n >= MAX_FRAMES}
+                  title={L('Boş kare ekle', 'Add a blank frame')}
+                  onClick={() =>
+                    structural(() => {
+                      spliceFrames(cur + 1, 0, [new Uint8Array(meta.w * meta.h)])
+                      setCur(cur + 1)
+                    })
+                  }
+                >
+                  <Icon name="plus" size={16} />
                 </button>
-              ))}
-              <button
-                className="px-frame add"
-                disabled={n >= MAX_FRAMES}
-                title={L('Boş kare ekle', 'Add a blank frame')}
-                onClick={() =>
-                  structural(() => {
-                    frames.current = [...frames.current.slice(0, cur + 1), new Uint8Array(meta.w * meta.h), ...frames.current.slice(cur + 1)]
-                    setCur(cur + 1)
-                  })
-                }
-              >
-                <Icon name="plus" size={16} />
-              </button>
+              </div>
             </div>
             <div className="px-frame-ops">
+              <label className="px-ms" title={L('Bu karenin süresi; boş bırakılırsa FPS’e uyar', 'How long this frame shows; left empty it follows the FPS')}>
+                <input
+                  type="number"
+                  min={MIN_MS}
+                  max={MAX_MS}
+                  step={10}
+                  value={meta.durations?.[cur] || ''}
+                  placeholder={String(frameMs(undefined, cur, meta.fps))}
+                  onChange={(e) => {
+                    const v = Number(e.target.value)
+                    const d = Array.from({ length: n }, (_, i) => meta.durations?.[i] ?? 0)
+                    d[cur] = v > 0 ? Math.min(MAX_MS, Math.max(MIN_MS, Math.round(v))) : 0
+                    setMetaSave({ durations: d.some((x) => x > 0) ? d : undefined })
+                  }}
+                />
+                ms
+              </label>
+              <button className="btn ghost" title={L('Animasyon etiketi ekle (idle, walk…)', 'Add an animation tag (idle, walk…)')} onClick={() => setTagEdit({ tag: null, index: -1 })}>
+                <Icon name="list" size={14} />
+              </button>
               <button
                 className="btn ghost"
                 disabled={n >= MAX_FRAMES}
                 title={L('Kareyi çoğalt', 'Duplicate the frame')}
                 onClick={() =>
                   structural(() => {
-                    frames.current = [...frames.current.slice(0, cur + 1), frames.current[cur].slice(), ...frames.current.slice(cur + 1)]
+                    spliceFrames(cur + 1, 0, [frames.current[cur].slice()], [meta.durations?.[cur] ?? 0])
                     setCur(cur + 1)
                   })
                 }
@@ -554,9 +719,7 @@ export default function PixelPage() {
                 title={L('Sola taşı', 'Move left')}
                 onClick={() =>
                   structural(() => {
-                    const a = [...frames.current]
-                    ;[a[cur - 1], a[cur]] = [a[cur], a[cur - 1]]
-                    frames.current = a
+                    swapFrames(cur - 1, cur)
                     setCur(cur - 1)
                   })
                 }
@@ -569,9 +732,7 @@ export default function PixelPage() {
                 title={L('Sağa taşı', 'Move right')}
                 onClick={() =>
                   structural(() => {
-                    const a = [...frames.current]
-                    ;[a[cur + 1], a[cur]] = [a[cur], a[cur + 1]]
-                    frames.current = a
+                    swapFrames(cur, cur + 1)
                     setCur(cur + 1)
                   })
                 }
@@ -584,7 +745,7 @@ export default function PixelPage() {
                 title={L('Kareyi sil', 'Delete the frame')}
                 onClick={() =>
                   structural(() => {
-                    frames.current = frames.current.filter((_, i) => i !== cur)
+                    spliceFrames(cur, 1, [])
                     setCur(Math.max(0, cur - 1))
                   })
                 }
@@ -596,6 +757,19 @@ export default function PixelPage() {
         </section>
 
         <aside className="px-side">
+          <div className="px-card px-ai-card">
+            <h4>{L('Yapay zekâ', 'AI')}</h4>
+            <button className="btn ai-fill-btn px-ai" onClick={() => setAiOpen('new')}>
+              <Icon name="wand" size={14} /> {L('Tariften sprite', 'Sprite from a description')}
+            </button>
+            <button className="btn ghost px-ai" disabled={!frames.current[cur]?.some((v) => v) || n >= MAX_FRAMES} onClick={() => setAiOpen('animate')}>
+              <Icon name="anim" size={14} /> {L('Bu kareyi canlandır', 'Animate this frame')}
+            </button>
+            <button className="btn ghost px-ai" onClick={() => setPalOpen(true)}>
+              <Icon name="sliders" size={14} /> {L('Claude ile palet', 'Palette with Claude')}
+            </button>
+          </div>
+
           <div className="px-card">
             <h4>
               {L('Palet', 'Palette')} <span>{pal.length}</span>
@@ -662,6 +836,14 @@ export default function PixelPage() {
               </select>
               <button
                 className="lm-x"
+                disabled={pal.length >= MAX_COLORS}
+                title={L('Seçili renkten ton kaydırmalı rampa', 'Hue-shifted ramp from the selected color')}
+                onClick={() => setRampOpen(true)}
+              >
+                <Icon name="sliders" size={12} />
+              </button>
+              <button
+                className="lm-x"
                 disabled={pal.length <= 1}
                 title={L('Seçili rengi sil (o renkli pikseller en yakın renge geçer)', 'Remove the selected color (its pixels move to the nearest color)')}
                 onClick={() =>
@@ -680,9 +862,6 @@ export default function PixelPage() {
                 <Icon name="trash" size={12} />
               </button>
             </div>
-            <button className="btn ai-fill-btn px-ai" onClick={() => setPalOpen(true)}>
-              <Icon name="wand" size={14} /> {L('Claude ile palet', 'Palette with Claude')}
-            </button>
           </div>
 
           <div className="px-card">
@@ -692,12 +871,26 @@ export default function PixelPage() {
                 <Icon name={playing ? 'pause' : 'play'} size={10} />
               </button>
             </h4>
-            <Preview frames={frames.current} cur={cur} w={meta.w} h={meta.h} pal={pal} fps={meta.fps} playing={playing} tick={tick} />
-            <label className="px-fps">
+            <Preview frames={frames.current} cur={cur} w={meta.w} h={meta.h} pal={pal} fps={meta.fps} durations={meta.durations} tag={playTagObj} playing={playing} tick={tick} />
+            {(meta.tags?.length ?? 0) > 0 && (
+              <label className="px-exp-row">
+                {L('Oynat', 'Play')}
+                <select value={playTagObj?.name ?? ''} onChange={(e) => setPlayTag(e.target.value)}>
+                  <option value="">{L(`Bütün kareler (${n})`, `Every frame (${n})`)}</option>
+                  {meta.tags!.map((t, i) => (
+                    <option key={i} value={t.name}>
+                      {t.name} · {t.from + 1}–{t.to + 1}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className="px-fps" title={L('Süresi ayrıca verilmemiş karelerin hızı', 'Speed of frames without their own duration')}>
               FPS
-              <input type="range" min={1} max={24} value={meta.fps} onChange={(e) => setMetaSave({ fps: Number(e.target.value) })} />
+              <input type="range" min={1} max={30} value={meta.fps} onChange={(e) => setMetaSave({ fps: Number(e.target.value) })} />
               <b>{meta.fps}</b>
             </label>
+            <span className="px-dim">{L(`Toplam ${(totalMs / 1000).toFixed(2)} sn`, `Total ${(totalMs / 1000).toFixed(2)} s`)}</span>
           </div>
 
           <ExportCard doc={meta} frames={frames.current} />
@@ -717,10 +910,108 @@ export default function PixelPage() {
               setMeta((m) => (m ? { ...m, palette } : m))
             }
             if (asNew && n < MAX_FRAMES) {
-              frames.current = [...frames.current.slice(0, cur + 1), data, ...frames.current.slice(cur + 1)]
+              spliceFrames(cur + 1, 0, [data])
               setCur(cur + 1)
             } else frames.current = frames.current.map((f, i) => (i === cur ? data : f))
           })
+        }
+      />
+      <AiSpriteDialog
+        open={aiOpen !== null}
+        start={aiOpen ?? 'new'}
+        onClose={() => setAiOpen(null)}
+        doc={meta}
+        frame={frames.current[cur] ?? null}
+        room={FRAME_ROOM(n)}
+        onNew={(d) => void create(d)}
+        onAdd={(list, tagName, replaceFirst) =>
+          structural(() => {
+            const at = replaceFirst ? cur : cur + 1
+            const fit = list.slice(0, FRAME_ROOM(n) + (replaceFirst ? 1 : 0))
+            const tl = spliceTimeline({ n, durations: meta.durations, tags: meta.tags }, at, replaceFirst ? 1 : 0, fit.length)
+            const a = [...frames.current]
+            a.splice(at, replaceFirst ? 1 : 0, ...fit)
+            frames.current = a
+            const tags = tagName ? [...(tl.tags ?? []), { name: uniqueTag(tagName, tl.tags), from: at, to: at + fit.length - 1, dir: 'forward' as const }] : tl.tags
+            setMeta((m) => (m ? { ...m, durations: tl.durations, tags } : m))
+            setCur(at)
+            if (tagName) setPlayTag(uniqueTag(tagName, tl.tags))
+          })
+        }
+      />
+      <ResizeDialog
+        open={resizeOpen}
+        onClose={() => setResizeOpen(false)}
+        w={meta.w}
+        h={meta.h}
+        frame={frames.current[cur]}
+        palette={pal}
+        onApply={(nw, nh, map) =>
+          structural(() => {
+            frames.current = frames.current.map(map)
+            setMeta((m) => (m ? { ...m, w: nw, h: nh } : m))
+          })
+        }
+      />
+      <MotionDialog
+        open={motionOpen}
+        onClose={() => setMotionOpen(false)}
+        frame={frames.current[cur]}
+        w={meta.w}
+        h={meta.h}
+        palette={pal}
+        color={color}
+        fps={meta.fps}
+        room={FRAME_ROOM(n)}
+        onApply={(list, tagName) =>
+          structural(() => {
+            const tl = spliceTimeline({ n, durations: meta.durations, tags: meta.tags }, cur + 1, 0, list.length)
+            const a = [...frames.current]
+            a.splice(cur + 1, 0, ...list)
+            frames.current = a
+            const name = tagName ? uniqueTag(tagName, tl.tags) : ''
+            const tags = name ? [...(tl.tags ?? []), { name, from: cur, to: cur + list.length, dir: 'forward' as const }] : tl.tags
+            setMeta((m) => (m ? { ...m, durations: tl.durations, tags } : m))
+            if (name) setPlayTag(name)
+          })
+        }
+      />
+      <RampDialog
+        open={rampOpen}
+        onClose={() => setRampOpen(false)}
+        base={pal[color - 1] ?? '#808080'}
+        room={MAX_COLORS - pal.length}
+        onApply={(colors) =>
+          structural(() => {
+            setMeta((m) => (m ? { ...m, palette: [...m.palette, ...colors].slice(0, MAX_COLORS) } : m))
+          })
+        }
+      />
+      <TagDialog
+        open={tagEdit !== null}
+        onClose={() => setTagEdit(null)}
+        n={n}
+        cur={cur}
+        tag={tagEdit?.tag ?? null}
+        onSave={(t) =>
+          structural(() => {
+            const list = [...(meta.tags ?? [])]
+            const others = list.filter((_, i) => i !== tagEdit?.index)
+            const named = { ...t, name: uniqueTag(t.name, others) }
+            if (tagEdit && tagEdit.index >= 0) list[tagEdit.index] = named
+            else list.push(named)
+            setMeta((m) => (m ? { ...m, tags: list } : m))
+            setPlayTag(named.name)
+          })
+        }
+        onDelete={
+          tagEdit?.tag
+            ? () =>
+                structural(() => {
+                  const list = (meta.tags ?? []).filter((_, i) => i !== tagEdit.index)
+                  setMeta((m) => (m ? { ...m, tags: list.length ? list : undefined } : m))
+                })
+            : undefined
         }
       />
       <PaletteDialog
@@ -740,7 +1031,26 @@ export default function PixelPage() {
 
 function newPixelDocFrom(d: PixelDoc, frames: Uint8Array[]): PixelDoc {
   const copy = newPixelDoc(`${d.name} ${L('kopya', 'copy')}`, d.w, d.h, d.palette)
-  return { ...copy, fps: d.fps, frames: frames.map(encodeFrame) }
+  return { ...copy, fps: d.fps, frames: frames.map(encodeFrame), durations: d.durations, tags: d.tags }
+}
+
+/** Etiket çubuklarını satırlara yerleştirir: çakışmayanlar aynı satırı paylaşır */
+function packTags(tags: PixelTag[] | undefined): { rows: number[]; count: number } {
+  const ends: number[] = []
+  const rows = (tags ?? []).map((t) => {
+    let r = ends.findIndex((end) => end < t.from)
+    if (r < 0) r = ends.length
+    ends[r] = t.to
+    return r
+  })
+  return { rows, count: ends.length }
+}
+
+/** Aynı adlı etiket varsa sonuna numara ekler (walk, walk 2…) */
+function uniqueTag(name: string, tags: PixelTag[] | undefined): string {
+  const taken = new Set((tags ?? []).map((t) => t.name))
+  if (!taken.has(name)) return name
+  for (let i = 2; ; i++) if (!taken.has(`${name} ${i}`)) return `${name} ${i}`
 }
 
 const FrameThumb = memo(function FrameThumb(props: { data: Uint8Array; w: number; h: number; pal: string[]; ver: number }) {
@@ -755,7 +1065,7 @@ const FrameThumb = memo(function FrameThumb(props: { data: Uint8Array; w: number
   return <canvas ref={ref} />
 })
 
-function Preview(props: { frames: Uint8Array[]; cur: number; w: number; h: number; pal: string[]; fps: number; playing: boolean; tick: number }) {
+function Preview(props: { frames: Uint8Array[]; cur: number; w: number; h: number; pal: string[]; fps: number; durations?: number[]; tag: PixelTag | null; playing: boolean; tick: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const scale = Math.max(1, Math.floor(160 / Math.max(props.w, props.h)))
   const data = useRef(props)
@@ -776,11 +1086,19 @@ function Preview(props: { frames: Uint8Array[]; cur: number; w: number; h: numbe
       show(props.cur)
       return
     }
-    let i = 0
-    show(0)
-    const t = setInterval(() => show(++i), 1000 / props.fps)
-    return () => clearInterval(t)
-  }, [props.playing, props.fps, props.cur, props.tick, scale, props.frames.length])
+    // Kare süreleri ve etiket yönü (ileri, geri, git-gel) gözetilir
+    const order = playOrder(props.frames.length, props.tag)
+    let k = 0
+    let t: ReturnType<typeof setTimeout>
+    const step = () => {
+      const i = order[k % order.length]
+      show(i)
+      k++
+      t = setTimeout(step, frameMs(data.current.durations, i, data.current.fps))
+    }
+    step()
+    return () => clearTimeout(t)
+  }, [props.playing, props.fps, props.cur, props.tick, scale, props.frames.length, props.tag])
   return <canvas ref={ref} className="px-preview" width={props.w * scale} height={props.h * scale} />
 }
 
@@ -814,12 +1132,12 @@ function ExportCard(props: { doc: PixelDoc; frames: Uint8Array[] }) {
       const { layout, rgba } = sheetRgba(props.frames, d, scale, gridLayout)
       const files: { part: string; bytes: Uint8Array }[] = [
         { part: 'sheet.png', bytes: await png(rgba, layout.width, layout.height) },
-        { part: 'sheet.json', bytes: new TextEncoder().encode(JSON.stringify(sheetJson(d.name, `${base}_sheet.png`, layout, d.fps, scale), null, 2)) }
+        { part: 'sheet.json', bytes: new TextEncoder().encode(JSON.stringify(sheetJson(d.name, `${base}_sheet.png`, layout, d.fps, scale, d.durations, d.tags), null, 2)) }
       ]
       if (separate)
         for (let i = 0; i < props.frames.length; i++)
           files.push({ part: `f${String(i).padStart(2, '0')}.png`, bytes: await png(frameRgba(props.frames[i], d.w, d.h, d.palette, scale), d.w * scale, d.h * scale) })
-      if (gif) files.push({ part: 'anim.gif', bytes: encodeGif(props.frames, d.w, d.h, d.palette, d.fps, scale) })
+      if (gif) files.push({ part: 'anim.gif', bytes: encodeGif(props.frames, d.w, d.h, d.palette, d.fps, scale, d.durations) })
       const r = await window.forge.pixel.export(d.name, files)
       setDone(r)
       toast(L(`${files.length} dosya yazıldı: sprites/${r.folder.split(/[\\/]/).pop()}`, `${files.length} files written: sprites/${r.folder.split(/[\\/]/).pop()}`), 'ok')
@@ -836,11 +1154,13 @@ function ExportCard(props: { doc: PixelDoc; frames: Uint8Array[] }) {
         <label>
           {L('Ölçek', 'Scale')}
           <select value={scale} onChange={(e) => setScale(Number(e.target.value))}>
-            {[1, 2, 4, 8].map((s) => (
-              <option key={s} value={s}>
-                {s}× ({props.doc.w * s}×{props.doc.h * s})
-              </option>
-            ))}
+            {[1, 2, 3, 4, 6, 8, 12, 16]
+              .filter((s) => s <= 4 || Math.max(props.doc.w, props.doc.h) * s <= 2048)
+              .map((s) => (
+                <option key={s} value={s}>
+                  {s}× ({props.doc.w * s}×{props.doc.h * s})
+                </option>
+              ))}
           </select>
         </label>
         <label>
@@ -874,6 +1194,17 @@ function ExportCard(props: { doc: PixelDoc; frames: Uint8Array[] }) {
 
 // ---------------------------------------------------------------------------
 
+/** Yaygın sprite boyutları: kare döşeme ve karakterler, uzun karakterler, geniş nesneler */
+const SIZE_PRESETS: [number, number][] = [...PIXEL_SIZES.map((s) => [s, s] as [number, number]), [256, 256], [16, 24], [24, 32], [32, 48], [32, 16], [64, 32]]
+
+function densityHint(w: number, h: number): string {
+  const m = Math.max(w, h)
+  if (m <= 16) return L('8-bit: kalın siluet, az ayrıntı', '8-bit: bold silhouette, little detail')
+  if (m <= 32) return L('16-bit: göz, toka gibi tek piksel ayrıntılar', '16-bit: single-pixel details like eyes and buckles')
+  if (m <= 64) return L('Ayrıntılı: malzeme başına 3–4 ton', 'Detailed: 3–4 tones per material')
+  return L('HD piksel: çizim gibi, emek ister', 'HD pixel: illustration-like, takes work')
+}
+
 function NewDialog(props: { open: boolean; onClose: () => void; onCreate: (d: PixelDoc) => void }) {
   const [name, setName] = useState(L('Kahraman', 'Hero'))
   const [size, setSize] = useState(32)
@@ -895,7 +1226,7 @@ function NewDialog(props: { open: boolean; onClose: () => void; onCreate: (d: Pi
           <button
             className="btn primary"
             onClick={() => {
-              props.onCreate(newPixelDoc(name.trim() || 'Sprite', size, h, PALETTES.find((p) => p.id === pal)!.colors))
+              props.onCreate(newPixelDoc(name.trim() || 'Sprite', Math.round(size) || 32, Math.round(h) || 32, PALETTES.find((p) => p.id === pal)!.colors))
               props.onClose()
             }}
           >
@@ -910,33 +1241,35 @@ function NewDialog(props: { open: boolean; onClose: () => void; onCreate: (d: Pi
           <input className="input" value={name} autoFocus onChange={(e) => setName(e.target.value)} />
         </label>
         <label>
-          {L('Boyut', 'Size')}
+          {L('Boyut (piksel sayısı)', 'Size (pixel count)')}
           <div className="chip-row">
-            {PIXEL_SIZES.map((s) => (
+            {SIZE_PRESETS.map(([w, hh]) => (
               <button
-                key={s}
+                key={`${w}x${hh}`}
                 type="button"
-                className={`chip soft ${size === s && h === s ? 'on' : ''}`}
+                className={`chip soft ${size === w && h === hh ? 'on' : ''}`}
                 onClick={() => {
-                  setSize(s)
-                  setH(s)
+                  setSize(w)
+                  setH(hh)
                 }}
               >
-                {s}×{s}
+                {w}×{hh}
               </button>
             ))}
-            <button
-              type="button"
-              className={`chip soft ${size === 32 && h === 16 ? 'on' : ''}`}
-              onClick={() => {
-                setSize(32)
-                setH(16)
-              }}
-            >
-              32×16
-            </button>
           </div>
         </label>
+        <div className="px-rs-wh">
+          <label>
+            {L('Genişlik', 'Width')}
+            <input className="input" type="number" min={PIXEL_MIN} max={PIXEL_MAX} value={size} onChange={(e) => setSize(Number(e.target.value))} />
+          </label>
+          <span>×</span>
+          <label>
+            {L('Yükseklik', 'Height')}
+            <input className="input" type="number" min={PIXEL_MIN} max={PIXEL_MAX} value={h} onChange={(e) => setH(Number(e.target.value))} />
+          </label>
+          <span className="px-dim">{densityHint(size, h)}</span>
+        </div>
         <label>
           {L('Palet', 'Palette')}
           <div className="px-pal-pick">
@@ -980,25 +1313,13 @@ function ImportDialog(props: {
   const [colors, setColors] = useState(16)
   const [asNew, setAsNew] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [tech, setTech] = useState<Technique>(() => ({ ...readTech(), knockout: false, clean: false }))
   const load = async (file: string) => {
     setBusy(true)
     try {
-      const bytes = await window.forge.pixel.readImage(file)
-      const bmp = await createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>]))
-      const { w, h } = props.doc
-      const c = document.createElement('canvas')
-      c.width = w
-      c.height = h
-      const g = c.getContext('2d')!
-      g.imageSmoothingEnabled = true
-      g.imageSmoothingQuality = 'high'
-      const k = Math.min(w / bmp.width, h / bmp.height)
-      const dw = Math.max(1, Math.round(bmp.width * k))
-      const dh = Math.max(1, Math.round(bmp.height * k))
-      g.drawImage(bmp, Math.floor((w - dw) / 2), Math.floor((h - dh) / 2), dw, dh)
-      const rgba = g.getImageData(0, 0, w, h).data
-      const palette = mode === 'new' ? paletteFrom(rgba, colors) : props.doc.palette
-      props.onImport(quantize(rgba, palette), palette, asNew)
+      const src = await loadRgba(file)
+      const r = pixelizeImage(src, techOptions(tech, props.doc.w, props.doc.h, mode === 'new' ? undefined : props.doc.palette, colors))
+      props.onImport(r.data, mode === 'new' ? r.palette : props.doc.palette, asNew)
       props.onClose()
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -1060,6 +1381,7 @@ function ImportDialog(props: {
             <input type="checkbox" checked={asNew} onChange={(e) => setAsNew(e.target.checked)} /> {L('Yeni kare olarak ekle', 'Add as a new frame')}
           </label>
         </div>
+        <TechniqueFields value={tech} onChange={setTech} />
         <h5 className="px-imp-h">{L('Projede üretilen görseller', 'Images made in the project')}</h5>
         {files.length ? (
           <div className="px-imp-grid">

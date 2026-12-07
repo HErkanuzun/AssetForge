@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Pixel Studio, sprites and animation with AI:** **Sprite from a description** draws a character, creature, item, prop, tile, icon or effect with your choice of view and pixel density (16×16 up to 128×128). **Claude draws** the grid pixel by pixel with your palette, follows pixel art rules (silhouette, one light source, clusters, clean lines, optional dark outline) and can animate: idle, walk, run, attack, jump, hurt, death, cast or a motion you describe, up to 12 frames, each type with its production guidance (walk contact/down/passing/up, attack anticipation/smear/impact/recovery). **Animate this frame** animates your own drawing and keeps its design and colors. **Image model + pixelize** makes a richer picture with an OpenAI-compatible provider or Meshy and brings it down to pixels; the techniques can be changed afterwards without making the picture again ([guide](docs/guide/pixel-studio.md#draw-with-ai)).
+- **Pixel Studio, pixelizing techniques:** dominant color, average or nearest downsampling, ordered (Bayer) or Floyd–Steinberg dithering with a strength slider, background removal from the edges, stray pixel cleanup and an outline, for AI pictures and for **From image**.
+- **Pixel Studio, drawing techniques:** dither and shading brushes, a pixel-perfect pencil (on by default), outer, thick and inner outlines, stray pixel cleanup and vertical flip from the **Techniques** menu (for one frame or all), a hue-shifted **Color ramp** from the selected color, and onion skin that also shows the next frame.
+- **Pixel Studio, pixel count and density:** **Canvas** scales the drawing to a new pixel count (½, ¼, 2×, 3×, 4× or any size up to 256) or adds and crops edges with an anchor; new sprites accept any size from 4 to 256 with tall and wide presets and a note on what each density suits.
+- **Pixel Studio, animation timing:** per-frame durations, named tags (idle, walk…) with forward, reverse or ping-pong direction that move with the frames, playback of a single tag, and **Motion**, which builds idle breathing, a squash-and-stretch jump, a hit flash or color cycling from the selected frame. Export writes the durations into the GIF and the durations and tags into the Aseprite JSON (`frameTags`), and offers scales up to 16×.
+
 ## [0.52.1] - 2026-12-06
 
 ### Fixed

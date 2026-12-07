@@ -255,7 +255,21 @@ export interface PixelDoc {
   /** Kareler: RLE + base64 (shared/pixel.ts encodeFrame) */
   frames: string[]
   fps: number
+  /** Kare başına süre (ms); 0 olan kare FPS'e uyar. Hepsi 0 ise alan yazılmaz. */
+  durations?: number[]
+  /** Adlı animasyon aralıkları (idle, walk…): Aseprite frameTags olarak dışa aktarılır */
+  tags?: PixelTag[]
   at: number
+}
+
+export type TagDirection = 'forward' | 'reverse' | 'pingpong'
+
+export interface PixelTag {
+  name: string
+  /** İlk ve son kare (0 tabanlı, dahil) */
+  from: number
+  to: number
+  dir: TagDirection
 }
 
 // ---------------------------------------------------------------------------

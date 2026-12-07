@@ -71,6 +71,7 @@ import type { VfxAiRequest, VfxAiResult, VfxSaved, VfxUeResult } from '../shared
 import type { MusicAiRequest, MusicAiResult, MusicSaved, MusicUeItem, MusicUeResult } from '../shared/music'
 import type { UiAiRequest, UiAiResult, UiSaved, UiSoundOut, UiTextureOut, UiUeResult } from '../shared/uiStudio'
 import type { PaletteAiRequest, PaletteAiResult } from '../shared/pixel'
+import type { SpriteAiRequest, SpriteAiResult, SpriteImageRequest, SpriteImageResult } from '../shared/pixelAi'
 import type { PackOptions, PackResult } from '../shared/pack'
 import type { BuildOptions, BuildResult, BuildStage, ReleaseSettings, UeProjectInfo } from '../shared/build'
 import type { PromoOptions, PromoResult } from '../shared/promo'
@@ -123,6 +124,10 @@ export interface ForgeApi {
     readImage(file: string): Promise<Uint8Array>
     /** Tariften palet (kaydetmez) */
     palette(input: PaletteAiRequest): Promise<PaletteAiResult>
+    /** Claude sprite'ı ya da animasyon karelerini doğrudan piksel ızgarası olarak çizer (kaydetmez) */
+    sprite(input: SpriteAiRequest): Promise<SpriteAiResult>
+    /** Görsel modeliyle pixel/refs/ altına kaynak görsel üretir; pikselleştirmeyi arayüz yapar */
+    image(input: SpriteImageRequest): Promise<SpriteImageResult>
   }
   texture: {
     /** Doku Laboratuvarı PNG'lerini textures/<ad>/ altına yazar */

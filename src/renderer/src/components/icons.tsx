@@ -63,7 +63,10 @@ const P: Record<string, string> = {
   mirror: 'M12 3v18M8 7l-5 5 5 5zM16 7l5 5-5 5z',
   onion: 'M5 5h10v10H5zM9 9h10v10H9z',
   undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3',
-  redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3'
+  redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3',
+  dither: 'M4 4h16v16H4zM4 4h4v4H4zM12 4h4v4h-4zM8 8h4v4H8zM16 8h4v4h-4zM4 12h4v4H4zM12 12h4v4h-4zM8 16h4v4H8zM16 16h4v4h-4z',
+  shade: 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18M12 8h4M12 12h5M12 16h4',
+  perfect: 'M4 20h4v-4h4v-4h4V8h4V4'
 }
 
 export type IconName = keyof typeof P

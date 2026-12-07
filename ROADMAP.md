@@ -55,6 +55,7 @@ About **88 %** of the way to 1.0. The core pipeline and every content type (soun
 | Full-window sign-in screen with announcements and plans from the website | ✅ Done in 0.52 |
 | Content-sized layout on wide screens and a step timeline for jobs | ✅ Done in 0.52 |
 | Pre-release channel from a `development` branch | ✅ Done in 0.52 |
+| Pixel Studio: AI sprites and animation, pixelizing and drawing techniques, density, frame timing and tags | ✅ Done in 0.53 |
 
 ## Direction
 
