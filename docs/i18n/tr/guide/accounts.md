@@ -1,10 +1,9 @@
-<!-- source: fafed83b7d (guide/accounts.md) -->
+<!-- source: a6deebd897 (guide/accounts.md) -->
 # Hesaplar ve gizlilik
 
-Bir hesap sunucusuna bağlı bir AssetForge derlemesi, uygulama açılmadan önce ücretsiz bir hesap oluşturmanızı ve
-giriş yapmanızı ister. Hesap, geliştiricinin AssetForge'u kaç kişinin ve hangi sürümle kullandığını görmesini
-sağlar ve projelerinizi yedekler; böylece onları başka bir bilgisayarda açabilirsiniz. Dosyalarınız
-bilgisayarınızda kalır.
+Bir hesap sunucusuna bağlı bir AssetForge derlemesi bir giriş ekranıyla açılır. Ücretsiz bir hesap oluşturun,
+giriş yapın ya da **Hesapsız devam et**'i seçin: bu bilgisayardaki her özellik iki durumda da çalışır. Hesap,
+projelerinizi yedekler; böylece onları başka bir bilgisayarda açabilirsiniz. Dosyalarınız bilgisayarınızda kalır.
 
 Kaynak koddan hesap sunucusu olmadan yapılan derlemeler (`account.config.json` boş) hiçbir zaman hesap istemez.
 
@@ -25,6 +24,24 @@ eder. Ardından bağlanıp yeniden giriş yapmanızı ister.
 
 **Ayarlar → Hesabım** adınızı, parolanızı, kullanım paylaşımını ve bulut yedeğini değiştirir, oturumunuzu kapatır
 ya da hesabı siler.
+
+## AssetForge'u hesapsız kullanın {#use-assetforge-without-an-account}
+
+Giriş ekranında **Hesapsız devam et**'i seçin. Uygulama tüm özellikleriyle açılır: projeler, üretim, Kütüphane,
+Unreal, ComfyUI, MCP ve web sunucusu çalışır. Bir dahaki sefere AssetForge doğrudan açılır.
+
+- Projeleriniz yalnızca bu bilgisayardadır. Yedeklemek için **Ayarlar → Hesabım**'ı açıp **Ücretsiz hesap
+  oluştur**'u (ya da **Hesabım var, giriş yap**'ı) seçin. Projeleriniz yerinde kalır ve giriş yapınca buluta
+  gönderilir. İlk üretiminiz bitince AssetForge bunu bir kez hatırlatır; kartı kapatırsanız bir daha çıkmaz.
+- Hesapsızken yalnızca bu kurulumun anonim sayımı gönderilir (bkz. [Gizlilik](#privacy)).
+- Hesaptan çıkış yapınca giriş ekranı aynı seçenekle yeniden gelir.
+
+## İlk giriş soruları {#first-run-questions}
+
+Uygulama ilk açıldığında (hesapla ya da hesapsız) dört kısa soru sorar: AssetForge'u ne için kullanacağınız,
+ekibinizin kaç kişilik olduğu, stüdyo ya da ekip adınız ve bizi nereden duyduğunuz. Her soru isteğe bağlıdır,
+**Geç** pencereyi kapatır. Yanıtlar adınız, e-postanız ya da hesabınızla değil, bu kurulumun rastgele kimliğiyle
+saklanır ve önce neyin geliştirileceğine karar vermeye yardım eder.
 
 ## Bulut yedeği {#cloud-backup}
 
@@ -76,6 +93,11 @@ onları birkaç dakika içinde alır (iki yerde yapılan değişiklikler birleş
 | Hangi sayfaları açtığınız (yalnızca sayfa adı ve zaman) | Yalnızca **Hangi sayfaları açtığımı paylaş**'ı açarsanız (varsayılan olarak kapalı) |
 | Anahtarlar, belirteçler, yollar ya da medya olmadan proje dosyalarınız ve tercihleriniz | **Bulut yedeği** açıkken (varsayılan olarak açık); bkz. [Bulut yedeği](#cloud-backup) |
 
+| Bu kurulum için saklanan, hesapla ya da hesapsız (hesaba bağlanmaz) | Ne zaman |
+|---|---|
+| Rastgele bir kurulum kimliği, AssetForge sürümü, Windows sürümü, arayüz dili, hesapla mı açık olduğu, ilk ve son açık olduğu zaman | Her açılışta ve günde bir kez; **Kaç kişinin kullandığını saymaya katıl**'ı kapatmadıkça |
+| İlk giriş yanıtlarınız: ne için kullandığınız, ekip büyüklüğü, stüdyo ya da ekip adı, nereden duyduğunuz | Yalnızca doldurursanız |
+
 **Asla gönderilmez:** API anahtarları, belirteçler, klasör yolları, bilgisayarınızdaki dosyalar, üretilen modeller,
 görseller ve sesler, asistan sohbetleri ve yapay zekâ kutularına yazdığınız istemler.
 
@@ -84,6 +106,10 @@ veritabanı fonksiyonundan geçer. Geliştiricinin yöneticileri Supabase'de boy
 
 - **Kullanım paylaşımı** **Ayarlar → Hesabım**'dan her zaman açılıp kapatılabilir. Kapatmak geçmiş sayfa
   kayıtlarınızı da siler.
+- **Kaç kişinin kullandığını saymaya katıl** (Ayarlar → Hesabım, varsayılan olarak açık) her zaman kapatılabilir.
+  Kapatmak bu kurulumun kaydını ve ilk giriş yanıtlarını sunucudan siler ve kuruluma yeni bir rastgele kimlik
+  verir. 13 ay hiç açılmayan kurulumun kaydı kendiliğinden silinir. Ağ adresiniz hiç saklanmaz: tek bir ağ sayımı
+  doldurmasın diye yalnızca özeti bir gün tutulur.
 - **Hesabı sil** (Ayarlar → Hesabım) hesabınızı ve tüm kayıtlarını, projelerinizin ve tercihlerinizin bulut
   kopyaları dahil, sunucudan siler. Bilgisayarınızdaki proje klasörleri kalır.
 - Veriler geliştiricinin [Supabase](https://supabase.com) projesinde saklanır ve yalnızca yöneticilerine görünür.
@@ -105,6 +131,10 @@ onunla doğrudan konuşur; çalıştırmanız gereken kendi sunucunuz yoktur.
    Ardından [`server/cloud.sql`](../../server/cloud.sql) dosyasını aynı şekilde çalıştırın: bulut yedeği için aynı
    kurallarla (herkes yalnızca kendi satırlarına ulaşır) `af_projects` ve `af_user_settings` tablolarını ekler. O
    çalışana kadar uygulamanın bulut kartı "Sunucuda bulut depolama kurulu değil" der.
+   Ardından [`server/guests.sql`](../../server/guests.sql) dosyasını çalıştırın: anonim kurulum sayımı ve ilk giriş
+   yanıtları. Tabloları uygulamanın hiç okuyamadığı özel `af_private` şemasındadır; uygulama yalnızca üç sınırlı
+   işlevle kendi kurulumunu ekleyebilir (tek ağdan günde en fazla 20, toplamda 5000 yeni kurulum) ve özeti
+   yalnızca yöneticiler okur.
 3. **Authentication → Sign In / Providers → Email**: açık. İnsanların adreslerini bir kodla doğrulaması için
    **Confirm email**'i açık bırakın.
 4. **Authentication → Emails → SMTP Settings**: kendi e-posta göndericinizi kurun. Supabase'in yerleşik göndericisi
@@ -160,6 +190,8 @@ onunla doğrudan konuşur; çalıştırmanız gereken kendi sunucunuz yoktur.
    en son ne zaman görüldükleri, sürüm, açılış sayısı, son 30 gündeki aktif günler ve en çok görüntülenen
    sayfalar; arama ve CSV kopyalama ile. Aynı veriler Supabase → **Table Editor**'dedir (`af_profiles`,
    `af_usage`, `af_projects`, `af_user_settings`).
+   Üstündeki **Kurulumlar ve ilk giriş soruları** hesaplı ve hesapsız kurulumları, sonradan hesap açan
+   misafirleri, son bir haftada açık kurulumları, sürümleri ve girilen stüdyo adlarıyla ilk giriş yanıtlarını sayar.
 
 **Birinin erişimini kaldırın**: Supabase → **Authentication → Users** → kullanıcıyı silin. Uygulaması bir sonraki
 açılışta ya da bir saat içinde giriş ister.

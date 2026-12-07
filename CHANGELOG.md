@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Continue without an account** on the sign-in screen: the app opens with every feature (projects, production, the Library, Unreal, ComfyUI, MCP, the web server) and opens straight away from then on. **Settings → My account** explains what a free account adds (cloud backup, carrying on from another computer) and opens sign-up or sign-in on top of the app, so nothing you were doing is lost. After the first finished production a small card says once that the projects live only on this computer; closing it keeps it closed ([guide](docs/guide/accounts.md#use-assetforge-without-an-account)).
+- **First-run questions:** four short, optional questions the first time the app opens: what you will use it for, team size, studio or team name and where you heard about AssetForge. **Skip** closes them. Answers are stored with a random id for this install, never with a name, email or account; if the server cannot be reached they are sent later.
+- **Anonymous install count:** with or without an account, each install sends a random id, its version, Windows version, interface language and whether it is signed in, at start and once a day. **Count this install** in Settings → My account turns it off, which also deletes the install's record and answers from the server and gives it a new id ([privacy](docs/guide/accounts.md#privacy)).
+- **Installs and first-run questions** for admins (Settings → My account): installs with and without an account, guests who later signed up, installs open this week, versions, and the answers with the studio names people entered.
+- `server/guests.sql` for maintainers: the tables sit in a private schema the app cannot read; the app can only add its own install through three limited functions (at most 20 new installs a day from one network and 5000 in all; network addresses are kept only as a hash for a day), and only admins can read the summary.
+
 ## [0.55.0] - 2026-12-07
 
 ### Added

@@ -114,6 +114,7 @@ Cualquier paso se puede cambiar: un endpoint compatible con OpenAI, un backend i
 
 | Versión | Lo más destacado |
 |---|---|
+| **0.56** | **Úsalo sin cuenta:** con **Continuar sin cuenta** todo funciona; cuatro preguntas opcionales al empezar; un recuento anónimo de instalaciones que puedes desactivar; un aviso amable de que una cuenta guarda copia de tus proyectos; vista de administración de instalaciones y respuestas |
 | **0.55** | **Revisar Unreal:** comprueba qué assets están en su sitio, movidos, ausentes o sobrantes en el proyecto de Unreal abierto y ve a ellos; perfil de género Cozy / simulación de vida; diseño legible hasta la ventana más pequeña; Electron 45.6.1 y acciones de CI fijadas a commits |
 | **0.54** | **El lenguaje de diseño de tu juego:** sube 4–10 imágenes de tu juego (o empieza desde cero) y todo lo nuevo sigue su estilo; perfiles de género con presupuestos y conjuntos base de animación y sonido; una lista de preguntas por tipo de asset; producción **Guided** o **Auto** |
 | **0.53** | **Pixel Studio con IA:** sprites y animación dibujados por Claude o un modelo de imagen, técnicas de pixelizado, densidad de píxeles, duración por fotograma y etiquetas |

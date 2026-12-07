@@ -1,9 +1,8 @@
 # Accounts and privacy
 
-When a build of AssetForge is connected to an account server, it asks you to create a free account and sign
-in before the app opens. The account lets the maintainer see how many people use AssetForge and which version
-they run, and backs up your projects so you can open them on another computer. Your files stay on your
-computer.
+When a build of AssetForge is connected to an account server, it opens on a sign-in screen. Create a free
+account, sign in, or choose **Continue without an account**: every feature on this computer works either way.
+An account backs up your projects so you can open them on another computer. Your files stay on your computer.
 
 Builds made from the source code without an account server (`account.config.json` empty) never ask for an
 account.
@@ -26,6 +25,26 @@ After that it asks you to connect and sign in again.
 
 **Settings → My account** changes your name, password, usage sharing and cloud backup, signs you out or deletes
 the account.
+
+## Use AssetForge without an account
+
+Choose **Continue without an account** on the sign-in screen. The app opens with every feature: projects,
+production, the Library, Unreal, ComfyUI, MCP and the web server all work. Next time AssetForge opens straight
+away.
+
+- Your projects live only on this computer. To back them up, open **Settings → My account** and choose
+  **Create a free account** (or **I have an account, sign in**). Your projects stay where they are and are
+  uploaded once you are signed in. After your first finished production AssetForge reminds you once; close the
+  card and it does not come back.
+- Without an account only an anonymous count of this install is sent (see [Privacy](#privacy)).
+- Signing out of an account brings back the sign-in screen, with the same choice.
+
+## First-run questions
+
+The first time the app opens (with or without an account) it asks four short questions: what you will use
+AssetForge for, how big your team is, your studio or team name, and where you heard about it. Every question
+is optional and **Skip** closes the window. The answers are stored with this install's random id, never with
+your name, email or account, and help decide what to improve first.
 
 ## Cloud backup
 
@@ -78,6 +97,11 @@ desktop with the same account picks them up within a few minutes (changes made i
 | Which pages you open (page name and time only) | Only if you turn on **Share which pages I open** (off by default) |
 | Your project files and preferences, without keys, tokens, paths or media | While **cloud backup** is on (on by default); see [Cloud backup](#cloud-backup) |
 
+| Stored for this install, with or without an account (not linked to the account) | When |
+|---|---|
+| A random install id, AssetForge version, Windows version, interface language, whether it is signed in, first and last time it was open | Each start and once a day, unless you turn off **Count this install** |
+| Your first-run answers: what you use it for, team size, studio or team name, where you heard of it | Only if you fill them in |
+
 **Never sent:** API keys, tokens, folder paths, files on your computer, generated models, images and sounds,
 assistant chats and prompts you type into AI boxes.
 
@@ -86,6 +110,10 @@ caller's own rows only. The maintainer's admins can see their size and count in 
 
 - **Usage sharing** can be turned on or off any time in **Settings → My account**. Turning it off also deletes
   your past page records.
+- **Count this install** (Settings → My account, on by default) can be turned off any time. Turning it off
+  deletes this install's record and first-run answers from the server and gives the install a new random id.
+  An install that has not opened for 13 months is deleted by itself. Your network address is never stored: to
+  stop one network from flooding the count, only a hash of it is kept for a day.
 - **Delete account** (Settings → My account) removes your account and all its records from the server,
   including the cloud copies of your projects and preferences. Project folders on your computer stay.
 - The data is stored in the maintainer's [Supabase](https://supabase.com) project and is only visible to its
@@ -107,6 +135,10 @@ app talks to it directly, so there is no server of your own to run.
    Then run [`server/cloud.sql`](../../server/cloud.sql) the same way: it adds `af_projects` and
    `af_user_settings` for cloud backup, with the same rules (each person reaches only their own rows). Until it
    runs, the app's cloud card says "Cloud storage is not set up on the server".
+   Then run [`server/guests.sql`](../../server/guests.sql): the anonymous install count and first-run answers.
+   Its tables sit in the private `af_private` schema, which the app cannot read at all; the app can only add
+   its own install through three limited functions (at most 20 new installs a day from one network, 5000 in
+   all), and only admins can read the summary.
 3. **Authentication → Sign In / Providers → Email**: on. Leave **Confirm email** on so people verify their
    address with a code.
 4. **Authentication → Emails → SMTP Settings**: set up your own email sender. Supabase's built-in sender only
@@ -159,6 +191,9 @@ app talks to it directly, so there is no server of your own to run.
 
    They see it after the next start. **Settings → My account → Users** lists everyone: when they joined, when they were last
    seen, version, opens, active days in the last 30 days and the most viewed pages, with search and CSV copy.
+   **Installs and first-run questions** above it counts installs with and without an account, guests who later
+   signed up, installs open in the last week, versions, and the first-run answers with the studio names people
+   entered.
    The same data is in Supabase → **Table Editor** (`af_profiles`, `af_usage`, `af_projects`,
    `af_user_settings`).
 
