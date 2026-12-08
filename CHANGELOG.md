@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.59.1] - 2026-12-08
+
 ### Fixed
 - **Concept → Image → 3D no longer fails at the 3D step with "TexturePrompt must be a maximum of 800 characters":** the concept image prompt may be up to 1500 characters, and its texture description was allowed the same length, but Meshy's image-to-3D accepts at most 800. The prompt writer now keeps the texture description within 800 characters, and every Meshy 3D and retexture request shortens a longer one on a word boundary and notes it in the job log, so the credits spent on the concept image are not wasted.
 
