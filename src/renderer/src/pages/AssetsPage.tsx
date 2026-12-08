@@ -8,6 +8,7 @@ import BatchDialog from '../components/BatchDialog'
 import { Empty, confirmDialog } from '../components/overlay'
 import { Icon } from '../components/icons'
 import { AiFillButton } from '../components/AiFill'
+import { useAssetMenu } from '../components/assetMenu'
 import { KIND_LABEL, applyAsset, assetSpec, assetsAddSpec, nextAssetIds, toAssets } from '../../../shared/aiForms'
 
 import { L, statusLabel } from '../../../shared/i18n'
@@ -21,7 +22,17 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
   const [prio, setPrio] = useState('')
   const [status, setStatus] = useState('')
   const [batchIds, setBatchIds] = useState<string[] | null>(null)
-  const [openId, setOpenId] = useState<string | null>(null)
+  // Kütüphane'de sağ tık → Düzenle buraya bu asset açık gelir
+  const [openId, setOpenId] = useState<string | null>(() => {
+    try {
+      const v = sessionStorage.getItem('forge.assets.open')
+      sessionStorage.removeItem('forge.assets.open')
+      return v
+    } catch {
+      return null
+    }
+  })
+  const assetMenu = useAssetMenu({ onEdit: setOpenId })
   const [pipelineId, setPipelineId] = useState('')
 
   const priorities = useMemo(() => [...new Set(p.assets.map((a) => a.priority).filter(Boolean))].sort(), [p.assets])
@@ -252,7 +263,7 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
               </thead>
               <tbody>
                 {filtered.slice(0, 600).map((a) => (
-                  <tr key={a.id} className={`${openId === a.id ? 'active' : ''}`} onClick={() => setOpenId(a.id)}>
+                  <tr key={a.id} className={`${openId === a.id ? 'active' : ''}`} onClick={() => setOpenId(a.id)} onContextMenu={(e) => assetMenu(e, a)}>
                     <td onClick={(e) => e.stopPropagation()}>
                       <input type="checkbox" checked={selected.has(a.id)} onChange={() => toggle(a.id)} />
                     </td>

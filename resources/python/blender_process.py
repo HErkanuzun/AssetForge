@@ -196,6 +196,22 @@ def image_for(node, depth=0):
     return None
 
 
+def channel_mean(img, ch):
+    """Dokunun bir kanalının ortalaması (0-1); okunamazsa None"""
+    try:
+        import numpy as np
+
+        n = len(img.pixels)
+        if not n:
+            return None
+        a = np.empty(n, dtype=np.float32)
+        img.pixels.foreach_get(a)
+        return float(a[ch::4].mean())
+    except Exception as e:  # noqa: BLE001 — önizleme için; dokunun okunamaması işi durdurmasın
+        log("doku okunamadı (%s): %s" % (img.name, e))
+        return None
+
+
 all_mats = []
 for o in meshes:
     for s in o.material_slots:
@@ -217,13 +233,28 @@ for mi, mat in enumerate(all_mats):
         img = image_for(sock.links[0].from_node)
         if img:
             roles.setdefault(img, []).append(role)
+    # Önizleme (Workbench) dokudaki pürüzlülüğü okumaz, malzemenin görünüm değerini kullanır (varsayılan 0.4: parlak).
+    # Bu yüzden her model plastik gibi parlak görünüyor ve kalite kontrol puanı düşüyordu. Görünüm değerlerini
+    # dokunun ortalamasından ya da BSDF'deki sabit değerden kur.
+    mat.roughness = float(bsdf.inputs["Roughness"].default_value)
+    mat.metallic = float(bsdf.inputs["Metallic"].default_value)
     for img, rs in roles.items():
         role = "ORM" if {"Roughness", "Metallic"} <= set(rs) else rs[0]
+        # glTF'nin birleşik dokusu: G = pürüzlülük, B = metal; ayrı dokular gri tonludur (R)
+        if "Roughness" in rs:
+            v = channel_mean(img, 1 if role == "ORM" else 0)
+            if v is not None:
+                mat.roughness = v
+        if "Metallic" in rs:
+            v = channel_mean(img, 2 if role == "ORM" else 0)
+            if v is not None:
+                mat.metallic = v
         tname = "T_%s%s_%s" % (base, suffix, role)
         img.name = tname
         if img.packed_file or not img.filepath:
             img.filepath_raw = "//" + tname + ".png"
         log("doku: " + tname)
+    log("önizleme malzemesi %s: pürüzlülük %.2f, metal %.2f" % (mat.name, mat.roughness, mat.metallic))
 
 has_uv = all(len(o.data.uv_layers) > 0 for o in meshes)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -269,6 +300,12 @@ previews = []
 if args.preview_dir:
     os.makedirs(args.preview_dir, exist_ok=True)
     scene.render.engine = "BLENDER_WORKBENCH"
+    # AgX (Blender 4+ varsayılanı) orta tonları koyulaştırır; doku rengi kalite kontrolde olduğu gibi görünsün
+    try:
+        scene.view_settings.view_transform = "Standard"
+        scene.view_settings.look = "None"
+    except TypeError:
+        pass
     scene.display.shading.light = "STUDIO"
     scene.display.shading.color_type = "TEXTURE"
     scene.display.shading.show_cavity = True

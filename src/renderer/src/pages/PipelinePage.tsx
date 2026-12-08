@@ -27,6 +27,7 @@ import { Field, NumberInput, Select, TextArea, TextInput, Toggle, AsyncButton } 
 import { useStore } from '../store'
 import { Modal, confirmDialog } from '../components/overlay'
 import { Icon } from '../components/icons'
+import { openContextMenu, type MenuEntry } from '../components/ContextMenu'
 import { RemoteDeviceLine, RemoteJobList, useRemote } from '../components/RemoteCard'
 import { AgentTrust } from '../components/AgentTrust'
 import { useAccount } from '../components/AccountGate'
@@ -213,8 +214,9 @@ function Editor({ goJobs }: { goJobs: () => void }) {
     [nodes]
   )
 
-  const addNode = (type: string) => {
-    const pos = rf.screenToFlowPosition({ x: window.innerWidth * 0.45, y: window.innerHeight * 0.4 })
+  /** at: ekran konumu (sağ tıkla eklenince tıklanan yer); verilmezse tuvalin ortası */
+  const addNode = (type: string, at?: { x: number; y: number }) => {
+    const pos = rf.screenToFlowPosition(at ?? { x: window.innerWidth * 0.45, y: window.innerHeight * 0.4 })
     const id = `${type.split('.').pop()}_${Math.random().toString(36).slice(2, 6)}`
     const node: ForgeRFNode = { id, type: 'forge', position: pos, data: { defType: type, params: defaultParams(type) } }
     setNodes((ns) => [...ns, node])
@@ -242,6 +244,105 @@ function Editor({ goJobs }: { goJobs: () => void }) {
     update((pr) => ({ ...pr, pipelines: pr.pipelines.filter((pl) => pl.id !== pipeline.id) }))
     setPipelineId(p.pipelines.find((pl) => pl.id !== pipeline.id)!.id)
   }
+
+  // Sağ tık menüleri: düğüm (ayarlar / kopya / bağlantıları kes / sil), boş tuval (buraya düğüm ekle, sığdır, hat),
+  // bağlantı (sil)
+  const removeNodes = (ids: string[]) => {
+    setNodes((ns) => ns.filter((n) => !ids.includes(n.id)))
+    setEdges((es) => es.filter((e) => !ids.includes(e.source) && !ids.includes(e.target)))
+    if (selId && ids.includes(selId)) setSelId(null)
+    dirty.current = true
+  }
+  const nodeMenu = (e: React.MouseEvent, n: ForgeRFNode) => {
+    const def = NODE_DEF_MAP[n.data.defType]
+    const picked = nodes.filter((x) => x.selected).map((x) => x.id)
+    const ids = picked.length > 1 && picked.includes(n.id) ? picked : [n.id]
+    const linked = edges.filter((x) => ids.includes(x.source) || ids.includes(x.target)).length
+    openContextMenu(e, [
+      ids.length === 1 && {
+        label: L('Ayarlar', 'Settings'),
+        icon: 'sliders',
+        hint: def?.label,
+        onSelect: () => {
+          setNodes((ns) => ns.map((x) => ({ ...x, selected: x.id === n.id })))
+          setSelId(n.id)
+        }
+      },
+      ids.length === 1 && {
+        label: L('Kopyasını oluştur', 'Duplicate'),
+        icon: 'copy',
+        onSelect: () => {
+          const id = `${n.data.defType.split('.').pop()}_${Math.random().toString(36).slice(2, 6)}`
+          setNodes((ns) => [
+            ...ns.map((x) => ({ ...x, selected: false })),
+            { id, type: 'forge', position: { x: n.position.x + 40, y: n.position.y + 60 }, selected: true, data: { defType: n.data.defType, params: structuredClone(n.data.params) } }
+          ])
+          setSelId(id)
+          dirty.current = true
+        }
+      },
+      'sep',
+      {
+        label: L('Bağlantılarını kes', 'Disconnect'),
+        icon: 'link',
+        disabled: !linked,
+        hint: linked ? String(linked) : undefined,
+        onSelect: () => {
+          setEdges((es) => es.filter((x) => !ids.includes(x.source) && !ids.includes(x.target)))
+          dirty.current = true
+        }
+      },
+      {
+        label: ids.length > 1 ? L(`${ids.length} düğümü sil`, `Delete ${ids.length} nodes`) : L('Sil', 'Delete'),
+        icon: 'trash',
+        danger: true,
+        hint: L('Sil tuşu', 'Del'),
+        onSelect: () => removeNodes(ids)
+      }
+    ])
+  }
+  const paneMenu = (e: React.MouseEvent | MouseEvent) => {
+    const at = { x: e.clientX, y: e.clientY }
+    const entries: MenuEntry[] = [
+      {
+        label: L('Buraya düğüm ekle', 'Add a node here'),
+        icon: 'plus',
+        items: grouped.map(([cat, defs]) => ({
+          label: CATEGORY_META[cat].label,
+          hint: String(defs.length),
+          items: defs.map((d) => ({ label: d.label, onSelect: () => addNode(d.type, at) }))
+        }))
+      },
+      { label: L('Tümünü sığdır', 'Fit everything'), icon: 'expand', onSelect: () => rf.fitView({ padding: 0.2, duration: 250 }) },
+      'sep',
+      pipeline && { label: L('Bu hattın kopyasını oluştur', 'Duplicate this pipeline'), icon: 'copy', onSelect: () => createFrom(pipeline.id) },
+      pipeline &&
+        p.pipelines.length > 1 && {
+          label: L('Bu hattı sil', 'Delete this pipeline'),
+          icon: 'trash',
+          danger: true,
+          onSelect: async () =>
+            (await confirmDialog({
+              title: L(`“${pipeline.name}” silinsin mi?`, `Delete “${pipeline.name}”?`),
+              message: L('Bu hatla yapılmış işler Üretim’de kalır.', 'Jobs made with this pipeline stay in Production.'),
+              danger: true
+            })) && removePipeline()
+        }
+    ]
+    openContextMenu(e as React.MouseEvent, entries)
+  }
+  const edgeMenu = (e: React.MouseEvent, edge: Edge) =>
+    openContextMenu(e, [
+      {
+        label: L('Bağlantıyı sil', 'Delete the connection'),
+        icon: 'trash',
+        danger: true,
+        onSelect: () => {
+          setEdges((es) => es.filter((x) => x.id !== edge.id))
+          dirty.current = true
+        }
+      }
+    ])
 
   const pipelineJobs = jobs.filter((j) => j.pipelineId === pipelineId)
   const shownJob = pipelineJobs.find((j) => j.id === jobId) ?? pipelineJobs[0]
@@ -338,6 +439,9 @@ function Editor({ goJobs }: { goJobs: () => void }) {
               onConnect={onConnect}
               isValidConnection={isValidConnection}
               onPaneClick={() => setSelId(null)}
+              onNodeContextMenu={nodeMenu}
+              onPaneContextMenu={paneMenu}
+              onEdgeContextMenu={edgeMenu}
               deleteKeyCode={['Delete']}
               colorMode="dark"
               fitView

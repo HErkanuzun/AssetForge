@@ -6,6 +6,7 @@ import ProductionPip from './components/ProductionPip'
 import { pipSession } from '../../shared/pipView'
 import { useAccount } from './components/AccountGate'
 import { ConfirmHost, Tip } from './components/overlay'
+import { ContextMenuHost } from './components/ContextMenu'
 import { PageBoundary } from './components/ErrorBoundary'
 import { settingsSectionOf } from './settingsLink'
 import { CloudProjectsModal } from './components/CloudCard'
@@ -478,6 +479,22 @@ export default function App() {
           projectName={project?.bible.projectName || project?.name || '…'}
           projectDir={settings?.projectDir}
           assets={project?.assets.length ?? 0}
+          produced={project?.assets.filter((a) => a.status === 'Üretildi').length ?? 0}
+          onSwitchProject={
+            cloud
+              ? () => setProjectsOpen(true)
+              : canSettings
+                ? () =>
+                    window.forge.project
+                      .pickDir()
+                      .then((p) => {
+                        if (!p) return
+                        reload()
+                        toast(L('Proje açıldı: ', 'Project opened: ') + p.name, 'ok')
+                      })
+                      .catch((e: Error) => toast(e.message, 'error'))
+                : undefined
+          }
           onLogo={() => nav.go(cloud ? 'design' : 'home')}
         />
         <div className="main">
@@ -604,6 +621,7 @@ export default function App() {
         {cloud && <CloudProjectsModal open={projectsOpen} onClose={() => setProjectsOpen(false)} />}
         <CommandPalette open={cmdk} onClose={() => setCmdk(false)} commands={commands} />
         <ConfirmHost />
+        <ContextMenuHost />
         {!cloud && <GuestNudge />}
         <div className="toasts">
           {closePending && (

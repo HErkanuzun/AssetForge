@@ -187,6 +187,37 @@ async function meshyRun(ctx: ExecCtx, resource: MeshyResource, body: Record<stri
   return task
 }
 
+const TEXTURE_ROLES: Record<string, string> = {
+  basecolor: 'BaseColor',
+  albedo: 'BaseColor',
+  normal: 'Normal',
+  roughness: 'Roughness',
+  metallic: 'Metallic',
+  orm: 'ORM',
+  ao: 'AO',
+  emissive: 'Emissive',
+  opacity: 'Opacity'
+}
+
+/** Model dosyasıyla aynı adı taşıyan dokular: <ad>_BaseColor.png ya da T_<ad>_Roughness.png → { BaseColor, Roughness… } */
+export function siblingTextures(file: string): Record<string, string> {
+  const dir = path.dirname(file)
+  const base = path.basename(file, path.extname(file)).toLowerCase()
+  const out: Record<string, string> = {}
+  let names: string[] = []
+  try {
+    names = fs.readdirSync(dir)
+  } catch {
+    return out
+  }
+  for (const f of names) {
+    const m = /^(?:t_)?(.+)_([a-z]+)\.(png|jpe?g|tga)$/i.exec(f)
+    const role = m && TEXTURE_ROLES[m[2].toLowerCase()]
+    if (role && m[1].toLowerCase() === base && !out[role]) out[role] = path.join(dir, f)
+  }
+  return out
+}
+
 /** Meshy'ye giden doku metni: sınırı aşarsa kelime sınırında kısaltılır (yoksa Meshy 400 verir ve krediler boşa gider) */
 export function meshyTexture(s: string | undefined, log?: (m: string) => void): string | undefined {
   if (!s) return undefined
@@ -437,7 +468,11 @@ const executors: Record<string, Executor> = {
     const ext = path.extname(file).toLowerCase()
     if (!['.glb', '.gltf', '.fbx', '.obj'].includes(ext)) throw new Error(L(`Desteklenmeyen model formatı: ${ext}`, `Unsupported model format: ${ext}`))
     ctx.log(`Yerel model: ${file}`)
-    return { outputs: { model: { kind: 'model', file, glb: ext === '.glb' ? file : undefined, rigged: bool(p.rigged), textured: true } } }
+    // Yanındaki dokular (ör. önceki bir Meshy çıktısı: T_<ad>_BaseColor.png…) Unreal malzemesine gitsin; yoksa
+    // Unreal FBX'teki eski Phong malzemesini kurar, pürüzlülük kaybolur
+    const textures = siblingTextures(file)
+    if (Object.keys(textures).length) ctx.log(L(`Dokular: ${Object.keys(textures).join(', ')}`, `Textures: ${Object.keys(textures).join(', ')}`))
+    return { outputs: { model: { kind: 'model', file, glb: ext === '.glb' ? file : undefined, rigged: bool(p.rigged), textured: true, textures } } }
   },
 
   'image.file': async (ctx, p) => {

@@ -1,4 +1,4 @@
-<!-- source: 63afddc06d (guide/shortcuts.md) -->
+<!-- source: b511a6c46e (guide/shortcuts.md) -->
 # 键盘快捷键
 
 光标不在文本框中时快捷键才会生效。**Ctrl+K**、**Ctrl+B** 和 **Ctrl+J** 在任何地方都可用。
@@ -14,12 +14,31 @@
 
 在命令面板中：**↑ / ↓** 选择，**Enter** 打开，**Esc** 关闭。
 
+## 右键菜单 {#right-click-menus}
+
+右键单击一个项目即可看到它的常用操作。用键盘时按 **Menu** 键或 **Shift+F10** 打开同一菜单；**↑ / ↓** 选择，**→** 打开子菜单，**←** 返回，**Enter** 执行，**Esc** 关闭。
+
+| 位置 | 菜单提供的操作 |
+|---|---|
+| 资产（Library 卡片或表格行） | Edit、Generate（建议的 pipeline 在最前）、Status、Priority、Select、Duplicate、Open output folder、Show the last job、Find in Unreal、Copy ID、Remove from list。选中多个资产时，右键其中一个即对全部生效。 |
+| Production 中的任务 | Open details、Run again、Cancel、Open the output folder、Go to the asset、Copy the error、Copy the job ID |
+| Pipelines 中的节点 | Settings、Duplicate、Disconnect、Delete（一次处理所有选中节点） |
+| Pipelines 的空白画布 | Add a node here（按类别，添加在点击处）、Fit everything、复制或删除此 pipeline |
+| Pipelines 中的连线 | Delete the connection |
+| 左下角的项目框（单击或右键） | Assets、Project Bible、Game Design、Production queue、Open the project folder、Open another project、Project settings |
+
 ## Workshop {#workshop}
 
 | 按键 | 作用 |
 |---|---|
 | **Enter** | 在 brief 对话中发送消息 |
 | **Shift+Enter** | 在 brief 对话中换行 |
+
+## Library {#library}
+
+| 按键 | 作用 |
+|---|---|
+| **Delete** | 从列表中移除所选资产（会先确认；文件保留） |
 
 ## Pipelines {#pipelines}
 

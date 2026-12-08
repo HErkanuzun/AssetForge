@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Empty } from '../components/overlay'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AssetKind } from '../../../shared/types'
 import { suggestPipeline } from '../../../shared/templates'
 import { useNav } from '../App'
@@ -17,6 +17,8 @@ import { searchOn, ueSearchQuery } from '../../../shared/ueSearch'
 import { L, statusLabel } from '../../../shared/i18n'
 import type { UeAuditReport } from '../../../shared/ueAudit'
 import UeAuditModal, { UE_STATE_LABEL } from '../components/UeAuditModal'
+import { useAssetMenu } from '../components/assetMenu'
+import { confirmDialog } from '../components/overlay'
 const STATUS_COLOR: Record<string, string> = { Üretildi: 'var(--ok)', Brief: 'var(--accent2)' }
 
 export default function LibraryPage() {
@@ -41,6 +43,38 @@ export default function LibraryPage() {
   })
   const [pipelineId, setPipelineId] = useState('')
   const p = project!
+  const assetMenu = useAssetMenu({
+    onEdit: (id) => {
+      try {
+        sessionStorage.setItem('forge.assets.open', id)
+      } catch {
+        /* depolama kapalı */
+      }
+      setView('table')
+    }
+  })
+
+  // Sil tuşu: seçili asset'leri (onaydan sonra) listeden çıkarır; yazı alanındayken çalışmaz
+  useEffect(() => {
+    const onKey = async (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' || !selectedAssets.length || e.defaultPrevented) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      if (document.querySelector('.ov-panel, .cm')) return
+      e.preventDefault()
+      const ids = [...selectedAssets]
+      const ok = await confirmDialog({
+        title: L(`${ids.length} asset listeden silinsin mi?`, `Remove ${ids.length} assets from the list?`),
+        message: L('Üretilmiş dosyalar silinmez; yalnızca listeden çıkar.', 'Generated files are kept; only the list entries are removed.'),
+        danger: true
+      })
+      if (!ok) return
+      update((pr) => ({ ...pr, assets: pr.assets.filter((x) => !ids.includes(x.id)) }))
+      setSelectedAssets([])
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selectedAssets, update, setSelectedAssets])
 
   const counts = useMemo(() => p.assets.reduce<Record<string, number>>((m, a) => ((m[a.kind] = (m[a.kind] ?? 0) + 1), m), {}), [p.assets])
   const runningIds = useMemo(() => new Set(jobs.filter((j) => j.status === 'running' || j.status === 'queued').map((j) => j.assetId)), [jobs])
@@ -159,6 +193,7 @@ export default function LibraryPage() {
               draggable
               onDragStart={(e) => e.dataTransfer.setData('application/x-forge-asset', a.id)}
               onClick={() => setSelectedAssets(sel.has(a.id) ? selectedAssets.filter((x) => x !== a.id) : [...selectedAssets, a.id])}
+              onContextMenu={(e) => assetMenu(e, a)}
               title={a.description}
             >
               <div className="thumb">

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { L } from '../../../shared/i18n'
 import { ForgeMark, Icon, type IconName } from './icons'
 import type { Page } from '../App'
+import { openMenuAt, type MenuEntry } from './ContextMenu'
 
 export interface NavItem {
   id: Page
@@ -84,8 +85,41 @@ export function Sidebar(props: {
   projectName: string
   projectDir?: string
   assets: number
+  /** Üretilmiş asset sayısı (proje kutusundaki özet) */
+  produced: number
+  /** Başka proje aç (yetki yoksa verilmez) */
+  onSwitchProject?: () => void
   onLogo: () => void
 }) {
+  const [projOpen, setProjOpen] = useState(false)
+  // Proje kutusu: projenin bölümlerine kısa yol + klasör / proje değiştirme
+  const projectMenu = (el: HTMLElement) => {
+    const go = (p: Page) => props.allowed(p) && (() => props.go(p))
+    const nav = (p: Page, label: string, icon: IconName, hint?: string): MenuEntry => {
+      const f = go(p)
+      return f ? { label, icon, hint, onSelect: f } : null
+    }
+    setProjOpen(true)
+    openMenuAt(
+      el,
+      [
+        nav('library', L('Asset’ler', 'Assets'), 'library', `${props.produced}/${props.assets}`),
+        nav('bible', L('Proje Kitabı', 'Project Bible'), 'book'),
+        nav('design', L('Oyun Tasarımı', 'Game Design'), 'quill'),
+        nav('jobs', L('Üretim kuyruğu', 'Production queue'), 'jobs', props.running ? L(`${props.running} sürüyor`, `${props.running} running`) : undefined),
+        'sep',
+        !!props.projectDir && {
+          label: L('Proje klasörünü aç', 'Open the project folder'),
+          icon: 'folder',
+          onSelect: () => void window.forge.openPath(props.projectDir!).catch(() => undefined)
+        },
+        props.onSwitchProject && { label: L('Başka proje aç…', 'Open another project…'), icon: 'refresh', onSelect: props.onSwitchProject },
+        props.canSettings && nav('settings', L('Proje ayarları', 'Project settings'), 'settings')
+      ],
+      'above',
+      () => setProjOpen(false)
+    )
+  }
   const [narrow, setNarrow] = useState(() => read('forge.side.narrow', false))
   const [closed, setClosed] = useState<string[]>(() => read('forge.side.closed', []))
   useEffect(() => write('forge.side.narrow', narrow), [narrow])
@@ -175,13 +209,27 @@ export function Sidebar(props: {
 
       <div className="side-foot">
         {!narrow && (
-          <div className="side-proj" title={props.projectDir}>
+          <button
+            className="side-proj"
+            title={[props.projectDir, L('Proje menüsü (sağ tık da açar)', 'Project menu (right-click works too)')].filter(Boolean).join(' · ')}
+            aria-haspopup="menu"
+            aria-expanded={projOpen}
+            onClick={(e) => projectMenu(e.currentTarget)}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              projectMenu(e.currentTarget)
+            }}
+          >
             <Icon name="folder" size={14} />
             <span>
               <b>{props.projectName}</b>
-              <small>{L(`${props.assets} asset`, `${props.assets} assets`)}</small>
+              <small>
+                {props.produced ? L(`${props.produced}/${props.assets} asset üretildi`, `${props.produced}/${props.assets} assets produced`) : L(`${props.assets} asset`, `${props.assets} assets`)}
+                {props.running > 0 && <span className="side-proj-run"> · {L(`${props.running} sürüyor`, `${props.running} running`)}</span>}
+              </small>
             </span>
-          </div>
+            <Icon name="chevron" size={12} className="side-proj-caret" />
+          </button>
         )}
         {props.canSettings && props.allowed('settings') && item({ id: 'settings', label: L('Ayarlar', 'Settings'), icon: 'settings' })}
         <button

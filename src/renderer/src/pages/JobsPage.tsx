@@ -11,6 +11,7 @@ import { Empty } from '../components/overlay'
 import { Icon } from '../components/icons'
 import { useNav } from '../App'
 import { OpenWith } from '../components/OpenWith'
+import { openContextMenu } from '../components/ContextMenu'
 
 import { L, locale } from '../../../shared/i18n'
 import { NODE_DEF_MAP } from '../../../shared/nodes'
@@ -338,8 +339,55 @@ const SORT_LABEL = (): Record<JobSort, string> => ({
 })
 
 export default function JobsPage() {
-  const { jobs, refreshJobs } = useStore()
+  const { jobs, refreshJobs, project, startRun, toast } = useStore()
   const nav = useNav()
+
+  // İşe sağ tık: ayrıntı, aynı hatla yeniden üret, iptal, klasör, asset'e git, hatayı kopyala
+  const jobMenu = (e: React.MouseEvent, j: Job) => {
+    const live = j.status === 'running' || j.status === 'queued'
+    const pipelineThere = !j.external && !!project?.pipelines.some((p) => p.id === j.pipelineId)
+    const assetThere = !j.external && !!project?.assets.some((a) => a.id === j.assetId)
+    const copy = async (text: string) => {
+      try {
+        await navigator.clipboard.writeText(text)
+        toast(L('Kopyalandı', 'Copied'), 'ok')
+      } catch {
+        toast(text, 'info')
+      }
+    }
+    openContextMenu(e, [
+      { label: L('Ayrıntıyı aç', 'Open details'), icon: 'info', onSelect: () => setSel(j.id) },
+      !live &&
+        pipelineThere &&
+        assetThere && {
+          label: L('Yeniden üret', 'Run again'),
+          icon: 'refresh',
+          hint: j.pipelineName,
+          onSelect: () =>
+            startRun(j.pipelineId, [j.assetId])
+              .then(() => toast(L(`${j.assetName} yeniden sıraya alındı`, `${j.assetName} queued again`), 'ok'))
+              .catch((err: Error) => toast(err.message, 'error'))
+        },
+      live && { label: L('İptal et', 'Cancel'), icon: 'x', danger: true, onSelect: () => window.forge.run.cancel(j.id) },
+      'sep',
+      { label: L('Çıktı klasörünü aç', 'Open the output folder'), icon: 'folder', onSelect: () => window.forge.openPath(j.outDir).catch((err: Error) => toast(err.message, 'error')) },
+      assetThere && {
+        label: L('Asset’e git', 'Go to the asset'),
+        icon: 'library',
+        onSelect: () => {
+          try {
+            sessionStorage.setItem('forge.library.q', j.assetName || j.assetId)
+          } catch {
+            /* depolama kapalı */
+          }
+          nav.go('library')
+        }
+      },
+      'sep',
+      !!j.error && { label: L('Hatayı kopyala', 'Copy the error'), icon: 'copy', onSelect: () => copy(j.error!) },
+      { label: L('İş kimliğini kopyala', 'Copy the job ID'), icon: 'copy', hint: j.id.slice(-6), onSelect: () => copy(j.id) }
+    ])
+  }
   // Resim içinde resim kartından gelindiyse kartta gösterilen iş seçili açılır
   const [sel, setSel] = useState<string>(() => {
     try {
@@ -436,7 +484,7 @@ export default function JobsPage() {
           const nodes = Object.values(j.nodes)
           const done = nodes.filter((n) => n.status === 'done').length
           return (
-            <button key={j.id} className={`job-item ${job?.id === j.id ? 'active' : ''}`} onClick={() => setSel(j.id)}>
+            <button key={j.id} className={`job-item ${job?.id === j.id ? 'active' : ''}`} onClick={() => setSel(j.id)} onContextMenu={(e) => jobMenu(e, j)}>
               <div className="row between">
                 <span className="ellipsis">{j.assetName}</span>
                 <StatusPill status={j.status} />

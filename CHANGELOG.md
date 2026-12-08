@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Right-click menus:** the common actions are now one right-click away instead of in wide panels ([guide](docs/guide/shortcuts.md#right-click-menus)). **An asset** (a Library card or a Table row): Edit, Generate (the suggested pipeline first, then every pipeline), Status, Priority, Select, Duplicate, Open output folder, Show the last job, Find in Unreal, Copy ID and Remove from list. With several assets selected, right-clicking one of them acts on the whole selection, and in the Library the **Delete** key removes the selected assets after asking. **A job** in Production: Open details, Run again, Cancel, Open the output folder, Go to the asset, Copy the error and Copy the job ID. **Pipelines:** a node offers Settings, Duplicate, Disconnect and Delete (all selected nodes at once); the empty canvas offers **Add a node here** by category at the clicked spot, Fit everything, and duplicating or deleting the pipeline; a connection can be deleted. Menus work from the keyboard too (Menu key or Shift+F10, arrows, Enter, Esc).
+- **The project box at the bottom left is now a menu:** it shows how many assets are produced and how many jobs are running, and opens Assets, Project Bible, Game Design, the Production queue, the project folder, **Open another project…** and the project settings.
+
+### Fixed
+- **A model's preview no longer looks like glossy plastic:** the Blender preview the quality check looks at ignored the model's roughness map and drew every model at a fixed, shiny value, and its colour transform darkened the textures, so rough stone came out wet and plastic and lost points. The preview now uses the average of the roughness and metallic maps and shows the texture colours as they are.
+- **An existing model (Existing Model node) keeps its textures in Unreal:** textures saved next to the model with its name (such as an earlier Meshy download's `T_<name>_BaseColor.png`, `_Normal`, `_Roughness`, `_Metallic`) are now picked up and go to the Unreal material; before, Unreal used the FBX's old Phong material and the roughness was lost.
+- **No unused material copies in Unreal:** when a model comes with separate PBR textures, the FBX import no longer also creates the FBX's own material and textures next to the material instance AssetForge sets up.
+
 ## [0.59.1] - 2026-12-08
 
 ### Fixed

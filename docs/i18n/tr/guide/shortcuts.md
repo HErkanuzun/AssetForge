@@ -1,4 +1,4 @@
-<!-- source: 63afddc06d (guide/shortcuts.md) -->
+<!-- source: b511a6c46e (guide/shortcuts.md) -->
 # Klavye kısayolları
 
 Kısayollar imleç bir metin kutusunda değilken çalışır. **Ctrl+K**, **Ctrl+B** ve **Ctrl+J** her yerde çalışır.
@@ -14,12 +14,31 @@ Kısayollar imleç bir metin kutusunda değilken çalışır. **Ctrl+K**, **Ctrl
 
 Komut paletinde: **↑ / ↓** seçer, **Enter** açar, **Esc** kapatır.
 
+## Sağ tık menüleri {#right-click-menus}
+
+Bir öğeye sağ tıklayınca sık yapılan işler çıkar. Aynı menü klavyeden **Menü** tuşu ya da **Shift+F10** ile açılır; **↑ / ↓** seçer, **→** alt menüyü açar, **←** geri döner, **Enter** çalıştırır, **Esc** kapatır.
+
+| Nerede | Menüde neler var |
+|---|---|
+| Bir asset (Kütüphane kartı ya da Tablo satırı) | Düzenle, Üret (önce önerilen hat), Durum, Öncelik, Seç, Kopyasını oluştur, Çıktı klasörünü aç, Son üretimi göster, Unreal'da bul, ID'yi kopyala, Listeden sil. Birden çok asset seçiliyken birine sağ tıklayınca hepsi için çalışır. |
+| Üretim'de bir iş | Ayrıntıyı aç, Yeniden üret, İptal et, Çıktı klasörünü aç, Asset'e git, Hatayı kopyala, İş kimliğini kopyala |
+| Hatlar'da bir düğüm | Ayarlar, Kopyasını oluştur, Bağlantılarını kes, Sil (seçili düğümlerin hepsi birden) |
+| Hatlar'da boş tuval | Buraya düğüm ekle (kategoriye göre, tıklanan yere), Tümünü sığdır, Bu hattın kopyasını oluştur ya da sil |
+| Hatlar'da bir bağlantı | Bağlantıyı sil |
+| Sol alttaki proje kutusu (tıklayın ya da sağ tıklayın) | Asset'ler, Proje Kitabı, Oyun Tasarımı, Üretim kuyruğu, Proje klasörünü aç, Başka proje aç, Proje ayarları |
+
 ## Atölye {#workshop}
 
 | Tuşlar | Ne yapar |
 |---|---|
 | **Enter** | Brief sohbetinde mesajınızı gönderir |
 | **Shift+Enter** | Brief sohbetinde yeni satır |
+
+## Kütüphane {#library}
+
+| Tuşlar | Ne yapar |
+|---|---|
+| **Delete** | Seçili asset'leri (sorduktan sonra) listeden siler; dosyaları silinmez |
 
 ## Hatlar {#pipelines}
 

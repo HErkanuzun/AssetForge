@@ -1435,8 +1435,11 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
         if item["file"].lower().endswith(".fbx") and item["type"] in ("static_mesh", "skeletal_mesh"):
             options = unreal.FbxImportUI()
             options.import_mesh = True
-            options.import_materials = True
-            options.import_textures = True
+            # Ayrı PBR dokular verildiyse FBX'in kendi (eski Phong) materyali ve gömülü dokuları alınmaz: aşağıda
+            # master materyalden instance kurulur; yoksa kullanılmayan bir M_ ve T_ kopyaları klasörde kalıyordu
+            separate = bool(item.get("textures"))
+            options.import_materials = not separate
+            options.import_textures = not separate
             options.import_as_skeletal = item["type"] == "skeletal_mesh"
             options.import_animations = item["type"] == "skeletal_mesh"
             options.mesh_type_to_import = (
@@ -1479,6 +1482,8 @@ for item in MANIFEST["items"]:  # noqa: F821 — MANIFEST üstte eklenir
                 assign_material(mesh, mi, entry["notes"])
                 entry["imported"].append(mi.get_path_name())
                 entry["notes"].append("materyal: %s → %s" % (mi.get_name(), mi.get_editor_property("parent").get_name()))
+        elif item.get("textures") and item["type"] in ("static_mesh", "skeletal_mesh") and mesh:
+            entry["errors"].append("dokular içe aktarılamadı; mesh varsayılan materyalle kaldı")
         # Modüler kit: sonraki parçalar ilk parçanın materyalini paylaşır
         if item.get("reuse_mi") and mesh:
             shared = unreal.load_asset(item["dest"] + "/" + item["reuse_mi"])
