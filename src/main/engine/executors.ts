@@ -64,6 +64,7 @@ import { openaiImage, openaiSpeech } from '../providers/openaiMedia'
 import { httpRun, type HttpKind } from '../providers/httpGeneric'
 import { renameGltfAssets } from './gltfNames'
 import { downloadTo, ensureDir, fileToDataUri, resourcePath, truncateWords } from '../util'
+import { MESHY_TEXTURE_MAX } from '../../shared/nodes'
 import { aiLang } from '../../shared/i18n'
 import { L } from '../../shared/i18n'
 
@@ -184,6 +185,19 @@ async function meshyRun(ctx: ExecCtx, resource: MeshyResource, body: Record<stri
   )
   ctx.cost({ credits: task.consumed_credits ?? 0 })
   return task
+}
+
+/** Meshy'ye giden doku metni: sınırı aşarsa kelime sınırında kısaltılır (yoksa Meshy 400 verir ve krediler boşa gider) */
+export function meshyTexture(s: string | undefined, log?: (m: string) => void): string | undefined {
+  if (!s) return undefined
+  if (s.length <= MESHY_TEXTURE_MAX) return s
+  log?.(
+    L(
+      `Doku promptu ${s.length} karakter; Meshy sınırı için ${MESHY_TEXTURE_MAX} karaktere kısaltıldı`,
+      `The texture prompt was ${s.length} characters; shortened to ${MESHY_TEXTURE_MAX} for Meshy's limit`
+    )
+  )
+  return truncateWords(s, MESHY_TEXTURE_MAX)
 }
 
 function modelSource(m: Extract<Artifact, { kind: 'model' }>): Record<string, unknown> {
@@ -1043,7 +1057,7 @@ ${bgLine}`
         preview_task_id: preview.id,
         enable_pbr: bool(p.enable_pbr, true),
         texture_resolution: aiModel === 'meshy-6-lite' ? '2k' : res,
-        texture_prompt: pr.texture_prompt || undefined,
+        texture_prompt: meshyTexture(pr.texture_prompt, ctx.log),
         target_formats: ['glb', 'fbx']
       },
       45,
@@ -1066,7 +1080,7 @@ ${bgLine}`
       should_texture: texture,
       enable_pbr: texture ? bool(p.enable_pbr, true) : undefined,
       texture_resolution: texture && aiModel !== 'meshy-6-lite' ? str(p.texture_resolution, '2k') : undefined,
-      texture_prompt: texture && pr?.texture_prompt ? pr.texture_prompt : undefined,
+      texture_prompt: texture ? meshyTexture(pr?.texture_prompt, ctx.log) : undefined,
       should_remesh: smart ? undefined : remesh,
       target_polycount: smart || remesh ? clampPoly(aiModel, budget) : undefined,
       pose_mode: poseFor(str(p.pose_mode, 'auto'), pr),
@@ -1095,7 +1109,7 @@ ${bgLine}`
       'retexture',
       {
         ...modelSource(m),
-        text_style_prompt: (pr.texture_prompt || pr.prompt).slice(0, 800),
+        text_style_prompt: meshyTexture(pr.texture_prompt || pr.prompt, ctx.log),
         ai_model: aiModel,
         enable_original_uv: bool(p.enable_original_uv, true),
         enable_pbr: bool(p.enable_pbr, true),

@@ -6,7 +6,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
-import { PROMPT_TARGETS } from '../../shared/nodes'
+import { PROMPT_TARGETS, textureLimit } from '../../shared/nodes'
 import type { AssetSpec, Bible, GeneratedPrompt } from '../../shared/types'
 import type { LlmProvider } from '../../shared/types'
 import { cliStructured, type Block } from '../ai/cli'
@@ -222,13 +222,14 @@ Principles:
 export async function generatePrompt(input: { bible: Bible; asset: AssetSpec; targetId: string; extra: string; feedback: string[] }): Promise<CallResult<GeneratedPrompt>> {
   const target = PROMPT_TARGETS[input.targetId]
   if (!target) throw new Error(`Bilinmeyen prompt hedefi: ${input.targetId}`)
+  const texMax = textureLimit(target)
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
     { type: 'text', text: PROMPT_SYSTEM },
     { type: 'text', text: `PROJECT BIBLE\n${bibleContext(input.bible)}`, cache_control: { type: 'ephemeral' } }
   ]
   const parts = [
     `TARGET SERVICE: ${target.label}`,
-    `HARD LIMIT: "prompt" and "texture_prompt" must each be at most ${target.maxChars} characters.`,
+    `HARD LIMIT: "prompt" at most ${target.maxChars} characters; "texture_prompt" at most ${texMax} characters.`,
     `Uses negative prompt: ${target.usesNegative ? 'yes' : 'no'} · uses texture prompt: ${target.usesTexturePrompt ? 'yes' : 'no'} · uses duration: ${target.usesDuration ? 'yes' : 'no'}`,
     'TARGET RULES:',
     ...target.rules.map((r) => `- ${r}`),
@@ -250,13 +251,13 @@ export async function generatePrompt(input: { bible: Bible; asset: AssetSpec; ta
     const { data, usd } = await structured(PromptSchema, system, [{ type: 'text', text }], 'medium', 8000)
     total += usd
     result = { target: target.id, ...data }
-    const tooLong = data.prompt.length > target.maxChars || data.texture_prompt.length > target.maxChars
+    const tooLong = data.prompt.length > target.maxChars || data.texture_prompt.length > texMax
     if (!tooLong) break
-    note = `\n\nYour previous prompt was ${data.prompt.length} characters (texture ${data.texture_prompt.length}). Rewrite within ${target.maxChars} characters.`
+    note = `\n\nYour previous prompt was ${data.prompt.length} characters (texture ${data.texture_prompt.length}). Rewrite within ${target.maxChars} characters (texture ${texMax}).`
   }
   if (!result) throw new Error(L('Prompt üretilemedi', 'Could not generate the prompt'))
   result.prompt = truncateWords(result.prompt, target.maxChars)
-  result.texture_prompt = truncateWords(result.texture_prompt, target.maxChars)
+  result.texture_prompt = truncateWords(result.texture_prompt, texMax)
   return { data: result, usd: total }
 }
 

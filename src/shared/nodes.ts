@@ -83,11 +83,19 @@ export interface PromptTarget {
   id: string
   label: string
   maxChars: number
+  /** texture_prompt sınırı; boşsa maxChars. Meshy Görsel→3D ve Metin→3D refine en çok 800 karakter kabul eder */
+  textureMaxChars?: number
   usesNegative: boolean
   usesTexturePrompt: boolean
   usesDuration: boolean
   rules: string[]
 }
+
+/** Meshy'nin texture_prompt / text_style_prompt alanlarına kabul ettiği en uzun metin */
+export const MESHY_TEXTURE_MAX = 800
+
+/** Hedefin texture_prompt sınırı */
+export const textureLimit = (t: Pick<PromptTarget, 'maxChars' | 'textureMaxChars'>): number => t.textureMaxChars ?? t.maxChars
 
 export const PROMPT_TARGETS: Record<string, PromptTarget> = {
   meshy_text3d: {
@@ -122,6 +130,7 @@ export const PROMPT_TARGETS: Record<string, PromptTarget> = {
     id: 'meshy_image_ref',
     label: L('Konsept Görsel (Görsel→3D için)', 'Concept Image (for Image→3D)'),
     maxChars: 1500,
+    textureMaxChars: MESHY_TEXTURE_MAX,
     usesNegative: false,
     usesTexturePrompt: true,
     usesDuration: false,
@@ -138,6 +147,7 @@ export const PROMPT_TARGETS: Record<string, PromptTarget> = {
     id: 'meshy_image_character',
     label: L('Karakter Konsepti (A-pose)', 'Character Concept (A-pose)'),
     maxChars: 1500,
+    textureMaxChars: MESHY_TEXTURE_MAX,
     usesNegative: false,
     usesTexturePrompt: true,
     usesDuration: false,
