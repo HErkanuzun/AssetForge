@@ -14,6 +14,8 @@ import { BUILTIN_FEED, pickText, type NewsFeed, type NewsKind } from '../../../s
 import WelcomeSurvey from './WelcomeSurvey'
 import { TrialCompare, TrialEnded } from './Trial'
 import { EVERYTHING } from '../cloud/tour'
+import { bootDone } from '../boot'
+import { readStart, type StartIntent } from '../cloud/startIntent'
 
 /** Bu bilgisayarda (tarayıcıda) bir kez hesapla girildi: giriş ekranı "Giriş yap" ile açılır, yoksa "Ücretsiz kayıt ol" ile */
 const HAD = 'forge.account.had'
@@ -43,6 +45,8 @@ export default function AccountGate({ children }: { children: ReactNode }) {
   const [asked, setAsked] = useState<'signIn' | 'signUp' | null>(null)
   const [trialEnded, setTrialEnded] = useState(false)
   const seenAsk = useRef<number | undefined>(undefined)
+  const [start, setStart] = useState<StartIntent | null>(readStart)
+  const [joining, setJoining] = useState(false)
   useEffect(() => {
     let alive = true
     window.forge.account
@@ -57,6 +61,24 @@ export default function AccountGate({ children }: { children: ReactNode }) {
   }, [])
   // Hesap açıldı ya da giriş yapıldı: uygulamanın üstündeki giriş ekranı kapanır
   const status = state?.status
+  // Siteden "Ücretsiz kayıt ol" / "Hesapsız dene" ile gelindi: durum belli olunca bir kez uygulanır
+  useEffect(() => {
+    if (!start || !status || status === 'checking') return
+    setStart(null)
+    if (start === 'guest') {
+      if (status === 'signedOut') {
+        // Giriş ekranı hiç görünmeden hesapsız açılır
+        setJoining(true)
+        void window.forge.account
+          .guest()
+          .then(setState, () => undefined)
+          .finally(() => setJoining(false))
+      }
+      return
+    }
+    // Hesapsız kullanırken kayıt / giriş ekranı uygulamanın üstünde açılır; çıkış yapılmışsa giriş ekranı zaten açık
+    if (status === 'guest') setAsked(start === 'signin' ? 'signIn' : 'signUp')
+  }, [start, status])
   useEffect(() => {
     if (status !== 'guest') {
       setAsked(null)
@@ -78,7 +100,7 @@ export default function AccountGate({ children }: { children: ReactNode }) {
   }, [ask, status])
   // Durum okunamadıysa uygulama açılır; girişin denetimi zaten ana süreçte
   if (failed) return <>{children}</>
-  if (!state) return <div className="gate-loading">{<span className="spinner" />}</div>
+  if (!state || joining || (start === 'guest' && state.status === 'signedOut')) return <div className="gate-loading">{<span className="spinner" />}</div>
   const open = accountOpen(state)
   // Web'den bağlananlar ana bilgisayarın hesabını görmez (durum 'off'); sorular yalnızca masaüstünde
   const survey = open && !!state.survey && state.required && !window.forge.isWeb && state.status !== 'checking'
@@ -88,7 +110,7 @@ export default function AccountGate({ children }: { children: ReactNode }) {
   }
   return (
     <AccountCtx.Provider value={{ state, setState, openSignIn: signIn }}>
-      {open ? children : <SignIn state={state} onState={setState} initial={hadAccount() ? 'signIn' : 'signUp'} />}
+      {open ? children : <SignIn state={state} onState={setState} initial={start === 'signup' ? 'signUp' : start === 'signin' || hadAccount() ? 'signIn' : 'signUp'} />}
       {open && state.status === 'guest' && asked && <SignIn state={state} onState={setState} initial={asked} onClose={() => setAsked(null)} />}
       {open && state.status === 'guest' && trialEnded && !asked && <TrialEnded state={state} onClose={() => setTrialEnded(false)} onSignIn={signIn} />}
       {survey && !asked && !trialEnded && <WelcomeSurvey guest={state.status === 'guest'} onDone={setState} />}
@@ -111,6 +133,8 @@ function SignIn({
   onClose?: () => void
 }) {
   const [mode, setMode] = useState<Mode>(initial)
+  // Web sürümü: giriş ekranı çizildi, açılış perdesi kalkar
+  useEffect(() => bootDone(), [])
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

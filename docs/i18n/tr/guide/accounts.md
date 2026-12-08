@@ -82,9 +82,13 @@ bir değişiklik olup olmadığına bakar.
 
 **[herkanuzun.github.io/AssetForge/app/](https://herkanuzun.github.io/AssetForge/app/)** adresini herhangi bir
 tarayıcıda açın (telefon, tablet, Mac, Linux ya da başka bir bilgisayar): kurulacak bir şey yok. **Oyun Tasarımı,
-Evren, Oyun Verisi, Proje Kitabı** ve **Hatlar** düzenlenir. Diğer sayfalar da (Atölye, Üretim kuyruğu, Kütüphane
-ve stüdyolar) menüde ekran simgesiyle görünür: masaüstü uygulamasında çalışırlar, açınca ne yaptıklarını
+Hikâye Odası, Evren, Oyun Verisi, Proje Kitabı** ve **Hatlar** düzenlenir. Diğer sayfalar da (Üretim kuyruğu,
+Kütüphane ve stüdyolar) menüde ekran simgesiyle görünür: masaüstü uygulamasında çalışırlar, açınca ne yaptıklarını
 anlatırlar. [Giriş sayfasında](https://herkanuzun.github.io/AssetForge/) aynı bağlantı ve Windows indirmesi vardır.
+
+Uygulama **Başlangıç** sayfasında açılır: üç renkli şeritte tarayıcıda hemen çalışanlar, ücretsiz hesapla açılanlar
+(hesapsız denerken sarı bir kilitle işaretli) ve masaüstü uygulamasında çalışanlar görünür. Menü aynı renkleri
+kullanır, altta kısa bir açıklama vardır.
 
 - **Hesapla** bulut projelerinizi düzenler. Değişiklikler siz yazarken hesabınıza kaydedilir; aynı hesaptaki bir
   masaüstü onları birkaç dakika içinde alır (iki yerde yapılan değişiklikler birleştirilir).

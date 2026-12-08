@@ -138,7 +138,7 @@ describe('site', () => {
     expect(landing).not.toMatch(/https?:\/\/(?!github\.com\/HErkanuzun)[^"']+\.(js|css|woff2?)/)
     const rel = [...landing.matchAll(/(?:href|src|data-src-tr|data-src-en|data-href-tr|data-href-en)="([^"]+)"/g)]
       .map((m) => m[1].split('#')[0])
-      .filter((u) => u && !/^[a-z]+:/.test(u) && u !== 'app/' && u !== './')
+      .filter((u) => u && !/^[a-z]+:/.test(u) && u.split('?')[0] !== 'app/' && u !== './')
     expect(rel.length).toBeGreaterThan(10)
     for (const u of rel) expect(fs.existsSync(path.join(tmp, u.endsWith('/') ? u + 'index.html' : u)), u).toBe(true)
     // dil ve sürüm kökleri (…/tr/, …/v/<sürüm>/, …/v/<sürüm>/tr/) rehberin girişine gider (v0.39 raporu: 404'tü)

@@ -1,0 +1,387 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Web sürümü: karşılama sayfası (components/WebHome.tsx), menüdeki erişim renkleri ve açılış perdesinden sonraki giriş */
+
+/* --- Menü: tarayıcıda açık / ücretsiz hesapla / masaüstünde --------------------------------------------------------- */
+.side-item.tier-open {
+  color: #c4c9d6;
+}
+.side-item.tier-desk {
+  color: var(--dim);
+}
+.side-item.tier-desk:hover {
+  color: var(--muted);
+}
+.side-item.tier-desk .side-desk {
+  color: var(--cyan);
+  opacity: 0.75;
+}
+.side-item.tier-account {
+  color: #d9b77a;
+}
+.side-item.tier-account:hover {
+  color: #fcd38d;
+  background: rgba(245, 158, 11, 0.07);
+}
+.side-lock {
+  margin-left: auto;
+  display: inline-grid;
+  place-items: center;
+  color: var(--warn);
+}
+.side.narrow .side-lock {
+  display: none;
+}
+.side.narrow .side-item.tier-account::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.side-item.active.tier-desk,
+.side-item.active.tier-account {
+  color: var(--text);
+}
+.side-legend {
+  display: grid;
+  gap: 5px;
+  margin: 0 4px 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 11.5px;
+  line-height: 1.3;
+  -webkit-app-region: no-drag;
+}
+.side-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.side-legend .lg-open {
+  color: #c4c9d6;
+}
+.side-legend .lg-open i {
+  width: 7px;
+  height: 7px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+}
+.side-legend .lg-account {
+  color: #d9b77a;
+}
+.side-legend .lg-account svg {
+  color: var(--warn);
+}
+.side-legend .lg-desk {
+  color: var(--dim);
+}
+.side-legend .lg-desk svg {
+  color: var(--cyan);
+}
+
+/* --- Karşılama sayfası ------------------------------------------------------------------------------------------------ */
+.wh {
+  max-width: var(--content-w, 1440px);
+  margin: 0 auto;
+  padding: 34px 36px 48px;
+  display: grid;
+  gap: 26px;
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+.wh-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 26px;
+  align-items: center;
+  padding: 30px 32px;
+  border: 1px solid var(--line2);
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(600px 260px at 12% 30%, rgba(255, 106, 43, 0.2), transparent 70%), radial-gradient(500px 300px at 95% 120%, rgba(76, 201, 255, 0.1), transparent 70%),
+    linear-gradient(180deg, rgba(26, 29, 40, 0.9), rgba(14, 16, 23, 0.9));
+  animation: whUp 0.7s var(--ease) both;
+}
+.wh-hero::after {
+  /* sıcak bir kıvılcım çizgisi soldan sağa bir kez geçer */
+  content: '';
+  position: absolute;
+  left: -30%;
+  bottom: 0;
+  width: 30%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ffb547, #ff6a2b, transparent);
+  animation: whSweep 1.6s 0.35s var(--ease) both;
+}
+.wh-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 28px;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 140, 70, 0.28), rgba(255, 106, 43, 0.04) 70%);
+  border: 1px solid rgba(255, 150, 90, 0.28);
+}
+.wh-mark::before {
+  /* nefes alan ışık: gölge sabit, yalnız saydamlığı değişir (boştayken işlemciyi yormaz) */
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 34px rgba(255, 106, 43, 0.32);
+  opacity: 0;
+  animation: whGlow 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.wh-copy h1 {
+  margin: 10px 0 6px;
+  font: 700 30px/1.15 var(--font-display, var(--font));
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+.wh-copy p {
+  margin: 0;
+  max-width: 64ch;
+  color: #c1c6d3;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.wh-cta {
+  margin-top: 18px;
+  gap: 10px;
+}
+.wh-lanes {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1.15fr;
+  gap: 18px;
+  align-items: start;
+}
+.wh-lane {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(16, 18, 26, 0.7);
+  animation: whUp 0.6s var(--ease) both;
+}
+.wh-lane.wh-account {
+  animation-delay: 0.08s;
+  border-color: rgba(245, 158, 11, 0.28);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.07), rgba(16, 18, 26, 0.7) 60%);
+}
+.wh-lane.wh-account.wh-unlocked {
+  border-color: rgba(52, 211, 153, 0.25);
+  background: linear-gradient(180deg, rgba(52, 211, 153, 0.06), rgba(16, 18, 26, 0.7) 60%);
+}
+.wh-lane.wh-desk {
+  animation-delay: 0.16s;
+  border-color: rgba(76, 201, 255, 0.18);
+}
+.wh-lane > header {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+}
+.wh-lane h2 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text);
+}
+.wh-lane > header p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.wh-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 5px 3px 0;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
+}
+.wh-lane-ic {
+  flex: none;
+  margin-top: 2px;
+}
+.wh-lane.wh-account .wh-lane-ic {
+  color: var(--warn);
+}
+.wh-lane.wh-account.wh-unlocked .wh-lane-ic {
+  color: var(--ok);
+}
+.wh-lane.wh-desk .wh-lane-ic {
+  color: var(--cyan);
+}
+.wh-grid {
+  display: grid;
+  gap: 8px;
+}
+.wh-lane.wh-open .wh-grid,
+.wh-lane.wh-desk .wh-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.wh-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 56px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: whUp 0.5s calc(0.2s + var(--i, 0) * 0.035s) var(--ease) both;
+  transition:
+    transform 0.2s var(--ease),
+    border-color 0.2s,
+    background 0.2s;
+}
+.wh-card.static {
+  cursor: default;
+}
+button.wh-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--line2);
+  background: rgba(255, 255, 255, 0.05);
+}
+.wh-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(52, 211, 153, 0.1);
+  color: var(--ok);
+}
+.wh-lane.wh-account .wh-ic {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--warn);
+}
+.wh-lane.wh-account.wh-unlocked .wh-ic {
+  background: rgba(52, 211, 153, 0.1);
+  color: var(--ok);
+}
+.wh-lane.wh-desk .wh-ic {
+  background: rgba(76, 201, 255, 0.08);
+  color: var(--cyan);
+}
+.wh-tx {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.wh-tx b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.wh-tx small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.wh-lane.wh-desk .wh-tx b {
+  color: #c4c9d6;
+}
+.wh-tag {
+  flex: none;
+  margin-left: auto;
+  color: var(--warn);
+}
+.wh-tag.ok {
+  color: var(--ok);
+}
+.wh-lane.wh-desk .wh-tag {
+  color: var(--cyan);
+  opacity: 0.7;
+}
+.wh-lane-cta {
+  justify-self: start;
+}
+@keyframes whUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes whSweep {
+  to {
+    left: 110%;
+  }
+}
+@keyframes whGlow {
+  50% {
+    opacity: 1;
+  }
+}
+@media (max-width: 1250px) {
+  .wh-lanes {
+    grid-template-columns: 1fr 1fr;
+  }
+  .wh-lane.wh-desk {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .wh {
+    padding: 18px 14px 32px;
+  }
+  .wh-hero {
+    grid-template-columns: 1fr;
+    padding: 22px 18px;
+  }
+  .wh-mark {
+    width: 76px;
+    height: 76px;
+  }
+  .wh-lanes {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Açılış perdesi kalkınca menü ve sayfa kısa bir girişle belirir (boot.ts → html.arrive) ---------------------- */
+html.arrive .side {
+  animation: arriveSide 0.6s 0.12s var(--ease) both;
+}
+html.arrive .main {
+  animation: arriveMain 0.7s 0.2s var(--ease) both;
+}
+@keyframes arriveSide {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+@keyframes arriveMain {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.99);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wh-hero,
+  .wh-hero::after,
+  .wh-lane,
+  .wh-card,
+  .wh-mark::before,
+  html.arrive .side,
+  html.arrive .main {
+    animation: none;
+  }
+}

@@ -84,10 +84,14 @@ you switch projects and every few minutes.
 ## Use AssetForge in the browser
 
 Open **[herkanuzun.github.io/AssetForge/app/](https://herkanuzun.github.io/AssetForge/app/)** in any browser
-(a phone, a tablet, a Mac, Linux or another PC): nothing to install. It edits **Game Design, World, Game Data,
-Project Bible** and **Pipelines**. The other pages (Workshop, Queue, Library and the studios) are in the menu
+(a phone, a tablet, a Mac, Linux or another PC): nothing to install. It edits **Game Design, Story Room, World,
+Game Data, Project Bible** and **Pipelines**. The other pages (Queue, Library and the studios) are in the menu
 too, marked with a screen icon: they run in the desktop app, and opening one shows what it does. The
 [home page](https://herkanuzun.github.io/AssetForge/) has the same link and the Windows download.
+
+It opens on **Start**, a welcome page with three coloured lanes: what works in your browser right away, what a
+free account opens (marked with an amber lock while you try it without one) and what runs in the desktop app.
+The menu uses the same colours, with a short legend at the bottom.
 
 - **With an account** it edits your cloud projects. Changes are saved to your account as you type, and a
   desktop with the same account picks them up within a few minutes (changes made in both places are merged).

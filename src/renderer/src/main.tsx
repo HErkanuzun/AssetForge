@@ -8,6 +8,7 @@ import './animsys.css'
 import './polish.css'
 import './shell.css'
 import './contextmenu.css'
+import './webhome.css'
 import App from './App'
 import AccountGate from './components/AccountGate'
 import CloseAskHost from './components/CloseAskHost'
@@ -17,6 +18,7 @@ import { installWebBridge } from './webBridge'
 import { installCloudBridge } from './cloud/cloudBridge'
 import { getLang } from '../../shared/i18n'
 import { setDocsVersion } from '../../shared/docs'
+import { bootFallback } from './boot'
 
 document.documentElement.lang = getLang()
 // Yardım düğmeleri kurulu sürümün belgesini açar
@@ -25,6 +27,8 @@ setDocsVersion(__APP_VERSION__)
 // Herkese açık web sürümü (build:cloud): doğrudan Supabase. Masaüstünün web sunucusundan açıldıysa HTTP köprüsü.
 if (import.meta.env.VITE_FORGE_CLOUD) installCloudBridge()
 else installWebBridge()
+// Web sürümünün açılış perdesi uygulama çizilince açılır (boot.ts); takılırsa en geç birkaç saniyede
+bootFallback()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -7,6 +7,8 @@ import { ForgeMark, Icon, type IconName } from './icons'
 import type { Page } from '../App'
 import { openMenuAt, type MenuEntry } from './ContextMenu'
 
+export type Tier = 'open' | 'account' | 'desk'
+
 export interface NavItem {
   id: Page
   label: string
@@ -20,8 +22,10 @@ export interface NavGroup {
 }
 
 const it = (id: Page, label: string, icon: IconName): NavItem => ({ id, label, icon })
+/** Web sürümünde 'home' Atölye değil karşılama sayfasıdır */
+const webBuild = !!import.meta.env.VITE_FORGE_CLOUD
 export const NAV_GROUPS: NavGroup[] = [
-  { id: 'top', label: '', items: [it('home', L('Atölye', 'Workshop'), 'home')] },
+  { id: 'top', label: '', items: [it('home', webBuild ? L('Başlangıç', 'Start') : L('Atölye', 'Workshop'), 'home')] },
   {
     id: 'make',
     label: L('Üretim', 'Production'),
@@ -78,6 +82,13 @@ export function Sidebar(props: {
   allowed: (p: Page) => boolean
   /** Web sürümünde masaüstünde çalışan sayfa: menüde işaretlenir, açılınca tanıtılır */
   desktopOnly?: (p: Page) => boolean
+  /**
+   * Web sürümü: sayfanın erişimi. open = tarayıcıda hemen; account = ücretsiz hesapla açılır; desk = masaüstü uygulamasında.
+   * Verilirse menü öğeleri renklenir ve altta kısa bir açıklama (legend) görünür.
+   */
+  tier?: (p: Page) => Tier
+  /** Açıklamada "ücretsiz hesapla" satırı (hesapsız kullanırken) */
+  guest?: boolean
   canSettings: boolean
   running: number
   missingKeys: boolean
@@ -142,11 +153,17 @@ export function Sidebar(props: {
     }
   }, [])
 
+  const tierOf = (id: Page): Tier | undefined => props.tier?.(id) ?? (props.desktopOnly?.(id) ? 'desk' : undefined)
   const badge = (id: Page) => (
     <>
-      {props.desktopOnly?.(id) && (
+      {tierOf(id) === 'desk' && (
         <span className="side-desk" title={L('Masaüstü uygulamasında çalışır', 'Runs in the desktop app')}>
           <Icon name="monitor" size={11} />
+        </span>
+      )}
+      {tierOf(id) === 'account' && (
+        <span className="side-lock" title={L('Ücretsiz hesapla açılır', 'Opens with a free account')}>
+          <Icon name="lock" size={11} />
         </span>
       )}
       {id === 'jobs' && props.running > 0 && <span className="side-badge">{props.running}</span>}
@@ -157,7 +174,7 @@ export function Sidebar(props: {
   const item = (n: NavItem) => (
     <button
       key={n.id}
-      className={`side-item ${props.page === n.id ? 'active' : ''}`}
+      className={`side-item ${props.page === n.id ? 'active' : ''} ${tierOf(n.id) ? `tier-${tierOf(n.id)}` : ''}`}
       onClick={() => props.go(n.id)}
       title={narrow ? n.label : undefined}
       aria-current={props.page === n.id ? 'page' : undefined}
@@ -208,6 +225,24 @@ export function Sidebar(props: {
       </nav>
 
       <div className="side-foot">
+        {!narrow && props.tier && (
+          <div className="side-legend" aria-label={L('Menüdeki renkler', 'Menu colours')}>
+            <span className="lg-open">
+              <i />
+              {L('Tarayıcında, hemen', 'In your browser, now')}
+            </span>
+            {props.guest && (
+              <span className="lg-account">
+                <Icon name="lock" size={11} />
+                {L('Ücretsiz hesapla', 'With a free account')}
+              </span>
+            )}
+            <span className="lg-desk">
+              <Icon name="monitor" size={11} />
+              {L('Masaüstü uygulamasında', 'In the desktop app')}
+            </span>
+          </div>
+        )}
         {!narrow && (
           <button
             className="side-proj"

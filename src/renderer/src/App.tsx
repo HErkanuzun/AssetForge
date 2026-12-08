@@ -19,6 +19,8 @@ import { Sidebar, groupOf } from './components/Sidebar'
 import { CommandPalette, buildCommands, type Command } from './components/CommandPalette'
 import BriefPage from './pages/BriefPage'
 import HomePage from './pages/HomePage'
+import WebHome from './components/WebHome'
+import { bootDone } from './boot'
 import { updatePending, useUpdate } from './components/UpdateCard'
 import { useStore } from './store'
 import type { WebRole } from '../../shared/types'
@@ -90,7 +92,7 @@ const NavCtx = createContext<Nav | null>(null)
 export const useNav = (): Nav => useContext(NavCtx)!
 
 const TITLES: Record<Page, string> = {
-  home: L('Atölye', 'Workshop'),
+  home: import.meta.env.VITE_FORGE_CLOUD ? L('Başlangıç', 'Start') : L('Atölye', 'Workshop'),
   library: L('Kütüphane', 'Library'),
   anim: L('Animasyon Stüdyosu', 'Animation Studio'),
   sound: L('Ses Stüdyosu', 'Sound Studio'),
@@ -125,7 +127,7 @@ export default function App() {
   // #library, #anim … ya da #brief:<id> (geliştirme/test için doğrudan açılış)
   const hash = decodeURIComponent(window.location.hash.slice(1))
   const initial = (hash.startsWith('brief:') ? 'home' : hash) as Page
-  const [page, setPage] = useState<Page>(initial in TITLES && allowed(initial) ? initial : cloud ? 'design' : 'home')
+  const [page, setPage] = useState<Page>(initial in TITLES && allowed(initial) ? initial : 'home')
   const [brief, setBrief] = useState<{ id: string; first?: string } | null>(hash.startsWith('brief:') ? { id: hash.slice(6) } : null)
   useEffect(() => {
     const t = setTimeout(preloadPages, 2500)
@@ -177,6 +179,12 @@ export default function App() {
   const acct = useAccount()
   const account = acct?.state.required ? acct.state : null
   const shareUsage = !!account?.user?.usageStats && !window.forge.isWeb
+  // Web'de hesapsız: menüde "ücretsiz hesapla açılır" ayrı renkte görünür
+  const webGuest = cloud && acct?.state.status === 'guest'
+  // Web sürümü: proje (ya da hata) gelince açılış perdesi kalkar
+  useEffect(() => {
+    if (project || loadError) bootDone()
+  }, [project, loadError])
   useEffect(() => {
     if (shareUsage) window.forge.account.track(page).catch(() => undefined)
   }, [page, shareUsage])
@@ -400,6 +408,7 @@ export default function App() {
   else if (!project && !settingsOnly) body = <div className="stage-empty">{L('Yükleniyor…', 'Loading…')}</div>
   else if (page === 'settings' && !canSettings) body = <div className="stage-empty">{L('Ayarlar yalnızca proje sahibine açık.', 'Only the project owner can open Settings.')}</div>
   else if (desktopOnly(page)) body = <DesktopPreview key={page} page={page} title={TITLES[page]} onPipelines={() => setPage('pipeline')} />
+  else if (page === 'home' && cloud) body = <WebHome go={nav.go} />
   else if (page === 'home') body = brief ? <BriefPage key={brief.id} id={brief.id} firstMessage={brief.first} onBack={() => setBrief(null)} /> : <HomePage />
   else if (page === 'library') body = <LibraryPage />
   else if (page === 'anim') body = <AnimPage />
@@ -472,6 +481,8 @@ export default function App() {
           go={nav.go}
           allowed={cloud ? everyPage : allowed}
           desktopOnly={cloud ? desktopOnly : undefined}
+          tier={cloud ? (p) => (!desktopOnly(p) ? 'open' : webGuest && p === 'jobs' ? 'account' : 'desk') : undefined}
+          guest={webGuest}
           canSettings={canSettings}
           running={running}
           missingKeys={!!missingKeys}
@@ -495,7 +506,7 @@ export default function App() {
                       .catch((e: Error) => toast(e.message, 'error'))
                 : undefined
           }
-          onLogo={() => nav.go(cloud ? 'design' : 'home')}
+          onLogo={() => nav.go('home')}
         />
         <div className="main">
           <header className="topbar">

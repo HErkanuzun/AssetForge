@@ -160,6 +160,10 @@ footer {
 }
 
 /* --- Sayfa geçişi (perde) ve bölüm afişi ---------------------------------------------------------------------------------- */
+/* Uygulamaya geçerken: kapanan perde app/ içindeki açılış perdesiyle (vite.cloud.config.ts BOOT_STYLE) karışarak devam eder */
+@view-transition {
+  navigation: auto;
+}
 #wipe {
   position: fixed;
   inset: 0;

@@ -2,8 +2,8 @@
 // Web sürümünde açık sayfalar ve masaüstüne kalan işler için ortak metin (köprü ve arayüz kullanır)
 import { L } from '../../../shared/i18n'
 
-/** Web sürümünde açılan sayfalar: projeyi düzenleyen, bu bilgisayara ihtiyaç duymayanlar */
-export const CLOUD_PAGES = ['design', 'story', 'world', 'gamedata', 'bible', 'pipeline', 'settings'] as const
+/** Web sürümünde açılan sayfalar: projeyi düzenleyen, bu bilgisayara ihtiyaç duymayanlar ('home' web'de karşılama sayfasıdır) */
+export const CLOUD_PAGES = ['home', 'design', 'story', 'world', 'gamedata', 'bible', 'pipeline', 'settings'] as const
 
 export const desktopOnlyMessage = () =>
   L(

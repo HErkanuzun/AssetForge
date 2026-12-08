@@ -121,14 +121,27 @@ document.addEventListener('click', (e) => {
   go(a.dataset.go)
   history.replaceState(null, '', `#${a.dataset.go}`)
 })
-// Uygulamaya giderken perde kapanır, sonra sayfa değişir
+// Uygulamaya giderken perde tamamen kapanır, sonra sayfa değişir; uygulama aynı perdeyle açılır (app/ #boot)
+let prefetched = false
+const prefetchApp = (e) => {
+  const a = e.target.closest?.('a[data-leave]')
+  if (!a || prefetched) return
+  prefetched = true
+  const l = document.createElement('link')
+  l.rel = 'prefetch'
+  l.href = new URL('app/', location.href).href
+  document.head.append(l)
+}
+document.addEventListener('pointerover', prefetchApp, { passive: true })
+document.addEventListener('focusin', prefetchApp)
 document.addEventListener('click', (e) => {
   const a = e.target.closest?.('a[data-leave]')
   if (!a || reduced || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return
   e.preventDefault()
   sound.ui('whoosh')
   wipe.className = 'in'
-  setTimeout(() => (location.href = a.href), 360)
+  // son şerit 0,08 sn gecikmeyle 0,34 sn'de kapanır
+  setTimeout(() => (location.href = a.href), 460)
 })
 window.addEventListener('pageshow', () => (wipe.className = ''))
 

@@ -1158,7 +1158,7 @@ ${ticks([
   ['Web’de bu tarayıcıda 1 proje', '1 project in this browser on the web'],
   ['Kaydetmek ve düzenlemek sınırsız', 'Saving and editing are unlimited']
 ])}
-<a class="btn" href="app/" data-leave>${icon('play')}<span>${t(['Hesapsız ücretsiz dene', 'Try free without an account'], 'b')}</span></a>
+<a class="btn" href="app/?start=guest" data-leave>${icon('play')}<span>${t(['Hesapsız ücretsiz dene', 'Try free without an account'], 'b')}</span></a>
 </div>
 <div class="plan hl">
 <div class="plan-h">${t(['Ücretsiz hesap', 'Free account'], 'b')}${t(['Kart gerekmez · açık kaynak', 'No card · open source'])}</div>
@@ -1168,7 +1168,7 @@ ${ticks([
   ['Web’den masaüstüne üretim gönder', 'Send production from the web to your desktop'],
   ['Bütün stüdyolar ve hatlar açık', 'Every studio and pipeline unlocked']
 ])}
-<a class="btn primary" href="app/" data-leave>${icon('arrow')}<span>${t(['Ücretsiz kayıt ol', 'Sign up free'], 'b')}</span></a>
+<a class="btn primary" href="app/?start=signup" data-leave>${icon('arrow')}<span>${t(['Ücretsiz kayıt ol', 'Sign up free'], 'b')}</span></a>
 </div>
 </div>
 <div class="grid3 rv">
