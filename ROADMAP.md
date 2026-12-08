@@ -61,6 +61,7 @@ About **90 %** of the way to 1.0. The core pipeline and every content type (soun
 | Use without an account, optional first-run questions, anonymous install count with an admin summary | ✅ Done in 0.56 |
 | Web version on GitHub Pages with a home page; production sent from the web to the signed-in desktop | ✅ Done in 0.57 |
 | Free trial without an account (every page open, 10 AI requests or productions), every studio shown in the web version | ✅ Done in 0.58 |
+| Agent Task permission for external tools and the terminal; versioned, validated skills (asset brief check, pipeline choice) with a harness; a game-like website | ✅ Done in 0.59 |
 
 ## Direction
 

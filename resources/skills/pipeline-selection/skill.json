@@ -1,0 +1,16 @@
+{
+  "id": "pipeline-selection",
+  "version": "1.0.0",
+  "title": { "tr": "Hat seçimi", "en": "Pipeline choice" },
+  "summary": {
+    "tr": "Asset'in türüne, Proje Kitabı'na ve bu bilgisayarda bağlı servislere bakıp projedeki hatlardan en uygununu önerir; nedenini, alternatiflerini, gereken servisleri ve hangilerinin bağlı olmadığını söyler. Yalnızca önerir: hattı başlatmaz, asset'i değiştirmez.",
+    "en": "Looks at the asset's kind, the Project Bible and the services connected on this computer and recommends the best of the project's pipelines; says why, the alternatives, the services it needs and which of them are not connected. It only recommends: it starts nothing and changes no asset."
+  },
+  "risk": "R0",
+  "capabilities": ["read_project", "propose_pipeline"],
+  "input": "asset",
+  "output": "pipeline-plan",
+  "policy": { "timeoutSec": 180, "maxUsd": 0.25, "maxTokens": 3000, "terminal": false },
+  "prompt": "prompt.md",
+  "fixtures": ["character.json"]
+}

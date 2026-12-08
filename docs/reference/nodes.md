@@ -74,8 +74,9 @@ AssetForge pipelines are built from 33 node types. Connect outputs to inputs of 
 |---|---|---|---|
 | Engine | select | API (the LLM in Settings) | API: the provider in Settings → AI models. Claude Code / Codex: the CLI installed and signed in on your computer · Options: API (the LLM in Settings), Claude Code (your subscription), Codex CLI (your subscription) |
 | LLM (API engine) | select | — | Empty = the Producer assistant’s model · Options come from Settings (llm) |
-| Tools (MCP) | select | — | Servers you added under Settings → MCP and external tools. In this node they run without asking for approval · Options come from Settings (mcp) |
-| Allow terminal | bool | false | Can run commands (blender --background, ffmpeg, python…). Only turn on for tasks you trust |
+| Tools (MCP) | select | — | Servers you added under Settings → MCP and external tools. In this node they run without asking for approval, so the first run asks once for permission on this computer for this project (again if the task or tools change) · Options come from Settings (mcp) |
+| Allow terminal | bool | false | Can run commands (blender --background, ffmpeg, python…). Only turn on for tasks you trust; the first run asks once for permission |
+| Pre-check (skill) | select | None | Checks the asset’s description against the Project Bible before the agent starts (one small AI request). If something blocks production the agent does not run and you are told what is missing; otherwise the budget, style and suggested values are added to the task · Options: None, Asset brief check |
 | Task | textarea | — | What should it do? E.g. "Build a low-poly model of the asset in Blender, make the wheels separate objects, save as GLB". {asset} = asset name |
 | Expected output | select | 3D model | Options: 3D model, Image, Audio, Whatever it makes |
 | CLI model | text | — | For Claude Code / Codex; empty = CLI default |

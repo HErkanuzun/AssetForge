@@ -13,6 +13,7 @@ import { callClaude, clientFor, usageCost } from '../providers/claude'
 import { allProviders, getSettings } from '../settings'
 import { ensureDir, sniffImage } from '../util'
 import { externalTools, splitArgs } from './mcpClient'
+import { pickServers } from './trust'
 import type { AgentTool, ToolCtx, ToolResult } from './tools'
 import { L } from '../../shared/i18n'
 
@@ -44,8 +45,7 @@ export interface TaskAgentOptions {
 
 /** Seçime göre MCP sunucuları */
 export function mcpSelection(sel: string): McpServerConfig[] {
-  if (sel === 'none') return []
-  return getSettings().mcpServers.filter((s) => s.enabled && (!sel || s.id === sel))
+  return pickServers(sel, getSettings().mcpServers)
 }
 
 export const mcpKey = (s: McpServerConfig) =>

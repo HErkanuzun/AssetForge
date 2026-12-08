@@ -18,6 +18,8 @@ Tools marked **asks first** show a confirmation in AssetForge before they run (t
 | [`get_bible`](#get_bible) | read-only | Project Bible: art direction, realism, palette, materials, category rules, technical budgets and naming. |
 | [`update_bible`](#update_bible) | asks first | Updates Project Bible fields (only the given ones). |
 | [`list_pipelines`](#list_pipelines) | read-only | Production pipelines and their node chains. |
+| [`list_skills`](#list_skills) | read-only | AssetForge's skills: versioned, validated AI steps for narrow jobs (e.g. |
+| [`run_skill`](#run_skill) | read-only | Runs a skill for one asset and returns its validated result. |
 | [`run_pipeline`](#run_pipeline) | asks first | Starts a production pipeline for the selected assets (spends Meshy / ElevenLabs / Claude credits). |
 | [`list_jobs`](#list_jobs) | read-only | Lists production jobs (newest first). |
 | [`get_job`](#get_job) | read-only | A job's details: node states, outputs, QA report, error and latest log lines. |
@@ -138,6 +140,21 @@ Updates Project Bible fields (only the given ones). Art direction affects all pr
 Production pipelines and their node chains. Use it to choose the right pipeline for an asset.
 
 No parameters.
+
+## list_skills
+
+AssetForge's skills: versioned, validated AI steps for narrow jobs (e.g. asset brief check, pipeline choice). Risk class R0 skills only read and run without approval.
+
+No parameters.
+
+## run_skill
+
+Runs a skill for one asset and returns its validated result. asset-intake: whether the brief is ready for production, what is missing with suggested values, budget, style. pipeline-selection: the best of the project's pipelines, why, and the services it needs that are not connected. Read-only: it makes, changes and starts nothing; it spends one small AI request.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `skill` | `asset-intake` / `pipeline-selection` | yes | — |
+| `assetId` | string | yes | — |
 
 ## run_pipeline
 

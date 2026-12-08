@@ -841,8 +841,8 @@ export const NODE_DEFS: NodeDef[] = [
         default: '',
         source: 'mcp',
         help: L(
-          'Ayarlar → MCP ve dış araçlar’da eklediğin sunucular. Bu düğümde onay sormadan çalışırlar',
-          'Servers you added under Settings → MCP and external tools. In this node they run without asking for approval'
+          'Ayarlar → MCP ve dış araçlar’da eklediğin sunucular. Bu düğümde onay sormadan çalışırlar; bu yüzden ilk çalıştırmada bu bilgisayarda bu proje için bir kez izin istenir (görev ya da araçlar değişirse yeniden)',
+          'Servers you added under Settings → MCP and external tools. In this node they run without asking for approval, so the first run asks once for permission on this computer for this project (again if the task or tools change)'
         )
       },
       {
@@ -851,8 +851,19 @@ export const NODE_DEFS: NodeDef[] = [
         type: 'bool',
         default: false,
         help: L(
-          'Komut çalıştırabilir (blender --background, ffmpeg, python…). Yalnızca güvendiğin görevlerde aç',
-          'Can run commands (blender --background, ffmpeg, python…). Only turn on for tasks you trust'
+          'Komut çalıştırabilir (blender --background, ffmpeg, python…). Yalnızca güvendiğin görevlerde aç; ilk çalıştırmada bir kez izin istenir',
+          'Can run commands (blender --background, ffmpeg, python…). Only turn on for tasks you trust; the first run asks once for permission'
+        )
+      },
+      {
+        id: 'skill',
+        label: L('Ön kontrol (beceri)', 'Pre-check (skill)'),
+        type: 'select',
+        default: '',
+        options: opts(['', L('Yok', 'None')], ['asset-intake', L('Asset brief denetimi', 'Asset brief check')]),
+        help: L(
+          'Ajan başlamadan asset’in tanımını Proje Kitabı ile denetler (küçük bir yapay zekâ isteği). Üretimi engelleyen bir eksik varsa ajan hiç çalışmaz ve neyin eksik olduğu söylenir; yoksa bütçe, stil ve önerilen değerler göreve eklenir',
+          'Checks the asset’s description against the Project Bible before the agent starts (one small AI request). If something blocks production the agent does not run and you are told what is missing; otherwise the budget, style and suggested values are added to the task'
         )
       },
       {

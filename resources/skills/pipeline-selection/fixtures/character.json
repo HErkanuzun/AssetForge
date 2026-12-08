@@ -1,0 +1,29 @@
+{
+  "title": "Playable knight character",
+  "asset": {
+    "name": "Knight",
+    "kind": "character",
+    "description": "The playable knight with a sword and a round shield; needs walking and attack animations.",
+    "size": "1.8 m"
+  },
+  "good": {
+    "pipelineId": "tpl_character_game",
+    "reason": "A playable character needs a rigged mesh with Unreal-ready bone names.",
+    "alternatives": [
+      {
+        "pipelineId": "tpl_prop_concept3d",
+        "why": "Only if a static display statue is enough."
+      }
+    ],
+    "confidence": 0.85
+  },
+  "bad": {
+    "output": {
+      "pipelineId": "tpl_made_up",
+      "reason": "Looks fine.",
+      "alternatives": [],
+      "confidence": 3
+    },
+    "error": "tpl_made_up"
+  }
+}

@@ -3,6 +3,7 @@ import type { QualitySettings } from './quality'
 import type { LangSetting } from './i18n'
 // Uygulamanın her katmanında (main, preload, arayüz) paylaşılan veri tipleri.
 import type { ReleaseSettings } from './build'
+import type { SkillRunRecord } from './skillContracts'
 
 export type AssetKind = 'model' | 'character' | 'creature' | 'vehicle' | 'weapon' | 'texture' | 'image' | 'sfx' | 'music' | 'vfx' | 'animation' | 'icon' | 'ui' | 'sprite' | 'tileset'
 
@@ -1120,6 +1121,28 @@ export interface NodeRunState {
   candidates?: { score: number; chosen: boolean }[]
   /** Köken: servis, model, workflow, seed (lisans defteri için) */
   provenance?: Provenance
+  /** Denetleyici kaydı (Ajan Görevi): izin kararı, ön kontrol becerisi, çıktı doğrulaması */
+  harness?: HarnessRecord
+}
+
+/** Ajan Görevi izninin arayüzdeki görünümü */
+export interface AgentTrustView {
+  /** Onay sormadan dış araç ya da terminal kullanacak */
+  needs: boolean
+  /** Bu bilgisayarda bu proje ve bu içerik için izin verilmiş */
+  granted: boolean
+  servers: string[]
+  shell: boolean
+}
+
+/** Bir ajan adımının denetim kaydı: neye izin verildi, hangi beceri sonucu, hangi dosyalar kabul edildi */
+export interface HarnessRecord {
+  /** not-needed: dış araç ve terminal yok; granted: bu bilgisayarda bu içerik için izin verilmiş */
+  policy: 'not-needed' | 'granted'
+  servers: string[]
+  shell: boolean
+  skill?: SkillRunRecord
+  output?: { ok: boolean; accepted: number; errors: string[]; warnings: string[] }
 }
 
 /** Bir adımın kökeni (licenses.ts SERVICES / MODELS anahtarları) */

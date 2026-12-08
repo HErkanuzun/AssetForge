@@ -18,6 +18,8 @@ import type {
   AnimSystemKind,
   AgentConversation,
   AgentCliInfo,
+  AgentTrustView,
+  ParamValue,
   CliEngine,
   CliStatus,
   BackendStatus,
@@ -63,6 +65,7 @@ import type {
   UiTheme
 } from '../shared/types'
 import type { LedgerEntry } from '../shared/licenses'
+import type { SkillInfo } from '../shared/skillContracts'
 import type { StyleAnalyzeInput, StyleAnalyzeResult } from '../shared/gameStyle'
 import type { NewsFeed } from '../shared/news'
 import type { AiAnswer, AiEngine, AiFillResult, AiFormSpec, AiQuestion } from '../shared/aiFill'
@@ -371,6 +374,13 @@ export interface ForgeApi {
     /** Dış MCP istemcisi (ör. Claude Code) bir araç çağırdı */
     /** Kurulu Claude Code / Codex CLI ve sürümleri (force = yeniden tara) */
     clis(force?: boolean): Promise<AgentCliInfo[]>
+    /** Ajan Görevi izni: düğüm onay sormadan dış araç / terminal kullanacak mı, bu bilgisayarda izinli mi (params: düzenlenmekte olan değerler) */
+    trustState(pipelineId: string, nodeId: string, params: Record<string, ParamValue>): Promise<AgentTrustView>
+    /** Yalnızca sahip: bu içerik için bu bilgisayarda izin verir / kaldırır */
+    trustGrant(pipelineId: string, nodeId: string, params: Record<string, ParamValue>): Promise<AgentTrustView>
+    trustRevoke(pipelineId: string, nodeId: string, params: Record<string, ParamValue>): Promise<AgentTrustView>
+    /** Uygulamayla gelen beceriler */
+    skills(): Promise<SkillInfo[]>
     onExternal(cb: (toolName: string) => void): () => void
   }
   onProjectChanged(cb: (p: Project) => void): () => void

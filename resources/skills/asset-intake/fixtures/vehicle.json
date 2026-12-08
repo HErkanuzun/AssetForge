@@ -1,0 +1,29 @@
+{
+  "title": "Rusty desert pickup with missing size",
+  "asset": { "name": "Rusty pickup", "kind": "vehicle", "description": "An old rusty pickup truck the player drives through the desert.", "size": "" },
+  "good": {
+    "summary": "A drivable rusty pickup for desert driving; it needs separate wheels and doors for the vehicle rig.",
+    "kind": "vehicle",
+    "triBudget": 12000,
+    "textureRes": "2k",
+    "platform": "PC",
+    "style": "Stylized low poly with a warm, dusty palette.",
+    "missing": [{ "field": "size", "why": "The vehicle rig and collision need real dimensions.", "suggestion": "5.2 x 2.0 x 1.9 m" }],
+    "risks": [],
+    "ready": true
+  },
+  "bad": {
+    "output": {
+      "summary": "A pickup.",
+      "kind": "spaceship",
+      "triBudget": -5,
+      "textureRes": "2k",
+      "platform": "PC",
+      "style": "",
+      "missing": [],
+      "risks": [],
+      "ready": false
+    },
+    "error": "kind"
+  }
+}

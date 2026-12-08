@@ -3,7 +3,23 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { materialVariant } from '../../shared/material'
-import type { Artifact, AssetSpec, Bible, CategoryRule, CollisionMode, GeneratedPrompt, Job, LlmProvider, MeshyResource, ParamValue, Provenance, QAReport, VfxBehavior } from '../../shared/types'
+import type {
+  Artifact,
+  AssetSpec,
+  Bible,
+  CategoryRule,
+  CollisionMode,
+  GeneratedPrompt,
+  HarnessRecord,
+  Job,
+  LlmProvider,
+  MeshyResource,
+  ParamValue,
+  Provenance,
+  QAReport,
+  VfxBehavior
+} from '../../shared/types'
+import type { AssetIntake } from '../../shared/skillContracts'
 import { assetBaseName, parseSizeMeters, safeName } from '../../shared/templates'
 import { aspectFromSize, contrastBackground, subjectColors } from '../../shared/quality'
 import { layoutOf, uePaths } from '../../shared/ueLayout'
@@ -31,6 +47,9 @@ import { NIAGARA_TEMPLATE } from '../../shared/vfx'
 import { assetContext, bibleContext, generatePrompt, reviewAsset } from '../providers/claude'
 import { comfyRun, kindOfFile, type ComfyRunOptions } from '../providers/comfyui'
 import { runTaskAgent, walk, type AgentEngine } from '../agent/taskAgent'
+import { agentPower, isTrusted, needsTrust, trustKey, untrustedError } from '../agent/trust'
+import { runProjectSkill, skillRunText } from '../agent/skills'
+import { sanitizeFeedback, validateOutputFiles } from './skillValidators'
 import { resolveWorkflow } from '../integrations/comfyLibrary'
 import { comfyProvenance } from './provenance'
 import { runTerrain } from './terrainExec'
@@ -67,6 +86,8 @@ export interface ExecCtx {
   warn: (m: string) => void
   /** Köken bilgisi (model, workflow, seed); lisans defterine yazılır */
   provenance?: (p: Partial<Provenance>) => void
+  /** Denetleyici kaydı (Ajan Görevi); iş kaydına yazılır */
+  harness?: (r: HarnessRecord) => void
 }
 
 export interface ExecResult {
@@ -677,6 +698,41 @@ ${bgLine}`
     if (!task && !pr)
       throw new Error(L('Görev boş: düğümün "Görev" alanına ne yapacağını yaz ya da bir Prompt bağla', 'The task is empty: write what to do in the node’s "Task" field or connect a Prompt'))
 
+    // Denetleyici 1: onay sormadan dış araç / terminal yalnızca bu bilgisayarda bu içerik için izin verilmişse
+    const servers = getSettings().mcpServers
+    const power = agentPower(p, servers)
+    if (needsTrust(power) && !isTrusted(trustKey(ctx.projectDir, p, servers))) throw untrustedError(power)
+    const record: HarnessRecord = { policy: needsTrust(power) ? 'granted' : 'not-needed', servers: power.servers.map((s) => s.name), shell: power.shell }
+    ctx.harness?.(record)
+
+    // Denetleyici 2 (isteğe bağlı): ön kontrol becerisi. Brief üretime hazır değilse pahalı ajan hiç çalışmaz.
+    let intake: AssetIntake | undefined
+    const skillId = str(p.skill)
+    if (skillId) {
+      if (skillId !== 'asset-intake') throw new Error(L(`Bu düğümde ön kontrol olarak kullanılamayan beceri: ${skillId}`, `This skill cannot be used as a pre-check in this node: ${skillId}`))
+      ctx.log(L(`Ön kontrol becerisi: ${skillId}`, `Pre-check skill: ${skillId}`))
+      const run = await runProjectSkill(skillId, loadProject(ctx.projectDir), ctx.projectDir, ctx.asset)
+      record.skill = run.record
+      ctx.harness?.(record)
+      if (run.record.usd) ctx.cost({ usd: run.record.usd })
+      ctx.log(skillRunText(run))
+      if (!run.ok || !run.output)
+        throw new Error(
+          L(`Ön kontrol geçmedi, ajan çalıştırılmadı: ${run.record.validation.errors.join('; ')}`, `The pre-check did not pass, so the agent did not run: ${run.record.validation.errors.join('; ')}`)
+        )
+      intake = run.output as AssetIntake
+      if (!intake.ready) {
+        const miss = intake.missing.map((m) => `${m.field} (${L('öneri', 'suggestion')}: ${m.suggestion})`).join('; ')
+        throw new Error(
+          L(
+            `Asset üretime hazır değil (ön kontrol): ${miss}. Asset’in tanımını tamamla ya da düğümde ön kontrolü kapat.`,
+            `The asset is not ready for production (pre-check): ${miss}. Complete the asset's description or turn the pre-check off in the node.`
+          )
+        )
+      }
+    }
+    const feedback = sanitizeFeedback(ctx.feedback)
+
     // Girdi dosyaları: ajan okuyabilsin diye yolları ve klasörleri ver
     const inFiles: string[] = []
     const lines: string[] = []
@@ -707,9 +763,11 @@ ${bgLine}`
       pr && `\nPROMPT FROM THE PIPELINE\n${pr.prompt}${pr.texture_prompt ? `\nTexture: ${pr.texture_prompt}` : ''}`,
       `\nASSET\n${assetContext(ctx.asset)}${ctx.parent ? `\nPart of: ${ctx.parent.name}` : ''}`,
       expect === 'model' && `Triangle budget: about ${triBudget(ctx, 0)}`,
+      intake &&
+        `\nPRE-CHECK (asset-intake skill)\n${intake.summary}\nStyle: ${intake.style}\nTriangle budget: ${intake.triBudget} · textures ${intake.textureRes} · platform ${intake.platform}${intake.missing.length ? `\nUse these values where the asset description is silent:\n${intake.missing.map((m) => `- ${m.field}: ${m.suggestion}`).join('\n')}` : ''}${intake.risks.length ? `\nWatch out for: ${intake.risks.join('; ')}` : ''}`,
       lines.length && `\nINPUT FILES\n${lines.join('\n')}`,
       `\nOUTPUT FOLDER (absolute path): ${ctx.dir}\nDeliver ${want[expect] ?? want.any} Save final files directly into the output folder with absolute paths; files elsewhere are not picked up.`,
-      ctx.feedback.length && `\nREVIEWER FEEDBACK ON THE PREVIOUS ATTEMPT — fix every point:\n${ctx.feedback.map((f, i) => `${i + 1}. ${f}`).join('\n')}`,
+      feedback.length && `\nREVIEWER FEEDBACK ON THE PREVIOUS ATTEMPT — fix every point:\n${feedback.map((f, i) => `${i + 1}. ${f}`).join('\n')}`,
       `\nWhen you are done, reply with a short summary in ${aiLang()}: what you made and the file names.`
     ]
       .filter(Boolean)
@@ -741,7 +799,16 @@ ${bgLine}`
     if (summary) ctx.log(`Ajan: ${truncateWords(summary, 120)}`)
     if (usd) ctx.log(`Maliyet: $${usd.toFixed(3)}`)
 
-    const made = walk(ctx.dir).filter((f) => !before.has(f))
+    // Denetleyici 3: yalnızca çıktı klasörünün içinde kalan, türü ve boyutu uygun dosyalar sonuç olur
+    const check = validateOutputFiles(
+      ctx.dir,
+      walk(ctx.dir).filter((f) => !before.has(f))
+    )
+    record.output = { ok: check.ok, accepted: check.accepted.length, errors: check.errors, warnings: check.warnings }
+    ctx.harness?.(record)
+    for (const w of check.warnings) ctx.log(`⚠ ${w}`)
+    if (!check.ok) throw new Error(L(`Ajanın çıktısı doğrulamadan geçmedi: ${check.errors.join('; ')}`, `The agent's output did not pass validation: ${check.errors.join('; ')}`))
+    const made = check.accepted
     const byKind = (k: string) => made.filter((f) => kindOfFile(f) === k).sort()
     const images = byKind('image')
     const models = byKind('model')

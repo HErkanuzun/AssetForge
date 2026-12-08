@@ -198,6 +198,10 @@ export function createApi(b: ForgeBridge): ForgeApi {
       remove: (id) => call('agent:delete', id),
       onEvent: (cb) => b.on('agent:event', cb),
       clis: (force) => call('agent:clis', force),
+      trustState: (pipelineId, nodeId, params) => call('agent:trust:state', pipelineId, nodeId, params),
+      trustGrant: (pipelineId, nodeId, params) => call('agent:trust:grant', pipelineId, nodeId, params),
+      trustRevoke: (pipelineId, nodeId, params) => call('agent:trust:revoke', pipelineId, nodeId, params),
+      skills: () => call('agent:skills'),
       onExternal: (cb) => b.on('agent:external', cb)
     },
     onProjectChanged: (cb) => b.on('project:changed', cb),

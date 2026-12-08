@@ -28,6 +28,7 @@ import { useStore } from '../store'
 import { Modal, confirmDialog } from '../components/overlay'
 import { Icon } from '../components/icons'
 import { RemoteDeviceLine, RemoteJobList, useRemote } from '../components/RemoteCard'
+import { AgentTrust } from '../components/AgentTrust'
 import { useAccount } from '../components/AccountGate'
 
 import { L } from '../../../shared/i18n'
@@ -373,6 +374,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
                   </Field>
                 )
               })}
+              {sel.data.defType === 'agent.task' && pipeline && <AgentTrust pipelineId={pipeline.id} nodeId={sel.id} params={sel.data.params} />}
               {shownJob?.nodes[sel.id]?.logs.length ? (
                 <div className="logs small">
                   {shownJob.nodes[sel.id].logs.slice(-40).map((l, i) => (

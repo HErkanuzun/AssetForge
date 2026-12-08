@@ -248,6 +248,12 @@
       "params": {}
     },
     {
+      "name": "list_skills",
+      "readOnly": true,
+      "confirm": false,
+      "params": {}
+    },
+    {
       "name": "produce_anim_system",
       "readOnly": false,
       "confirm": true,
@@ -284,6 +290,25 @@
         "pipelineId": {
           "type": "string",
           "required": true
+        }
+      }
+    },
+    {
+      "name": "run_skill",
+      "readOnly": true,
+      "confirm": false,
+      "params": {
+        "assetId": {
+          "type": "string",
+          "required": true
+        },
+        "skill": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "asset-intake",
+            "pipeline-selection"
+          ]
         }
       }
     },

@@ -39,7 +39,7 @@ import { briefToAssets, createBrief, libraryThumbnails, sendBrief } from './prov
 import { analyzeStyle, importStyleRefs, type Shrink } from './providers/style'
 import { genrePipeline, type StyleAnalyzeInput } from '../shared/gameStyle'
 import { Runner } from './engine/runner'
-import { BatchManager, listBatches, readReport, type StartOptions } from './engine/batch'
+import { BatchManager, listBatches, pipelineFor, readReport, type StartOptions } from './engine/batch'
 import { clearCache } from './engine/nodeCache'
 import { checkPipelineLicenses } from './engine/provenance'
 import { buildPack } from './release/pack'
@@ -100,6 +100,9 @@ import { detectTools, openWith, publicTools, revertModelEdit, stopWatching } fro
 import { teachUe } from './integrations/ueSkills'
 import { designMarkdown } from '../shared/design'
 import type { DesignSection } from '../shared/types'
+import type { AgentTrustView, ParamValue } from '../shared/types'
+import { describeTrust, grantTrust, pendingTrust, revokeTrust, trustItem, type TrustItem } from './agent/trust'
+import { appSkills, skillInfo } from './agent/skillRegistry'
 import type { SliceOptions } from '../shared/slice'
 import type { AgentEngine } from './agent/taskAgent'
 import { animSystemInfo, newAnimSystem } from '../shared/animSystems'
@@ -294,6 +297,52 @@ async function askClose(items: BusyItem[], canWait: boolean): Promise<CloseChoic
   }
   const res = w && !w.isDestroyed() ? await dialog.showMessageBox(w, opts) : await dialog.showMessageBox(opts)
   return res.response === 0 ? 'cancel' : canWait && res.response === 1 ? 'wait' : 'close'
+}
+
+/** Az önce reddedilen izinler: aynı içerik için art arda başlatmalarda (ör. kuyruktaki asset'ler) tekrar tekrar sorulmaz */
+const trustDenied = new Map<string, number>()
+
+/**
+ * Masaüstünden başlatılan bir çalıştırmada, onay sormadan dış araç / terminal kullanacak ve henüz izin verilmemiş Ajan
+ * Görevleri varsa bir kez sorar. Web'den, uzaktan ya da asistandan başlatılanlarda sorulmaz: izin yoksa adım çalışmaz.
+ */
+async function askAgentTrust(project: Project, projectDir: string, pipelineIds: string[]): Promise<void> {
+  if (currentCaller().kind !== 'desktop') return
+  const items = pendingTrust(project, projectDir, pipelineIds, getSettings().mcpServers)
+  if (!items.length) return
+  const denied = L('Başlatılmadı: Ajan Görevi’ne izin verilmedi', 'Not started: the Agent Task was not given permission')
+  const now = Date.now()
+  if (items.every((it) => now - (trustDenied.get(it.key) ?? 0) < 60_000)) throw new Error(denied)
+  const opts = {
+    type: 'warning' as const,
+    title: 'AssetForge',
+    message: L(
+      'Bu hattaki Ajan Görevi onay sormadan dış araç ya da terminal kullanacak. İzin verilsin mi?',
+      'An Agent Task in this pipeline will use external tools or the terminal without asking. Allow it?'
+    ),
+    detail:
+      describeTrust(items) +
+      '\n\n' +
+      L(
+        'İzin bu bilgisayarda bu proje için verilir. Görev, araçlar ya da terminal ayarı değişirse yeniden sorulur. Hatlar’da düğümü seçip izni kaldırabilirsin.',
+        'Permission is given on this computer for this project. If the task, the tools or the terminal setting change, you are asked again. You can remove it by selecting the node in Pipelines.'
+      ),
+    buttons: [L('Vazgeç', 'Cancel'), L('İzin ver ve başlat', 'Allow and start')],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true
+  }
+  if (win && !win.isDestroyed()) {
+    if (win.isMinimized()) win.restore()
+    win.focus()
+  }
+  const res = win && !win.isDestroyed() ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts)
+  if (res.response !== 1) {
+    for (const it of items) trustDenied.set(it.key, Date.now())
+    throw new Error(denied)
+  }
+  for (const it of items) grantTrust(it.key, `${it.pipelineName} / ${it.nodeId}`)
+  writeLog('info', `[agent] izin verildi: ${items.map((it) => `${it.pipelineName}/${it.nodeId}`).join(', ')}`)
 }
 
 /** kind: 'window' pencere kapatılıyor, 'quit' uygulamadan çıkılıyor (tepsi menüsü, güncelleme, dil değişimi) */
@@ -683,14 +732,46 @@ function registerIpc(): void {
     return file
   })
 
-  handle('run:start', (pipelineId: string, assetIds: string[], group?: string) =>
-    runner.start(loadProject(dir()), dir(), pipelineId, assetIds, typeof group === 'string' && group ? { group: group.slice(0, 80) } : {})
-  )
+  handle('run:start', async (pipelineId: string, assetIds: string[], group?: string) => {
+    const project = loadProject(dir())
+    await askAgentTrust(project, dir(), [pipelineId])
+    return runner.start(project, dir(), pipelineId, assetIds, typeof group === 'string' && group ? { group: group.slice(0, 80) } : {})
+  })
   handle('run:cancel', (jobId: string) => runner.cancel(jobId))
   handle('run:estimate', (assetIds: string[], o: { pipelineId?: string; skipDone?: boolean } = {}) =>
     batches.plan(loadProject(dir()), dir(), assetIds, { ...o, concurrency: getSettings().concurrency })
   )
-  handle('batch:start', (assetIds: string[], o: Omit<StartOptions, 'concurrency'>) => batches.start(loadProject(dir()), dir(), assetIds, { ...o, concurrency: getSettings().concurrency }))
+  handle('batch:start', async (assetIds: string[], o: Omit<StartOptions, 'concurrency'>) => {
+    const project = loadProject(dir())
+    const ids = new Set(Array.isArray(assetIds) ? assetIds : [])
+    const pipelines = project.assets.filter((a) => ids.has(a.id)).map((a) => pipelineFor(project, a, o?.pipelineId))
+    await askAgentTrust(
+      project,
+      dir(),
+      pipelines.filter((x): x is string => !!x)
+    )
+    return batches.start(project, dir(), assetIds, { ...o, concurrency: getSettings().concurrency })
+  })
+  // Ajan Görevi izni: düğüm paneli düzenlenmekte olan değerlerle sorar; vermek / kaldırmak yalnızca sahibin (policy.ts)
+  const trustOf = (pipelineId: string, nodeId: string, params: unknown): TrustItem => {
+    const pl = loadProject(dir()).pipelines.find((x) => x.id === pipelineId)
+    const values: Record<string, ParamValue> = {}
+    if (params && typeof params === 'object')
+      for (const [k, v] of Object.entries(params as Record<string, unknown>)) if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') values[k] = v
+    return trustItem(dir(), { id: String(pipelineId ?? ''), name: pl?.name ?? String(pipelineId ?? '') }, String(nodeId ?? ''), values, getSettings().mcpServers)
+  }
+  const trustView = (it: TrustItem): AgentTrustView => ({ needs: it.needs, granted: it.granted, servers: it.servers, shell: it.shell })
+  handle('agent:trust:state', (pipelineId: string, nodeId: string, params: unknown) => trustView(trustOf(pipelineId, nodeId, params)))
+  handle('agent:trust:grant', (pipelineId: string, nodeId: string, params: unknown) => {
+    const it = trustOf(pipelineId, nodeId, params)
+    if (it.needs) grantTrust(it.key, `${it.pipelineName} / ${it.nodeId}`)
+    return trustView(trustOf(pipelineId, nodeId, params))
+  })
+  handle('agent:trust:revoke', (pipelineId: string, nodeId: string, params: unknown) => {
+    revokeTrust(trustOf(pipelineId, nodeId, params).key)
+    return trustView(trustOf(pipelineId, nodeId, params))
+  })
+  handle('agent:skills', () => appSkills().skills.map(skillInfo))
   handle('batch:list', () => listBatches(dir(), (id) => batches.isLive(id)))
   handle('batch:stop', (id: string) => batches.stop(id))
   handle('batch:retry', (id: string) => batches.retry(loadProject(dir()), dir(), id))

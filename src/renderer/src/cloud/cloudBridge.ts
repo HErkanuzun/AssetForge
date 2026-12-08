@@ -543,6 +543,7 @@ const EMPTY = new Set([
   'comfy:discover',
   'comfy:pack:status',
   'agent:clis',
+  'agent:skills',
   'llm:clis',
   'ue:discover',
   'backends:status',
@@ -551,6 +552,7 @@ const EMPTY = new Set([
 ])
 const FIXED: Record<string, () => unknown> = {
   'library:thumbs': () => ({}),
+  'agent:trust:state': () => ({ needs: false, granted: false, servers: [], shell: false }),
   'setup:status': () => ({ blender: false }),
   'ue:status': () => ({ remote: [], mcp: false, python: '' }),
   'comfy:status': () => ({ steps: [], healthy: false, running: false, home: '', url: '', remote: false }),

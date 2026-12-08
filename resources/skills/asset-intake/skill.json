@@ -1,0 +1,16 @@
+{
+  "id": "asset-intake",
+  "version": "1.0.0",
+  "title": { "tr": "Asset brief denetimi", "en": "Asset brief check" },
+  "summary": {
+    "tr": "Asset'in tanımını Proje Kitabı ile okur: türü, üçgen bütçesini, doku çözünürlüğünü, hedef platformu ve stil kurallarını çıkarır; eksik ya da belirsiz bilgiyi önerilen değerleriyle listeler ve üretime hazır olup olmadığını söyler. Yalnızca okur, hiçbir şey üretmez ya da kaydetmez.",
+    "en": "Reads the asset's description with the Project Bible: works out its kind, triangle budget, texture resolution, target platform and style rules; lists missing or unclear information with suggested values and says whether it is ready for production. Read-only: it makes and saves nothing."
+  },
+  "risk": "R0",
+  "capabilities": ["read_project"],
+  "input": "asset",
+  "output": "asset-intake",
+  "policy": { "timeoutSec": 180, "maxUsd": 0.25, "maxTokens": 4000, "terminal": false },
+  "prompt": "prompt.md",
+  "fixtures": ["vehicle.json"]
+}

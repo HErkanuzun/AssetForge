@@ -16,6 +16,8 @@ import { planAnimSystem } from '../providers/claude'
 import { assetContext, bibleContext } from '../providers/claude'
 import { getSecret, getSettings } from '../settings'
 import { L, locale } from '../../shared/i18n'
+import { appSkills, skillInfo } from './skillRegistry'
+import { runProjectSkill, skillRunText } from './skills'
 
 const HAS = L('var', 'yes')
 const NONE = L('YOK', 'NONE')
@@ -485,6 +487,41 @@ export function builtinTools(): AgentTool[] {
             )
           )
           .join('\n')
+    }),
+
+    tool({
+      name: 'list_skills',
+      description: L(
+        'AssetForge’un becerileri: dar işler için sürümlü, doğrulanan yapay zekâ adımları (ör. asset brief denetimi, hat seçimi). Risk sınıfı R0 olanlar yalnızca okur ve onaysız çalışır.',
+        "AssetForge's skills: versioned, validated AI steps for narrow jobs (e.g. asset brief check, pipeline choice). Risk class R0 skills only read and run without approval."
+      ),
+      schema: z.object({}),
+      readOnly: true,
+      run: async () => {
+        const { skills, errors } = appSkills()
+        const rows = skills.map((s) => {
+          const i = skillInfo(s)
+          return `${i.id} ${i.version} · ${i.risk} · ${i.capabilities.join(', ')}\n  ${i.title}: ${i.summary}`
+        })
+        return [rows.join('\n') || L('Beceri yok.', 'No skills.'), errors.length ? `${L('Yüklenemeyenler', 'Not loaded')}: ${errors.join('; ')}` : ''].filter(Boolean).join('\n')
+      }
+    }),
+
+    tool({
+      name: 'run_skill',
+      description: L(
+        'Bir beceriyi bir asset için çalıştırır ve doğrulanmış sonucunu döndürür. asset-intake: brief üretime hazır mı, eksikler ve önerilen değerler, bütçe, stil. pipeline-selection: projedeki hatlardan en uygunu, nedeni, gereken ve bağlı olmayan servisler. Yalnızca okur: hiçbir şey üretmez, değiştirmez ya da başlatmaz; küçük bir yapay zekâ isteği harcar.',
+        "Runs a skill for one asset and returns its validated result. asset-intake: whether the brief is ready for production, what is missing with suggested values, budget, style. pipeline-selection: the best of the project's pipelines, why, and the services it needs that are not connected. Read-only: it makes, changes and starts nothing; it spends one small AI request."
+      ),
+      schema: z.object({ skill: z.enum(['asset-intake', 'pipeline-selection']), assetId: z.string() }),
+      readOnly: true,
+      run: async (ctx, d) => {
+        const p = loadProject(ctx.dir)
+        const a = p.assets.find((x) => x.id === d.assetId)
+        if (!a) return { text: L(`Asset bulunamadı: ${d.assetId}`, `Asset not found: ${d.assetId}`), isError: true }
+        const r = await runProjectSkill(d.skill, p, ctx.dir, a)
+        return { text: skillRunText(r), isError: !r.ok }
+      }
     }),
 
     tool({

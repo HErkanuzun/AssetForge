@@ -20,6 +20,8 @@ const VIEW = new Set([
   'animsys:list',
   'animsys:states',
   'agent:clis',
+  'agent:trust:state',
+  'agent:skills',
   'llm:clis',
   'account:state',
   'agent:list',

@@ -32,6 +32,10 @@ describe('Ajan Görevi düğümü', () => {
     expect(d.outputs.map((o) => o.id)).toEqual(['model', 'image', 'audio'])
     expect(d.params.find((p) => p.id === 'provider')?.source).toBe('llm')
     expect(d.params.find((p) => p.id === 'mcp')?.source).toBe('mcp')
+    // ön kontrol becerisi isteğe bağlı: boş = bugünkü davranış
+    const skill = d.params.find((p) => p.id === 'skill')
+    expect(skill?.default).toBe('')
+    expect(skill?.options?.map((o) => o.value)).toEqual(['', 'asset-intake'])
   })
 
   it('kalite kontrol geri bildirimi ajan düğümüne gelir', () => {

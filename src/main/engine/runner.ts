@@ -368,6 +368,9 @@ export class Runner {
         },
         provenance: (p) => {
           state.provenance = { ...(state.provenance ?? nodeProvenance(node.type, node.params)), ...p }
+        },
+        harness: (r) => {
+          state.harness = structuredClone(r)
         }
       }
       this.push(job, true)

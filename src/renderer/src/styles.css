@@ -694,6 +694,33 @@ select.input {
   padding: 14px;
   background: var(--panel);
 }
+/* Ajan Görevi izin kartı */
+.agent-trust {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+  border-radius: 8px;
+}
+.agent-trust > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+.agent-trust.ok {
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  background: color-mix(in srgb, var(--ok) 7%, transparent);
+}
+.agent-trust.ok > svg {
+  color: var(--ok);
+}
+.agent-trust p {
+  margin: 4px 0 8px;
+  color: var(--muted);
+}
 .logs {
   background: var(--bg);
   border: 1px solid var(--line);
