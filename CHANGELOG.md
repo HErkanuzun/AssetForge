@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-08
+
 ### Added
 - **Right-click menus:** the common actions are now one right-click away instead of in wide panels ([guide](docs/guide/shortcuts.md#right-click-menus)). **An asset** (a Library card or a Table row): Edit, Generate (the suggested pipeline first, then every pipeline), Status, Priority, Select, Duplicate, Open output folder, Show the last job, Find in Unreal, Copy ID and Remove from list. With several assets selected, right-clicking one of them acts on the whole selection, and in the Library the **Delete** key removes the selected assets after asking. **A job** in Production: Open details, Run again, Cancel, Open the output folder, Go to the asset, Copy the error and Copy the job ID. **Pipelines:** a node offers Settings, Duplicate, Disconnect and Delete (all selected nodes at once); the empty canvas offers **Add a node here** by category at the clicked spot, Fit everything, and duplicating or deleting the pipeline; a connection can be deleted. Menus work from the keyboard too (Menu key or Shift+F10, arrows, Enter, Esc).
 - **The project box at the bottom left is now a menu:** it shows how many assets are produced and how many jobs are running, and opens Assets, Project Bible, Game Design, the Production queue, the project folder, **Open another project…** and the project settings.
