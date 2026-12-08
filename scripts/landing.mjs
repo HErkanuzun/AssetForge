@@ -14,7 +14,9 @@ export const LANDING_SHOTS = ['home', 'pipeline', 'design', 'story', 'gamedata',
 /** Web sürümünde masaüstü stüdyolarının tanıtımında da gösterilenler (app/ → ../shots/; src/renderer/src/cloud/tour.ts) */
 export const APP_SHOTS = ['anim', 'sound', 'beatmaker', 'sfxlab', 'ambience', 'music', 'uistudio', 'texture', 'vfx', 'pixel-ai', 'quality']
 /** Sitenin betik ve stil dosyaları (scripts/landing → assets/) */
-export const SITE_ASSETS = ['site.css', 'site.js', 'scene.js', 'audio.js', 'demos.js']
+export const SITE_ASSETS = ['site.css', 'site.js', 'scene.js', 'audio.js', 'demos.js', 'glb.js', 'explain.js']
+/** Kalite skalası vitrininin modelleri (scripts/landing/models/*.glb → assets/models/) */
+export const SITE_MODELS = ['chest', 'anvil', 'barrel', 'shield']
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
@@ -45,6 +47,8 @@ export function webpSize(file) {
 // --- İkonlar (satır içi SVG, currentColor) ---------------------------------------------------------------------------------
 const P = {
   play: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/>',
+  film: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.5 9.5v5l4-2.5z" fill="currentColor"/>',
   down: '<path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/>',
   sound: '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
   cube: '<path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
@@ -72,6 +76,13 @@ const P = {
     '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.8 2.8 5.8 3.1 5.8 3.1a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',
   coin: '<circle cx="12" cy="12" r="8.5"/><path d="m12 7.2 1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z" fill="currentColor" stroke="none"/>',
   arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
+  voxel: '<path d="M4 8h8v8H4zM12 8h8v8h-8zM8 4h8v4H8zM4 16h8v4H4z"/>',
+  lowpoly: '<path d="M12 3 4 9l8 12 8-12z"/><path d="M4 9h16M12 3 9 9l3 12 3-12z"/>',
+  sphere: '<circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="8.5" ry="3.4"/>',
+  real: '<circle cx="12" cy="12" r="8.5"/><path d="M7.6 10.2a4.8 4.8 0 0 1 3.6-3.4" stroke-width="2.4"/><circle cx="12" cy="12" r="8.5" fill="currentColor" opacity=".18" stroke="none"/>',
+  chip8: '<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M7 12.5h4M9 10.5v4"/><path d="M15.5 11.5h.01M17.5 13.5h.01" stroke-width="2.6"/>',
+  note: '<path d="M9 17V5.5l8-1.8"/><circle cx="6.5" cy="17" r="2.5"/>',
+  orchestra: '<path d="M5 20 14.5 10.5M13 5l6 6M11.5 6.5c-2-.5-4 1-4 3.2 0 1.2-.8 2-2 2.3l2.5 2.5 2.5 2.5c.3-1.2 1.1-2 2.3-2 2.2 0 3.7-2 3.2-4z"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/>'
 }
 const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`
@@ -91,9 +102,343 @@ const LEVELS = [
 const kicker = (n, label) => `<div class="kicker rv">${t([`Bölüm ${n}`, `Level ${n}`], 'span', 'class="lv mono"')}${t(label)}</div>`
 const btn = (attrs, label, ic) => `<button type="button" class="chip" ${attrs}>${ic ? icon(ic) : ''}${t(label)}</button>`
 const ticks = (list) => `<ul class="ticks">${list.map((p) => `<li>${icon('check')}${t(p)}</li>`).join('')}</ul>`
+/** Kısa öz / ayrıntılı metin seçici (bütün stüdyolarda aynı anda değişir, tercih saklanır) */
+const depthToggle = () =>
+  `<div class="depth" role="group" ${ta('aria-label', ['Açıklama uzunluğu', 'Description length'])}><button type="button" data-depth="short" aria-pressed="true">${t(['Kısa', 'Short'])}</button><button type="button" data-depth="long" aria-pressed="false">${t(['Ayrıntılı', 'Detailed'])}</button></div>`
+/** Açıklayıcı canlandırmanın bir bölümünün süresi (saniye; explain.js STEP_SECONDS ile aynı) */
+export const EXPLAIN_STEP_SECONDS = 4.2
+/** Açıklayıcı canlandırma: tuval, altyazı, bölüm çubuğu ve bölüm listesi (sahneler explain.js'te) */
+function explainer(s) {
+  const steps = DEEP[s.id].steps
+  const sec = String(Math.round(steps.length * EXPLAIN_STEP_SECONDS)).padStart(2, '0')
+  return `<div class="explain-wrap">
+<div class="explain" data-explain="${s.id}">
+<div class="ex-screen"><canvas ${ta('aria-label', [`${s.title[0]}: üretim akışının canlandırması`, `${s.title[1]}: an animation of how it is made`])}></canvas></div>
+<div class="ex-cap"><span class="ex-n mono">1/${steps.length}</span><div class="ex-t">${t(steps[0][0], 'b')}${t(steps[0][1])}</div></div>
+<div class="ex-bar"><button type="button" class="ex-play" aria-pressed="true" ${ta('aria-label', ['Oynat ya da duraklat', 'Play or pause'])}>${icon('pause')}${icon('play')}</button><div class="ex-segs">${steps
+    .map((st, k) => `<button type="button" class="ex-seg" ${ta('aria-label', [`Bölüm ${k + 1}: ${st[0][0]}`, `Part ${k + 1}: ${st[0][1]}`])}><i></i></button>`)
+    .join('')}</div><span class="ex-time mono">0:00 / 0:${sec}</span></div>
+</div>
+<div class="ex-side">
+<div class="ex-head">${icon('film')}${t(['Nasıl üretilir', 'How it is made'], 'b')}<span class="mono">${steps.length} ${t(['bölüm', 'parts'])} · 0:${sec}</span></div>
+<ol class="ex-steps">${steps.map(([h, b]) => `<li>${t(h, 'b')}${t(b)}</li>`).join('')}</ol>
+</div>
+</div>`
+}
 const card = (ic, h, p) => `<div class="card">${ic ? icon(ic) : ''}${t(h, 'b')}${t(p, 'p')}</div>`
 
 // --- Stüdyo sekmeleri ------------------------------------------------------------------------------------------------------------
+/** Stüdyoların kısa özü, ayrıntılı metni ve açıklayıcı canlandırmanın bölümleri (bölüm sayısı explain.js SCENES ile aynı) */
+const DEEP = {
+  '3d': {
+    lead: ['Bir satırlık tarif → konsept görsel → denetlenmiş, ölçekli, LOD’lu bir 3B model.', 'A one-line recipe → a concept image → a checked, scaled 3D model with LODs.'],
+    more: [
+      [
+        'Kaliteyi sen seçersin: Proje Kitabı’nda stilize low poly, el boyaması, çizgi film, anime, yarı gerçekçi, gerçekçi PBR, piksel art ya da voksel tarzını işaretlersin; üçgen bütçesi ve doku boyutu her işe uygulanır. Mobil hedefte bütçeler kendiliğinden küçülür.',
+        'You choose the quality: tick stylized low poly, hand-painted, cartoon, anime, semi-realistic, realistic PBR, pixel art or voxel in your Project Bible; the triangle budget and texture size apply to every job. For a mobile target the budgets shrink on their own.'
+      ],
+      [
+        'Önce bir konsept görsel üretilir ve yapay zekâ görüşüyle puanlanır; eşiği geçemeyen görsel nedeni yazılarak yeniden üretilir. Model buna bakarak yapılır, Blender gerçek ölçüye getirir, pivotu tabana koyar, UV’yi, açık kenarları ve çarpışmayı ölçer. Yukarıdaki sandık tam bu yoldan geçti: konsept 7,5, model 6,5 puan aldı.',
+        'A concept image is made first and scored with AI vision; an image below the threshold is made again with the reason written down. The model is built from it, and Blender brings it to real size, puts the pivot on the base and measures the UVs, open edges and collision. The chest above went exactly this way: the concept scored 7.5, the model 6.5.'
+      ]
+    ],
+    steps: [
+      [
+        ['Tarif', 'Recipe'],
+        ['Asset listesindeki bir satır: ne olduğu, ölçüsü ve tarzı.', 'One row in the asset list: what it is, its size and its style.']
+      ],
+      [
+        ['Konsept görsel', 'Concept image'],
+        ['Görsel üretilir ve puanlanır; eşiğin altındaysa yeniden denenir.', 'An image is made and scored; below the threshold it is tried again.']
+      ],
+      [
+        ['3B model', '3D model'],
+        ['Görselden model ve PBR haritaları: renk, normal, metal, pürüzlülük.', 'A model and PBR maps from the image: color, normal, metal, roughness.']
+      ],
+      [
+        ['Blender', 'Blender'],
+        ['Gerçek ölçü, tabanda pivot, adlandırma ve %50, %25, %12 LOD’lar.', 'Real size, pivot on the base, naming and 50%, 25% and 12% LODs.']
+      ],
+      [
+        ['Denetim ve Unreal', 'Check and Unreal'],
+        ['Ölçüler Proje Kitabı’yla karşılaştırılır; geçen model Unreal’a gider.', 'The measures are compared with the Project Bible; a passing model goes to Unreal.']
+      ]
+    ]
+  },
+  sfx: {
+    lead: ['Tek tıkla oyun sesi: ayarlardan sentezlenir, dört varyasyonla yazılır.', 'Game sounds in one click: synthesized from settings, written with four variations.'],
+    more: [
+      [
+        'Efekt Lab’de her kategori düğmesi yeni bir varyasyon yapar: zarf, perde, dalga, filtre ve efekt düğmeleriyle ince ayar yaparsın. “Claude’a anlat” bir cümleyi (“uzakta boğuk bir top atışı”) ayarlara çevirir. Hiçbir şey indirilmez, ücreti yoktur.',
+        'In the SFX Lab each category button makes a new variation: fine-tune it with the envelope, pitch, wave, filter and effect knobs. “Describe it to Claude” turns a sentence (“a muffled cannon in the distance”) into settings. Nothing is downloaded and nothing costs money.'
+      ],
+      [
+        'Gerçekçi efekt ve konuşma için ElevenLabs ya da ComfyUI bağlanır. Her ses yükseklik hedefine getirilir (efektlerde -16 LUFS), baştaki ve sondaki sessizlik kırpılır; Unreal’a ses sınıfı, zayıflama ve eşzamanlılık ayarlarıyla gider.',
+        'ElevenLabs or ComfyUI plug in for realistic effects and speech. Every sound is brought to a loudness target (-16 LUFS for effects) and silence is trimmed from both ends; it reaches Unreal with its sound class, attenuation and concurrency settings.'
+      ]
+    ],
+    steps: [
+      [
+        ['Tarif', 'Recipe'],
+        ['Ne duymak istediğini yaz ya da bir kategori seç.', 'Write what you want to hear or pick a category.']
+      ],
+      [
+        ['Katmanlar', 'Layers'],
+        ['Gürültü, tını ve zarf birleşip tek sesi oluşturur.', 'Noise, timbre and envelope combine into one sound.']
+      ],
+      [
+        ['Varyasyonlar', 'Variations'],
+        ['Aynı tariften dört ayrı çekim: sık çalan ses tekrar etmez.', 'Four takes from one recipe, so a sound played often does not repeat.']
+      ],
+      [
+        ['Ses seviyesi', 'Loudness'],
+        ['Hedefe getirilir, kırpılma ve sessizlik temizlenir.', 'Brought to the target; clipping and silence are cleaned up.']
+      ],
+      [
+        ['Unreal', 'Unreal'],
+        ['WAV’lar ses sınıfı ve zayıflamayla içe aktarılır.', 'The WAVs are imported with a sound class and attenuation.']
+      ]
+    ]
+  },
+  beat: {
+    lead: ['Davul ve synth’leri uygulamanın içinde olan bir adım sıralayıcı.', 'A step sequencer whose drums and synths live inside the app.'],
+    more: [
+      [
+        'Davullar (kick, snare, clap, hi-hat, tom, shaker…) ve synth’ler (bas, pluck, klavye, pad, lead) çalarken üretilir. Her satırın seviye, akort ve sönüm ayarı vardır; Shift ile vurgulu adım, sağ tıkla vuruş gücü.',
+        'The drums (kick, snare, clap, hi-hat, tom, shaker…) and synths (bass, pluck, keys, pad, lead) are made as they play. Every row has level, tune and decay; Shift-click for an accent, right-click for how hard it hits.'
+      ],
+      [
+        'Bas ve ezgi ızgarası bir gama kilitlidir, yani her nota uyar. Yapay zekâ davul, bas ve ezgiyi birlikte yazabilir; döngü dikişsiz kesilir ve Ses Stüdyosu’nda doğrudan bir kanala gider.',
+        'The bass and melody grid is locked to a scale, so every note fits. AI can write drums, bass and melody together; the loop is cut without a seam and goes straight onto a Sound Studio track.'
+      ]
+    ],
+    steps: [
+      [
+        ['Adımlar', 'Steps'],
+        ['Her kare bir on altılık nota: tıkla, aç, kapat.', 'Each cell is a 16th note: click to switch it on or off.']
+      ],
+      [
+        ['Groove', 'Groove'],
+        ['Vuruş gücü ve swing ritme insan dokunuşu katar.', 'Velocity and swing give the rhythm a human feel.']
+      ],
+      [
+        ['Katmanlar', 'Layers'],
+        ['Davulun üstüne gama kilitli bas ve ezgi.', 'Scale-locked bass and melody on top of the drums.']
+      ],
+      [
+        ['Miks', 'Mix'],
+        ['Döngü WAV olarak yazılır ve miksa eklenir.', 'The loop is written as a WAV and added to the mix.']
+      ]
+    ]
+  },
+  music: {
+    lead: ['Oyun müziği uygulamada bestelenir: 8-bit’ten orkestraya, uyarlanabilir katmanlarla.', 'Game music is composed in the app: from 8-bit to orchestral, with adaptive layers.'],
+    more: [
+      [
+        'Müzik Odası akorları, ezgiyi, ostinatoları, bas hattını ve davulları yazar, sonra sentezlenmiş orkestra sesleriyle çalar: yaylılar, bakır üflemeliler, koro, piyano, arp, flüt, taiko ve timpani, hepsi bir konser salonunda. Giriş, menü, keşif, savaş, boss, gerilim, zafer ve yenilgi için sekiz rol vardır.',
+        'The Music Room writes the chords, tune, ostinatos, bass line and drums, then plays them with synthesized orchestral sounds: strings, brass, choir, piano, harp, flute, taiko and timpani, all in a concert hall. There are eight roles: intro, menu, exploration, battle, boss, tension, victory and defeat.'
+      ],
+      [
+        'Her parça -18 LUFS’a getirilir, döngüler dikişsiz kapanır (salonun yankısı başa taşınır). Aynı temadan Keşif, Gerilim ve Savaş katmanları çıkar; Unreal’a tek bir MetaSound olarak gider ve oyunda “State” parametresiyle aralarında geçiş yapılır. Şarkı için ACE-Step gibi yerel modeller de bağlanabilir.',
+        'Every cue is brought to -18 LUFS and loops close without a seam (the hall’s tail is carried to the start). One theme gives Exploration, Tension and Battle layers; they reach Unreal as one MetaSound and the game cross-fades between them with a “State” parameter. Local models such as ACE-Step can be connected for songs.'
+      ]
+    ],
+    steps: [
+      [
+        ['Sahne', 'Scene'],
+        ['Rol ve ruh hali seçilir ya da bir cümleyle anlatılır.', 'Pick a role and mood, or describe it in a sentence.']
+      ],
+      [
+        ['Armoni ve ezgi', 'Harmony and tune'],
+        ['Moda uygun akorlar, üstüne ezgi yazılır.', 'Chords that fit the mode, with a tune on top.']
+      ],
+      [
+        ['Orkestrasyon', 'Orchestration'],
+        ['Yaylılar, piyano, davullar ve ezgi katman katman girer.', 'Strings, piano, drums and the tune come in layer by layer.']
+      ],
+      [
+        ['Ses seviyesi', 'Loudness'],
+        ['-18 LUFS, tepeler -1 dBFS altında.', '-18 LUFS, peaks below -1 dBFS.']
+      ],
+      [
+        ['Unreal', 'Unreal'],
+        ['Katmanlar tek MetaSound: oyun gerildikçe değişir.', 'The layers become one MetaSound that changes as the game heats up.']
+      ]
+    ]
+  },
+  pixel: {
+    lead: ['Elle çiz, yapay zekâya çizdir ya da bir görseli piksele çevir.', 'Draw by hand, let AI draw, or turn a picture into pixels.'],
+    more: [
+      [
+        'Boyutlar 16×16’dan 256×256’ya kadar: 16×16 cesur siluetli 8-bit görünüm, 32×32 16-bit, 64 ve üstü 3–4 tonlu ayrıntı, 96 ve üstü illüstrasyona yakın HD piksel art. PICO-8, Sweetie 16, Endesga 32 ve Game Boy paletleri hazır; Claude kontur, ışık ve gölge rampalarıyla yeni palet de kurar.',
+        'Sizes go from 16×16 to 256×256: 16×16 is an 8-bit look with a bold silhouette, 32×32 is 16-bit, 64 and up has 3–4 tones per material and 96 and up is HD pixel art close to an illustration. PICO-8, Sweetie 16, Endesga 32 and Game Boy palettes are ready; Claude can also build a palette with outline, highlight and shading ramps.'
+      ],
+      [
+        'Pixel-perfect kalem, dama ve gölgelendirme fırçaları, ayna, soğan zarı ve kare süreleri var. Dışa aktarım: 16 kata kadar bulanıklaşmadan büyütülmüş sprite sheet, Godot, Phaser ve Unity’nin okuduğu Aseprite düzeninde JSON, döngülü GIF.',
+        'There is a pixel-perfect pencil, dither and shading brushes, mirror, onion skin and frame durations. Export: a sprite sheet scaled up to 16× without blur, JSON in the Aseprite layout that Godot, Phaser and Unity read, and a looping GIF.'
+      ]
+    ],
+    steps: [
+      [
+        ['Tarif', 'Recipe'],
+        ['Boyut, palet ve ne çizileceği.', 'Size, palette and what to draw.']
+      ],
+      [
+        ['Palet', 'Palette'],
+        ['Gölgeden ışığa ton rampası ve kontur rengi.', 'A shadow-to-light ramp and an outline color.']
+      ],
+      [
+        ['Piksel piksel', 'Pixel by pixel'],
+        ['Izgara senin paletinle dolar, sonra kontur eklenir.', 'The grid fills in your palette, then the outline is added.']
+      ],
+      [
+        ['Animasyon', 'Animation'],
+        ['Kareler, süreleri ve etiketleri.', 'Frames, their durations and tags.']
+      ],
+      [
+        ['Dışa aktar', 'Export'],
+        ['Sprite sheet, Aseprite JSON ve GIF.', 'Sprite sheet, Aseprite JSON and GIF.']
+      ]
+    ]
+  },
+  texture: {
+    lead: ['Dikişsiz PBR dokular: renk, normal, ORM ve yükseklik haritaları tek tıkla.', 'Seamless PBR textures: color, normal, ORM and height maps in one click.'],
+    more: [
+      [
+        'On iki hazır başlangıç (taş duvar, tuğla, arnavut kaldırımı, toprak, kum, kayalık, ahşap, mermer, karo, paslı metal, kumaş, lav) ve desen, renk rampası, yerleşim ve yüzey düğmeleri. Her desen döşemenin kenarında birebir tekrar eden gürültüden kurulur, bu yüzden dikiş görünmez.',
+        'Twelve starters (stone wall, brick, cobblestone, soil, sand, cliff, wood, marble, tiles, rusty metal, fabric, lava) and knobs for the pattern, color ramp, layout and surface. Every pattern is built from noise that repeats exactly at the tile’s edge, so no seam shows.'
+      ],
+      [
+        'Önizleme küre, küp ya da zemin üstünde ışıkla döner; döşeme görünümü tekrarı ele verir. 512, 1024 ya da 2048 piksel; Unreal için DirectX, Unity, Godot ve Blender için OpenGL normal biçimi. Unreal’da malzeme örneği olarak kurulur.',
+        'The preview turns a sphere, cube or floor under light; the tiling view gives away any repeat. 512, 1024 or 2048 pixels; DirectX normals for Unreal, OpenGL for Unity, Godot and Blender. In Unreal it is set up as a material instance.'
+      ]
+    ],
+    steps: [
+      [
+        ['Malzeme', 'Material'],
+        ['Bir başlangıç seç ya da yüzeyi anlat.', 'Pick a starter or describe the surface.']
+      ],
+      [
+        ['Yükseklik', 'Height'],
+        ['Gürültü oktavları katman katman ayrıntı ekler.', 'Noise octaves add detail layer by layer.']
+      ],
+      [
+        ['Haritalar', 'Maps'],
+        ['Renk, normal, ORM ve yükseklik çıkarılır.', 'Color, normal, ORM and height are derived.']
+      ],
+      [
+        ['Döşeme', 'Tiling'],
+        ['Kenarlar birbirine oturur: dikiş yok.', 'The edges meet: no seam.']
+      ],
+      [
+        ['Unreal', 'Unreal'],
+        ['Dokular ve malzeme örneği kurulur.', 'The textures and a material instance are set up.']
+      ]
+    ]
+  },
+  vfx: {
+    lead: ['Parçacık efektleri flipbook atlası olur, Unreal’da Niagara sistemi kurulur.', 'Particle effects become flipbook atlases, set up as a Niagara system in Unreal.'],
+    more: [
+      [
+        'Kıvılcım, patlama, alev, duman, büyü, iyileştirme aurası, şok dalgası, vuruş, kan, zehir, portal ve toz için on iki başlangıç. Küçük bir parçacık simülasyonu her kareyi çizer; aynı ayar ve tohum her zaman aynı atlası verir.',
+        'Twelve starters for sparks, explosions, flames, smoke, magic, heal auras, shockwaves, hits, blood, poison, portals and dust. A small particle simulation draws every frame; the same settings and seed always give the same atlas.'
+      ],
+      [
+        'Tek seferlik ya da dikişsiz döngü, ışık (additive) ya da madde (translucent). Yayım, hareket ve görünüm düğmeleri; 4×4’ten 8×8’e ızgara. Unreal’da doku, satır ve sütunları dolu bir malzeme örneği ve seçtiğin yayıcı şablonuyla bir Niagara sistemi oluşur.',
+        'One-shot or seamless loop, light (additive) or matter (translucent). Emission, motion and look knobs; a grid from 4×4 to 8×8. In Unreal you get the texture, a material instance with the rows and columns filled in and a Niagara system with the emitter template you chose.'
+      ]
+    ],
+    steps: [
+      [
+        ['Efekt', 'Effect'],
+        ['Başlangıç seç ya da efekti anlat.', 'Pick a starter or describe the effect.']
+      ],
+      [
+        ['Simülasyon', 'Simulation'],
+        ['Yerçekimi, renk ve boy eğrileriyle parçacıklar.', 'Particles with gravity, color and size curves.']
+      ],
+      [
+        ['Atlas', 'Atlas'],
+        ['Kareler satır satır tek dokuya yazılır.', 'The frames are written row by row into one texture.']
+      ],
+      [
+        ['Unreal', 'Unreal'],
+        ['Doku, malzeme örneği ve Niagara sistemi.', 'Texture, material instance and Niagara system.']
+      ]
+    ]
+  },
+  anim: {
+    lead: ['Metinden insan hareketi; Unreal’da hazır animasyon sistemleri.', 'Human motion from text; ready animation systems in Unreal.'],
+    more: [
+      [
+        'NVIDIA Kimodo GPU’nda yerel olarak çalışır. Klipler UE5 Manny kemik adlarına çevrilir, kök hareketi Blender’da düzenlenir ve karakterine Unreal’da hedeflenir. Döngüler sol ayak basışından sol ayak basışına kesilir, kalan dikiş hatası klibe yayılır.',
+        'NVIDIA Kimodo runs locally on your GPU. Clips are renamed to UE5 Manny bones, root motion is set up in Blender and they are retargeted to your character in Unreal. Loops are cut from left-foot plant to left-foot plant and the remaining seam error is spread across the clip.'
+      ],
+      [
+        'Sistemler sekmesi tek sekans, Montage, Blend Space 1D ve 2D, zıplama durum makinesi, Aim Offset ve 26 klipli Motion Matching kurar. Gerçek hız ve yön ölçülüp Blend Space’e yazılır; ayak kayması, zemine girme ve titreme denetlenir, kötü klip yeni tohumla yeniden üretilir.',
+        'The Systems tab builds a single sequence, Montage, Blend Space 1D and 2D, a jump state machine, Aim Offset and 26-clip Motion Matching. Real speed and direction are measured and written into the Blend Space; foot sliding, floor penetration and jitter are checked, and a bad clip is made again with a new seed.'
+      ]
+    ],
+    steps: [
+      [
+        ['Hareket tarifi', 'Motion recipe'],
+        ['Hareketi yaz; döngü, yerinde ya da serbest kök.', 'Write the motion; loop, in place or raw root.']
+      ],
+      [
+        ['Pozlar', 'Poses'],
+        ['Geçişlerin ilk ve son kareleri komşu klibe kilitlenir.', 'Transitions have their first and last frames locked to the next clip.']
+      ],
+      [
+        ['Döngü', 'Loop'],
+        ['Ayak basışından ayak basışına dikişsiz kesim.', 'A seamless cut from footfall to footfall.']
+      ],
+      [
+        ['Blend Space', 'Blend Space'],
+        ['Ölçülen hızlarla bekle, yürü, koş.', 'Idle, walk and run at measured speeds.']
+      ],
+      [
+        ['Unreal', 'Unreal'],
+        ['Klipler, Blend Space ve senkron işaretleri.', 'Clips, Blend Space and sync markers.']
+      ]
+    ]
+  },
+  ui: {
+    lead: ['Arayüzün görünüşü, hareketi ve sesi tek bir tema olarak.', 'How your interface looks, moves and sounds, as one theme.'],
+    more: [
+      [
+        'Fantastik altın, bilimkurgu neon, sade modern, pastel, karanlık korku ve retro piksel başlangıçları. Renkler, düğme ve panel biçimi (düz, eğimli, cam, çizgi, piksel), köşe, kenar, parlama ve gölge; okunabilirlik çizgisi kontrast düşükse uyarır.',
+        'Fantasy gold, sci-fi neon, clean modern, cozy pastel, dark horror and retro pixel starters. Colors, button and panel shape (flat, bevel, glass, outline, pixel), corner, border, glow and shadow; the readability line warns when the contrast is low.'
+      ],
+      [
+        'On iki arayüz sesi aynı tınıdan yapılır (cam, ahşap, dijital, yumuşak, metal ya da 8-bit), böylece set birbirine yakışır. Canlı menü klavye ve gamepad gibi gezilir. Unreal’a 9-slice fırçalarıyla arayüz dokuları, SC_UI sesleri ve sesleri bağlanmış Slate stilleri olarak gider.',
+        'Twelve UI sounds are made from one timbre (glass, wood, digital, soft, metal or 8-bit), so the set belongs together. The live menu can be driven like a keyboard or gamepad. It reaches Unreal as UI textures with 9-slice brushes, SC_UI sounds and Slate styles with the sounds linked.'
+      ]
+    ],
+    steps: [
+      [
+        ['Tema', 'Theme'],
+        ['Bir başlangıç seç ya da oyununu anlat.', 'Pick a starter or describe your game.']
+      ],
+      [
+        ['9-slice', '9-slice'],
+        ['Köşeler sabit kalır, kenarlar her boya esner.', 'The corners stay fixed, the edges stretch to any size.']
+      ],
+      [
+        ['Durumlar', 'States'],
+        ['Normal, üzerinde, basılı ve kapalı.', 'Normal, hover, pressed and disabled.']
+      ],
+      [
+        ['Sesler', 'Sounds'],
+        ['On iki olay, hepsi aynı tınıdan.', 'Twelve events, all from the same timbre.']
+      ],
+      [
+        ['Unreal', 'Unreal'],
+        ['Dokular, fırçalar, sesler ve Slate stilleri.', 'Textures, brushes, sounds and Slate styles.']
+      ]
+    ]
+  }
+}
+
 const STUDIOS = [
   {
     id: '3d',
@@ -107,7 +452,10 @@ const STUDIOS = [
     points: [
       ['Karakterler Meshy rig’iyle ve UE5 Manny/Quinn adlandırmasıyla', 'Characters with a Meshy rig and UE5 Manny/Quinn naming'],
       ['Modüler kitler ve araçlar: parçalar, soketler, hasar', 'Modular kits and vehicles: parts, sockets, damage'],
-      ['Bu vitrindekiler tarayıcında koddan üretildi: sürükleyip çevir', 'The models here were generated in your browser from code: drag to turn them']
+      [
+        'Vitrindeki modelleri AssetForge, Meshy ile üretti; beş kalite basamağı tarayıcında hesaplanıyor',
+        'AssetForge made the models here with Meshy; the five quality levels are computed in your browser'
+      ]
     ],
     shot: null
   },
@@ -236,24 +584,34 @@ const STUDIOS = [
 
 const chips = (list, attr) => list.map(([k, l]) => btn(`data-${attr}="${k}"`, l)).join('')
 
+/** Kalite skalası: kaydırıcı + tıklanabilir basamaklar (ikon, ad, alt bilgi); alt bilgiyi betik doldurur */
+const qscale = (id, input, value, stops) => `<div class="qscale" data-for="${id}" style="--n:${stops.length}">
+<div class="qs-head">${t(['Kalite', 'Quality'], 'b')}${t(['Aynı asset, istediğin seviyede: kaydır ya da bir basamağa tıkla', 'Same asset, at the level you want: slide or pick a step'], 'span')}</div>
+<div class="qs-track"><input type="range" id="${input}" min="0" max="${stops.length - 1}" step="1" value="${value}" ${ta('aria-label', ['Kalite seviyesi', 'Quality level'])}><i class="qs-fill"></i></div>
+<div class="qs-stops">${stops.map(([ic, name, sub], k) => `<button type="button" data-q="${k}">${icon(ic)}${t(name, 'b')}${t(sub, 'small', `class="mono" data-qsub="${k}"`)}</button>`).join('')}</div>
+</div>`
+
 /** Her stüdyonun canlı demo alanı */
 function demo(id) {
   if (id === '3d')
-    return `<div class="stage"><canvas id="viewer" ${ta('aria-label', ['Döndürülebilir 3B model vitrini', 'Rotatable 3D model showcase'])}></canvas>
-<div class="stage-hud"><span class="mono"><b id="tris">0</b>${t([' üçgen', ' triangles'])}</span></div></div>
+    return `<div class="stage q3d" id="q3d"><canvas id="viewer" ${ta('aria-label', ['Döndürülebilir 3B model vitrini: kalite skalası', 'Rotatable 3D model showcase: quality scale'])}></canvas>
+<div class="q-badge" aria-live="polite"><b id="qName">${t(['Gerçekçi', 'Realistic'])}</b><span id="qSpec"></span></div>
+<div class="stage-hud"><span class="mono"><b id="tris">0</b> <span id="trisUnit">${t(['üçgen', 'triangles'])}</span></span></div>
+<div class="stage-load" id="qLoad">${t(['Model dövülüyor…', 'Forging the model…'])}</div>
+<div class="stage-note">${t(['AssetForge + Meshy ile üretildi', 'Made with AssetForge + Meshy'])}</div></div>
+${qscale('q3d', 'quality', 4, [
+  ['pixel', ['Piksel sanat', 'Pixel art'], ['2B sprite', '2D sprite']],
+  ['voxel', ['Voksel', 'Voxel'], ['küp küp', 'cube by cube']],
+  ['lowpoly', ['Low poly', 'Low poly'], ['düz renk', 'flat color']],
+  ['sphere', ['Orta', 'Mid poly'], ['basit doku', 'simple texture']],
+  ['real', ['Gerçekçi', 'Realistic'], ['tam PBR', 'full PBR']]
+])}
 <div class="row" id="assets">${chips(
       [
-        ['crate', ['Sandık', 'Crate']],
-        ['barrel', ['Varil', 'Barrel']],
-        ['chest', ['Hazine', 'Treasure']],
-        ['sword', ['Kılıç', 'Sword']],
-        ['shield', ['Kalkan', 'Shield']],
-        ['potion', ['İksir', 'Potion']],
-        ['pine', ['Çam', 'Pine']],
-        ['rock', ['Kaya', 'Rock']],
-        ['crystal', ['Kristal', 'Crystal']],
-        ['mushroom', ['Mantar', 'Mushroom']],
-        ['pickup', ['Pikap', 'Pickup']]
+        ['chest', ['Hazine sandığı', 'Treasure chest']],
+        ['anvil', ['Örs', 'Anvil']],
+        ['barrel', ['Fıçı', 'Barrel']],
+        ['shield', ['Kalkan', 'Shield']]
       ],
       'asset'
     )}<button type="button" class="chip alt" id="wire" aria-pressed="false">${icon('grid')}${t(['Tel çerçeve', 'Wireframe'])}</button></div>`
@@ -283,7 +641,13 @@ function demo(id) {
       'beat'
     )}</div>`
   if (id === 'music')
-    return `<div class="stage short"><canvas id="bars" ${ta('aria-label', ['Frekans çubukları', 'Frequency bars'])}></canvas></div>
+    return `<div class="stage short mstage"><canvas id="bars" ${ta('aria-label', ['Frekans çubukları', 'Frequency bars'])}></canvas><div class="q-badge"><b id="mName">${t(['Synth', 'Synth'])}</b><span id="mSpec"></span></div></div>
+${qscale('music', 'mstyle', 2, [
+  ['chip8', ['8-bit', '8-bit'], ['kare dalga', 'square waves']],
+  ['note', ['Basit notalar', 'Simple notes'], ['müzik kutusu', 'music box']],
+  ['wave', ['Synth', 'Synth'], ['katmanlı', 'layered']],
+  ['orchestra', ['Gerçekçi', 'Realistic'], ['yaylılar, piyano', 'strings, piano']]
+])}
 <div class="layers" id="mlayers">${[
       ['Pad', 'Pad'],
       ['Arpej', 'Arpeggio'],
@@ -656,11 +1020,13 @@ ${STUDIOS.map(
   (s, i) => `<div class="pane panel" role="tabpanel" id="pane-${s.id}" aria-labelledby="tab-${s.id}"${i ? ' hidden' : ''}>
 <div class="pane-demo">${demo(s.id)}</div>
 <div class="pane-copy">
-${t(s.title, 'h3')}
-${t(s.text, 'p')}
+<div class="pane-head">${t(s.title, 'h3')}${depthToggle()}</div>
+${t(DEEP[s.id].lead, 'p', 'class="lead d-short"')}
+<div class="d-long">${t(s.text, 'p')}${DEEP[s.id].more.map((m) => t(m, 'p')).join('')}</div>
 ${ticks(s.points)}
 ${s.shot ? `<button type="button" class="shot-btn" data-shot="${s.shot}">${shotImg(s.shot, [`${s.title[0]}: uygulamadaki görünümü`, `${s.title[1]} in the app`])}${t(['Uygulamada böyle görünür', 'This is how it looks in the app'])}</button>` : ''}
 </div>
+${explainer(s)}
 </div>`
 ).join('\n')}
 </div></section>
@@ -874,6 +1240,14 @@ export function writeLanding(out, root, version) {
   const assets = path.join(out, 'assets')
   fs.mkdirSync(assets, { recursive: true })
   for (const f of SITE_ASSETS) fs.copyFileSync(path.join(root, 'scripts', 'landing', f), path.join(assets, f))
+  fs.mkdirSync(path.join(assets, 'models'), { recursive: true })
+  for (const m of SITE_MODELS) {
+    const src = path.join(root, 'scripts', 'landing', 'models', `${m}.glb`)
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(assets, 'models', `${m}.glb`))
+  }
+  // 3B açıklayıcının konsept görseli (sandığın gerçek üretim işinden)
+  const concept = path.join(root, 'scripts', 'landing', 'models', 'chest_concept.webp')
+  if (fs.existsSync(concept)) fs.copyFileSync(concept, path.join(assets, 'models', 'chest_concept.webp'))
   for (const lang of ['', 'tr']) {
     const dir = path.join(out, 'shots', lang)
     fs.mkdirSync(dir, { recursive: true })

@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **The website shows the quality range you can make, from pixel art to realistic:** the 3D studio now shows four real models that AssetForge made with Meshy (a treasure chest, an anvil, a barrel and a round shield), and a slider moves each one through five levels: a pixel art sprite, voxels, low poly, a mid model with 3,000 triangles and the realistic 30,000-triangle model with 1K PBR textures. A forge sweep turns one level into the next, and each level shows what it costs (sprite size, voxels, triangles, colours) and what kind of game it suits. All five levels are made from the one model in your browser.
+- **The site's music has the same scale:** the Music room plays the same tune as 8-bit (pulse waves, a triangle bass, noise drums), simple notes (a music box, no drums), layered synth, or realistic (a string section, piano, horn, timpani and pizzicato bass in a hall). Everything is still synthesized in the browser, with no sound files.
+- **Short or detailed descriptions and an explainer for each studio:** a switch on every studio shows a one-line summary or the detailed text, and remembers your choice. Under each studio, an explainer plays the way an asset is made, step by step, with captions, a progress bar and chapters you can click: the recipe, the generation, the checks and what arrives in Unreal. The 3D explainer uses the chest's real concept image and real numbers (concept 7.5, model 6.5, size 0.90 × 0.56 × 0.64 m, UV coverage 76%).
+
 ## [0.60.0] - 2026-12-08
 
 ### Added

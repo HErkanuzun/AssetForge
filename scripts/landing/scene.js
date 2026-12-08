@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Sitenin 3B sahnesi: bağımlılıksız küçük bir WebGL çizici ve prosedürel low-poly oyun asset'leri (sandık, varil, çam,
-// kaya, kılıç, iksir, hazine sandığı, kristal, paslı pikap…). Hepsi koddan üretilir; model dosyası indirilmez.
+// kaya, kılıç, iksir, hazine sandığı, kristal, paslı pikap…) koddan üretilir. Kalite skalası vitrini ise AssetForge'un
+// gerçekten ürettiği modelleri (assets/models/*.glb, aynı siteden) gösterir ve alt basamaklarını tarayıcıda kurar.
 // Arka plandaki "örs adası": çekiç vurdukça kıvılcım saçılır ve yeni bir asset doğup adanın çevresinde döner.
+
+import { edgeLines, lowPoly, parseGlb, sampler, voxelize } from './glb.js'
 
 // --- Matematik (sütun öncelikli 4x4) ---------------------------------------------------------------------------------------
 const I4 = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
@@ -580,17 +583,18 @@ export function buildFloaters() {
 }
 
 // --- WebGL ---------------------------------------------------------------------------------------------------------------
-const VS = `attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec4 vC;varying vec3 vW;
-void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=mat3(uM)*aN;vC=aC;gl_Position=uVP*w;}`
-const FS = `precision mediump float;varying vec3 vN;varying vec4 vC;varying vec3 vW;
-uniform vec3 uEye;uniform vec3 uL;uniform vec3 uFog;uniform vec2 uFogR;uniform float uEmit;uniform float uAlpha;uniform vec3 uPL;uniform float uPLI;
-void main(){vec3 n=normalize(vN);float d=max(dot(n,uL),0.0);
+const VS = `attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec4 vC;varying vec3 vW;varying float vH;
+void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=mat3(uM)*aN;vC=aC;vH=aP.y;gl_Position=uVP*w;}`
+const FS = `precision mediump float;varying vec3 vN;varying vec4 vC;varying vec3 vW;varying float vH;
+uniform vec3 uEye;uniform vec3 uL;uniform vec3 uFog;uniform vec2 uFogR;uniform float uEmit;uniform float uAlpha;uniform vec3 uPL;uniform float uPLI;uniform float uClip;uniform float uSide;
+void main(){if(uSide!=0.0&&(vH-uClip)*uSide>0.0)discard;vec3 n=normalize(vN);float d=max(dot(n,uL),0.0);
 vec3 hemi=mix(vec3(0.13,0.11,0.17),vec3(0.38,0.46,0.66),n.y*0.5+0.5);
 vec3 v=normalize(uEye-vW);float rim=pow(1.0-max(dot(n,v),0.0),3.0)*0.28;
 vec3 base=vC.rgb;vec3 dl=uPL-vW;float pl=uPLI*max(dot(n,normalize(dl)),0.0)/(1.0+dot(dl,dl)*0.5);
 vec3 col=base*(hemi+vec3(1.0,0.87,0.72)*d*1.05+vec3(1.0,0.5,0.18)*pl)+rim*vec3(1.0,0.6,0.35);
 col=mix(col,base*1.5,clamp(vC.a+uEmit,0.0,1.0));
 float f=smoothstep(uFogR.x,uFogR.y,distance(uEye,vW));col=mix(col,uFog,f);
+if(uSide!=0.0)col+=vec3(1.0,0.55,0.2)*(1.0-smoothstep(0.0,0.018,abs(vH-uClip)))*1.6;
 gl_FragColor=vec4(col*uAlpha,uAlpha);}`
 const LVS = `attribute vec3 aP;uniform mat4 uVP;uniform mat4 uM;void main(){gl_Position=uVP*uM*vec4(aP,1.0);}`
 const LFS = `precision mediump float;uniform vec4 uCol;void main(){gl_FragColor=uCol;}`
@@ -598,7 +602,76 @@ const PVS = `attribute vec3 aP;attribute vec4 aC;attribute float aS;uniform mat4
 void main(){vec4 p=uVP*vec4(aP,1.0);gl_Position=p;gl_PointSize=aS*uScale/max(p.w,0.1);vC=aC;}`
 const PFS = `precision mediump float;varying vec4 vC;void main(){vec2 c=gl_PointCoord-0.5;float a=smoothstep(0.5,0.0,length(c));gl_FragColor=vec4(vC.rgb,1.0)*vC.a*a;}`
 
-const ATTR = { aP: 0, aN: 1, aC: 2, aS: 3 }
+// Dokulu PBR: AssetForge'un ürettiği modeller (renk, normal, metal/pürüzlülük haritaları). uMode 0 = tam (normal haritalı),
+// 1 = orta (küçültülmüş doku, normal haritası yok). Teğet çerçevesi türevlerden kurulur: GLB'de teğet gerekmez.
+const TVS = `attribute vec3 aP;attribute vec3 aN;attribute vec2 aT;uniform mat4 uVP;uniform mat4 uM;
+varying vec3 vW;varying vec3 vN;varying vec2 vT;varying float vH;
+void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=mat3(uM)*aN;vT=aT;vH=aP.y;gl_Position=uVP*w;}`
+const TFS = (deriv) => `${deriv ? '#extension GL_OES_standard_derivatives : enable\n' : ''}#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec3 vW;varying vec3 vN;varying vec2 vT;varying float vH;
+uniform sampler2D uBase;uniform sampler2D uNorm;uniform sampler2D uMR;
+uniform float uMode;uniform vec3 uEye;uniform float uClip;uniform float uSide;uniform float uAlpha;uniform float uExp;uniform float uNY;
+const float PI=3.14159265;
+vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}
+vec3 env(vec3 r,float ro){
+float y=r.y;vec3 c=mix(vec3(0.035,0.03,0.045),vec3(0.40,0.38,0.42),smoothstep(-0.25,0.9,y));
+float sh=mix(48.0,2.5,ro);
+c+=vec3(2.4,2.1,1.8)*pow(max(dot(r,normalize(vec3(-0.45,0.62,0.64))),0.0),sh)*(1.0-ro*0.55);
+c+=vec3(0.5,0.7,1.2)*pow(max(dot(r,normalize(vec3(0.85,0.25,-0.45))),0.0),sh)*(1.0-ro*0.5);
+c+=vec3(0.9,0.33,0.08)*smoothstep(0.1,-0.7,y)*0.45;return c;}
+vec3 lit(vec3 N,vec3 V,vec3 L,vec3 lc,vec3 base,float ro,float me,vec3 F0){
+vec3 H=normalize(L+V);float NL=max(dot(N,L),0.0);float NH=max(dot(N,H),0.0);float NV=max(dot(N,V),0.001);float VH=max(dot(V,H),0.0);
+float a=ro*ro;float a2=a*a;float dd=NH*NH*(a2-1.0)+1.0;float D=a2/(PI*dd*dd);
+float k=(ro+1.0)*(ro+1.0)/8.0;float G=NL/(NL*(1.0-k)+k)*NV/(NV*(1.0-k)+k);
+vec3 F=F0+(1.0-F0)*pow(1.0-VH,5.0);
+return ((1.0-F)*(1.0-me)*base/PI+D*G*F/(4.0*NL*NV+0.0001))*lc*NL;}
+void main(){
+if(uSide!=0.0&&(vH-uClip)*uSide>0.0)discard;
+vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
+vec3 V=normalize(uEye-vW);
+vec3 base=pow(texture2D(uBase,vT).rgb,vec3(2.2));
+vec3 mr=texture2D(uMR,vT).rgb;float ro=clamp(mr.g,0.08,1.0);float me=clamp(mr.b,0.0,1.0);
+${
+  deriv
+    ? `if(uMode<0.5){vec3 tn=texture2D(uNorm,vT).xyz*2.0-1.0;tn.y*=uNY;
+vec3 dp1=dFdx(vW);vec3 dp2=dFdy(vW);vec2 du1=dFdx(vT);vec2 du2=dFdy(vT);
+vec3 d2p=cross(dp2,N);vec3 d1p=cross(N,dp1);vec3 T=d2p*du1.x+d1p*du2.x;vec3 B=d2p*du1.y+d1p*du2.y;
+float inv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));N=normalize(mat3(T*inv,B*inv,N)*tn);}else{ro=mix(ro,0.72,0.5);}`
+    : 'if(uMode>0.5)ro=mix(ro,0.72,0.5);'
+}
+vec3 F0=mix(vec3(0.04),base,me);
+vec3 col=lit(N,V,normalize(vec3(-0.45,0.75,0.55)),vec3(3.1,2.8,2.4),base,ro,me,F0)
++lit(N,V,normalize(vec3(0.8,0.3,-0.55)),vec3(0.9,1.1,1.6),base,ro,me,F0)
++lit(N,V,normalize(vec3(0.3,-0.4,0.8)),vec3(0.9,0.38,0.12),base,ro,me,F0);
+float NV=max(dot(N,V),0.001);vec3 Fr=F0+(max(vec3(1.0-ro),F0)-F0)*pow(1.0-NV,5.0);
+vec3 irr=mix(vec3(0.06,0.05,0.07),vec3(0.30,0.29,0.32),N.y*0.5+0.5)+vec3(0.20,0.08,0.02)*max(-N.y,0.0);
+col+=(1.0-Fr)*(1.0-me)*base*irr+Fr*env(reflect(-V,N),ro)*mix(0.9,0.3,ro);
+col=pow(aces(col*uExp),vec3(1.0/2.2));
+if(uSide!=0.0)col+=vec3(1.0,0.55,0.2)*(1.0-smoothstep(0.0,0.018,abs(vH-uClip)))*1.6;
+gl_FragColor=vec4(col*uAlpha,uAlpha);}`
+// Ekrana aktarım: düşük çözünürlüklü çizimi büyütür; uPal = 1 ise palete indirger, titreştirir (Bayer) ve kontur çizer
+const BVS = `attribute vec3 aP;varying vec2 vUV;void main(){vUV=aP.xy*0.5+0.5;gl_Position=vec4(aP.xy,0.0,1.0);}`
+const BFS = `precision mediump float;varying vec2 vUV;uniform sampler2D uTex;uniform vec2 uRes;uniform float uPal;uniform vec3 uP[24];
+float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(0.5,a.y*0.75)));}
+float b4(vec2 a){return b2(0.5*a)*0.25+b2(a);}
+void main(){vec4 c=texture2D(uTex,vUV);
+if(uPal<0.5){gl_FragColor=c;return;}
+vec2 px=1.0/uRes;
+if(c.a<0.5){float n=texture2D(uTex,vUV+vec2(px.x,0.0)).a+texture2D(uTex,vUV-vec2(px.x,0.0)).a+texture2D(uTex,vUV+vec2(0.0,px.y)).a+texture2D(uTex,vUV-vec2(0.0,px.y)).a;
+gl_FragColor=n>0.5?vec4(0.06,0.045,0.08,1.0):vec4(0.0);return;}
+vec3 rgb=c.rgb/max(c.a,0.001)+(b4(floor(vUV*uRes))-0.5)*0.06;
+vec3 best=uP[0];float bd=1e9;
+for(int i=0;i<24;i++){vec3 d=rgb-uP[i];float e=dot(d*d,vec3(0.3,0.59,0.11));if(e<bd){bd=e;best=uP[i];}}
+gl_FragColor=vec4(best,1.0);}`
+// Temas gölgesi: kaidenin üstünde yumuşak koyu disk
+const SVS = `attribute vec3 aP;uniform mat4 uVP;uniform mat4 uM;varying vec2 vQ;void main(){vQ=aP.xz;gl_Position=uVP*uM*vec4(aP,1.0);}`
+const SFS = `precision mediump float;varying vec2 vQ;uniform float uA;void main(){float a=uA*pow(max(1.0-length(vQ),0.0),1.7);gl_FragColor=vec4(0.0,0.0,0.0,a);}`
+
+const ATTR = { aP: 0, aN: 1, aC: 2, aS: 3, aT: 4 }
 function program(gl, vs, fs) {
   const mk = (type, src) => {
     const s = gl.createShader(type)
@@ -689,7 +762,7 @@ export class Renderer {
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
   }
-  draw(m, M, { emit = 0, alpha = 1, wire = 0 } = {}) {
+  draw(m, M, { emit = 0, alpha = 1, wire = 0, clip = 0, side = 0 } = {}) {
     const gl = this.gl
     const { p, loc } = this.mesh
     gl.useProgram(p)
@@ -703,6 +776,8 @@ export class Renderer {
     gl.uniform1f(loc.uPLI, this.pli)
     gl.uniform1f(loc.uEmit, emit)
     gl.uniform1f(loc.uAlpha, alpha)
+    gl.uniform1f(loc.uClip, clip)
+    gl.uniform1f(loc.uSide, side)
     const bind = (buf, name, size) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, buf)
       gl.enableVertexAttribArray(loc[name])
@@ -736,6 +811,191 @@ export class Renderer {
     gl.drawArrays(gl.LINES, 0, m.lineCount)
     gl.disable(gl.BLEND)
   }
+  // --- Dokulu modeller, düşük çözünürlüklü hedef ve gölge (vitrin) -------------------------------------------------------
+  /** İsteğe bağlı programlar ilk kullanımda kurulur (ada sahnesi bunları hiç derlemez) */
+  extras() {
+    if (this.tex) return
+    const gl = this.gl
+    this.deriv = !!gl.getExtension('OES_standard_derivatives')
+    this.u32 = !!gl.getExtension('OES_element_index_uint')
+    this.aniso = gl.getExtension('EXT_texture_filter_anisotropic')
+    this.tex = program(gl, TVS, TFS(this.deriv))
+    this.blit = program(gl, BVS, BFS)
+    this.shadowP = program(gl, SVS, SFS)
+    const mk = (data) => {
+      const b = gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER, b)
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW)
+      return b
+    }
+    this.tri = mk([-1, -1, 0, 3, -1, 0, -1, 3, 0])
+    this.quad = mk([-1, 0, -1, 1, 0, 1, 1, 0, -1, -1, 0, -1, -1, 0, 1, 1, 0, 1])
+  }
+  /** Dizinli, dokulu ağ: { pos, nrm, uv, idx } */
+  uploadTex(mesh, lines) {
+    this.extras()
+    const gl = this.gl
+    const mk = (target, data) => {
+      const b = gl.createBuffer()
+      gl.bindBuffer(target, b)
+      gl.bufferData(target, data, gl.STATIC_DRAW)
+      return b
+    }
+    let idx = mesh.idx
+    const big = mesh.pos.length / 3 > 65535
+    if (big && !this.u32) throw new Error('büyük ağ desteklenmiyor')
+    idx = big ? (idx instanceof Uint32Array ? idx : Uint32Array.from(idx)) : idx instanceof Uint16Array ? idx : Uint16Array.from(idx)
+    return {
+      pos: mk(gl.ARRAY_BUFFER, mesh.pos),
+      nrm: mk(gl.ARRAY_BUFFER, mesh.nrm),
+      uv: mk(gl.ARRAY_BUFFER, mesh.uv),
+      idx: mk(gl.ELEMENT_ARRAY_BUFFER, idx),
+      type: big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+      count: idx.length,
+      lines: lines ? mk(gl.ARRAY_BUFFER, lines) : null,
+      lineCount: lines ? lines.length / 3 : 0,
+      tris: idx.length / 3
+    }
+  }
+  /** Görsel (img/canvas) → doku; mip = karıştırmalı küçültme */
+  texture(src, { mip = true } = {}) {
+    const gl = this.gl
+    const t = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, t)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src)
+    const pot = (n) => (n & (n - 1)) === 0
+    const w = src.naturalWidth || src.width
+    const h = src.naturalHeight || src.height
+    const canMip = mip && pot(w) && pot(h)
+    if (canMip) gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, canMip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, canMip ? gl.REPEAT : gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, canMip ? gl.REPEAT : gl.CLAMP_TO_EDGE)
+    if (this.aniso && canMip) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8)
+    return t
+  }
+  /** tex: { base, normal, mr }; mode 0 tam PBR, 1 orta */
+  drawTex(m, M, tex, { mode = 0, alpha = 1, clip = 0, side = 0, exposure = 1, wire = 0 } = {}) {
+    const gl = this.gl
+    const { p, loc } = this.tex
+    gl.useProgram(p)
+    gl.uniformMatrix4fv(loc.uVP, false, this.vp)
+    gl.uniformMatrix4fv(loc.uM, false, M)
+    gl.uniform3fv(loc.uEye, this.eye)
+    gl.uniform1f(loc.uMode, mode)
+    gl.uniform1f(loc.uAlpha, alpha)
+    gl.uniform1f(loc.uClip, clip)
+    gl.uniform1f(loc.uSide, side)
+    gl.uniform1f(loc.uExp, exposure)
+    gl.uniform1f(loc.uNY, -1)
+    ;[tex.base, tex.normal, tex.mr].forEach((t, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i)
+      gl.bindTexture(gl.TEXTURE_2D, t)
+    })
+    gl.uniform1i(loc.uBase, 0)
+    gl.uniform1i(loc.uNorm, 1)
+    gl.uniform1i(loc.uMR, 2)
+    const bind = (buf, i, size) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+      gl.enableVertexAttribArray(i)
+      gl.vertexAttribPointer(i, size, gl.FLOAT, false, 0, 0)
+    }
+    bind(m.pos, 0, 3)
+    bind(m.nrm, 1, 3)
+    bind(m.uv, 4, 2)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idx)
+    gl.disable(gl.CULL_FACE)
+    if (wire) {
+      gl.enable(gl.POLYGON_OFFSET_FILL)
+      gl.polygonOffset(1, 1)
+    }
+    gl.drawElements(gl.TRIANGLES, m.count, m.type, 0)
+    gl.disable(gl.POLYGON_OFFSET_FILL)
+    gl.enable(gl.CULL_FACE)
+    gl.disableVertexAttribArray(1)
+    gl.disableVertexAttribArray(4)
+    gl.activeTexture(gl.TEXTURE0)
+    if (wire && m.lines) this.wire(m, M, wire)
+  }
+  /** Kaide üstünde yumuşak temas gölgesi (r = yarıçap) */
+  shadow(M, a = 0.5) {
+    this.extras()
+    const gl = this.gl
+    const { p, loc } = this.shadowP
+    gl.useProgram(p)
+    gl.uniformMatrix4fv(loc.uVP, false, this.vp)
+    gl.uniformMatrix4fv(loc.uM, false, M)
+    gl.uniform1f(loc.uA, a)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.depthMask(false)
+    gl.disable(gl.CULL_FACE)
+    gl.drawArrays(gl.TRIANGLES, 0, 6)
+    gl.enable(gl.CULL_FACE)
+    gl.depthMask(true)
+    gl.disable(gl.BLEND)
+  }
+  /** Düşük çözünürlüklü hedefe çizmeye başla (w×h piksel) */
+  target(w, h) {
+    this.extras()
+    const gl = this.gl
+    if (!this.fb || this.fbW !== w || this.fbH !== h) {
+      if (this.fb) {
+        gl.deleteFramebuffer(this.fb)
+        gl.deleteTexture(this.fbTex)
+        gl.deleteRenderbuffer(this.fbDepth)
+      }
+      this.fbTex = gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D, this.fbTex)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      for (const [k, v] of [
+        [gl.TEXTURE_MIN_FILTER, gl.NEAREST],
+        [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+        [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]
+      ])
+        gl.texParameteri(gl.TEXTURE_2D, k, v)
+      this.fbDepth = gl.createRenderbuffer()
+      gl.bindRenderbuffer(gl.RENDERBUFFER, this.fbDepth)
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h)
+      this.fb = gl.createFramebuffer()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fbTex, 0)
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.fbDepth)
+      this.fbW = w
+      this.fbH = h
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb)
+  }
+  /** Hedefi ekrana büyüterek aktar; palette verilirse (24 renk) piksel sanat süzgeci */
+  present(palette) {
+    const gl = this.gl
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.disable(gl.SCISSOR_TEST)
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height)
+    gl.clearColor(0, 0, 0, 0)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    const { p, loc } = this.blit
+    gl.useProgram(p)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, this.fbTex)
+    gl.uniform1i(loc.uTex, 0)
+    gl.uniform2f(loc.uRes, this.fbW, this.fbH)
+    gl.uniform1f(loc.uPal, palette ? 1 : 0)
+    if (palette) gl.uniform3fv(loc['uP[0]'], palette)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.tri)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
+    gl.disable(gl.DEPTH_TEST)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.enable(gl.DEPTH_TEST)
+  }
+
   /** Parçacıklar: P (xyz), Cc (rgba), S (boyut); toplamsal karışım */
   points(P, Cc, S, n) {
     if (!n) return
@@ -1118,6 +1378,311 @@ export function createLod(canvas, { reduced = false } = {}) {
       last = performance.now()
       raf = requestAnimationFrame(frame)
       if (reduced) frame(last)
+    },
+    stop() {
+      running = false
+      cancelAnimationFrame(raf)
+    }
+  }
+}
+
+// --- Kalite skalası vitrini: aynı asset piksel sanattan gerçekçiye ---------------------------------------------------------
+// 0 piksel sanat (düşük çözünürlük + palet + kontur, 8 yön), 1 voksel, 2 low poly (düz renk), 3 orta (küçük doku),
+// 4 gerçekçi (tam PBR: renk, normal, metal/pürüzlülük). Basamak değişince bir "dövme" çizgisi modeli aşağıdan yukarı
+// yeniden kurar; piksel basamağına geçişte görüntü pikselleşir.
+export const QUALITY = ['pixel', 'voxel', 'low', 'mid', 'real']
+const FORGE_T = 1.1
+/** Piksel basamağında bir sanat pikselinin ekran pikseli karşılığı */
+const pixelSize = (h) => Math.max(3, Math.round(h / 92))
+
+async function decodeImage(img) {
+  const url = URL.createObjectURL(new Blob([img.bytes], { type: img.mime }))
+  const el = new Image()
+  el.src = url
+  try {
+    await el.decode()
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 2000)
+  }
+  return el
+}
+function shrink(img, n) {
+  const c = document.createElement('canvas')
+  c.width = c.height = n
+  const g = c.getContext('2d')
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(img, 0, 0, n, n)
+  return c
+}
+function solid(r, g, b) {
+  const c = document.createElement('canvas')
+  c.width = c.height = 2
+  const x = c.getContext('2d')
+  x.fillStyle = `rgb(${r},${g},${b})`
+  x.fillRect(0, 0, 2, 2)
+  return c
+}
+
+export function createQualityViewer(canvas, { reduced = false } = {}) {
+  const R = new Renderer(canvas, { dpr: 2 })
+  R.fogR = [30, 60]
+  R.extras()
+  const pedestal = R.upload(
+    new Geo()
+      .add(cyl(1.15, 1.25, 0.16, 32), 0x2a2f3d, xf([0, -0.08, 0]), { vary: 0.03 })
+      .add(cyl(1.2, 1.2, 0.035, 32), 0xff6a2b, xf([0, -0.035, 0]), { emit: 0.9, vary: 0 })
+      .build()
+  )
+  const heroes = new Map()
+  let hero = null
+  let name = ''
+  let level = 4
+  let from = 4
+  let t = 1
+  let wire = 0
+  let wireT = 0
+  let yaw = 0.6
+  let vel = 0.35
+  let drag = null
+  let raf = 0
+  let running = false
+  let last = performance.now()
+  let pop = 1
+  let fb = [0, 0]
+  let sprite = [0, 0]
+  const sparks = new Sparks(300)
+  /** Modelin piksel basamağındaki boyu (sprite): kutusunun köşeleri düşük çözünürlüklü hedefe izdüşürülür */
+  function measure(M, w, h) {
+    const P = pixelSize(h)
+    const fw = Math.ceil(w / P)
+    const fh = Math.ceil(h / P)
+    const { min, max } = hero
+    let x0 = Infinity
+    let x1 = -Infinity
+    let y0 = Infinity
+    let y1 = -Infinity
+    for (let i = 0; i < 8; i++) {
+      const p = apply(M, [i & 1 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 4 ? max[2] : min[2]])
+      const c = R.vp
+      const cw = c[3] * p[0] + c[7] * p[1] + c[11] * p[2] + c[15]
+      const nx = (c[0] * p[0] + c[4] * p[1] + c[8] * p[2] + c[12]) / cw
+      const ny = (c[1] * p[0] + c[5] * p[1] + c[9] * p[2] + c[13]) / cw
+      x0 = Math.min(x0, nx)
+      x1 = Math.max(x1, nx)
+      y0 = Math.min(y0, ny)
+      y1 = Math.max(y1, ny)
+    }
+    // kutu, döndükçe modelin kendisinden biraz büyük kalır
+    sprite = [Math.round(((x1 - x0) / 2) * fw * 0.85), Math.round(((y1 - y0) / 2) * fh * 0.92)]
+  }
+
+  async function build(n) {
+    const res = await fetch(new URL(`models/${n}.glb`, import.meta.url))
+    if (!res.ok) throw new Error(`${n}: ${res.status}`)
+    const g = parseGlb(await res.arrayBuffer())
+    const [baseImg, nImg, mrImg] = await Promise.all([g.images.base, g.images.normal, g.images.mr].map((i) => (i ? decodeImage(i) : null)))
+    const small = shrink(baseImg, 256)
+    const sample = sampler(small.getContext('2d').getImageData(0, 0, 256, 256).data, 256, 256)
+    const tex = { base: R.texture(baseImg), normal: R.texture(nImg || solid(128, 128, 255)), mr: R.texture(mrImg || solid(255, 160, 0)) }
+    const texMid = { base: R.texture(small), normal: tex.normal, mr: mrImg ? R.texture(shrink(mrImg, 256)) : tex.mr }
+    const lp = lowPoly(g.meshes.low, sample, 8, g.meshes.mid)
+    const vx = voxelize(g.meshes.mid, sample, 24, 14)
+    const pos = g.meshes.real.pos
+    const min = [Infinity, Infinity, Infinity]
+    const max = [-Infinity, -Infinity, -Infinity]
+    for (let i = 0; i < pos.length; i += 3)
+      for (let k = 0; k < 3; k++) {
+        min[k] = Math.min(min[k], pos[i + k])
+        max[k] = Math.max(max[k], pos[i + k])
+      }
+    // piksel paleti: 7 ana renk × 3 ton + kaidenin renkleri
+    const pal = []
+    for (const c of lp.palette.slice(0, 7)) for (const k of [0.42, 0.72, 1.05]) pal.push(...c.map((x) => Math.min(1, x * k)))
+    while (pal.length < 63) pal.push(0, 0, 0)
+    pal.push(0.1, 0.11, 0.15, 0.21, 0.23, 0.3, 1, 0.45, 0.18)
+    return {
+      real: R.uploadTex(g.meshes.real, edgeLines(g.meshes.real)),
+      mid: R.uploadTex(g.meshes.mid, edgeLines(g.meshes.mid)),
+      low: R.upload(lp),
+      voxel: R.upload(vx),
+      voxels: vx.voxels,
+      colors: lp.palette.length,
+      tex,
+      texMid,
+      min,
+      max,
+      palette: new Float32Array(pal)
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, yaw }
+    canvas.setPointerCapture(e.pointerId)
+  })
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag) return
+    const ny = drag.yaw + (e.clientX - drag.x) * 0.01
+    vel = (ny - yaw) * 30
+    yaw = ny
+    if (reduced) frame(performance.now())
+  })
+  const up = () => (drag = null)
+  canvas.addEventListener('pointerup', up)
+  canvas.addEventListener('pointercancel', up)
+
+  function drawLevel(i, M, o) {
+    const w = wireT > 0.02 ? wireT : 0
+    if (i === 4) R.drawTex(hero.real, M, hero.tex, { mode: 0, wire: w, ...o })
+    else if (i === 3 || i === 0) R.drawTex(hero.mid, M, hero.texMid, { mode: 1, wire: i ? w : 0, exposure: i ? 1 : 1.35, ...o })
+    else R.draw(i === 1 ? hero.voxel : hero.low, M, { wire: w, ...o })
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000)
+    last = now
+    if (!drag && !reduced) {
+      vel += (0.35 - vel) * Math.min(1, dt * 1.5)
+      yaw += vel * dt
+    }
+    wireT += ((wire ? 1 : 0) - wireT) * Math.min(1, dt * 6)
+    pop = Math.min(1, pop + dt * 2.5)
+    t = reduced ? 1 : Math.min(1, t + dt / FORGE_T)
+    const [w, h] = R.resize()
+    const pedM = xf([0, 0, 0], [0, yaw * 0.2, 0])
+    const cam = { eye: [Math.sin(0.2) * 3.9, 1.35, Math.cos(0.2) * 3.9], target: [0, 0.45, 0], fov: 0.72 }
+    if (!hero) {
+      R.begin(cam)
+      R.clear()
+      R.pl = [1.5, 2.5, 2]
+      R.pli = 0.6
+      R.draw(pedestal, pedM)
+      if (running && !reduced) raf = requestAnimationFrame(frame)
+      return
+    }
+    const { min, max } = hero
+    const size = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2])
+    const s = (1.45 / size) * (0.6 + 0.4 * smooth(pop))
+    const H = max[1] - min[1]
+    const cy = H * s * 0.5
+    cam.eye[1] = 1.35 + cy * 0.5
+    cam.target[1] = cy * 0.85
+    const e = smooth(t)
+    const P = pixelSize(h)
+    let px = 1
+    let pal = false
+    let draws
+    if (t >= 1) {
+      draws = [[level, 0, 0]]
+      if (level === 0) {
+        px = P
+        pal = true
+      }
+    } else if (level === 0) {
+      if (e < 0.5) draws = [[from, 0, 0]]
+      else {
+        draws = [[0, 0, 0]]
+        pal = true
+      }
+      px = e < 0.5 ? 1 + (P - 1) * e * 2 : P
+    } else if (from === 0) {
+      draws = [[level, 0, 0]]
+      px = P + (1 - P) * e
+    } else {
+      const clip = min[1] - 0.03 * H + e * 1.06 * H
+      draws = [
+        [level, 1, clip],
+        [from, -1, clip]
+      ]
+      // dövme çizgisinden kıvılcım
+      const r = (Math.max(max[0] - min[0], max[2] - min[2]) * s) / 2
+      for (let k = 0; k < 3; k++) {
+        const a = Math.random() * Math.PI * 2
+        const y = (clip - min[1]) * s + 0.01
+        sparks.spawn(Math.cos(a) * r * 0.8, y, Math.sin(a) * r * 0.8, Math.cos(a) * 0.9, 0.6 + Math.random() * 0.9, Math.sin(a) * 0.9, 0.45 + Math.random() * 0.3, 0)
+      }
+    }
+    px = Math.max(1, Math.round(px))
+    const pixelish = draws[0][0] === 0 || pal
+    const ya = pixelish ? Math.round(yaw / (Math.PI / 4)) * (Math.PI / 4) : yaw
+    const M = mul(ry(ya), xf([-(min[0] + max[0]) * 0.5 * s, -min[1] * s + 0.01, -(min[2] + max[2]) * 0.5 * s], [0, 0, 0], s))
+    if (px > 1) {
+      fb = [Math.ceil(w / px), Math.ceil(h / px)]
+      R.target(fb[0], fb[1])
+      R.begin(cam, [0, 0, fb[0], fb[1]])
+    } else R.begin(cam)
+    R.clear()
+    R.pl = [1.5, 2.5, 2]
+    R.pli = 0.6
+    R.draw(pedestal, pedM)
+    const foot = (Math.max(max[0] - min[0], max[2] - min[2]) * s) / 2
+    R.shadow(xf([0, 0.004, 0], [0, 0, 0], [foot * 1.25, 1, foot * 1.25]), 0.62)
+    for (const [i, side, clip] of draws) drawLevel(i, M, { side, clip })
+    if (pop >= 1) measure(M, w, h)
+    sparks.step(dt)
+    R.points(sparks.P, sparks.C, sparks.S, sparks.n)
+    if (px > 1) R.present(pal ? hero.palette : null)
+    if (running && !reduced) raf = requestAnimationFrame(frame)
+  }
+
+  const kick = () => {
+    if (!running || reduced) frame(performance.now())
+  }
+  return {
+    /** Modeli yükler (ilk seferde indirir) ve gösterir; bilgi nesnesiyle çözülür */
+    async show(n) {
+      name = n
+      if (!heroes.has(n)) heroes.set(n, build(n))
+      let h
+      try {
+        h = await heroes.get(n)
+      } catch (err) {
+        heroes.delete(n)
+        throw err
+      }
+      if (name !== n) return null
+      hero = h
+      pop = 0
+      t = 1
+      kick()
+      return this.info()
+    },
+    /** Önceden indir (gösterme) */
+    preload(n) {
+      if (!heroes.has(n))
+        heroes.set(
+          n,
+          build(n).catch(() => heroes.delete(n))
+        )
+    },
+    setLevel(i) {
+      i = Math.max(0, Math.min(4, i | 0))
+      if (i === level) return this.info()
+      from = level
+      level = i
+      t = 0
+      kick()
+      return this.info()
+    },
+    info() {
+      if (!hero) return { level, ready: false }
+      const tris = [0, hero.voxel.geo.tris, hero.low.geo.tris, hero.mid.tris, hero.real.tris][level]
+      return { level, ready: true, tris, voxels: hero.voxels, colors: hero.colors, sprite, all: [hero.voxel.geo.tris, hero.low.geo.tris, hero.mid.tris, hero.real.tris] }
+    },
+    get name() {
+      return name
+    },
+    wire(on) {
+      wire = on ? 1 : 0
+      if (reduced) {
+        wireT = wire
+        kick()
+      }
+    },
+    start() {
+      if (running) return
+      running = true
+      last = performance.now()
+      raf = requestAnimationFrame(frame)
     },
     stop() {
       running = false

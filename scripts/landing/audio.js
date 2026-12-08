@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Sitenin sesi: hepsi tarayıcıda sentezlenir, ses dosyası yok. Uyarlanabilir oyun müziği (bölüme göre katman eklenir),
+// Sitenin sesi: hepsi tarayıcıda sentezlenir, ses dosyası yok. Uyarlanabilir oyun müziği (bölüme göre katman eklenir;
+// dört kalite basamağında çalar: 8-bit, basit notalar, synth, gerçekçi orkestra),
 // arayüz sesleri ve stüdyo demolarının efektleri. Tarayıcılar sesi ancak bir tıklamadan sonra açar: motor ilk istekte kurulur.
 
 const BPM = 92
@@ -27,6 +28,7 @@ export class Sound {
     this.ctx = null
     this.on = false
     this.level = 1
+    this.style = 2
     this.playing = false
     this.beat = null
   }
@@ -86,6 +88,40 @@ export class Sound {
     lfo.connect(lfoAmt)
     lfoAmt.connect(this.padFilter.frequency)
     lfo.start()
+    // Gerçekçi basamak için oda yankısı: üretilmiş dürtü yanıtı (iki kanal, üstel sönüm, tizler daha çabuk söner)
+    const irLen = Math.floor(ctx.sampleRate * 2.6)
+    const ir = ctx.createBuffer(2, irLen, ctx.sampleRate)
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c)
+      let lp = 0
+      for (let i = 0; i < irLen; i++) {
+        const k = i / irLen
+        lp += (Math.random() * 2 - 1 - lp) * (0.55 - k * 0.45)
+        d[i] = lp * Math.pow(1 - k, 2.6) * (i < ctx.sampleRate * 0.012 ? i / (ctx.sampleRate * 0.012) : 1)
+      }
+    }
+    this.verb = ctx.createConvolver()
+    this.verb.buffer = ir
+    this.verbSend = ctx.createGain()
+    this.verbSend.gain.value = 0
+    this.verbWet = ctx.createGain()
+    this.verbWet.gain.value = 0.85
+    this.verbSend.connect(this.verb)
+    this.verb.connect(this.verbWet)
+    this.verbWet.connect(this.music)
+    for (const g of this.layers) g.connect(this.verbSend)
+    // 8-bit basamağı için darbe dalgaları (%12,5 ve %25 doluluk)
+    this.pulse = [0.125, 0.25].map((duty) => {
+      const n = 40
+      const re = new Float32Array(n)
+      const im = new Float32Array(n)
+      for (let k = 1; k < n; k++) {
+        re[k] = Math.sin(2 * Math.PI * k * duty) / (k * Math.PI)
+        im[k] = (1 - Math.cos(2 * Math.PI * k * duty)) / (k * Math.PI)
+      }
+      return ctx.createPeriodicWave(re, im)
+    })
+    this.setStyle(this.style)
     const len = ctx.sampleRate * 1.2
     this.noise = ctx.createBuffer(1, len, ctx.sampleRate)
     const d = this.noise.getChannelData(0)
@@ -94,11 +130,12 @@ export class Sound {
   }
 
   // --- Yapı taşları ----------------------------------------------------------------------------------------------
-  tone(out, { type = 'sine', f = 440, f2, t = this.ctx.currentTime, dur = 0.2, a = 0.005, vol = 0.3, detune = 0, slide = dur }) {
+  tone(out, { type = 'sine', wave, f = 440, f2, t = this.ctx.currentTime, dur = 0.2, a = 0.005, vol = 0.3, detune = 0, slide = dur }) {
     const ctx = this.ctx
     const o = ctx.createOscillator()
     const g = ctx.createGain()
-    o.type = type
+    if (wave) o.setPeriodicWave(wave)
+    else o.type = type
     o.frequency.setValueAtTime(f, t)
     if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + slide)
     o.detune.value = detune
@@ -193,7 +230,22 @@ export class Sound {
     }
   }
 
+  /**
+   * Müziğin kalitesi/tarzı: 0 8-bit (darbe dalgası, üçgen bas, gürültü davul), 1 basit notalar (müzik kutusu),
+   * 2 synth (katmanlı, yankılı), 3 gerçekçi (yaylılar, piyano, korno, timpani, oda yankısı). Aynı ezgi ve akorlar.
+   */
+  setStyle(n) {
+    this.style = Math.max(0, Math.min(3, n | 0))
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    this.verbSend.gain.setTargetAtTime(this.style === 3 ? 0.55 : this.style === 1 ? 0.18 : 0, t, 0.2)
+    this.delay.delayTime.setTargetAtTime((60 / BPM) * (this.style === 0 ? 0.5 : 0.75), t, 0.05)
+  }
+
   scheduleMusic(step, t, s16) {
+    if (this.style === 0) return this.chip(step, t, s16)
+    if (this.style === 1) return this.simple(step, t, s16)
+    if (this.style === 3) return this.orchestra(step, t, s16)
     const bar = Math.floor(step / 16)
     const i = step % 16
     const chord = PROG[bar]
@@ -221,6 +273,153 @@ export class Sound {
     if (ln > 0) {
       const g = this.tone(lead, { type: 'square', f: midi(ln), t, dur: s16 * 3.2, a: 0.02, vol: 0.18 })
       g.connect(this.delay)
+    }
+  }
+
+  /** 8-bit: iki darbe kanalı, üçgen bas ve gürültü kanalı; yankı yok */
+  chip(step, t, s16) {
+    const bar = Math.floor(step / 16)
+    const i = step % 16
+    const chord = PROG[bar]
+    const [pad, arp, drum, lead] = this.layers
+    const [p12, p25] = this.pulse
+    // "pad" yerine hızlı akor arpeji (tek kanalda akor çalmanın eski yolu)
+    this.tone(pad, { wave: p12, f: midi(chord[i % 3] + 12), t, dur: s16 * 0.9, a: 0.002, vol: 0.05 })
+    if (i % 2 === 0) this.tone(arp, { wave: p25, f: midi(chord[(i / 2) % 3] + 24), t, dur: s16 * 0.7, a: 0.002, vol: 0.06 })
+    if (i % 2 === 0) this.tone(drum, { type: 'triangle', f: midi(ROOT[bar] + (i % 8 === 6 ? 7 : 0)), t, dur: s16 * 1.7, a: 0.002, vol: 0.32 })
+    if (i % 4 === 0) this.tone(drum, { type: 'triangle', f: 180, f2: 45, t, dur: 0.12, a: 0.001, vol: i % 8 === 0 ? 0.5 : 0.3, slide: 0.08 })
+    if (i === 4 || i === 12) this.hiss(drum, { t, dur: 0.1, vol: 0.32, type: 'bandpass', f: 2600, q: 0.6 })
+    if (i % 2 === 1) this.hiss(drum, { t, dur: 0.025, vol: 0.12, type: 'highpass', f: 8000 })
+    const ln = LEAD[bar][i]
+    if (ln > 0) {
+      this.tone(lead, { wave: p25, f: midi(ln), t, dur: s16 * 2.6, a: 0.002, vol: 0.12 })
+      // klasik "yankı": aynı nota çeyrek gecikmeyle, kısık
+      this.tone(lead, { wave: p12, f: midi(ln), t: t + s16 * 3, dur: s16 * 1.8, a: 0.002, vol: 0.04 })
+    }
+  }
+
+  /** Basit notalar: müzik kutusu ezgisi, sade bas ve kırık akor; davul yok */
+  simple(step, t, s16) {
+    const bar = Math.floor(step / 16)
+    const i = step % 16
+    const chord = PROG[bar]
+    const [pad, arp, drum, lead] = this.layers
+    const bell = (out, n, vol, dur) => {
+      this.tone(out, { type: 'sine', f: midi(n), t, dur, a: 0.003, vol })
+      this.tone(out, { type: 'sine', f: midi(n) * 2.01, t, dur: dur * 0.45, a: 0.002, vol: vol * 0.35 })
+    }
+    if (i === 0) for (const n of chord) this.tone(pad, { type: 'sine', f: midi(n - 12), t, dur: s16 * 16, a: 0.4, vol: 0.035 })
+    if (i % 4 === 0) bell(arp, chord[(i / 4) % 3] + 12, 0.07, 1.1)
+    if (i === 0 || i === 8) this.tone(drum, { type: 'triangle', f: midi(ROOT[bar]), t, dur: s16 * 6, a: 0.01, vol: 0.2 })
+    const ln = LEAD[bar][i]
+    if (ln > 0) bell(lead, ln + 12, 0.13, 1.4)
+  }
+
+  /** Gerçekçi: yaylı grubu, piyano, korno, timpani ve pizzicato bas; katmanlar oda yankısına da gider */
+  orchestra(step, t, s16) {
+    const ctx = this.ctx
+    const bar = Math.floor(step / 16)
+    const i = step % 16
+    const chord = PROG[bar]
+    const [pad, arp, drum, lead] = this.layers
+    // Yaylılar: her nota üç hafif akort farklı testere + vibrato, yumuşak alçak geçiren
+    if (i === 0) {
+      const flt = ctx.createBiquadFilter()
+      flt.type = 'lowpass'
+      flt.frequency.value = 1500
+      flt.Q.value = 0.4
+      flt.connect(pad)
+      const vib = ctx.createOscillator()
+      const vibAmt = ctx.createGain()
+      vib.frequency.value = 5.2
+      vibAmt.gain.value = 7
+      vib.connect(vibAmt)
+      const dur = s16 * 16 + 1.2
+      vib.start(t)
+      vib.stop(t + dur + 0.2)
+      for (const n of [chord[0] - 12, ...chord])
+        for (const det of [-11, 0, 12]) {
+          const o = ctx.createOscillator()
+          const g = ctx.createGain()
+          o.type = 'sawtooth'
+          o.frequency.value = midi(n)
+          o.detune.value = det
+          vibAmt.connect(o.detune)
+          g.gain.setValueAtTime(0.0001, t)
+          g.gain.linearRampToValueAtTime(0.022, t + 0.9)
+          g.gain.setValueAtTime(0.022, t + dur - 1.1)
+          g.gain.linearRampToValueAtTime(0.0001, t + dur)
+          o.connect(g)
+          g.connect(flt)
+          o.start(t)
+          o.stop(t + dur + 0.05)
+        }
+    }
+    // Piyano: uyumsuzluğu olan kısmi tonlar, tizler daha çabuk söner, çekiç vuruşu
+    const piano = (n, vol, dur, out) => {
+      const f = midi(n)
+      for (let k = 1; k <= 6; k++) {
+        const fk = f * k * Math.sqrt(1 + 0.0004 * k * k)
+        if (fk > 9000) break
+        this.tone(out, { type: 'sine', f: fk, t, dur: dur / (1 + (k - 1) * 0.6), a: 0.003, vol: vol / Math.pow(k, 1.4) })
+      }
+      this.hiss(out, { t, dur: 0.03, vol: vol * 0.25, type: 'bandpass', f: 2500, q: 1.5 })
+    }
+    if (i % 2 === 0) {
+      const seq = [0, 1, 2, 1, 0, 2, 1, 2]
+      piano(chord[seq[(i / 2) % 8]] + (i >= 8 ? 12 : 0), 0.09, 1.6, arp)
+    }
+    // Timpani, orkestral trampet ve shaker; pizzicato bas
+    if (i === 0 || i === 8) {
+      this.tone(drum, { f: midi(ROOT[bar] - 12) * 1.5, f2: midi(ROOT[bar] - 12) * 1.45, t, dur: 1.3, a: 0.004, vol: i === 0 ? 0.55 : 0.35, slide: 0.3 })
+      this.hiss(drum, { t, dur: 0.12, vol: 0.18, type: 'lowpass', f: 400 })
+    }
+    if (i === 12) this.hiss(drum, { t, dur: 0.16, vol: 0.12, f: 1700, q: 0.7 })
+    if (i % 2 === 1) this.hiss(drum, { t, dur: 0.05, vol: 0.035, type: 'bandpass', f: 6500, q: 2 })
+    if (i % 4 === 0) {
+      const flt = ctx.createBiquadFilter()
+      flt.type = 'lowpass'
+      flt.frequency.value = 700
+      flt.connect(drum)
+      this.tone(flt, { type: 'sawtooth', f: midi(ROOT[bar] + (i === 12 ? 7 : 0) - 12), t, dur: 0.45, a: 0.004, vol: 0.2 })
+    }
+    // Korno: testere + üçgen, açılan filtre ve gecikmeli vibrato
+    const ln = LEAD[bar][i]
+    if (ln > 0) {
+      const dur = s16 * 3.4
+      const flt = ctx.createBiquadFilter()
+      flt.type = 'lowpass'
+      flt.Q.value = 0.8
+      flt.frequency.setValueAtTime(500, t)
+      flt.frequency.linearRampToValueAtTime(1900, t + 0.12)
+      flt.frequency.linearRampToValueAtTime(1300, t + dur)
+      flt.connect(lead)
+      const vib = ctx.createOscillator()
+      const vibAmt = ctx.createGain()
+      vib.frequency.value = 5.5
+      vibAmt.gain.setValueAtTime(0, t)
+      vibAmt.gain.linearRampToValueAtTime(9, t + dur)
+      vib.connect(vibAmt)
+      vib.start(t)
+      vib.stop(t + dur + 0.1)
+      for (const [type, mul, vol] of [
+        ['sawtooth', 1, 0.07],
+        ['triangle', 0.5, 0.05]
+      ]) {
+        const o = ctx.createOscillator()
+        const g = ctx.createGain()
+        o.type = type
+        o.frequency.value = midi(ln - 12) * mul * 2
+        vibAmt.connect(o.detune)
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.linearRampToValueAtTime(vol, t + 0.07)
+        g.gain.setValueAtTime(vol, t + dur * 0.7)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+        o.connect(g)
+        g.connect(flt)
+        o.start(t)
+        o.stop(t + dur + 0.05)
+      }
     }
   }
 

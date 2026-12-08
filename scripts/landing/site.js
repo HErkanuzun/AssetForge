@@ -2,8 +2,9 @@
 // Sitenin oyun mantığı: yükleme ekranı, bölümler arası perde geçişi ve afiş, ilerleme çubuğu, uyarlanabilir müzik,
 // stüdyo sekmeleri ve canlı demolar, Atölye sohbeti, kalite denetimi ve Unreal klasörü canlandırmaları.
 import { Sound } from './audio.js'
-import { createWorld, createViewer, createLod } from './scene.js'
+import { createWorld, createViewer, createLod, createQualityViewer } from './scene.js'
 import { createPixel, createTexture, createVfx, createAnim, createScope } from './demos.js'
+import { createExplainer, SCENES } from './explain.js'
 
 const $ = (s, r = document) => r.querySelector(s)
 const $$ = (s, r = document) => [...r.querySelectorAll(s)]
@@ -373,28 +374,125 @@ let truck = null
 try {
   truck = watch($('#truck'), createViewer($('#truck'), { reduced }))
   truck?.show('pickup')
-  viewer = watch($('#viewer'), createViewer($('#viewer'), { reduced }))
+  viewer = watch($('#viewer'), createQualityViewer($('#viewer'), { reduced }))
 } catch {
   /* WebGL yok: tuval boş kalır */
 }
 const trisEl = $('#tris')
-function showAsset(name) {
-  if (!viewer) return
-  const n = viewer.show(name)
-  trisEl.textContent = n.toLocaleString(lang() === 'tr' ? 'tr-TR' : 'en-US')
-  $$('[data-asset]').forEach((b) => b.classList.toggle('on', b.dataset.asset === name))
+const fmt = (n) => Math.round(n).toLocaleString(lang() === 'tr' ? 'tr-TR' : 'en-US')
+/** Çevrilebilir metni yerleştir (dil değişince site.js'deki çevirici data-tr/data-en'i kullanır) */
+const setT = (el, tr, en) => {
+  if (!el) return
+  el.dataset.tr = tr
+  el.dataset.en = en
+  el.textContent = L(tr, en)
 }
-showAsset('chest')
+const QNAME = [
+  ['Piksel sanat', 'Pixel art'],
+  ['Voksel', 'Voxel'],
+  ['Low poly', 'Low poly'],
+  ['Orta kalite', 'Mid poly'],
+  ['Gerçekçi', 'Realistic']
+]
+const QSPEC = [
+  (i) => [`${i.sprite[0]}×${i.sprite[1]} px sprite · 24 renk · 8 yön, aynı modelden`, `${i.sprite[0]}×${i.sprite[1]} px sprite · 24 colors · 8 directions, from the same model`],
+  (i) => [`${fmt(i.voxels)} voksel · 14 renk · Minecraft tarzı oyunlar`, `${fmt(i.voxels)} voxels · 14 colors · blocky games`],
+  (i) => [`${i.colors} düz renk, doku yok · mobil ve stilize oyunlar`, `${i.colors} flat colors, no texture · mobile and stylized games`],
+  () => ['256 px renk dokusu, normal haritası yok · mobil, uzak LOD', '256 px color texture, no normal map · mobile, far LOD'],
+  () => ['1K PBR: renk, normal, metal ve pürüzlülük · PC ve konsol', '1K PBR: color, normal, metal and roughness · PC and console']
+]
+let qInfo = null
+function qUi(info, flash = false) {
+  if (info?.ready) qInfo = info
+  const lvl = Number($('#quality')?.value ?? 4)
+  const badge = $('.q-badge')
+  setT($('#qName'), ...QNAME[lvl])
+  if (qInfo) {
+    setT($('#qSpec'), ...QSPEC[lvl]({ ...qInfo, sprite: viewer.info().sprite || qInfo.sprite }))
+    const sp = viewer.info().sprite || qInfo.sprite
+    trisEl.textContent = lvl === 0 ? `${sp[0]}×${sp[1]}` : fmt([0, ...qInfo.all][lvl])
+    setT($('#trisUnit'), ...(lvl === 0 ? ['piksel', 'pixels'] : ['üçgen', 'triangles']))
+    const subs = [
+      [`${sp[0]}×${sp[1]} px`, `${sp[0]}×${sp[1]} px`],
+      [`${fmt(qInfo.voxels)} voksel`, `${fmt(qInfo.voxels)} voxels`],
+      [`${fmt(qInfo.all[1])} üçgen`, `${fmt(qInfo.all[1])} tris`],
+      [`${fmt(qInfo.all[2])} üçgen`, `${fmt(qInfo.all[2])} tris`],
+      [`${fmt(qInfo.all[3])} üçgen`, `${fmt(qInfo.all[3])} tris`]
+    ]
+    $$('[data-qsub]').forEach((el) => {
+      const k = Number(el.dataset.qsub)
+      if (el.closest('.qscale')?.dataset.for === 'q3d') setT(el, ...subs[k])
+    })
+  }
+  const sc = $('.qscale[data-for="q3d"]')
+  sc?.style.setProperty('--v', String(lvl / 4))
+  $$('.qscale[data-for="q3d"] [data-q]').forEach((b) => b.classList.toggle('on', Number(b.dataset.q) === lvl))
+  if (flash && badge) {
+    badge.classList.remove('flash')
+    void badge.offsetWidth
+    badge.classList.add('flash')
+  }
+}
+let assetRun = 0
+async function showAsset(name) {
+  if (!viewer) return
+  const run = ++assetRun
+  $$('[data-asset]').forEach((b) => b.classList.toggle('on', b.dataset.asset === name))
+  const stage = $('#q3d')
+  stage?.classList.add('loading')
+  setT($('#qLoad'), 'Model dövülüyor…', 'Forging the model…')
+  try {
+    const info = await viewer.show(name)
+    if (run !== assetRun) return
+    stage?.classList.remove('loading')
+    viewer.setLevel(Number($('#quality')?.value ?? 4))
+    qUi(info || viewer.info(), true)
+    // sprite boyu model yerine oturunca ölçülür
+    setTimeout(() => run === assetRun && qUi(viewer.info()), 700)
+  } catch {
+    if (run !== assetRun) return
+    setT($('#qLoad'), 'Model yüklenemedi', 'The model could not be loaded')
+  }
+}
+// model ilk kez görünmeye yaklaşınca indirilir (sayfa açılışını yavaşlatmaz)
+const q3d = $('#q3d')
+if (q3d && viewer) {
+  const io = new IntersectionObserver(
+    (es) => {
+      if (!es.some((e) => e.isIntersecting)) return
+      io.disconnect()
+      showAsset('chest')
+    },
+    { rootMargin: '700px 0px' }
+  )
+  io.observe(q3d)
+}
 $('#assets')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-asset]')
   if (b) showAsset(b.dataset.asset)
 })
+$('#assets')?.addEventListener('pointerover', (e) => {
+  const b = e.target.closest('[data-asset]')
+  if (b) viewer?.preload(b.dataset.asset)
+})
+function setQuality(v, user = true) {
+  const inp = $('#quality')
+  if (!inp) return
+  inp.value = String(v)
+  viewer?.setLevel(v)
+  qUi(viewer?.info(), true)
+  if (v === 0) setTimeout(() => qUi(viewer?.info()), 1300)
+  if (user) sound.ui('pop')
+}
+$('#quality')?.addEventListener('input', (e) => setQuality(Number(e.target.value)))
+$$('.qscale[data-for="q3d"] [data-q]').forEach((b) => b.addEventListener('click', () => setQuality(Number(b.dataset.q))))
 $('#wire')?.addEventListener('click', (e) => {
   const b = e.currentTarget
   const on = b.getAttribute('aria-pressed') !== 'true'
   b.setAttribute('aria-pressed', String(on))
   viewer?.wire(on)
 })
+qUi(null)
 
 // LOD
 try {
@@ -571,6 +669,83 @@ $('#mplay')?.addEventListener('click', () => {
   setSound(!sound.on)
   bars?.start()
 })
+
+// Müziğin kalite basamakları: aynı ezgi 8-bit'ten gerçekçi orkestraya
+const MSTYLE = [
+  {
+    name: ['8-bit', '8-bit'],
+    spec: ['Darbe dalgası ezgi, üçgen bas, gürültü davul · retro ve piksel oyunlar', 'Pulse-wave melody, triangle bass, noise drums · retro and pixel games'],
+    layers: [
+      ['Akor arpeji', 'Chord arpeggio'],
+      ['Darbe arpeji', 'Pulse arpeggio'],
+      ['Gürültü davul ve üçgen bas', 'Noise drums and triangle bass'],
+      ['Darbe ezgi', 'Pulse melody']
+    ]
+  },
+  {
+    name: ['Basit notalar', 'Simple notes'],
+    spec: ['Müzik kutusu ezgisi ve sade bas, davul yok · menü, bulmaca, mobil', 'Music-box melody and plain bass, no drums · menus, puzzles, mobile'],
+    layers: [
+      ['Sessiz akor', 'Soft chord'],
+      ['Kırık akor', 'Broken chord'],
+      ['Bas', 'Bass'],
+      ['Ezgi', 'Melody']
+    ]
+  },
+  {
+    name: ['Synth', 'Synth'],
+    spec: ['Katmanlı synth: pad, arpej, davul ve bas, yankılı ezgi · aksiyon ve indie', 'Layered synth: pad, arpeggio, drums and bass, echoing lead · action and indie'],
+    layers: [
+      ['Pad', 'Pad'],
+      ['Arpej', 'Arpeggio'],
+      ['Davul ve bas', 'Drums and bass'],
+      ['Ezgi', 'Lead']
+    ]
+  },
+  {
+    name: ['Gerçekçi', 'Realistic'],
+    spec: ['Yaylı grubu, piyano, korno, timpani ve oda yankısı · sinematik ve AAA', 'String section, piano, horn, timpani and room reverb · cinematic and AAA'],
+    layers: [
+      ['Yaylılar', 'Strings'],
+      ['Piyano', 'Piano'],
+      ['Timpani ve pizzicato', 'Timpani and pizzicato'],
+      ['Korno', 'Horn']
+    ]
+  }
+]
+function mstyleUi(flash = false) {
+  const k = sound.style
+  const st = MSTYLE[k]
+  setT($('#mName'), ...st.name)
+  setT($('#mSpec'), ...st.spec)
+  for (const el of document.querySelectorAll('#mlayers > span')) setT(el, ...st.layers[Number(el.dataset.layer)])
+  const inp = $('#mstyle')
+  if (inp) inp.value = String(k)
+  $('.qscale[data-for="music"]')?.style.setProperty('--v', String(k / 3))
+  for (const b of document.querySelectorAll('.qscale[data-for="music"] [data-q]')) b.classList.toggle('on', Number(b.dataset.q) === k)
+  const badge = $('.mstage .q-badge')
+  if (flash && badge) {
+    badge.classList.remove('flash')
+    void badge.offsetWidth
+    badge.classList.add('flash')
+  }
+}
+function setMusicStyle(k) {
+  sound.setStyle(k)
+  if (!sound.on) setSound(true)
+  musicPinned = true
+  if (currentMusic < 3) {
+    // farkı duymak için bütün katmanlar açılır
+    currentMusic = 3
+    sound.setLevel(3)
+  }
+  mstyleUi(true)
+  syncMusicUi()
+  bars?.start()
+}
+$('#mstyle')?.addEventListener('input', (e) => setMusicStyle(Number(e.target.value)))
+for (const b of document.querySelectorAll('.qscale[data-for="music"] [data-q]')) b.addEventListener('click', () => setMusicStyle(Number(b.dataset.q)))
+mstyleUi()
 
 // Piksel
 const pixel = watch(
@@ -849,10 +1024,54 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') lb.hidden = true
 })
 
+// --- Kısa öz / ayrıntılı açıklama ------------------------------------------------------------------------------------------------
+const DEPTH_KEY = 'forge.site.depth'
+function setDepth(v, save = true) {
+  document.body.classList.toggle('depth-long', v === 'long')
+  for (const b of $$('[data-depth]')) b.setAttribute('aria-pressed', String(b.dataset.depth === v))
+  if (!save) return
+  try {
+    localStorage.setItem(DEPTH_KEY, v)
+  } catch {}
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-depth]')
+  if (!b) return
+  setDepth(b.dataset.depth)
+  sound.ui('click')
+})
+let savedDepth = 'short'
+try {
+  savedDepth = localStorage.getItem(DEPTH_KEY) === 'long' ? 'long' : 'short'
+} catch {}
+setDepth(savedDepth, false)
+
+// --- Stüdyoların açıklayıcı canlandırmaları (görünürken oynar) -----------------------------------------------------------------
+const exAssets = { concept: new Image() }
+exAssets.concept.decoding = 'async'
+const explainers = []
+for (const el of $$('.explain')) {
+  const make = SCENES[el.dataset.explain]
+  if (!make) continue
+  const ex = safe(() => createExplainer(el, make(exAssets), { lang, reduced }))
+  if (!ex) continue
+  explainers.push(ex)
+  watch(el.querySelector('canvas'), {
+    start() {
+      // konsept görseli ilk kez görünürken yüklenir
+      if (!exAssets.concept.src) exAssets.concept.src = new URL('models/chest_concept.webp', import.meta.url).href
+      ex.start()
+    },
+    stop: () => ex.stop()
+  })
+}
+
 // --- Dil değişince üretilen metinler -------------------------------------------------------------------------------------------------------
 document.addEventListener('langchange', () => {
   $$('#beat [data-tr]').forEach((s) => (s.textContent = L(s.dataset.tr, s.dataset.en)))
-  if (viewer?.name) trisEl.textContent = Number(trisEl.textContent.replace(/\D/g, '')).toLocaleString(lang() === 'tr' ? 'tr-TR' : 'en-US')
+  if (qInfo) qUi(null)
+  mstyleUi()
+  explainers.forEach((x) => x.redraw())
   if (chatLog && chatRun) playChat()
   if (qcVisible) playQc()
   shownLevel = -1
