@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **A smoother way from the website into the app:** the curtain that closes when you leave the site now continues in the app. The app starts behind the same orange stripes with the AssetForge mark and a progress bar, and they slide open once it is ready, so there is no white page and no bare spinner. The menu and the page then glide in. In browsers that support it, the two pages also blend into each other. Reduced motion is respected.
 
 ### Fixed
+- **The chest on the website no longer flickers:** in the scene at the top of the home page, the chest's lid ends and the sides of its gold bands sat exactly on the faces under them, so as the scene turned the graphics card kept switching between the two and the edges shimmered. The crate, the sword, the shield, the crystal and the pickup truck had the same kind of overlap. The parts now end slightly inside or outside each other, and a test checks every 3D model on the site for overlapping faces.
 - **"Sign up free" on the website opens sign-up:** the button took you into the app's Game Design page, and if you had tried the app without an account you never saw a sign-up form. It now opens the sign-up form (over your guest project if you have one, so nothing is lost), and "Try free without an account" opens the app as a guest straight away without the sign-in screen.
 
 ## [0.60.0] - 2026-12-08

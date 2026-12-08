@@ -309,10 +309,11 @@ function crate(g = new Geo(), M = I4()) {
   const m = (t, r, s) => mul(M, xf(t, r, s))
   g.add(box(0.96, 0.96, 0.96), C.wood, m([0, 0.5, 0]))
   for (const x of [-0.47, 0.47]) for (const z of [-0.47, 0.47]) g.add(box(0.12, 1.02, 0.12), C.woodDark, m([x, 0.5, z]))
+  // çıtalar dikmelerden ince ve iki yöndekiler farklı yükseklikte: yüzleri dikmelerle ya da birbiriyle çakışmaz
   for (const y of [0.03, 0.97])
     for (const s of [-0.47, 0.47]) {
-      g.add(box(1.02, 0.12, 0.12), C.woodDark, m([0, y, s]))
-      g.add(box(0.12, 0.12, 1.02), C.woodDark, m([s, y, 0]))
+      g.add(box(1.02, 0.1, 0.1), C.woodDark, m([0, y, s]))
+      g.add(box(0.1, 0.11, 1.02), C.woodDark, m([s, y, 0]))
     }
   for (const s of [-0.5, 0.5]) {
     g.add(box(1.2, 0.1, 0.05), C.woodDark, m([0, 0.5, s], [0, 0, Math.PI / 4]))
@@ -368,7 +369,7 @@ function sword(g = new Geo(), M = I4()) {
   g.add(cyl(0.032, 0.032, 0.26, 6), C.leather, m([0, 0.2, 0]))
   g.add(box(0.44, 0.07, 0.09), C.gold, m([0, 0.35, 0]), { emit: 0.08 })
   g.add(box(0.13, 0.82, 0.03), 0xd5dde6, m([0, 0.8, 0]))
-  g.add(box(0.03, 0.82, 0.035), 0xaeb8c4, m([0, 0.8, 0]))
+  g.add(box(0.03, 0.8, 0.035), 0xaeb8c4, m([0, 0.8, 0]))
   g.add(cyl(0, 0.092, 0.2, 4), 0xd5dde6, m([0, 1.31, 0], [0, Math.PI / 4, 0], [1, 1, 0.3]))
   return g
 }
@@ -398,11 +399,13 @@ function potion(g = new Geo(), M = I4()) {
 
 function chest(g = new Geo(), M = I4()) {
   const m = (t, r, s) => mul(M, xf(t, r, s))
+  // Aynı düzleme düşen yüzler kamera döndükçe titrer (z-fighting): kapak yanlardan 1 cm, kuşağın silindiri kutusundan
+  // 5 mm içeride biter; alt yarıları gövdenin içinde kalır, yalnız kubbe görünür. tests/landing.test.ts her asset'i denetler.
   g.add(box(1, 0.55, 0.65), C.wood, m([0, 0.275, 0]))
-  g.add(cyl(0.325, 0.325, 1, 10), C.woodDark, m([0, 0.55, 0], [0, 0, Math.PI / 2]))
+  g.add(cyl(0.325, 0.325, 0.98, 10), C.woodDark, m([0, 0.55, 0], [0, 0, Math.PI / 2]))
   for (const x of [-0.36, 0.36]) {
     g.add(box(0.08, 0.57, 0.67), C.gold, m([x, 0.28, 0]), { emit: 0.06 })
-    g.add(cyl(0.34, 0.34, 0.08, 10), C.gold, m([x, 0.55, 0], [0, 0, Math.PI / 2]), { emit: 0.06 })
+    g.add(cyl(0.34, 0.34, 0.07, 10), C.gold, m([x, 0.55, 0], [0, 0, Math.PI / 2]), { emit: 0.06 })
   }
   g.add(box(0.15, 0.17, 0.05), C.gold, m([0, 0.52, 0.335]), { emit: 0.15 })
   return g
@@ -418,8 +421,8 @@ function crystal(g = new Geo(), M = I4()) {
     [0.02, 0.16, 0.3, 0.07, 0.3],
     [-0.08, -0.17, 0.0, 0.075, 0.28]
   ]
-  for (const [x, z, tilt, r, h] of parts) {
-    const T = mul(M, xf([x, 0.12, z], [tilt * 0.6, tilt * 2, -tilt]))
+  for (const [k, [x, z, tilt, r, h]] of parts.entries()) {
+    const T = mul(M, xf([x, 0.12 - k * 0.006, z], [tilt * 0.6, tilt * 2, -tilt]))
     g.add(cyl(r, r, h, 6), C.crystal, mul(T, xf([0, h / 2, 0])), { emit: 0.55 })
     g.add(cyl(0, r, r * 1.6, 6), 0x9af0ff, mul(T, xf([0, h + r * 0.8, 0])), { emit: 0.7 })
   }
@@ -438,7 +441,7 @@ function anvil(g = new Geo(), M = I4()) {
   return g
 }
 
-function hammer(g = new Geo(), M = I4()) {
+export function hammer(g = new Geo(), M = I4()) {
   const m = (t, r, s) => mul(M, xf(t, r, s))
   g.add(cyl(0.035, 0.035, 0.72, 6), C.wood, m([-0.36, 0, 0], [0, 0, Math.PI / 2]))
   g.add(box(0.15, 0.3, 0.15), C.metalDark, m([-0.74, -0.02, 0]))
@@ -464,7 +467,7 @@ function shield(g = new Geo(), M = I4()) {
   g.add(cyl(0.42, 0.42, 0.07, 10), C.wood, m([0, 0.45, 0], [Math.PI / 2, 0, 0]))
   g.add(cyl(0.45, 0.45, 0.05, 10), C.metalDark, m([0, 0.45, -0.005], [Math.PI / 2, 0, 0]))
   g.add(ico(0.11, 1), C.gold, m([0, 0.45, 0.05], [0, 0, 0], [1, 1, 0.6]), { emit: 0.1 })
-  for (const a of [0, Math.PI / 2]) g.add(box(0.08, 0.8, 0.02), C.metal, m([0, 0.45, 0.04], [0, 0, a]))
+  for (const a of [0, Math.PI / 2]) g.add(box(0.08, 0.8, a ? 0.026 : 0.02), C.metal, m([0, 0.45, 0.04], [0, 0, a]))
   return g
 }
 
@@ -500,9 +503,9 @@ function pickup(g = new Geo(), M = I4()) {
   const rusty = (p) => (noise3(p[0] * 3.1, p[1] * 3.3, p[2] * 2.9) > 0.62 ? C.rust2 : C.rust)
   // kasa
   g.add(box(0.95, 0.08, 1), C.rust2, m([-0.5, 0.42, 0]))
-  for (const z of [-0.46, 0.46]) g.add(box(0.95, 0.3, 0.08), rusty, m([-0.5, 0.6, z]))
-  g.add(box(0.08, 0.3, 1), rusty, m([-0.95, 0.6, 0]))
-  g.add(box(0.95, 0.2, 0.92), C.metalDark, m([-0.5, 0.3, 0]))
+  for (const z of [-0.46, 0.46]) g.add(box(0.95, 0.29, 0.08), rusty, m([-0.5, 0.605, z]))
+  g.add(box(0.08, 0.31, 0.99), rusty, m([-0.95, 0.605, 0]))
+  g.add(box(0.93, 0.2, 0.92), C.metalDark, m([-0.5, 0.3, 0]))
   // kabin ve kaput
   g.add(box(0.62, 0.56, 0.98), rusty, m([0.2, 0.68, 0]))
   g.add(box(0.54, 0.06, 0.9), C.rust2, m([0.18, 0.98, 0]))

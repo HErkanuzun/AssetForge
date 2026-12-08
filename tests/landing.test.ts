@@ -6,7 +6,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { APP_SHOTS, EXPLAIN_STEP_SECONDS, LANDING_SHOTS, landingHtml, SITE_ASSETS, SITE_MODELS, webpSize, writeLanding } from '../scripts/landing.mjs'
-import { ASSETS, buildAsset, buildIsland, LOD_SUBS, noise3 } from '../scripts/landing/scene.js'
+import { ASSETS, buildAsset, buildFloaters, buildIsland, Geo, hammer, LOD_SUBS, noise3 } from '../scripts/landing/scene.js'
+import { coplanarOverlaps } from './helpers/zfight'
 import { ANIMS, gait, knight, makeTexture, PALETTES, TEXTURES } from '../scripts/landing/demos.js'
 import { edgeLines, kmeans, lowPoly, parseGlb, sampler, voxelize } from '../scripts/landing/glb.js'
 import { SCENES, STEP_SECONDS } from '../scripts/landing/explain.js'
@@ -123,6 +124,23 @@ describe('3B sahne (scene.js)', () => {
         expect(c[0] * g.nrm[i] + (c[1] - 0.3) * g.nrm[i + 1] + c[2] * g.nrm[i + 2]).toBeGreaterThan(0)
       }
     }
+  })
+
+  it('z-fighting denetimi üst üste binen eş düzlemli yüzleri bulur; yalnız kenardan değenleri ya da 1 cm aralıklıları saymaz', () => {
+    const tri = (dx: number, dz: number, y = 0) => [dx, y, dz, dx, y, dz + 1, dx + 1, y, dz]
+    expect(coplanarOverlaps(new Float32Array([...tri(0, 0), ...tri(0.3, 0.1)]))).toHaveLength(1)
+    expect(coplanarOverlaps(new Float32Array([...tri(0, 0), ...tri(0.3, 0.1, 0.01)]))).toHaveLength(0)
+    expect(coplanarOverlaps(new Float32Array([...tri(0, 0), ...tri(1, 0)]))).toHaveLength(0)
+  })
+
+  it('hiçbir asset, ada, çekiç ya da uçan kayada aynı düzlemde üst üste binen yüz yok (dönerken kenarlarda titreme olmaz)', () => {
+    const all: [string, { pos: Float32Array }][] = [
+      ...Object.keys(ASSETS).map((k): [string, { pos: Float32Array }] => [k, buildAsset(k)]),
+      ['island', buildIsland()],
+      ['floaters', buildFloaters()],
+      ['hammer', hammer(new Geo()).build()]
+    ]
+    for (const [k, g] of all) expect(coplanarOverlaps(g.pos).length, k).toBe(0)
   })
 
   it('LOD: ayrıntı azaldıkça üçgen sayısı dörtte bire iner; ada ve gürültü kararlı', () => {
