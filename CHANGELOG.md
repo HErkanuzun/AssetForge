@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-08
+
 ### Added
 - **Skills:** small, versioned AI steps for one narrow job, shipped with AssetForge and checked every time ([guide](docs/guide/agents.md#skills)). **Asset brief check** (`asset-intake`) reads an asset's description with the Project Bible and returns its kind, triangle budget, texture resolution, platform and style rules, what is missing with suggested values, risks, and whether it is ready for production. **Pipeline choice** (`pipeline-selection`) recommends the best of the project's pipelines with the reason and alternatives; the services it needs, and which are not connected, are worked out from the pipeline's steps. Both only read: no tools, no files, no terminal. Every result passes a schema and a validator before it is used (ids must exist, values in range), runs have time and cost limits, and every run, accepted or refused, is recorded in `jobs/skill-runs.jsonl`. The Producer and MCP clients use them through the new `list_skills` and `run_skill` tools.
 - **Pre-check for the Agent Task:** **Pre-check (skill)** → **Asset brief check** checks the asset before the agent starts; if something that blocks production is missing, the paid agent does not run and you are told what is missing ([guide](docs/guide/agents.md#agent-precheck)).
