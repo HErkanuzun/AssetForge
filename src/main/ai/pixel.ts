@@ -27,6 +27,7 @@ import { cliProvider, getSettings, providerFor } from '../settings'
 import { bibleContext, structured } from '../providers/claude'
 import { createTask, waitTask } from '../providers/meshy'
 import { openaiImage } from '../providers/openaiMedia'
+import { chatOnlyHost } from '../../shared/aiCatalog'
 import { downloadTo } from '../util'
 import { clipText } from '../../shared/story'
 
@@ -119,7 +120,8 @@ export async function spriteAi(o: SpriteAiRequest): Promise<SpriteAiResult> {
 
 function imageProvider(id: string): LlmProvider {
   const list = getSettings().llmProviders.filter((x) => x.kind === 'openai')
-  const found = id ? list.find((x) => x.id === id) : list[0]
+  // Seçim yoksa yalnızca sohbet sunan uçlar (Gemini, Grok, OpenRouter …) varsayılan olmaz
+  const found = id ? list.find((x) => x.id === id) : (list.find((x) => !chatOnlyHost(x.baseUrl)) ?? list[0])
   if (found) return found
   throw new Error(
     L(

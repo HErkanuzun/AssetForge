@@ -86,7 +86,7 @@ export default function AgentClis() {
   }
 
   return (
-    <section className="card">
+    <section className="card agent-clis">
       <CardHead
         title={L('Bu bilgisayardaki yapay zekâ', 'AI on this computer')}
         desc={L(

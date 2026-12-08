@@ -2,16 +2,22 @@
 // Hızlı bağlantı: servisin giriş / anahtar sayfasını tarayıcıda açar.
 // - OpenRouter: gerçek "giriş yap → onayla" akışı (OAuth PKCE), anahtar kendiliğinden gelir.
 // - Diğerleri: kullanıcı sayfada anahtarı kopyalar, panodan yakalanır, API'ye sorularak doğrulanır, kaydedilir.
+// - OpenAI uyumlu dil modeli servisleri (OpenAI, Gemini, Grok, DeepSeek, Mistral, Groq): anahtar aynı yolla yakalanır;
+//   doğrulanınca servis sağlayıcı olarak eklenir, model /models listesinden seçilir (shared/aiCatalog.ts).
 import { clipboard, shell } from 'electron'
 import http from 'node:http'
 import crypto from 'node:crypto'
 import type { AddressInfo } from 'node:net'
 import type { ConnectEvent, ConnectService, LlmProvider } from '../shared/types'
 import { writeLog } from './log'
-import { getSettings, setSettings, assignClaudeApi } from './settings'
+import { getSettings, setSettings, assignClaudeApi, providerFor, usableProvider } from './settings'
 import { L } from '../shared/i18n'
+import { isLlmKeyService, LLM_SERVICES, llmServiceOf, pickModel, type LlmKeyService } from '../shared/aiCatalog'
 
-export type KeyService = Exclude<ConnectService, 'openrouter'>
+/** Anahtarı ayarların gizli alanında tutulan servisler */
+export type KeyService = 'anthropic' | 'meshy' | 'elevenlabs' | 'huggingface'
+/** Panodan anahtar yakalanan her servis */
+type ClipService = KeyService | LlmKeyService
 
 const TIMEOUT_MS = 10 * 60 * 1000
 
@@ -29,13 +35,23 @@ const KEY_CHAR = '[A-Za-z0-9_-]'
  * Metnin içindeki bu servise ait anahtar. Kopyala düğmeleri bazen tırnak, satır sonu ya da
  * `MESHY_API_KEY=…` gibi bir satır kopyalar; anahtar bunların içinden de bulunur.
  */
-export function findKey(service: KeyService, text: string): string | null {
+export function findKey(service: ClipService, text: string): string | null {
   if (text.length > 4000) return null
-  return text.match(new RegExp(`(?<!${KEY_CHAR})(?:${KEY_PAGES[service].key})(?!${KEY_CHAR})`))?.[0] ?? null
+  const body = isLlmKeyService(service) ? LLM_SERVICES[service].key : KEY_PAGES[service].key
+  return text.match(new RegExp(`(?<!${KEY_CHAR})(?:${body})(?!${KEY_CHAR})`))?.[0] ?? null
+}
+
+/** Sayfa bilgisi: ad, anahtar sayfası, anahtarın başlangıcı */
+function keyPage(service: ClipService): { name: string; url: string; hint: string } {
+  if (isLlmKeyService(service)) {
+    const x = LLM_SERVICES[service]
+    return { name: x.name, url: x.keyUrl, hint: x.hint }
+  }
+  return KEY_PAGES[service]
 }
 
 /** Panodaki metnin tamamı bu servisin anahtarı mı? (doğrulama ayrıca API ile yapılır) */
-export function looksLikeKey(service: KeyService, text: string): boolean {
+export function looksLikeKey(service: ClipService, text: string): boolean {
   const t = text.trim()
   return findKey(service, t) === t
 }
@@ -75,13 +91,14 @@ export async function connectTryClipboard(): Promise<void> {
 export async function connectStart(service: ConnectService, emit: (e: ConnectEvent) => void, onDone: () => void): Promise<void> {
   connectCancel()
   if (service === 'openrouter') return startOAuth(emit, onDone)
+  if (!(service in KEY_PAGES) && !isLlmKeyService(service)) throw new Error(L('Bilinmeyen servis', 'Unknown service'))
   return startClipboard(service, emit, onDone)
 }
 
 // ── Anahtarı panodan yakala ─────────────────────────────────────────
 
-async function startClipboard(service: KeyService, emit: (e: ConnectEvent) => void, onDone: () => void): Promise<void> {
-  const page = KEY_PAGES[service]
+async function startClipboard(service: ClipService, emit: (e: ConnectEvent) => void, onDone: () => void): Promise<void> {
+  const page = keyPage(service)
   const tried = new Set<string>()
   let last = ''
   let checking = false
@@ -113,8 +130,8 @@ async function startClipboard(service: KeyService, emit: (e: ConnectEvent) => vo
         phase: 'waiting',
         message: raw
           ? L(
-              `Kopyalanan metin ${page.name} anahtarına benzemiyor (“${page.hint}” ile başlar). Anahtarın kendisini kopyalayın; emin değilseniz “Panodakini dene”ye basın.`,
-              `The copied text does not look like a ${page.name} key (it starts with “${page.hint}”). Copy the key itself; if unsure, press “Try clipboard”.`
+              `Kopyalanan metin ${page.name} anahtarına benzemiyor${page.hint ? ` (“${page.hint}” ile başlar)` : ''}. Anahtarın kendisini kopyalayın; emin değilseniz “Panodakini dene”ye basın.`,
+              `The copied text does not look like a ${page.name} key${page.hint ? ` (it starts with “${page.hint}”)` : ''}. Copy the key itself; if unsure, press “Try clipboard”.`
             )
           : L('Pano boş. Sayfadaki anahtarı kopyalayıp tekrar deneyin.', 'The clipboard is empty. Copy the key on the page and try again.')
       })
@@ -133,10 +150,17 @@ async function startClipboard(service: KeyService, emit: (e: ConnectEvent) => vo
     log(service, `anahtar yakalandı (${manual ? 'elle' : 'otomatik'}), doğrulanıyor`)
     emit({ service, phase: 'checking', message: L('Anahtar yakalandı, doğrulanıyor…', 'Key captured, checking…') })
     try {
-      const info = await verifyKey(service, key)
-      if (active !== me) return
-      setSettings({ secrets: { [service]: key } })
-      if (service === 'anthropic') assignClaudeApi()
+      let info: string
+      if (isLlmKeyService(service)) {
+        const v = await verifyLlmKey(service, key)
+        if (active !== me) return
+        info = `${v.message} · ${saveLlmProvider(service, key, v.model).message}`
+      } else {
+        info = await verifyKey(service, key)
+        if (active !== me) return
+        setSettings({ secrets: { [service]: key } })
+        if (service === 'anthropic') assignClaudeApi()
+      }
       // Anahtar panoda açıkta kalmasın
       if ((await clipboard.readText()).includes(key)) clipboard.clear()
       log(service, 'bağlandı')
@@ -240,6 +264,59 @@ export async function verifyKey(service: KeyService, key: string): Promise<strin
       return `Hugging Face bağlandı${j.name ? ` · ${j.name}` : ''}`
     }
   }
+}
+
+// ── OpenAI uyumlu dil modeli servisleri ─────────────────────────────
+
+/** Anahtarla /models listesini ister: reddedilirse KeyRejected; kabul edilirse önerilen model */
+export async function verifyLlmKey(service: LlmKeyService, key: string): Promise<{ message: string; model: string }> {
+  const spec = LLM_SERVICES[service]
+  const r = await fetch(`${spec.baseUrl}/models`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) })
+  if (!r.ok) {
+    const body = await r.text().catch(() => '')
+    // Gemini geçersiz anahtara 400 API_KEY_INVALID döner
+    if (r.status === 401 || r.status === 403 || /API_KEY_INVALID|API key not valid|invalid.api.key|Incorrect API key/i.test(body)) throw new KeyRejected('Anahtar reddedildi')
+    throw new Error(L(`Servis yanıtı ${r.status} ${body.slice(0, 120)}`, `Service replied ${r.status} ${body.slice(0, 120)}`))
+  }
+  const j = (await r.json().catch(() => ({}))) as { data?: { id?: string }[]; models?: { name?: string }[] }
+  const ids = [...(j.data ?? []).map((m) => m.id ?? ''), ...(j.models ?? []).map((m) => m.name ?? '')].filter(Boolean)
+  const model = pickModel(service, ids)
+  return { message: L(`${spec.name} bağlandı${model ? ` · ${model}` : ''}`, `${spec.name} connected${model ? ` · ${model}` : ''}`), model }
+}
+
+/**
+ * Servisi sağlayıcı olarak ekler (varsa anahtarını ve boş modelini günceller). Hiçbir sağlayıcıya ulaşamayan görevler
+ * (asistan, prompt, görsel denetim) ona atanır; çalışan atamalara dokunulmaz.
+ */
+export function saveLlmProvider(service: LlmKeyService, key: string, model: string): { provider: LlmProvider; message: string } {
+  const spec = LLM_SERVICES[service]
+  // Hangi görevler hiçbir sağlayıcıya ulaşamıyor: eklemeden önce bakılır (sonra yedek seçim onu zaten bulur)
+  const idle = (['assistant', 'prompts', 'vision'] as const).filter((r) => !usableProvider(providerFor(r)))
+  const list = getSettings().llmProviders
+  let p = list.find((x) => x.kind === 'openai' && llmServiceOf(x.baseUrl) === service)
+  if (!p) {
+    p = { id: `llm_${crypto.randomBytes(3).toString('hex')}`, name: spec.name, kind: 'openai', baseUrl: spec.baseUrl, model, vision: spec.vision }
+    setSettings({ llmProviders: [...list, p] })
+  } else if (!p.model && model) {
+    const id = p.id
+    p = { ...p, model }
+    setSettings({ llmProviders: list.map((x) => (x.id === id ? { ...x, model } : x)) })
+  }
+  setSettings({ providerKeys: { [p.id]: key } })
+  const roles = { ...getSettings().llmRoles }
+  const assigned: string[] = []
+  for (const r of idle) {
+    if (r === 'vision' && !p.vision) continue
+    roles[r] = p.id
+    assigned.push(r)
+  }
+  if (assigned.length) setSettings({ llmRoles: roles })
+  const message = !p.model
+    ? L('model seçilemedi: Ayarlar → Yapay zeka modelleri’nden seçin', 'no model picked: choose one under Settings → AI models')
+    : assigned.length
+      ? L('boştaki yapay zekâ görevleri ona atandı', 'idle AI tasks were assigned to it')
+      : L('Görev atamalarından seçebilirsiniz', 'you can pick it in Task assignments')
+  return { provider: p, message }
 }
 
 // ── OpenRouter: giriş yap → onayla (OAuth PKCE) ─────────────────────

@@ -2340,52 +2340,277 @@ select.input {
 }
 
 /* Ayarlar → Hızlı bağlantı */
+/* Ayarlar → Hızlı bağlantı: arama, kategori süzgeci ve servis kartları (components/QuickConnect.tsx) */
+.qc-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+.qc-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  background: var(--panel2);
+  color: var(--muted);
+  transition: border-color 0.15s;
+}
+.qc-search:focus-within {
+  border-color: var(--accent);
+}
+.qc-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.qc-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.qc-clear {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.qc-clear:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+.qc-sum {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.qc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.qc-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 12.5px/1 var(--font);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.qc-filter i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--dim);
+}
+.qc-filter:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--line2);
+}
+.qc-filter.on {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.qc-filter.on i {
+  color: var(--accent2);
+}
+.qc-filter:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.qc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 2px;
+  color: var(--dim);
+}
+.qc-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.qc-legend span::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.qc-legend .lg-ready::before {
+  background: var(--accent);
+}
+.qc-legend .lg-local::before {
+  background: var(--cyan);
+}
+.qc-legend .lg-builtin::before {
+  background: var(--ok);
+}
+.qc-legend .lg-planned::before {
+  border: 1px solid var(--dim);
+}
+.qc-group {
+  margin-top: 18px;
+}
+.qc-group-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+.qc-group-head b {
+  font-size: 14px;
+}
+.qc-group-ic {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent2);
+}
 .qc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  /* kartlar eşit yükseklikte */
-  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 10px;
-  margin-top: 8px;
+}
+.qc-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 12px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel2);
+  min-width: 0;
+}
+.qc-card.st-local {
+  border-left-color: var(--cyan);
+}
+.qc-card.st-builtin {
+  border-left-color: var(--ok);
+}
+.qc-card.st-planned {
+  border-left-color: var(--line2);
+  background: color-mix(in srgb, var(--panel2) 70%, transparent);
+}
+.qc-card.st-planned .qc-name b,
+.qc-card.st-planned .qc-what {
+  color: var(--muted);
+}
+.qc-card.on {
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  border-left-color: var(--ok);
+}
+.qc-card.active {
+  border-color: var(--accent);
 }
 .qc-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 4px 8px;
   min-width: 0;
 }
+.qc-name {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.qc-name b {
+  font-size: 14px;
+}
 .qc-head .chip {
-  display: inline-block;
-  max-width: 100%;
+  flex: none;
+  max-width: 60%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  line-height: 24px;
 }
-.qc-extra {
-  min-height: 18px;
-  line-height: 18px;
+.chip.qc-soon {
+  color: var(--dim);
+  background: transparent;
+  border-style: dashed;
 }
-.qc-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px;
-  min-height: 150px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel2);
-}
-.qc-tile.on {
-  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
-}
-.qc-tile.active {
-  border-color: var(--accent);
-}
-.qc-tile a {
+.qc-pick {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent2) 14%, transparent);
   color: var(--accent2);
+  font-weight: 600;
+}
+.qc-what {
+  color: #c4c9d6;
+  line-height: 1.4;
+}
+.qc-best {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.qc-best li {
+  display: flex;
+  gap: 6px;
+  line-height: 1.35;
+}
+.qc-best svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ok);
+}
+.qc-card.st-planned .qc-best svg {
+  color: var(--dim);
+}
+.qc-note {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: rgba(245, 158, 11, 0.07);
+  color: #d9b77a;
+  line-height: 1.35;
+}
+.qc-note svg {
+  flex: none;
+  margin-top: 1px;
+}
+.qc-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.qc-actions .btn.icon-only {
+  margin-left: auto;
 }
 .qc-status {
   display: flex;
@@ -2395,6 +2620,14 @@ select.input {
 }
 .qc-status.err {
   color: var(--accent3);
+}
+.qc-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 0 14px;
+  color: var(--muted);
 }
 
 /* Ayarlar: kategori menüsü + içerik */

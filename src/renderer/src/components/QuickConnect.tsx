@@ -1,55 +1,45 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Ayarlar → Hızlı bağlantı: tek tıkla servisin giriş/anahtar sayfasını açar, anahtar kendiliğinden kaydedilir
+// Ayarlar → Hızlı bağlantı: yapay zekâ servisleri kategori kategori (shared/aiCatalog.ts), her birinin en iyi olduğu alanla.
+// "Bağlan": servisin anahtar sayfası tarayıcıda açılır, kopyalanan anahtar panodan yakalanır, doğrulanır ve şifreli
+// kaydedilir. Bu bilgisayarda çalışanlar Ayarlar'ın ilgili bölümünü, AssetForge'un içindekiler kendi sayfasını açar;
+// henüz bağlanmayanlar yalnızca bilgi ve site bağlantısıdır. Üstte arama ve kategori süzgeci.
 import { CardHead } from './overlay'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ConnectEvent, ConnectService } from '../../../shared/types'
+import { CATALOG, CATALOG_GROUPS, isLlmKeyService, llmServiceOf, searchCatalog, type CatalogEntry, type CatalogGroup } from '../../../shared/aiCatalog'
 import { useStore } from '../store'
+import { useNav, type Page } from '../App'
+import { Icon, type IconName } from './icons'
 
 import { L } from '../../../shared/i18n'
-interface Tile {
-  id: ConnectService
-  name: string
-  what: string
-  steps: string
-  extra?: { label: string; url: string }
+
+const GROUP_ICON: Record<CatalogGroup, IconName> = {
+  llm: 'chat',
+  model3d: 'cube',
+  image: 'image',
+  sfx: 'sound',
+  music: 'music',
+  voice: 'waves',
+  anim: 'anim'
 }
 
-const TILES: Tile[] = [
-  {
-    id: 'anthropic',
-    name: 'Claude',
-    what: L('Prompt motoru, brief sohbeti, kalite kontrol', 'Prompt engine, brief chat, quality check'),
-    steps: L('Giriş yap → “Create Key” → Kopyala', 'Sign in → “Create Key” → Copy')
-  },
-  { id: 'meshy', name: 'Meshy', what: L('3D model, doku, rig', '3D models, textures, rigging'), steps: L('Giriş yap → “Create API Key” → Kopyala', 'Sign in → “Create API Key” → Copy') },
-  {
-    id: 'elevenlabs',
-    name: 'ElevenLabs',
-    what: L('Ses efektleri, motor sesi', 'Sound effects, engine sounds'),
-    steps: L('Giriş yap → “Create API key” → Kopyala', 'Sign in → “Create API key” → Copy')
-  },
-  {
-    id: 'huggingface',
-    name: 'Hugging Face',
-    what: L('Kimodo animasyon (Llama-3 lisansı gerekir)', 'Kimodo animation (requires the Llama-3 license)'),
-    steps: L('Giriş yap → “Create token” → Kopyala', 'Sign in → “Create token” → Copy'),
-    extra: { label: L('Llama-3 lisansını kabul et ↗', 'Accept the Llama-3 license ↗'), url: 'https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct' }
-  },
-  {
-    id: 'openrouter',
-    name: 'OpenRouter',
-    what: L('Yüzlerce model tek hesapla (isteğe bağlı)', 'Hundreds of models with one account (optional)'),
-    steps: L('Giriş yap → “Authorize” — anahtar gerekmez', 'Sign in → “Authorize” — no key needed')
-  }
-]
+/** AssetForge'un içindeki araçların sayfası */
+const BUILTIN_PAGE: Record<string, Page> = { 'music-room': 'music', 'sound-studio': 'sound' }
 
 /** Rozet için kısa ad: "Claude Code (bu bilgisayar)" → "Claude Code" (tam adı rozetin ipucunda) */
 const shortName = (name: string): string => name.replace(/\s*\([^)]*\)\s*$/, '')
 
 export default function QuickConnect() {
   const { settings, setSettings, toast } = useStore()
+  const nav = useNav()
   const s = settings!
   const [ev, setEv] = useState<ConnectEvent | null>(null)
+  /** Bağlantının başlatıldığı kart (aynı servis birden çok kartta olabilir: Meshy 3D / görsel / animasyon) */
+  const [from, setFrom] = useState('')
+  const [q, setQ] = useState('')
+  const [group, setGroup] = useState<CatalogGroup | 'all'>('all')
+  const groups = useMemo(() => CATALOG_GROUPS(), [])
+  const all = useMemo(() => CATALOG(), [])
 
   useEffect(
     () =>
@@ -65,21 +55,139 @@ export default function QuickConnect() {
 
   // Claude anahtarı yokken görevler bu bilgisayardaki CLI'da çalışıyor olabilir: kart bunu söyler
   const cliInUse = s.llmProviders.find((p) => p.kind === 'cli' && Object.values(s.llmRoles).includes(p.id))
-  const connected = (id: ConnectService) => (id === 'openrouter' ? s.llmProviders.some((p) => p.baseUrl.includes('openrouter.ai') && p.hasKey) : s.hasKeys[id])
+  const connected = (id: ConnectService): boolean => {
+    if (id === 'openrouter') return s.llmProviders.some((p) => p.baseUrl.includes('openrouter.ai') && p.hasKey)
+    if (isLlmKeyService(id)) return s.llmProviders.some((p) => p.kind === 'openai' && llmServiceOf(p.baseUrl) === id && p.hasKey)
+    return s.hasKeys[id]
+  }
 
-  const start = async (id: ConnectService) => {
+  const start = async (e: CatalogEntry) => {
+    const id = e.connect!
+    setFrom(e.id)
     setEv({ service: id, phase: 'waiting', message: L('Tarayıcı açılıyor…', 'Opening the browser…') })
     try {
       await window.forge.connect.start(id)
-    } catch (e) {
-      setEv({ service: id, phase: 'error', message: (e as Error).message })
+    } catch (err) {
+      setEv({ service: id, phase: 'error', message: (err as Error).message })
     }
   }
 
+  const jump = (e: CatalogEntry) => {
+    if (e.jump === 'clis') {
+      document.querySelector('.agent-clis')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
+    window.dispatchEvent(new CustomEvent('forge:settings-section', { detail: e.jump }))
+  }
+
   const busy = ev && (ev.phase === 'waiting' || ev.phase === 'checking' || ev.pending) ? ev.service : null
+  const found = searchCatalog(all, q, groups)
+  const shown = found.filter((e) => group === 'all' || e.group === group)
+  const count = (g: CatalogGroup | 'all') => found.filter((e) => g === 'all' || e.group === g).length
+  const linked = new Set(all.filter((e) => e.status === 'ready' && connected(e.connect!)).map((e) => e.connect)).size
+
+  const chip = (e: CatalogEntry) => {
+    if (e.status === 'ready') {
+      if (connected(e.connect!)) return <span className="chip ok">{L('✓ bağlı', '✓ connected')}</span>
+      if (e.connect === 'anthropic' && cliInUse)
+        return (
+          <span className="chip ok" title={L(`${cliInUse.name} kullanılıyor`, `Using ${cliInUse.name}`)}>
+            {L(`✓ ${shortName(cliInUse.name)} ile`, `✓ via ${shortName(cliInUse.name)}`)}
+          </span>
+        )
+      return <span className="chip">{L('bağlı değil', 'not connected')}</span>
+    }
+    if (e.status === 'local') return <span className="chip cyan">{L('bu bilgisayarda', 'on this computer')}</span>
+    if (e.status === 'builtin') return <span className="chip ok">{L('✓ AssetForge içinde', '✓ built in')}</span>
+    return <span className="chip qc-soon">{L('henüz bağlanmıyor', 'not connected yet')}</span>
+  }
+
+  const card = (e: CatalogEntry) => {
+    const on = e.status === 'ready' && connected(e.connect!)
+    const mine = e.connect && ev?.service === e.connect && from === e.id ? ev : null
+    const active = !!e.connect && busy === e.connect && from === e.id
+    return (
+      <div key={e.id} className={`qc-card st-${e.status} ${on ? 'on' : ''} ${active ? 'active' : ''}`}>
+        <div className="qc-head">
+          <div className="qc-name">
+            <b>{e.name}</b>
+            <span className="dim small">{e.maker}</span>
+          </div>
+          {chip(e)}
+        </div>
+        {e.pick && (
+          <span className="qc-pick small" title={L('Bu alanda başlamak için önerilen', 'Recommended to start with in this area')}>
+            ★ {L('Başlamak için', 'Start here')}
+          </span>
+        )}
+        <div className="qc-what small">{e.what}</div>
+        <ul className="qc-best">
+          {e.best.map((b) => (
+            <li key={b}>
+              <Icon name="check" size={11} />
+              <span>{b}</span>
+            </li>
+          ))}
+        </ul>
+        {e.note && (
+          <div className="qc-note small">
+            <Icon name="info" size={12} />
+            <span>{e.note}</span>
+          </div>
+        )}
+        {mine && mine.phase !== 'done' && mine.phase !== 'canceled' && (
+          <div className={`qc-status small ${mine.phase === 'error' ? 'err' : ''}`}>
+            {active && <span className="spinner" />} {mine.message}
+          </div>
+        )}
+        <div className="qc-actions">
+          {e.status === 'ready' &&
+            (active ? (
+              <>
+                <button
+                  className="btn"
+                  disabled={mine?.phase === 'checking'}
+                  title={L('Anahtarı kopyaladınız ama yakalanmadıysa panodaki metni şimdi doğrular', 'If you copied the key but it was not picked up, checks the clipboard text now')}
+                  onClick={() => window.forge.connect.tryClipboard()}
+                >
+                  {L('Panodakini dene', 'Try clipboard')}
+                </button>
+                <button className="btn ghost" onClick={() => window.forge.connect.cancel()}>
+                  {L('İptal', 'Cancel')}
+                </button>
+              </>
+            ) : (
+              <button className={`btn ${on ? '' : 'primary'}`} disabled={!!busy} onClick={() => start(e)}>
+                {on ? L('Yeniden bağla', 'Reconnect') : e.connect === 'openrouter' ? L('Giriş yap ve bağlan', 'Sign in and connect') : L('Bağlan', 'Connect')}
+              </button>
+            ))}
+          {e.status === 'local' && (
+            <button className="btn" onClick={() => jump(e)}>
+              <Icon name="settings" size={13} /> {e.jump === 'clis' ? L('Yukarıda gör', 'See above') : L('Ayarlarda aç', 'Open in Settings')}
+            </button>
+          )}
+          {e.status === 'builtin' && BUILTIN_PAGE[e.id] && (
+            <button className="btn" onClick={() => nav.go(BUILTIN_PAGE[e.id])}>
+              <Icon name="play" size={13} /> {L('Aç', 'Open')}
+            </button>
+          )}
+          <a
+            className={`btn ${e.status === 'planned' ? '' : 'ghost icon-only'}`}
+            href={e.url}
+            target="_blank"
+            rel="noreferrer"
+            title={L('Sitesini aç', 'Open its website')}
+            aria-label={L(`${e.name} sitesini aç`, `Open the ${e.name} website`)}
+          >
+            {e.status === 'planned' ? L('Siteyi aç ↗', 'Open site ↗') : '↗'}
+          </a>
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <section className="card">
+    <section className="card qc">
       <CardHead
         title={L('Hızlı bağlantı', 'Quick connect')}
         desc={L(
@@ -87,67 +195,74 @@ export default function QuickConnect() {
           'Press “Connect”: the service’s page opens in the browser. Sign in and copy the key (the page’s Copy button or Ctrl+C both work) — AssetForge picks it up from the clipboard, checks it and saves it encrypted. If it is not picked up, press “Try clipboard” or paste it into the fields below.'
         )}
       />
-      <div className="qc-grid">
-        {TILES.map((t) => {
-          const on = connected(t.id)
-          const mine = ev?.service === t.id ? ev : null
-          const active = busy === t.id
+      <div className="qc-bar">
+        <label className="qc-search">
+          <Icon name="search" size={15} />
+          <input
+            type="search"
+            value={q}
+            onChange={(x) => setQ(x.target.value)}
+            placeholder={L('Ara: müzik, 3D, ücretsiz, yerel, Gemini …', 'Search: music, 3D, free, local, Gemini …')}
+            aria-label={L('Servislerde ara', 'Search services')}
+          />
+          {q && (
+            <button className="qc-clear" onClick={() => setQ('')} aria-label={L('Aramayı temizle', 'Clear search')}>
+              <Icon name="x" size={13} />
+            </button>
+          )}
+        </label>
+        <span className="qc-sum small">{L(`${linked} servis bağlı`, `${linked} ${linked === 1 ? 'service' : 'services'} connected`)}</span>
+      </div>
+      <div className="qc-filters" role="tablist" aria-label={L('Kategori', 'Category')}>
+        {(['all', ...groups.map((g) => g.id)] as (CatalogGroup | 'all')[]).map((g) => {
+          const n = count(g)
+          const info = groups.find((x) => x.id === g)
           return (
-            <div key={t.id} className={`qc-tile ${on ? 'on' : ''} ${active ? 'active' : ''}`}>
-              {/* Başlık satırı sarar, rozet kartın içinde kalır (uzun sağlayıcı adı rozeti kartın dışına taşırıyordu) */}
-              <div className="qc-head">
-                <b>{t.name}</b>
-                <span
-                  className={`chip ${on || (t.id === 'anthropic' && cliInUse) ? 'ok' : ''}`}
-                  title={t.id === 'anthropic' && !on && cliInUse ? L(`${cliInUse.name} kullanılıyor`, `Using ${cliInUse.name}`) : undefined}
-                >
-                  {on
-                    ? L('✓ bağlı', '✓ connected')
-                    : t.id === 'anthropic' && cliInUse
-                      ? L(`✓ ${shortName(cliInUse.name)} ile`, `✓ via ${shortName(cliInUse.name)}`)
-                      : L('bağlı değil', 'not connected')}
-                </span>
-              </div>
-              <div className="muted small">{t.what}</div>
-              <div className="dim small">{t.steps}</div>
-              {mine && mine.phase !== 'done' && mine.phase !== 'canceled' && (
-                <div className={`qc-status small ${mine.phase === 'error' ? 'err' : ''}`}>
-                  {active && <span className="spinner" />} {mine.message}
-                </div>
-              )}
-              <div className="row" style={{ marginTop: 'auto' }}>
-                {active ? (
-                  <>
-                    <button
-                      className="btn"
-                      disabled={mine?.phase === 'checking'}
-                      title={L('Anahtarı kopyaladınız ama yakalanmadıysa panodaki metni şimdi doğrular', 'If you copied the key but it was not picked up, checks the clipboard text now')}
-                      onClick={() => window.forge.connect.tryClipboard()}
-                    >
-                      {L('Panodakini dene', 'Try clipboard')}
-                    </button>
-                    <button className="btn ghost" onClick={() => window.forge.connect.cancel()}>
-                      {L('İptal', 'Cancel')}
-                    </button>
-                  </>
-                ) : (
-                  <button className={`btn ${on ? '' : 'primary'}`} disabled={!!busy} onClick={() => start(t.id)}>
-                    {on ? L('Yeniden bağla', 'Reconnect') : t.id === 'openrouter' ? L('Giriş yap ve bağlan', 'Sign in and connect') : L('Bağlan', 'Connect')}
-                  </button>
-                )}
-              </div>
-              {/* ek bağlantı (ör. Llama-3 lisansı) düğmenin altında; satır her kartta ayrılır ki düğmeler hizalı kalsın */}
-              <div className="qc-extra small">
-                {t.extra && (
-                  <a href={t.extra.url} target="_blank" rel="noreferrer">
-                    {t.extra.label}
-                  </a>
-                )}
-              </div>
-            </div>
+            <button key={g} role="tab" aria-selected={group === g} className={`qc-filter ${group === g ? 'on' : ''}`} disabled={!n && group !== g} onClick={() => setGroup(g)}>
+              {g !== 'all' && <Icon name={GROUP_ICON[g]} size={13} />}
+              {info?.title ?? L('Tümü', 'All')}
+              <i>{n}</i>
+            </button>
           )
         })}
       </div>
+      <div className="qc-legend small">
+        <span className="lg-ready">{L('Bağlanır ve kullanılır', 'Connects and is used')}</span>
+        <span className="lg-local">{L('Bu bilgisayarda çalışır', 'Runs on this computer')}</span>
+        <span className="lg-builtin">{L('AssetForge’un içinde', 'Built into AssetForge')}</span>
+        <span className="lg-planned">{L('Henüz bağlanmıyor: bilgi ve site', 'Not connected yet: info and website')}</span>
+      </div>
+      {groups.map((g) => {
+        const list = shown.filter((e) => e.group === g.id)
+        if (!list.length) return null
+        return (
+          <div key={g.id} className="qc-group">
+            <div className="qc-group-head">
+              <span className="qc-group-ic">
+                <Icon name={GROUP_ICON[g.id]} size={15} />
+              </span>
+              <b>{g.title}</b>
+              <span className="dim small">{g.desc}</span>
+            </div>
+            <div className="qc-grid">{list.map(card)}</div>
+          </div>
+        )
+      })}
+      {!shown.length && (
+        <div className="qc-empty">
+          <Icon name="search" size={18} />
+          <span>{L(`“${q}” için servis bulunamadı`, `No service found for “${q}”`)}</span>
+          <button
+            className="btn ghost"
+            onClick={() => {
+              setQ('')
+              setGroup('all')
+            }}
+          >
+            {L('Hepsini göster', 'Show all')}
+          </button>
+        </div>
+      )}
     </section>
   )
 }

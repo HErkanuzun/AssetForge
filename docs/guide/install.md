@@ -60,6 +60,24 @@ by hand (Ctrl+V or right-click → Paste): **Check and save** asks the service f
 stored and the message says why it was refused. Keys are encrypted on this computer with Windows DPAPI and
 never written to project files.
 
+Quick connect lists AI services by what they make: **language models**, **3D models**, **images and textures**,
+**sound effects**, **music**, **voice** and **animation**. Each card says what the service is best at, and one
+card per area is marked **Start here**. A search box and category buttons narrow the list (search works without
+Turkish letters too: *muzik* finds *Müzik*). The colour of a card tells you what it does:
+
+- **Connects and is used** (orange): a **Connect** button. Claude, OpenAI, Google Gemini, xAI Grok, DeepSeek,
+  Mistral, Groq, OpenRouter, Meshy, ElevenLabs and Hugging Face. For OpenAI, Gemini, Grok, DeepSeek, Mistral and
+  Groq the key is checked against the service's model list, the service is added under **AI models** with a
+  suitable chat model chosen for you, and tasks that had no working provider move to it (a model that cannot read
+  images is not given the visual check). Tasks that already work are left alone.
+- **Runs on this computer** (blue): Claude Code, Codex, Ollama / LM Studio, ComfyUI, Hunyuan3D / TRELLIS,
+  ACE-Step and Kokoro. **Open in Settings** takes you to the section where you set it up.
+- **Built into AssetForge** (green): the Music Room and the Sound Studio, nothing to connect.
+- **Not connected yet** (dashed): Tripo, Hyper3D Rodin, 3D AI Studio, Krea, Scenario, Leonardo, Stable Audio,
+  Lyria, Suno and Gemini CLI are listed with what they are good at and a link to their site, but AssetForge does
+  not use them yet. Suno has no public API, so it cannot be connected; you can add a track you made to the
+  Library as a file.
+
 A Claude API key can also be pasted straight into the **Claude** row under **AI models**. Once it is
 accepted, tasks that were on Claude Code / Codex (or on nothing) move to the Claude API; providers you set up
 yourself, such as Ollama, keep their tasks. **Pick automatically** next to *Task assignments* chooses the best

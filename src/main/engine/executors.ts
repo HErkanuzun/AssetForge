@@ -66,6 +66,7 @@ import { renameGltfAssets } from './gltfNames'
 import { downloadTo, ensureDir, fileToDataUri, resourcePath, truncateWords } from '../util'
 import { MESHY_TEXTURE_MAX } from '../../shared/nodes'
 import { aiLang } from '../../shared/i18n'
+import { chatOnlyHost } from '../../shared/aiCatalog'
 import { L } from '../../shared/i18n'
 
 export interface ExecCtx {
@@ -296,7 +297,8 @@ async function mediaOutputs(ctx: ExecCtx, f: Record<'image' | 'model' | 'audio' 
 /** Düğümde seçilen OpenAI uyumlu sağlayıcı; boşsa ilk OpenAI uyumlu kayıt */
 function openaiProvider(id: string): LlmProvider {
   const list = getSettings().llmProviders.filter((x) => x.kind === 'openai')
-  const found = id ? list.find((x) => x.id === id) : list[0]
+  // Seçim yoksa yalnızca sohbet sunan uçlar (Gemini, Grok, OpenRouter …) varsayılan olmaz: görsel / ses isteği onlara gitmesin
+  const found = id ? list.find((x) => x.id === id) : (list.find((x) => !chatOnlyHost(x.baseUrl)) ?? list[0])
   if (found) return found
   throw new Error(
     id

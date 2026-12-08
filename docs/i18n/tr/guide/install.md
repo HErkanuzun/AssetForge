@@ -64,6 +64,24 @@ yapıştırabilirsiniz (Ctrl+V ya da sağ tık → Yapıştır): **Doğrula ve k
 bir anahtar hiç saklanmaz ve mesaj neden reddedildiğini söyler. Anahtarlar bu bilgisayarda Windows DPAPI ile
 şifrelenir ve proje dosyalarına asla yazılmaz.
 
+Hızlı bağlantı yapay zekâ servislerini ürettikleri şeye göre gruplar: **dil modelleri**, **3D modeller**, **görsel
+ve doku**, **ses efektleri**, **müzik**, **seslendirme** ve **animasyon**. Her kart servisin en iyi olduğu alanı
+söyler; her alanda bir kart **Başlamak için** diye işaretlidir. Arama kutusu ve kategori düğmeleri listeyi daraltır
+(arama Türkçe karakter olmadan da çalışır: *muzik* yazınca *Müzik* bulunur). Kartın rengi ne yaptığını gösterir:
+
+- **Bağlanır ve kullanılır** (turuncu): **Bağlan** düğmesi vardır. Claude, OpenAI, Google Gemini, xAI Grok,
+  DeepSeek, Mistral, Groq, OpenRouter, Meshy, ElevenLabs ve Hugging Face. OpenAI, Gemini, Grok, DeepSeek, Mistral
+  ve Groq'ta anahtar servisin model listesine sorularak doğrulanır, servis **Yapay zeka modelleri** altına uygun bir
+  sohbet modeliyle eklenir ve çalışan bir sağlayıcısı olmayan görevler ona geçer (görselleri anlamayan model görsel
+  denetime atanmaz). Zaten çalışan görevlere dokunulmaz.
+- **Bu bilgisayarda çalışır** (mavi): Claude Code, Codex, Ollama / LM Studio, ComfyUI, Hunyuan3D / TRELLIS,
+  ACE-Step ve Kokoro. **Ayarlarda aç** kurulduğu bölüme götürür.
+- **AssetForge'un içinde** (yeşil): Müzik Odası ve Ses Stüdyosu; bağlanacak bir şey yok.
+- **Henüz bağlanmıyor** (kesikli): Tripo, Hyper3D Rodin, 3D AI Studio, Krea, Scenario, Leonardo, Stable Audio,
+  Lyria, Suno ve Gemini CLI neye iyi geldikleri ve siteleriyle listelenir, ama AssetForge bunları henüz kullanmaz.
+  Suno'nun herkese açık API'si olmadığı için bağlanamaz; ürettiğiniz parçayı Kütüphane'ye dosya olarak
+  ekleyebilirsiniz.
+
 Claude API anahtarı **Yapay zeka modelleri** altındaki **Claude** satırına da doğrudan yapıştırılabilir. Kabul
 edilince Claude Code / Codex'te (ya da hiçbir şeyde) duran görevler Claude API'ye geçer; Ollama gibi kendi
 kurduğunuz sağlayıcılar görevlerini korur. *Görev atamaları*'nın yanındaki **Otomatik seç** üç görev için en iyi

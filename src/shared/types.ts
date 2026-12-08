@@ -1844,7 +1844,8 @@ export type AgentEvent =
   { type: 'delta'; convId: string; text: string } | { type: 'thinking'; convId: string; on: boolean } | { type: 'conv'; conv: AgentConversation } | { type: 'error'; convId: string; error: string }
 
 /** Hızlı bağlantı: tarayıcıda giriş / anahtar sayfası */
-export type ConnectService = 'anthropic' | 'meshy' | 'elevenlabs' | 'huggingface' | 'openrouter'
+/** Hızlı bağlantı akışları; son altısı OpenAI uyumlu dil modeli servisleri (shared/aiCatalog.ts LLM_SERVICES) */
+export type ConnectService = 'anthropic' | 'meshy' | 'elevenlabs' | 'huggingface' | 'openrouter' | 'openai' | 'gemini' | 'xai' | 'deepseek' | 'mistral' | 'groq'
 
 export interface ConnectEvent {
   service: ConnectService
