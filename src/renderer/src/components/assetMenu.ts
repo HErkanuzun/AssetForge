@@ -14,8 +14,12 @@ import { confirmDialog } from './overlay'
 const STATUSES = ['Brief', 'Üretildi']
 const PRIORITIES = ['P0', 'P1', 'P2', 'P3']
 
-/** Kütüphane / Tablo için menü açıcı. onEdit verilmezse "Düzenle" Tablo görünümünde asset'i açar */
-export function useAssetMenu(o: { onEdit: (id: string) => void }): (e: MouseEvent, asset: AssetSpec) => void {
+/** Kütüphane / Tablo için menü açıcı; "Düzenle" onEdit'i çağırır (Kütüphane: Tablo görünümünde asset'i açar) */
+export function useAssetMenu(o: {
+  onEdit: (id: string) => void
+  /** Sayfada Sil tuşu seçimi siliyorsa menüde gösterilir (Kütüphane) */
+  deleteKey?: boolean
+}): (e: MouseEvent, asset: AssetSpec) => void {
   const { project, update, startRun, toast, selectedAssets, setSelectedAssets, jobs, me } = useStore()
   const nav = useNav()
   const canUe = !import.meta.env.VITE_FORGE_CLOUD && (!me || me.role === 'owner')
@@ -155,7 +159,7 @@ export function useAssetMenu(o: { onEdit: (id: string) => void }): (e: MouseEven
         label: one ? L('Listeden sil', 'Remove from list') : L(`${n} asset’i listeden sil`, `Remove ${n} assets from the list`),
         icon: 'trash',
         danger: true,
-        hint: L('Sil tuşu', 'Del'),
+        hint: o.deleteKey ? L('Sil tuşu', 'Del') : undefined,
         onSelect: async () => {
           const ok = await confirmDialog({
             title: L(`${label} silinsin mi?`, `Delete ${label}?`),

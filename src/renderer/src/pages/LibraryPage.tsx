@@ -44,6 +44,7 @@ export default function LibraryPage() {
   const [pipelineId, setPipelineId] = useState('')
   const p = project!
   const assetMenu = useAssetMenu({
+    deleteKey: true,
     onEdit: (id) => {
       try {
         sessionStorage.setItem('forge.assets.open', id)
