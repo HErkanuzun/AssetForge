@@ -34,13 +34,14 @@ import type { VfxBehavior, VfxDesign, VfxParams, VfxStop } from '../../../shared
 import { useStore } from '../store'
 import { Icon } from '../components/icons'
 import { Modal, PageHead, confirmDialog } from '../components/overlay'
-import { AI_ENGINES, readEngine, saveEngine } from '../components/AiFill'
+import { readEngine, saveEngine } from '../components/AiFill'
 import { Knob } from '../components/sound/Controls'
 import { atlasPng, computeVfx, paintAtlas } from '../components/vfx/vfxCompute'
 import type { VfxResult } from '../components/vfx/vfxWorker'
 import '../sound.css'
 import '../texture.css'
 import '../vfx.css'
+import { engineOptions } from '../needs'
 
 interface Draft {
   name: string
@@ -739,7 +740,7 @@ function VfxAiDialog(props: { open: boolean; onClose: () => void; base: VfxParam
                 saveEngine(e.target.value as AiEngine)
               }}
             >
-              {AI_ENGINES.map((e) => (
+              {engineOptions().map((e) => (
                 <option key={e.value} value={e.value}>
                   {e.label}
                 </option>

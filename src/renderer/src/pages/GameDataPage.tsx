@@ -25,7 +25,7 @@ import { useStore } from '../store'
 import { L } from '../../../shared/i18n'
 import { sliceMapPath, type SliceResult } from '../../../shared/slice'
 import { DialogueMap } from '../components/gamedata/DialogueMap'
-import { AI_ENGINES } from '../components/AiFill'
+import { engineFor, engineOptions } from '../needs'
 type Engine = 'api' | 'claude-code' | 'codex'
 const TABLES: GameDataTable[] = ['items', 'enemies', 'quests', 'dialogue']
 const opts = <T extends string>(m: Record<T, string>) => (Object.keys(m) as T[]).map((k) => ({ value: k, label: m[k] }))
@@ -38,11 +38,12 @@ const RARITY: Record<Rarity, string> = {
 }
 const OBJECTIVE: Record<ObjectiveType, string> = { kill: L('Yen', 'Defeat'), collect: L('Topla', 'Collect'), talk: L('Konuş', 'Talk'), reach: L('Ulaş', 'Reach'), use: L('Kullan', 'Use') }
 
+/** Kayıtlı motor; bu bilgisayarda hazır değilse hazır olan ilki */
 function pref(): Engine {
   try {
-    return (localStorage.getItem('forge.gamedata.engine') as Engine) || 'claude-code'
+    return engineFor((localStorage.getItem('forge.gamedata.engine') as Engine) || 'claude-code')
   } catch {
-    return 'claude-code'
+    return engineFor('claude-code')
   }
 }
 
@@ -232,7 +233,7 @@ export default function GameDataPage() {
                     /* tercih saklanamadı */
                   }
                 }}
-                options={AI_ENGINES}
+                options={engineOptions()}
               />
             </Field>
           </div>

@@ -390,3 +390,51 @@
   height: 28px;
   margin-top: 8px;
 }
+
+/* Kimodo tek tıkla kurulum: ön denetim listesi ve ana düğme */
+.km-install {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.km-install p {
+  margin: 4px 0 10px;
+  line-height: 1.45;
+}
+.km-checks {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.km-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.km-check > svg {
+  flex: none;
+}
+.km-check > span {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.km-check.ok > svg {
+  color: var(--ok);
+}
+.km-check.bad > svg {
+  color: var(--warn);
+}
+.km-check .btn {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.km-go {
+  width: 100%;
+  justify-content: center;
+}

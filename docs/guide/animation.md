@@ -5,16 +5,25 @@ clip sets into complete Unreal animation systems.
 
 ## Set up Kimodo
 
-Open **Animation**. The service panel installs Kimodo (native Windows with Python + CUDA by default, or WSL),
-downloads the models (about 25 GB; move them to a big drive under Settings → Animation) and starts the
-service. Kimodo uses a Llama-3 text encoder, so you need a Hugging Face token and must accept the Llama-3
-license once (Settings → Accounts and API shows the link).
+Open **Animation**. Until Kimodo is installed, a strip at the top of both tabs says so; press **Install
+Kimodo** on it. The **NVIDIA Kimodo** box then checks this computer before anything downloads:
 
-Until Kimodo is installed, the page says what is still missing: under **Generate** on *Single clips*, and in a
-strip at the top of *Systems* with **Show setup**. Nothing is queued until the steps are done. If the install
-folder's disk has less than 30 GB free, the panel warns you before you install, so move the folder first. Once
-Kimodo is installed you do not need to press **Start**: a generation starts the service itself and waits for it
-(the first start downloads models and can take a few minutes).
+- **Graphics card:** Kimodo needs an NVIDIA card with CUDA (the box shows its name and memory).
+- **Disk:** the install takes about 25 GB. If the install folder's drive has less than 30 GB free, a button
+  moves the folder to the drive with the most free space (for example *Install on D:*) in one click.
+- **Hugging Face:** Kimodo uses a Llama-3 text encoder, so it needs a Hugging Face key with the Llama-3
+  license accepted once. **Connect** opens the key page; **License** opens the license page.
+- **Blender:** the generated motion is converted to FBX for Unreal in Blender.
+
+Then press **Install Kimodo**. One button installs Python and PyTorch, NVIDIA's Kimodo repository and its
+dependencies, checks the Hugging Face access and starts the service; the output is shown below and it takes
+15–40 minutes depending on your connection. The big downloads do not wait for the Hugging Face key: if it is
+missing, the install stops at the last step and says what to do. If the install stops for any reason, the same
+button reads **Continue setup** and picks up where it stopped. The single steps are still listed below the
+button for advanced use, and on the WSL2 + Docker way (Settings → Animation) you install them one by one.
+
+Nothing is queued until Kimodo is installed. Once it is, you do not need to press **Start**: a generation starts
+the service itself and waits for it (the first start downloads models and can take a few minutes).
 
 ## Single clips
 

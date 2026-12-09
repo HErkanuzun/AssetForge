@@ -1,4 +1,4 @@
-<!-- source: d9cd1e57e0 (guide/pipelines.md) -->
+<!-- source: 78fcf6f14a (guide/pipelines.md) -->
 # Hatlar ve kalite denetimleri
 
 Her asset bir **hat** tarafından üretilir: *Asset → Prompt Motoru → Meshy Text→3D → Blender Temizlik → Kalite
@@ -20,6 +20,19 @@ başına değiştirebilirsiniz. Bir güncellemeyle gelen yeni hazır hatlar mevc
 - **Çalıştır** hangi asset'lerin üretileceğini sorar.
 
 Her düğüm türü, girdileri, çıktıları ve ayarlarıyla [düğüm başvurusunda](../reference/nodes.md) listelenir.
+
+## Çalışmadan önce: neye ihtiyaç var {#before-a-run-what-it-needs}
+
+Her hat, düğümlerinin neye ihtiyaç duyduğunu bilir: bir dil modeli (promptlar ve görsel denetim), Meshy,
+ElevenLabs, bir OpenAI görsel ya da ses hizmeti, ComfyUI, Blender, Kimodo ya da bir Hugging Face anahtarı.
+AssetForge bir şeyi kuyruğa koymadan önce bunları denetler. Eksik bir şey varsa bir pencere onu, ne işe yaradığını
+ve kurulacağı yere götüren bir düğmeyi listeler (**Bağla** Hızlı bağlantı'da hizmeti vurgular, **Kimodo'yu kur**
+Kimodo kutusunu açar); böylece iş yarıda düşmez. **Yine de başlat** yine de çalıştırır. Açık hat aynı listeyi
+tuvalin üstündeki bir şeritte gösterir. Unreal isteğe bağlıdır: proje yoksa dosyalar çıktı klasöründe kalır.
+Yapımcı, MCP istemcileri ve web sürümü de başarısız bir iş yerine aynı yanıtı alır.
+
+Stüdyolardaki yapay zekâ motoru listeleri (Claude Code, Codex, API) kurulu olmayan ya da giriş yapılmamış motoru
+işaretler; stüdyo çalışan bir motorla açılır.
 
 ## Bir çalışma nasıl ilerler {#how-a-run-works}
 

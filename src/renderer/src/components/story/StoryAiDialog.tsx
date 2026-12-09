@@ -7,7 +7,8 @@ import { L } from '../../../../shared/i18n'
 import { useStore } from '../../store'
 import { Modal } from '../overlay'
 import { Icon } from '../icons'
-import { AI_ENGINES, readEngine, saveEngine } from '../AiFill'
+import { readEngine, saveEngine } from '../AiFill'
+import { engineOptions } from '../../needs'
 
 export interface StoryAiRequestUi {
   action: StoryAction
@@ -106,7 +107,7 @@ export function StoryAiDialog(props: { req: StoryAiRequestUi | null; onClose: ()
               saveEngine(e.target.value as AiEngine)
             }}
           >
-            {AI_ENGINES.map((e) => (
+            {engineOptions().map((e) => (
               <option key={e.value} value={e.value}>
                 {e.label}
               </option>

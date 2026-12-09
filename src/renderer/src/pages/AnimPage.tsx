@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Empty, PageHead } from '../components/overlay'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { AnimSegment, AssetSpec, KimodoStatus } from '../../../shared/types'
+import type { AnimSegment, AssetSpec, KimodoPrecheck, KimodoStatus } from '../../../shared/types'
+import { NeedsBar, useFixNeed } from '../components/Needs'
+import { refreshNeeds } from '../needs'
 import { useNav } from '../App'
 import SystemsView from '../components/AnimSystems'
 import BvhViewer from '../components/BvhViewer'
@@ -51,9 +53,6 @@ function draftFrom(a: AssetSpec): Draft {
 /** Kurulumun servis dışındaki eksik adımları */
 const missingOf = (st: KimodoStatus | null) => (st ? st.steps.filter((x) => x.id !== 'start' && !x.done) : [])
 
-/** Kurulum klasörünün diskinde bu kadar GB'tan az boş yer varsa uyarılır (kurulum ~25 GB) */
-const NEEDS_GB = 30
-
 /**
  * Kimodo durumu (Üret düğmesi ve kurulum kutusu aynı durumu görür). Sorgu PowerShell çalıştırır: kurulum kutusu
  * görünürken 8 sn'de, değilken dakikada bir yenilenir.
@@ -82,12 +81,52 @@ function useKimodoStatus(visible: boolean) {
 }
 
 function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => void }) {
-  const { settings, toast } = useStore()
-  const nav = useNav()
+  const { settings, setSettings, toast } = useStore()
+  const fixNeed = useFixNeed()
   const [busyStep, setBusyStep] = useState('')
   const [lines, setLines] = useState<string[]>([])
+  const [pre, setPre] = useState<KimodoPrecheck | null>(null)
+  const [installErr, setInstallErr] = useState('')
 
   useEffect(() => window.forge.kimodo.onLog((l) => setLines((x) => [...x.slice(-300), l])), [])
+  const missing = missingOf(st)
+  const installed = !!st && !missing.length
+  // Kurulu değilken ön denetim (ekran kartı, disk, Hugging Face, Blender); anahtar ya da klasör değişince yenilenir
+  const loaded = !!st
+  useEffect(() => {
+    if (!loaded || installed) return
+    let live = true
+    window.forge.kimodo.precheck().then(
+      (r) => live && setPre(r),
+      () => undefined
+    )
+    return () => {
+      live = false
+    }
+  }, [loaded, installed, settings?.hasKeys.huggingface, settings?.kimodoHome, settings?.blenderPath])
+
+  const install = async () => {
+    setBusyStep('all')
+    setInstallErr('')
+    setLines((x) => [...x, L('▶ Kimodo kuruluyor', '▶ Installing Kimodo')])
+    try {
+      await window.forge.kimodo.install()
+      toast(L('Kimodo kuruldu ve servis hazır', 'Kimodo is installed and the service is ready'), 'ok')
+    } catch (e) {
+      setInstallErr((e as Error).message)
+    } finally {
+      setBusyStep('')
+      refresh()
+      void refreshNeeds()
+    }
+  }
+
+  const moveHome = async (to: string) => {
+    await window.forge.settings.set({ kimodoHome: to })
+    setSettings(await window.forge.settings.get())
+    toast(L(`Kimodo klasörü: ${to}`, `Kimodo folder: ${to}`), 'ok')
+    refresh()
+  }
 
   const step = async (id: string) => {
     setBusyStep(id)
@@ -105,7 +144,6 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
 
   const led = st?.healthy ? 'on' : st?.running ? 'wait' : ''
   const next = st?.steps.find((s) => !s.done)
-  const lowDisk = st?.backend === 'native' && st.diskFreeGb !== undefined && st.diskFreeGb < NEEDS_GB && missingOf(st).length > 0
   return (
     <section className="panel" id="kimodo-setup">
       <div className="panel-head">
@@ -138,6 +176,92 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
             </button>
           )}
         </div>
+        {st && !installed && st.backend === 'native' && (
+          <div className="km-install">
+            <b>{L('Kimodo bu bilgisayarda kurulu değil', 'Kimodo is not installed on this computer')}</b>
+            <p className="muted small">
+              {L(
+                'Tek düğme: Python + PyTorch, NVIDIA’nın Kimodo deposu ve bağımlılıklar iner, Hugging Face erişimi denetlenir ve servis açılır. Toplam ~25 GB; bağlantına göre 15–40 dakika sürer. Yarıda kalırsa aynı düğme kaldığı yerden sürdürür.',
+                'One button: Python + PyTorch, NVIDIA’s Kimodo repository and dependencies download, Hugging Face access is checked and the service starts. About 25 GB in total; 15–40 minutes depending on your connection. If it stops, the same button continues where it left off.'
+              )}
+            </p>
+            {pre && (
+              <div className="km-checks">
+                <div className={`km-check ${pre.gpu ? 'ok' : 'bad'}`}>
+                  <Icon name={pre.gpu ? 'check' : 'alert'} size={13} />
+                  <span>
+                    {pre.gpu
+                      ? L(`Ekran kartı: ${pre.gpu.name}${pre.gpu.vramGb ? ` (${pre.gpu.vramGb} GB)` : ''}`, `Graphics card: ${pre.gpu.name}${pre.gpu.vramGb ? ` (${pre.gpu.vramGb} GB)` : ''}`)
+                      : L('NVIDIA ekran kartı bulunamadı: Kimodo CUDA ister, bu bilgisayarda çalışmayabilir.', 'No NVIDIA graphics card found: Kimodo needs CUDA and may not run on this computer.')}
+                  </span>
+                </div>
+                <div className={`km-check ${(pre.diskFreeGb ?? 0) >= pre.needsGb ? 'ok' : 'bad'}`}>
+                  <Icon name={(pre.diskFreeGb ?? 0) >= pre.needsGb ? 'check' : 'alert'} size={13} />
+                  <span>
+                    {L(
+                      `Disk: ${pre.home.slice(0, 2)} sürücüsünde ${pre.diskFreeGb ?? '?'} GB boş (gereken ~25 GB)`,
+                      `Disk: ${pre.diskFreeGb ?? '?'} GB free on ${pre.home.slice(0, 2)} (needs ~25 GB)`
+                    )}
+                  </span>
+                  {pre.suggestHome && (
+                    <button className="btn" disabled={!!busyStep} onClick={() => moveHome(pre.suggestHome!.path)} title={pre.suggestHome.path}>
+                      {L(
+                        `${pre.suggestHome.path.slice(0, 2)} diskine kur (${Math.round(pre.suggestHome.freeGb)} GB boş)`,
+                        `Install on ${pre.suggestHome.path.slice(0, 2)} (${Math.round(pre.suggestHome.freeGb)} GB free)`
+                      )}
+                    </button>
+                  )}
+                </div>
+                <div className={`km-check ${pre.huggingface ? 'ok' : 'bad'}`}>
+                  <Icon name={pre.huggingface ? 'check' : 'alert'} size={13} />
+                  <span>
+                    {pre.huggingface
+                      ? L('Hugging Face bağlı (Llama-3 lisansı kurulumda denetlenir)', 'Hugging Face connected (the Llama-3 license is checked during setup)')
+                      : L(
+                          'Hugging Face anahtarı yok: kurulumun son adımı için gerekli, indirmeler beklemeden başlar.',
+                          'No Hugging Face key: needed for the last step; downloads start without waiting.'
+                        )}
+                  </span>
+                  {!pre.huggingface && (
+                    <button className="btn" onClick={() => fixNeed('huggingface')}>
+                      {L('Bağla', 'Connect')}
+                    </button>
+                  )}
+                  <a className="btn ghost" href="https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct" target="_blank" rel="noreferrer">
+                    {L('Lisans ↗', 'License ↗')}
+                  </a>
+                </div>
+                <div className={`km-check ${pre.blender ? 'ok' : 'bad'}`}>
+                  <Icon name={pre.blender ? 'check' : 'alert'} size={13} />
+                  <span>
+                    {pre.blender
+                      ? L('Blender hazır (hareketi FBX’e çevirir)', 'Blender ready (converts the motion to FBX)')
+                      : L('Blender yok: üretilen hareket Unreal için FBX’e Blender’da çevrilir.', 'No Blender: the generated motion is converted to FBX for Unreal in Blender.')}
+                  </span>
+                  {!pre.blender && (
+                    <button className="btn" onClick={() => fixNeed('blender')}>
+                      {L('Blender’ı göster', 'Set Blender')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            <button className="btn primary big km-go" disabled={!!busyStep} onClick={install}>
+              {busyStep === 'all' ? <span className="spinner" /> : <Icon name="download" size={15} />}{' '}
+              {busyStep === 'all'
+                ? L('Kuruluyor… (aşağıdaki çıktıyı izleyebilirsin)', 'Installing… (watch the output below)')
+                : st.steps.some((x) => x.done)
+                  ? L('Kuruluma devam et', 'Continue setup')
+                  : L('Kimodo’yu kur', 'Install Kimodo')}
+            </button>
+            {installErr && (
+              <div className="kimodo-warn small" style={{ marginTop: 10 }}>
+                <Icon name="alert" size={14} />
+                <div>{installErr}</div>
+              </div>
+            )}
+          </div>
+        )}
         <div className="steps">
           {st?.steps.map((s, i) => (
             <div key={s.id} className={`step ${s.done ? 'done' : ''}`}>
@@ -147,31 +271,17 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
                 {s.hint && <div className="dim small">{s.hint}</div>}
               </div>
               {s.id === 'token' && !settings?.hasKeys.huggingface ? (
-                <button className="btn" onClick={() => nav.openSettings('connect')}>
+                <button className="btn" onClick={() => fixNeed('huggingface')}>
                   {L('Anahtar', 'Key')}
                 </button>
               ) : (
-                <button className={`btn ${next?.id === s.id ? 'primary' : ''}`} disabled={!!busyStep} onClick={() => step(s.id)} style={{ height: 28 }}>
+                <button className={`btn ${next?.id === s.id && installed ? 'primary' : ''}`} disabled={!!busyStep} onClick={() => step(s.id)} style={{ height: 28 }}>
                   {busyStep === s.id ? <span className="spinner" /> : s.done ? L('Tekrar', 'Again') : L('Kur', 'Install')}
                 </button>
               )}
             </div>
           ))}
         </div>
-        {lowDisk && (
-          <div className="kimodo-warn small">
-            <Icon name="alert" size={14} />
-            <div>
-              {L(
-                `Kurulum klasörünün diskinde yalnızca ${st!.diskFreeGb} GB boş yer var; Kimodo yaklaşık 25 GB ister. Kurmadan önce klasörü boş yeri bol bir diske (ör. D:) taşıyın.`,
-                `Only ${st!.diskFreeGb} GB is free on the install folder’s disk; Kimodo needs about 25 GB. Before installing, move the folder to a disk with more space (such as D:).`
-              )}
-              <button className="btn" onClick={() => nav.openSettings('anim')}>
-                <Icon name="folder" size={13} /> {L('Klasörü değiştir (Ayarlar → Animasyon)', 'Change folder (Settings → Animation)')}
-              </button>
-            </div>
-          </div>
-        )}
         {st?.backend === 'wsl' && st.virtualization === false && (
           <p className="small" style={{ color: 'var(--warn)', marginTop: 10 }}>
             {L(
@@ -219,6 +329,33 @@ export default function AnimPage() {
   const kimodo = useKimodoStatus(mode === 'clips' || showSetup)
   const kMissing = missingOf(kimodo.st)
 
+  /** Kimodo kurulum kutusunu gösterir (Sistemler'de açılır, Tek kliplerde sağdadır) */
+  const openSetup = useCallback(() => {
+    setShowSetup(true)
+    window.setTimeout(() => document.getElementById('kimodo-setup')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+  }, [])
+  // Başka bir sayfadaki "Kimodo'yu kur" düğmesinden gelindi
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('forge.kimodoSetup')) {
+        sessionStorage.removeItem('forge.kimodoSetup')
+        openSetup()
+      }
+    } catch {
+      /* depolama kapalı */
+    }
+    const on = () => {
+      try {
+        sessionStorage.removeItem('forge.kimodoSetup')
+      } catch {
+        /* depolama kapalı */
+      }
+      openSetup()
+    }
+    window.addEventListener('forge:kimodo-setup', on)
+    return () => window.removeEventListener('forge:kimodo-setup', on)
+  }, [openSetup])
+
   useEffect(() => setD(EMPTY), [char?.id])
 
   const jobFor = (id: string) => jobs.filter((j) => j.assetId === id).sort((a, b) => b.createdAt - a.createdAt)[0]
@@ -254,7 +391,7 @@ export default function AnimPage() {
     if (!char) return
     // Kurulum eksikse iş kuyruğa girip "servis çalışmıyor" diye düşmesin
     if (kMissing.length) {
-      document.getElementById('kimodo-setup')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      openSetup()
       return toast(L('Önce Kimodo’yu kurun: sağdaki NVIDIA Kimodo kutusu', 'Install Kimodo first: the NVIDIA Kimodo box on the right'), 'error')
     }
     const segs = d.segments.length ? d.segments : d.idea.trim() ? [{ text: d.idea.trim(), seconds: 4 }] : []
@@ -368,25 +505,13 @@ export default function AnimPage() {
       <div className="anim-wrap">
         {head}
         {tabs}
-        {kMissing.length > 0 && (
+        <NeedsBar pipelines={[PIPELINE]} title={L('Animasyon üretmek için kurulum eksik', 'Setup is missing to make animations')} onFix={{ kimodo: openSetup }} />
+        {showSetup && kMissing.length > 0 && (
           <div className="kimodo-need-wrap">
-            <div className="kimodo-need">
-              <Icon name="info" size={16} />
-              <div>
-                <b>{L('Kimodo bu bilgisayarda henüz kurulu değil', 'Kimodo is not installed on this computer yet')}</b>
-                <div className="muted small">
-                  {L(
-                    `Klipleri NVIDIA Kimodo kendi ekran kartında üretir. Eksik: ${kMissing.map((x) => x.label).join(', ')}.`,
-                    `NVIDIA Kimodo makes the clips on your own graphics card. Missing: ${kMissing.map((x) => x.label).join(', ')}.`
-                  )}
-                </div>
-              </div>
-              <span className="spacer" />
-              <button className={`btn ${showSetup ? '' : 'primary'}`} onClick={() => setShowSetup(!showSetup)}>
-                {showSetup ? L('Gizle', 'Hide') : L('Kurulumu göster', 'Show setup')}
-              </button>
-            </div>
-            {showSetup && <KimodoPanel st={kimodo.st} refresh={kimodo.refresh} />}
+            <KimodoPanel st={kimodo.st} refresh={kimodo.refresh} />
+            <button className="btn ghost" style={{ justifySelf: 'start' }} onClick={() => setShowSetup(false)}>
+              {L('Kurulumu gizle', 'Hide setup')}
+            </button>
           </div>
         )}
         <SystemsView characters={characters} charId={char?.id ?? ''} setCharId={setCharId} />
@@ -397,6 +522,7 @@ export default function AnimPage() {
     <div className="anim-wrap">
       {head}
       {tabs}
+      <NeedsBar pipelines={[PIPELINE]} title={L('Animasyon üretmek için kurulum eksik', 'Setup is missing to make animations')} onFix={{ kimodo: openSetup }} />
       <div className="anim">
         <section className="panel">
           <div className="panel-head">
@@ -593,26 +719,13 @@ export default function AnimPage() {
                 </button>
               )}
             </div>
-            {kMissing.length > 0 ? (
-              <div className="kimodo-warn small" style={{ marginTop: 10 }}>
-                <Icon name="info" size={14} />
-                <span>
-                  {L(
-                    `Kimodo bu bilgisayarda henüz kurulu değil (eksik: ${kMissing.map((x) => x.label).join(', ')}). Sağdaki “NVIDIA Kimodo” kutusunda adımları “Kur” ile tamamlayın.`,
-                    `Kimodo is not installed on this computer yet (missing: ${kMissing.map((x) => x.label).join(', ')}). Finish the steps in the “NVIDIA Kimodo” box on the right with “Install”.`
-                  )}
-                </span>
-              </div>
-            ) : (
-              kimodo.st &&
-              !kimodo.st.healthy && (
-                <p className="muted small" style={{ marginTop: 8 }}>
-                  {L(
-                    'Kimodo servisi kapalı: “Üret”e basınca kendiliğinden açılır (ilk açılışta modeller iner, birkaç dakika sürebilir).',
-                    'The Kimodo service is stopped: it starts by itself when you press “Generate” (models download on the first start, this can take a few minutes).'
-                  )}
-                </p>
-              )
+            {kimodo.st && !kMissing.length && !kimodo.st.healthy && (
+              <p className="muted small" style={{ marginTop: 8 }}>
+                {L(
+                  'Kimodo servisi kapalı: “Üret”e basınca kendiliğinden açılır (ilk açılışta modeller iner, birkaç dakika sürebilir).',
+                  'The Kimodo service is stopped: it starts by itself when you press “Generate” (models download on the first start, this can take a few minutes).'
+                )}
+              </p>
             )}
             {curJob?.status === 'failed' && (
               <p className="small" style={{ color: 'var(--err)', marginTop: 8 }}>

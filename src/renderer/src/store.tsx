@@ -4,6 +4,10 @@ import type { Job, Project, SettingsPublic, WebMe } from '../../shared/types'
 
 import { L } from '../../shared/i18n'
 import { syncLanguage } from './lang'
+import { ensureNeeds } from './needs'
+
+/** Eksik kurulum penceresinde vazgeçilince */
+const NOT_STARTED = () => L('Üretim başlamadı: önce eksik kurulumu tamamlayın.', 'Not started: finish the missing setup first.')
 interface Toast {
   id: number
   text: string
@@ -161,12 +165,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (pipelineId: string, assetIds: string[], waitFor?: string, group?: string) => {
       if (!assetIds.length) return
       if (waitFor) {
+        // Bekleyen iş de şimdiden denetlenir: karakter bitince yarıda düşmesin
+        if (!(await ensureNeeds({ pipelineIds: [pipelineId] }))) throw new Error(NOT_STARTED())
         const list = deferred.current.get(waitFor) ?? []
         list.push({ pipelineId, assetIds, group })
         deferred.current.set(waitFor, list)
         countDeferred()
         return
       }
+      // Eksik kurulum varsa iş kuyruğa girmeden söylenir (components/Needs.tsx)
+      if (!(await ensureNeeds({ pipelineIds: [pipelineId] }))) throw new Error(NOT_STARTED())
       await saveNow()
       const started = await window.forge.run.start(pipelineId, assetIds, group)
       setJobs((l) => [...started, ...l.filter((j) => !started.some((s) => s.id === j.id))])

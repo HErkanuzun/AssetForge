@@ -28,8 +28,9 @@ import type { MixTrack, SfxDesign, SfxKind, SfxParams } from '../../../../shared
 import { useStore } from '../../store'
 import { Icon } from '../icons'
 import { Modal, confirmDialog } from '../overlay'
-import { AI_ENGINES, readEngine, saveEngine } from '../AiFill'
+import { readEngine, saveEngine } from '../AiFill'
 import { Knob } from './Controls'
+import { engineOptions } from '../../needs'
 
 const GLYPH: Record<SfxKind | 'random', string> = {
   coin: '🪙',
@@ -468,7 +469,7 @@ function SfxAiDialog(props: { open: boolean; onClose: () => void; base: SfxParam
                 saveEngine(e.target.value as AiEngine)
               }}
             >
-              {AI_ENGINES.map((e) => (
+              {engineOptions().map((e) => (
                 <option key={e.value} value={e.value}>
                   {e.label}
                 </option>

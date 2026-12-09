@@ -21,6 +21,19 @@ automatically.
 
 Every node type, with its inputs, outputs and settings, is listed in the [node reference](../reference/nodes.md).
 
+## Before a run: what it needs
+
+Each pipeline knows what its nodes need: a language model (prompts and the visual check), Meshy, ElevenLabs,
+an OpenAI image or voice service, ComfyUI, Blender, Kimodo or a Hugging Face key. Before anything is queued,
+AssetForge checks them. If something is missing, a window lists it with what it is for and a button that goes
+to where it is set up (**Connect** highlights the service in Quick connect, **Install Kimodo** opens the
+Kimodo box), so a job does not fail halfway through. **Start anyway** runs it regardless. The open pipeline
+shows the same list in a strip above the canvas. Unreal is optional: without a project the files stay in the
+output folder. The Producer, MCP clients and the web version get the same answer instead of a failed job.
+
+The AI engine lists in the studios (Claude Code, Codex, API) mark an engine that is not installed or not
+signed in, and a studio opens with one that works.
+
 ## How a run works
 
 1. Nodes run in dependency order. Independent branches (for example the 3D model and its sounds) run at

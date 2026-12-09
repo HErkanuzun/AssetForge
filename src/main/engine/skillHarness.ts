@@ -20,13 +20,19 @@ import { ASSET_KINDS, validateIntake, validatePlan } from './skillValidators'
 /** Hatların kullanabileceği servisler (bağlantı durumu connectedServices() ile) */
 export const SKILL_SERVICES = ['llm', 'meshy', 'elevenlabs', 'comfyui', 'openai', 'blender', 'unreal', 'kimodo'] as const
 
-const BLENDER_NODES = new Set(['blender.process', 'rig.assembly', 'image.icon_render', 'kit.modular'])
+/** Blender'ı her zaman çalıştıran düğümler (Kimodo'nun BVH'si FBX'e Blender'da çevrilir, PBR haritaları Blender'da çıkar) */
+/** Görsel ya da 3D çıktı üreten düğümler */
+const VISUAL_NODE = /^(image|model|texture|vfx|kit|world|rig|blender)\./
+const BLENDER_NODES = new Set(['blender.process', 'rig.assembly', 'image.icon_render', 'kit.modular', 'texture.pbr', 'anim.kimodo'])
 
 /** Hattın düğümlerinden gerektirdiği servisler (modelin söylediğine değil düğümlere bakılır) */
 export function pipelineNeeds(pl: Pick<Pipeline, 'nodes'>): string[] {
   const out = new Set<string>()
+  // Kalite kontrolü dil modelini yalnızca görsel / model incelerken kullanır (animasyon ve ses ölçümle denetlenir)
+  const visual = pl.nodes.some((x) => VISUAL_NODE.test(x.type))
   for (const n of pl.nodes) {
     const svc = nodeProvenance(n.type, n.params).service
+    if (svc === 'llm' && n.type === 'qa.review' && !visual) continue
     if (svc === 'meshy' || svc === 'elevenlabs' || svc === 'comfyui' || svc === 'kimodo' || svc === 'llm') out.add(svc)
     else if (svc === 'openai-image' || svc === 'openai-audio') out.add('openai')
     if (n.type === 'agent.task') out.add('llm')

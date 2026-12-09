@@ -28,9 +28,10 @@ import type { AmbKind, AmbLayer, AmbScene, MixTrack } from '../../../../shared/t
 import { useStore } from '../../store'
 import { Icon } from '../icons'
 import { Modal, confirmDialog } from '../overlay'
-import { AI_ENGINES, readEngine, saveEngine } from '../AiFill'
+import { readEngine, saveEngine } from '../AiFill'
 import { Knob } from '../sound/Controls'
 import type { AmbJob, AmbResult } from './ambWorker'
+import { engineOptions } from '../../needs'
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 30) + 1
 const LENGTHS = [12, 20, 30, 45, 60]
@@ -650,7 +651,7 @@ function AmbAiDialog(props: { open: boolean; onClose: () => void; base: AmbScene
                 saveEngine(e.target.value as AiEngine)
               }}
             >
-              {AI_ENGINES.map((e) => (
+              {engineOptions().map((e) => (
                 <option key={e.value} value={e.value}>
                   {e.label}
                 </option>

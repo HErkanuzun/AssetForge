@@ -557,6 +557,10 @@ const FIXED: Record<string, () => unknown> = {
   'ue:status': () => ({ remote: [], mcp: false, python: '' }),
   'comfy:status': () => ({ steps: [], healthy: false, running: false, home: '', url: '', remote: false }),
   'kimodo:status': () => ({ backend: 'native', steps: [], running: false, healthy: false }),
+  // Web sürümünde üretim masaüstündedir: tarayıcıda eksik bildirilmez
+  'needs:status': () => null,
+  'kimodo:precheck': () => ({ backend: 'native', home: '', needsGb: 30, huggingface: false, blender: false, installed: false }),
+  'needs:check': () => [],
   'mcp:status': () => ({ servers: [], expose: { running: false, url: '' } }),
   'update:state': () => ({ mode: 'dev', current: __APP_VERSION__, status: 'none' }),
   'web:status': () => ({ running: false, port: 0, urls: [], ownerSet: false, users: [], invites: [], online: [] }),

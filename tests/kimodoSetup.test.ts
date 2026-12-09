@@ -14,18 +14,19 @@ vi.mock('electron', async (orig) => {
   const real = await orig<typeof import('./stubs/electron')>()
   return { ...real, app: { ...real.app, getPath: () => tmp } }
 })
-const ps = vi.hoisted(() => ({ calls: [] as string[], status: {} as Record<string, boolean> }))
+const ps = vi.hoisted(() => ({ calls: [] as string[], status: {} as Record<string, boolean>, codes: {} as Record<string, number>, gpu: '' }))
 vi.mock('../src/main/integrations/process', () => ({
-  run: async (_cmd: string, args: string[]) => {
+  run: async (cmd: string, args: string[]) => {
+    if (cmd === 'nvidia-smi') return ps.gpu ? { code: 0, out: ps.gpu + '\n' } : { code: -1, out: '' }
     const step = args[args.indexOf('-Step') + 1]
     ps.calls.push(step)
     if (step === 'status') return { code: 0, out: `[forge] x\n${JSON.stringify(ps.status)}` }
-    return { code: 0, out: '' }
+    return { code: ps.codes[step] ?? 0, out: '' }
   }
 }))
 
 const settings = await import('../src/main/settings')
-const { diskFreeGb, ensureKimodo, kimodoInstalled, kimodoSetupProblem } = await import('../src/main/integrations/kimodo')
+const { diskFreeGb, ensureKimodo, kimodoInstall, kimodoInstalled, kimodoPrecheck, kimodoSetupProblem, LLAMA_LICENSE_URL } = await import('../src/main/integrations/kimodo')
 
 const home = path.join(tmp, 'kimodo')
 const ALL = { venv: true, torch: true, cloned: true, kimodo: true, token: true, running: false }
@@ -46,6 +47,8 @@ beforeEach(() => {
   settings.setSettings({ kimodoBackend: 'native', kimodoHome: home, kimodoUrl: 'http://127.0.0.1:9551', secrets: { huggingface: '' } })
   ps.calls = []
   ps.status = {}
+  ps.codes = {}
+  ps.gpu = ''
   vi.unstubAllGlobals()
 })
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }))
@@ -127,5 +130,57 @@ describe('disk ve kurulum betiği', () => {
     expect(mk).toHaveLength(1)
     expect(mk[0]).toMatch(/-notin @\('status', 'logs', 'stop'\)/)
     expect(ps1).toMatch(/\$env:UV_CACHE_DIR = Join-Path \$Root 'uv-cache'/)
+  })
+})
+
+describe('tek tıkla kurulum (kimodoInstall)', () => {
+  const NONE = { venv: false, torch: false, cloned: false, kimodo: false, token: false, running: false }
+
+  it('eksik adımlar sırayla kurulur; yapılmış adımlar atlanır', async () => {
+    settings.setSettings({ secrets: { huggingface: 'hf_test' } })
+    ps.status = { ...NONE, venv: true, torch: true }
+    const log: string[] = []
+    await kimodoInstall((l) => log.push(l))
+    expect(ps.calls).toEqual(['status', 'clone', 'deps', 'token', 'start'])
+    expect(log[0]).toMatch(/Adım 1\/4: Kimodo deposu/)
+    expect(log.at(-1)).toMatch(/Kimodo kuruldu/)
+  })
+
+  it('Hugging Face anahtarı yoksa büyük indirmeler yapılır, anahtar adımında açık bir mesajla durur', async () => {
+    ps.status = NONE
+    await expect(kimodoInstall(() => undefined)).rejects.toThrow(/Hugging Face.*Kuruluma devam et/s)
+    expect(ps.calls).toEqual(['status', 'env', 'clone', 'deps'])
+  })
+
+  it('Llama-3 lisansı kabul edilmemişse lisans sayfasını söyler; başka bir adım düşerse hangisi olduğunu', async () => {
+    settings.setSettings({ secrets: { huggingface: 'hf_test' } })
+    ps.status = { ...NONE, venv: true, torch: true, cloned: true, kimodo: true }
+    ps.codes = { token: 3 }
+    await expect(kimodoInstall(() => undefined)).rejects.toThrow(LLAMA_LICENSE_URL)
+
+    ps.calls = []
+    ps.status = NONE
+    ps.codes = { clone: 1 }
+    await expect(kimodoInstall(() => undefined)).rejects.toThrow(/Kimodo deposu \(NVIDIA\)” adımı başarısız \(kod 1\)/)
+    expect(ps.calls).toEqual(['status', 'env', 'clone'])
+  })
+
+  it('WSL yolunda tek tık yok (adımlar yönetici onayı ve yeniden başlatma ister)', async () => {
+    settings.setSettings({ kimodoBackend: 'wsl' })
+    await expect(kimodoInstall(() => undefined)).rejects.toThrow(/Yerel Windows/)
+    settings.setSettings({ kimodoBackend: 'native' })
+  })
+
+  it('ön denetim: ekran kartı, Hugging Face ve Blender', async () => {
+    ps.gpu = 'NVIDIA GeForce RTX 3070, 8192'
+    const a = await kimodoPrecheck()
+    expect(a.gpu).toEqual({ name: 'NVIDIA GeForce RTX 3070', vramGb: 8 })
+    expect(a).toMatchObject({ backend: 'native', huggingface: false, installed: false, needsGb: 30 })
+    expect(a.diskFreeGb).toBeGreaterThan(0)
+    ps.gpu = ''
+    settings.setSettings({ secrets: { huggingface: 'hf_test' } })
+    const b = await kimodoPrecheck()
+    expect(b.gpu).toBeUndefined()
+    expect(b.huggingface).toBe(true)
   })
 })

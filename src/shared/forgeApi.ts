@@ -315,10 +315,16 @@ export function createApi(b: ForgeBridge): ForgeApi {
       inspect: (url) => call('gradio:inspect', url),
       onLog: (cb) => b.on('backends:log', cb)
     },
+    needs: {
+      status: () => call('needs:status'),
+      check: (q) => call('needs:check', q)
+    },
     kimodo: {
       status: () => call('kimodo:status'),
       step: (step) => call('kimodo:step', step),
       logs: () => call('kimodo:logs'),
+      precheck: () => call('kimodo:precheck'),
+      install: () => call('kimodo:install'),
       suggest: (text, character) => call('kimodo:suggest', text, character),
       onLog: (cb) => b.on('kimodo:log', cb)
     },

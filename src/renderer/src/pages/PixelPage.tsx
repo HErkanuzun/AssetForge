@@ -40,12 +40,13 @@ import type { PixelDoc, PixelTag } from '../../../shared/types'
 import { forgeUrl, useStore } from '../store'
 import { Icon, type IconName } from '../components/icons'
 import { Empty, Modal, PageHead, confirmDialog } from '../components/overlay'
-import { AI_ENGINES, readEngine, saveEngine } from '../components/AiFill'
+import { readEngine, saveEngine } from '../components/AiFill'
 import { OpenWith } from '../components/OpenWith'
 import { AiSpriteDialog, TechniqueFields, readTech, techOptions, type Technique } from './PixelAi'
 import { FRAME_ROOM, MenuItem, MotionDialog, PxMenu, RampDialog, ResizeDialog, TagDialog, loadRgba } from './PixelTools'
 import '../sound.css'
 import '../pixel.css'
+import { engineOptions } from '../needs'
 
 type Tool = 'pencil' | 'eraser' | 'fill' | 'line' | 'rect' | 'dither' | 'shade' | 'picker' | 'move'
 const TOOLS: { id: Tool; icon: IconName; label: string; key: string }[] = [
@@ -1449,7 +1450,7 @@ function PaletteDialog(props: { open: boolean; onClose: () => void; onApply: (co
                 saveEngine(e.target.value as AiEngine)
               }}
             >
-              {AI_ENGINES.map((e) => (
+              {engineOptions().map((e) => (
                 <option key={e.value} value={e.value}>
                   {e.label}
                 </option>

@@ -34,9 +34,10 @@ import type { DrumLane, DrumVoice, LoopPattern, MixTrack, SynthLane, SynthNote, 
 import { useStore } from '../../store'
 import { Icon } from '../icons'
 import { Modal, confirmDialog } from '../overlay'
-import { AI_ENGINES, readEngine, saveEngine } from '../AiFill'
+import { readEngine, saveEngine } from '../AiFill'
 import { Knob } from './Controls'
 import { LoopPlayer, previewDrum, previewNote, renderLoop } from './loopsynth'
+import { engineOptions } from '../../needs'
 
 const HEAD_W = 232
 const cellW = (steps: number) => (steps === 32 ? 28 : 48)
@@ -676,7 +677,7 @@ function LoopAiDialog(props: {
                 saveEngine(e.target.value as AiEngine)
               }}
             >
-              {AI_ENGINES.map((e) => (
+              {engineOptions().map((e) => (
                 <option key={e.value} value={e.value}>
                   {e.label}
                 </option>

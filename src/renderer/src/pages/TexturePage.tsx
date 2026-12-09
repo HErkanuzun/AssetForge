@@ -30,13 +30,14 @@ import type { TexDesign, TexParams, TexPattern, TexStop } from '../../../shared/
 import { useStore } from '../store'
 import { Icon } from '../components/icons'
 import { Modal, PageHead, confirmDialog } from '../components/overlay'
-import { AI_ENGINES, readEngine, saveEngine } from '../components/AiFill'
+import { readEngine, saveEngine } from '../components/AiFill'
 import { Knob } from '../components/sound/Controls'
 import { OpenWith } from '../components/OpenWith'
 import { TexPreview3D, type TexShape } from '../components/texture/TexPreview3D'
 import { computeTex, paint, toPng } from '../components/texture/texCompute'
 import '../sound.css'
 import '../texture.css'
+import { engineOptions } from '../needs'
 
 interface Draft {
   name: string
@@ -565,7 +566,7 @@ function TexAiDialog(props: { open: boolean; onClose: () => void; base: TexParam
                 saveEngine(e.target.value as AiEngine)
               }}
             >
-              {AI_ENGINES.map((e) => (
+              {engineOptions().map((e) => (
                 <option key={e.value} value={e.value}>
                   {e.label}
                 </option>

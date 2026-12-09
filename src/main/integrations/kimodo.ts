@@ -7,7 +7,7 @@
 // Üretimden önce ensureKimodo: kurulum eksikse ne eksik olduğunu söyler, kuruluysa kapalı servisi kendisi açar.
 import fs from 'node:fs'
 import path from 'node:path'
-import type { KimodoSetupStep, KimodoStatus } from '../../shared/types'
+import type { KimodoPrecheck, KimodoSetupStep, KimodoStatus } from '../../shared/types'
 import { getSecret, getSettings } from '../settings'
 import { resourcePath } from '../util'
 import { run, type LogFn } from './process'
@@ -197,6 +197,96 @@ export async function kimodoStep(step: string, log: LogFn): Promise<void> {
   }
   const r = await wsl(step, log, 3 * 60 * 60 * 1000)
   if (r.code !== 0) throw new Error(L(`Adım başarısız (${step}, kod ${r.code})`, `Step failed (${step}, code ${r.code})`))
+}
+
+// ── Tek tıkla kurulum ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Bu bilgisayarın Windows sürücüleri ve boş alanları (GB) */
+function drives(): { root: string; freeGb: number }[] {
+  if (process.platform !== 'win32') return []
+  const out: { root: string; freeGb: number }[] = []
+  for (const c of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {
+    const root = `${c}:\\`
+    if (!fs.existsSync(root)) continue
+    const gb = diskFreeGb(root)
+    if (gb !== undefined) out.push({ root, freeGb: gb })
+  }
+  return out
+}
+
+/** Kurulumdan önce: ekran kartı, disk, Hugging Face anahtarı, Blender; disk dar ise önerilen klasör */
+export async function kimodoPrecheck(): Promise<KimodoPrecheck> {
+  const s = getSettings()
+  const g = await run('nvidia-smi', ['--query-gpu=name,memory.total', '--format=csv,noheader,nounits'], { timeoutMs: 8000 }).catch(() => ({ code: -1, out: '' }))
+  const line = g.code === 0 ? g.out.split(/\r?\n/).find((l) => l.trim()) : undefined
+  const [gpuName, mem] = line ? line.split(',').map((x) => x.trim()) : []
+  const free = diskFreeGb(s.kimodoHome)
+  const installed = kimodoInstalled()
+  let suggestHome: KimodoPrecheck['suggestHome']
+  if (!installed && (free ?? 0) < KIMODO_NEEDS_GB) {
+    const best = drives()
+      .filter((d) => !s.kimodoHome.toUpperCase().startsWith(d.root.toUpperCase()))
+      .sort((a, b) => b.freeGb - a.freeGb)[0]
+    if (best && best.freeGb >= KIMODO_NEEDS_GB) suggestHome = { path: path.join(best.root, 'AssetForge', 'kimodo'), freeGb: best.freeGb }
+  }
+  return {
+    backend: s.kimodoBackend,
+    home: s.kimodoHome,
+    diskFreeGb: free,
+    needsGb: KIMODO_NEEDS_GB,
+    suggestHome,
+    gpu: gpuName ? { name: gpuName, vramGb: mem ? Math.round(Number(mem) / 1024) : undefined } : undefined,
+    huggingface: !!getSecret('huggingface'),
+    blender: !!s.blenderPath && fs.existsSync(s.blenderPath),
+    installed
+  }
+}
+
+/** Hugging Face Llama-3 lisans sayfası (token adımı erişim yoksa buraya yönlendirir) */
+export const LLAMA_LICENSE_URL = 'https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct'
+
+/**
+ * Eksik kurulum adımlarını sırayla çalıştırır ve servisi açar ("Kimodo'yu kur" düğmesi). Yapılmış adımlar atlanır, böylece
+ * yarıda kalan kurulum aynı düğmeyle devam eder. Hugging Face anahtarı yoksa büyük indirmeler yine yapılır ve anahtar
+ * adımında açık bir mesajla durur. Yerel Windows yolu içindir; WSL yolunda adımlar tek tek kurulur.
+ */
+export async function kimodoInstall(log: LogFn): Promise<void> {
+  const s = getSettings()
+  if (s.kimodoBackend !== 'native')
+    throw new Error(
+      L(
+        'Tek tıkla kurulum “Yerel Windows” yolu içindir. WSL2 + Docker yolunda adımları sırayla “Kur” ile çalıştırın.',
+        'One-click setup is for the “Native Windows” way. On the WSL2 + Docker way, run the steps one by one with “Install”.'
+      )
+    )
+  const st = await kimodoStatus()
+  const todo = st.steps.filter((x) => !x.done)
+  for (const [i, step] of todo.entries()) {
+    log(`▶ ${L(`Adım ${i + 1}/${todo.length}`, `Step ${i + 1}/${todo.length}`)}: ${step.label}`)
+    if (step.id === 'token' && !getSecret('huggingface'))
+      throw new Error(
+        L(
+          `Büyük indirmeler bitti; son olarak Hugging Face anahtarı gerekiyor. Ayarlar → Hesaplar ve API’den Hugging Face’i bağlayın, ${LLAMA_LICENSE_URL} sayfasında lisansı kabul edin, sonra “Kuruluma devam et”e basın.`,
+          `The big downloads are done; a Hugging Face key is needed last. Connect Hugging Face under Settings → Accounts and API, accept the license at ${LLAMA_LICENSE_URL}, then press “Continue setup”.`
+        )
+      )
+    const r = await native(step.id, log, 3 * 60 * 60 * 1000)
+    if (r.code === 0) continue
+    if (step.id === 'token' && r.code === 3)
+      throw new Error(
+        L(
+          `Hugging Face anahtarı Llama-3’e erişemiyor: ${LLAMA_LICENSE_URL} sayfasında aynı hesapla lisansı kabul edin (onay birkaç dakika sürebilir), sonra “Kuruluma devam et”e basın.`,
+          `The Hugging Face key cannot reach Llama-3: accept the license at ${LLAMA_LICENSE_URL} with the same account (approval can take a few minutes), then press “Continue setup”.`
+        )
+      )
+    throw new Error(
+      L(
+        `“${step.label}” adımı başarısız (kod ${r.code}). Aşağıdaki kurulum çıktısına bakın; “Kuruluma devam et” kaldığı yerden sürdürür.`,
+        `The “${step.label}” step failed (code ${r.code}). See the setup output below; “Continue setup” picks up where it stopped.`
+      )
+    )
+  }
+  log(L('✓ Kimodo kuruldu; servis açılıyor (ilk açılışta modeller iner)', '✓ Kimodo is installed; the service is starting (models download on the first start)'))
 }
 
 export async function kimodoLogs(): Promise<string> {

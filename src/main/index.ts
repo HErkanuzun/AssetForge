@@ -18,7 +18,9 @@ import { mcpStatus, mcpTest } from './agent/mcpClient'
 import { mcpServerRunning, mcpUrl, syncMcpServer } from './agent/mcpServer'
 import { oaTest } from './ai/openai'
 import { suggestPipeline } from '../shared/templates'
-import { kimodoLogs, kimodoSetupProblem, kimodoStatus, kimodoStep } from './integrations/kimodo'
+import { ensureKimodo, kimodoInstall, kimodoLogs, kimodoPrecheck, kimodoSetupProblem, kimodoStatus, kimodoStep } from './integrations/kimodo'
+import { assertNeeds, missingNeeds, needsReport } from './needs'
+import type { NeedsQuery } from '../shared/needs'
 import { comfyLocalLogs, comfyLocalStatus, comfyLocalStep, managedServer } from './integrations/comfy'
 import { discoverLocal, findServer, serverStates, testServer } from './integrations/comfyServers'
 import {
@@ -878,8 +880,17 @@ function registerIpc(): void {
 
   // Kimodo (NVIDIA hareket üretimi)
   handle('kimodo:status', () => kimodoStatus())
+  // Gereksinimler: iş başlamadan önce neyin eksik olduğu (shared/needs.ts)
+  handle('needs:status', () => needsReport())
+  handle('needs:check', (q: NeedsQuery) => missingNeeds(loadProject(dir()), q ?? {}))
   handle('kimodo:step', (step: string) => kimodoStep(step, (line) => emit('kimodo:log', line)))
   handle('kimodo:logs', () => kimodoLogs())
+  handle('kimodo:precheck', () => kimodoPrecheck())
+  handle('kimodo:install', async () => {
+    const log = (line: string) => emit('kimodo:log', line)
+    await kimodoInstall(log)
+    await ensureKimodo(undefined, log)
+  })
   handle('kimodo:suggest', async (text: string, character: string) => {
     const { data, usd } = await suggestMotion(loadProject(dir()).bible, text, character)
     return { ...data, usd }
@@ -1192,7 +1203,10 @@ app.whenReady().then(() => {
   initRemote({
     cloudOn: () => getSettings().cloudSync !== false,
     prepare: prepareCloudProject,
-    start: (p, d, pl, ids) => runner.start(p, d, pl, ids, { group: 'web', external: sameDir(d, getSettings().projectDir) ? undefined : p.name }),
+    start: (p, d, pl, ids) => {
+      assertNeeds(p, { pipelineIds: [pl] })
+      return runner.start(p, d, pl, ids, { group: 'web', external: sameDir(d, getSettings().projectDir) ? undefined : p.name })
+    },
     finished: (d, done) => {
       // Açık proje değilse asset durumlarını arayüz yazamaz: dosyaya burada yazılır (açıksa arayüz yazdı ve kaydetti)
       if (done.length && !sameDir(d, getSettings().projectDir)) {

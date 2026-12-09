@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { UeAuditReport } from '../shared/ueAudit'
+import type { NeedsQuery, NeedsReport, NeedState } from '../shared/needs'
 import type {
   PixelDoc,
   FlipbookMeta,
@@ -47,6 +48,7 @@ import type {
   ImportResult,
   Job,
   KimodoStatus,
+  KimodoPrecheck,
   Project,
   SettingsPatch,
   SettingsPublic,
@@ -537,10 +539,19 @@ export interface ForgeApi {
     inspect(url: string): Promise<GradioEndpointInfo[]>
     onLog(cb: (m: { id: string; line: string }) => void): () => void
   }
+  /** Gereksinimler: bu bilgisayarda neyin kurulu / bağlı olduğu ve bir hattın neyi eksik (shared/needs.ts) */
+  needs: {
+    status(): Promise<NeedsReport>
+    check(q: NeedsQuery): Promise<NeedState[]>
+  }
   kimodo: {
     status(): Promise<KimodoStatus>
     step(step: string): Promise<void>
     logs(): Promise<string>
+    /** "Kimodo'yu kur" öncesi: ekran kartı, disk, Hugging Face, Blender */
+    precheck(): Promise<KimodoPrecheck>
+    /** Eksik adımları sırayla kurar ve servisi açar (günlük kimodo:log ile akar) */
+    install(): Promise<void>
     suggest(text: string, character: string): Promise<{ segments: AnimSegment[]; loop: boolean; name: string; usd: number }>
     onLog(cb: (line: string) => void): () => void
   }

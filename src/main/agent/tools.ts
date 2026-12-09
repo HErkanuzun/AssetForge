@@ -8,6 +8,7 @@ import { designMarkdown } from '../../shared/design'
 import { suggestPipeline } from '../../shared/templates'
 import type { Runner } from '../engine/runner'
 import { kimodoSetupProblem, kimodoStatus } from '../integrations/kimodo'
+import { missingNeeds, missingText } from '../needs'
 import { discoverUe, runInUe } from '../integrations/ue'
 import { listBriefs, listJobs, loadBrief, loadProject, saveProject } from '../project'
 import { ANIM_SYSTEMS, animSystemInfo, newAnimSystem, stylePrompt } from '../../shared/animSystems'
@@ -538,6 +539,9 @@ export function builtinTools(): AgentTool[] {
         ),
       run: async (ctx, d) => {
         const p = loadProject(ctx.dir)
+        // Eksik kurulumla iş kuyruğa girip yarıda düşmesin: ne eksikse söylenir
+        const miss = missingText(missingNeeds(p, { pipelineIds: [d.pipelineId] }))
+        if (miss) return miss
         const jobs = ctx.runner.start(p, ctx.dir, d.pipelineId, d.assetIds)
         return `${L('Başladı', 'Started')}: ${jobs.map((j) => `${j.id} (${j.assetName})`).join(', ')}`
       }
@@ -652,6 +656,8 @@ export function builtinTools(): AgentTool[] {
             pipelineId: 'tpl_anim_kimodo'
           })
         })
+        const miss = missingText(missingNeeds(p, { pipelineIds: ['tpl_anim_kimodo'] }))
+        if (miss) return L(`Animasyon ${id} oluşturuldu ama üretilmedi.\n`, `Animation ${id} was created but not generated.\n`) + miss
         const jobs = ctx.runner.start(p, ctx.dir, 'tpl_anim_kimodo', [id])
         return L(`Animasyon ${id} oluşturuldu, iş ${jobs[0].id} başladı.`, `Animation ${id} created, job ${jobs[0].id} started.`)
       }

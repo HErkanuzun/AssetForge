@@ -40,6 +40,39 @@ export default function QuickConnect() {
   const [group, setGroup] = useState<CatalogGroup | 'all'>('all')
   const groups = useMemo(() => CATALOG_GROUPS(), [])
   const all = useMemo(() => CATALOG(), [])
+  /** Başka bir sayfadaki "Bağla" düğmesinden gelindi: o servisin kartı gösterilip vurgulanır */
+  const [focus, setFocus] = useState('')
+
+  useEffect(() => {
+    const show = (service: string) => {
+      const e = all.find((x) => x.connect === service && x.status === 'ready')
+      if (!e) return
+      setQ('')
+      setGroup('all')
+      setFocus(e.id)
+      window.setTimeout(() => document.getElementById(`qc-${e.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150)
+      window.setTimeout(() => setFocus(''), 2600)
+    }
+    try {
+      const pending = sessionStorage.getItem('forge.qcFocus')
+      if (pending) {
+        sessionStorage.removeItem('forge.qcFocus')
+        show(pending)
+      }
+    } catch {
+      /* depolama kapalı */
+    }
+    const on = (ev: Event) => {
+      try {
+        sessionStorage.removeItem('forge.qcFocus')
+      } catch {
+        /* depolama kapalı */
+      }
+      show(String((ev as CustomEvent).detail ?? ''))
+    }
+    window.addEventListener('forge:qc-focus', on)
+    return () => window.removeEventListener('forge:qc-focus', on)
+  }, [all])
 
   useEffect(
     () =>
@@ -107,7 +140,7 @@ export default function QuickConnect() {
     const mine = e.connect && ev?.service === e.connect && from === e.id ? ev : null
     const active = !!e.connect && busy === e.connect && from === e.id
     return (
-      <div key={e.id} className={`qc-card st-${e.status} ${on ? 'on' : ''} ${active ? 'active' : ''}`}>
+      <div key={e.id} id={`qc-${e.id}`} className={`qc-card st-${e.status} ${on ? 'on' : ''} ${active ? 'active' : ''} ${focus === e.id ? 'focus' : ''}`}>
         <div className="qc-head">
           <div className="qc-name">
             <b>{e.name}</b>

@@ -51,13 +51,14 @@ import type { UiDesign, UiEvent, UiMotion, UiPalette, UiShape, UiSoundSet, UiThe
 import { useStore } from '../store'
 import { Icon } from '../components/icons'
 import { Modal, PageHead, confirmDialog } from '../components/overlay'
-import { AI_ENGINES, readEngine, saveEngine } from '../components/AiFill'
+import { readEngine, saveEngine } from '../components/AiFill'
 import { Knob } from '../components/sound/Controls'
 import { computeMusic } from '../components/music/musicCompute'
 import UiPreview, { type Skin } from '../components/uistudio/Preview'
 import '../sound.css'
 import '../texture.css'
 import '../uistudio.css'
+import { engineOptions } from '../needs'
 
 interface Draft {
   name: string
@@ -825,7 +826,7 @@ function UiAiDialog(props: { open: boolean; onClose: () => void; base: UiTheme; 
                 saveEngine(e.target.value as AiEngine)
               }}
             >
-              {AI_ENGINES.map((e) => (
+              {engineOptions().map((e) => (
                 <option key={e.value} value={e.value}>
                   {e.label}
                 </option>

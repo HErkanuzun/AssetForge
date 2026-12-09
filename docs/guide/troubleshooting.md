@@ -47,10 +47,15 @@ see it with an older version, restart the editor.
 **ComfyUI step fails with missing models.** Open Settings → Local tools: the workflow library shows which
 servers have the models each workflow needs, and the ready-made pack can download them.
 
+**A window says setup is missing before a run.** The pipeline uses something that is not connected or
+installed yet; the window says what it is for. Press its button to set it up, or **Start anyway**. See
+[Before a run](pipelines.md#before-a-run-what-it-needs).
+
 **Kimodo does not start.** It needs an NVIDIA GPU with CUDA, about 25 GB of disk and a Hugging Face token
-with the Llama-3 license accepted. The Animation page shows each setup step and the service log. "Kimodo is not
-installed on this computer yet" lists the steps that are missing: finish them in the **NVIDIA Kimodo** box
-(on *Systems*, press **Show setup**).
+with the Llama-3 license accepted. On the Animation page press **Install Kimodo**: the **NVIDIA Kimodo** box
+checks these first, then installs everything with one button and shows the output. If the Hugging Face step
+stops, accept the license on the Llama-3 page with the same account (approval can take a few minutes) and press
+**Continue setup**.
 
 **An update does not appear.** The check runs 15 seconds after start and once a day; press **Check now** in
 Settings → About → Updates. The portable version does not update itself.

@@ -1,4 +1,4 @@
-<!-- source: f42c2eefc6 (guide/animation.md) -->
+<!-- source: b8996f25f6 (guide/animation.md) -->
 # Animasyon
 
 AssetForge, ekran kartınızda yerel olarak çalışan **NVIDIA Kimodo** ile metinden insan hareketi üretir ve klip
@@ -6,16 +6,25 @@ setlerini eksiksiz Unreal animasyon sistemlerine dönüştürür.
 
 ## Kimodo'yu kurun {#set-up-kimodo}
 
-**Animasyon**'u açın. Hizmet paneli Kimodo'yu kurar (varsayılan olarak Python + CUDA ile doğrudan Windows'ta, ya
-da WSL'de), modelleri indirir (yaklaşık 25 GB; Ayarlar → Animasyon altında büyük bir diske taşıyın) ve hizmeti
-başlatır. Kimodo bir Llama-3 metin kodlayıcısı kullanır; bu yüzden bir Hugging Face belirtecine ihtiyacınız var
-ve Llama-3 lisansını bir kez kabul etmelisiniz (Ayarlar → Hesaplar ve API bağlantıyı gösterir).
+**Animasyon**'u açın. Kimodo kurulana kadar iki sekmenin de üstündeki şerit bunu söyler; şeritteki
+**Kimodo'yu kur**'a basın. **NVIDIA Kimodo** kutusu bir şey indirmeden önce bu bilgisayarı denetler:
 
-Kimodo kurulana kadar sayfa neyin eksik olduğunu yazar: *Tek klipler*'de **Üret**'in altında, *Sistemler*'de ise
-üstteki **Kurulumu göster** şeridinde. Adımlar bitmeden hiçbir şey kuyruğa girmez. Kurulum klasörünün diskinde
-30 GB'tan az boş yer varsa panel kurmadan önce uyarır; önce klasörü taşıyın. Kimodo kurulduktan sonra **Başlat**'a
-basmanız gerekmez: üretim servisi kendisi açar ve hazır olmasını bekler (ilk açılışta modeller iner, birkaç dakika
-sürebilir).
+- **Ekran kartı:** Kimodo CUDA'lı bir NVIDIA kartı ister (kutu kartın adını ve belleğini gösterir).
+- **Disk:** kurulum yaklaşık 25 GB tutar. Kurulum klasörünün sürücüsünde 30 GB'tan az boş yer varsa bir düğme
+  klasörü en çok boş yeri olan sürücüye tek tıkla taşır (örneğin *D: diskine kur*).
+- **Hugging Face:** Kimodo bir Llama-3 metin kodlayıcısı kullanır; bu yüzden Llama-3 lisansı bir kez kabul
+  edilmiş bir Hugging Face anahtarı ister. **Bağla** anahtar sayfasını, **Lisans** lisans sayfasını açar.
+- **Blender:** üretilen hareket Unreal için Blender'da FBX'e çevrilir.
+
+Sonra **Kimodo'yu kur**'a basın. Tek düğme Python ve PyTorch'u, NVIDIA'nın Kimodo deposunu ve bağımlılıklarını
+kurar, Hugging Face erişimini denetler ve servisi açar; çıktı aşağıda görünür ve bağlantınıza göre 15–40 dakika
+sürer. Büyük indirmeler Hugging Face anahtarını beklemez: anahtar yoksa kurulum son adımda durur ve ne yapılacağını
+söyler. Kurulum herhangi bir nedenle durursa aynı düğme **Kuruluma devam et** olur ve kaldığı yerden sürdürür.
+Tek tek adımlar ileri kullanım için düğmenin altında durur; WSL2 + Docker yolunda (Ayarlar → Animasyon) onları
+sırayla kurarsınız.
+
+Kimodo kurulmadan hiçbir şey kuyruğa girmez. Kurulduktan sonra **Başlat**'a basmanız gerekmez: üretim servisi
+kendisi açar ve hazır olmasını bekler (ilk açılışta modeller iner, birkaç dakika sürebilir).
 
 ## Tek klipler {#single-clips}
 

@@ -2528,6 +2528,72 @@ select.input {
 .qc-card.active {
   border-color: var(--accent);
 }
+.qc-card.focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: box-shadow 0.3s;
+}
+
+/* Eksik kurulum: hat başlamadan önceki pencere ve stüdyo şeridi (components/Needs.tsx) */
+.need-list {
+  display: grid;
+  gap: 8px;
+}
+.need-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+}
+.need-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn);
+}
+.need-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+.need-why {
+  margin-top: 2px;
+  color: #d9b77a;
+}
+.need-row > .btn {
+  flex: none;
+}
+.needs-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 12px 12px 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warn) 7%, transparent);
+}
+.needs-bar > svg {
+  flex: none;
+  color: var(--warn);
+}
+.needs-bar-text {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+.needs-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .qc-head {
   display: flex;
   align-items: flex-start;

@@ -10,6 +10,7 @@ import { isCloudMode } from '../cloud/DesktopNote'
 import { useStore } from '../store'
 import { Icon } from './icons'
 import { Modal } from './overlay'
+import { engineFor, engineOptions } from '../needs'
 
 /** Metin üreten motor seçimi (Oyun Tasarımı, Oyun Verisi, Yapay zekâyla doldur). Adlar kısa: dar seçicide kesilmesin */
 export const AI_ENGINES: { value: AiEngine; label: string }[] = [
@@ -21,13 +22,16 @@ export const AI_ENGINES: { value: AiEngine; label: string }[] = [
 const ENGINE_KEY = 'forge.ai.engine'
 const ASK_KEY = 'forge.ai.ask'
 
+/** Kayıtlı motor; bu bilgisayarda hazır değilse (ör. Claude Code kurulu değil) hazır olan ilki seçili gelir */
 export function readEngine(): AiEngine {
+  let saved: AiEngine = 'claude-code'
   try {
     const v = localStorage.getItem(ENGINE_KEY) ?? localStorage.getItem('forge.design.engine')
-    return AI_ENGINES.some((e) => e.value === v) ? (v as AiEngine) : 'claude-code'
+    if (AI_ENGINES.some((e) => e.value === v)) saved = v as AiEngine
   } catch {
-    return 'claude-code'
+    /* depolama kapalı */
   }
+  return engineFor(saved)
 }
 function readAsk(): boolean {
   try {
@@ -200,7 +204,7 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
           save(ENGINE_KEY, e.target.value)
         }}
       >
-        {AI_ENGINES.map((e) => (
+        {engineOptions().map((e) => (
           <option key={e.value} value={e.value}>
             {e.label}
           </option>

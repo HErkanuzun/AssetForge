@@ -12,6 +12,7 @@ import { useAssetMenu } from '../components/assetMenu'
 import { KIND_LABEL, applyAsset, assetSpec, assetsAddSpec, nextAssetIds, toAssets } from '../../../shared/aiForms'
 
 import { L, statusLabel } from '../../../shared/i18n'
+import { ensureNeeds } from '../needs'
 export { KIND_LABEL }
 
 export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs: () => void }) {
@@ -128,6 +129,7 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
   }
 
   const run = async () => {
+    if (!(await ensureNeeds({ pipelineIds: [runPipeline] }))) return
     await saveNow()
     const jobs = await window.forge.run.start(runPipeline, selectedAssets)
     toast(L(`${jobs.length} iş kuyruğa eklendi`, `${jobs.length} jobs queued`), 'ok')

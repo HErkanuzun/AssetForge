@@ -6,6 +6,8 @@ import ProductionPip from './components/ProductionPip'
 import { pipSession } from '../../shared/pipView'
 import { useAccount } from './components/AccountGate'
 import { ConfirmHost, Tip } from './components/overlay'
+import { NeedsHost } from './components/Needs'
+import { refreshNeeds } from './needs'
 import { ContextMenuHost } from './components/ContextMenu'
 import { PageBoundary } from './components/ErrorBoundary'
 import { settingsSectionOf } from './settingsLink'
@@ -121,6 +123,10 @@ const everyPage = () => true
 
 export default function App() {
   const { project, settings, jobs, toasts, deferredCount, closePending, me, readOnly, loadError, reload, toast } = useStore()
+  // Kurulum / bağlantı durumu: ayarlar değişince (anahtar, Blender yolu, sağlayıcı …) yeniden sorulur
+  useEffect(() => {
+    if (settings) void refreshNeeds()
+  }, [settings])
   const [projectsOpen, setProjectsOpen] = useState(false)
   // Tarayıcıdan bağlanan editör/izleyici Ayarlar'ı görmez
   const canSettings = !me || me.role === 'owner'
@@ -632,6 +638,7 @@ export default function App() {
         {cloud && <CloudProjectsModal open={projectsOpen} onClose={() => setProjectsOpen(false)} />}
         <CommandPalette open={cmdk} onClose={() => setCmdk(false)} commands={commands} />
         <ConfirmHost />
+        <NeedsHost />
         <ContextMenuHost />
         {!cloud && <GuestNudge />}
         <div className="toasts">

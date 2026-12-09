@@ -42,13 +42,14 @@ import type { MusicCue, MusicLayer, MusicLead, MusicMode, MusicParams } from '..
 import { useStore } from '../store'
 import { Icon } from '../components/icons'
 import { Modal, PageHead, confirmDialog } from '../components/overlay'
-import { AI_ENGINES, readEngine, saveEngine } from '../components/AiFill'
+import { readEngine, saveEngine } from '../components/AiFill'
 import { Knob } from '../components/sound/Controls'
 import { computeMusic } from '../components/music/musicCompute'
 import type { MusicResult } from '../components/music/musicWorker'
 import '../sound.css'
 import '../texture.css'
 import '../music.css'
+import { engineOptions } from '../needs'
 
 interface Draft {
   name: string
@@ -839,7 +840,7 @@ function MusicAiDialog(props: { open: boolean; onClose: () => void; base: MusicP
                 saveEngine(e.target.value as AiEngine)
               }}
             >
-              {AI_ENGINES.map((e) => (
+              {engineOptions().map((e) => (
                 <option key={e.value} value={e.value}>
                   {e.label}
                 </option>

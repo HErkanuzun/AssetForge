@@ -33,6 +33,8 @@ import { AgentTrust } from '../components/AgentTrust'
 import { useAccount } from '../components/AccountGate'
 
 import { L } from '../../../shared/i18n'
+import { ensureNeeds } from '../needs'
+import { NeedsBar } from '../components/Needs'
 const nodeTypes = { forge: ForgeNode }
 
 const portType = (nodeType: string | undefined, port: string | null | undefined, dir: 'in' | 'out') => {
@@ -423,6 +425,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
           {cloud ? <Icon name="monitor" size={15} /> : '▶'} {cloud ? L('Masaüstünde üret', 'Produce on desktop') : L('Çalıştır', 'Run')}
         </button>
       </div>
+      <NeedsBar pipelines={[pipeline.id]} title={L('Bu hat için kurulum eksik', 'Setup is missing for this pipeline')} />
       <p className="pl-desc muted">{pipeline.description}</p>
 
       <div className="pl-body">
@@ -543,6 +546,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
               void remote.refresh()
               return
             }
+            if (!(await ensureNeeds({ pipelineIds: [pipelineId] }))) return
             const started = await window.forge.run.start(pipelineId, ids)
             toast(L(`${started.length} iş başladı`, `${started.length} jobs started`), 'ok')
             setJobId(started[0]?.id ?? '')

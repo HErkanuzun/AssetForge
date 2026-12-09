@@ -1556,6 +1556,21 @@ export interface KimodoSetupStep {
   hint?: string
 }
 
+/** "Kimodo'yu kur" öncesi denetim (main/integrations/kimodo.ts kimodoPrecheck) */
+export interface KimodoPrecheck {
+  backend: 'native' | 'wsl'
+  home: string
+  diskFreeGb?: number
+  needsGb: number
+  /** Kurulum klasörünün diski dar: boş yeri en bol sürücüde önerilen klasör */
+  suggestHome?: { path: string; freeGb: number }
+  /** NVIDIA ekran kartı (nvidia-smi); yoksa Kimodo çalışmaz */
+  gpu?: { name: string; vramGb?: number }
+  huggingface: boolean
+  blender: boolean
+  installed: boolean
+}
+
 export interface KimodoStatus {
   backend: 'native' | 'wsl'
   steps: KimodoSetupStep[]

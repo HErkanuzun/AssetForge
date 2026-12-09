@@ -12,8 +12,9 @@ import type { PixelDoc } from '../../../shared/types'
 import { forgeUrl, useStore } from '../store'
 import { Icon } from '../components/icons'
 import { Modal } from '../components/overlay'
-import { AI_ENGINES, readEngine, saveEngine } from '../components/AiFill'
+import { readEngine, saveEngine } from '../components/AiFill'
 import { MiniAnim, loadRgba } from './PixelTools'
+import { engineOptions } from '../needs'
 
 // ---------------------------------------------------------------------------
 // Pikselleştirme teknikleri (yapay zekâ görseli ve içe aktarma ortak)
@@ -274,7 +275,7 @@ export function AiSpriteDialog(props: {
                   saveEngine(e.target.value as AiEngine)
                 }}
               >
-                {AI_ENGINES.map((e) => (
+                {engineOptions().map((e) => (
                   <option key={e.value} value={e.value}>
                     {e.label}
                   </option>

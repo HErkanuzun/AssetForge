@@ -29,11 +29,11 @@ import { useStore } from '../store'
 import { umgPlan, type UmgAction, type UmgPlan, type UmgResult } from '../../../shared/umg'
 import { GENRES, applyGenre, genreById, type GenreId } from '../../../shared/genres'
 import { Fold, filled } from '../components/Fold'
-import { AI_ENGINES } from '../components/AiFill'
 import '../design.css'
 import { DEVICES, previewMeasures, ScreenPreview, type PreviewDevice } from '../components/ScreenPreview'
 
 import { L } from '../../../shared/i18n'
+import { engineFor, engineOptions } from '../needs'
 /** Tür başlangıç şablonu: boş tasarım alanlarını, başlangıç asset'lerini ve örnek oyun verisini doldurur */
 function GenreCard() {
   const { project, update, toast } = useStore()
@@ -332,7 +332,7 @@ function hasContent(section: DesignSection, d: GameDesign): boolean {
 function AiBar({ section, design, onResult }: { section: DesignSection; design: GameDesign; onResult: (d: Partial<GameDesign>) => void }) {
   const { project, toast } = useStore()
   const [text, setText] = useState('')
-  const [engine, setEngine] = useState<Engine>(() => readPref<Engine>('forge.design.engine', 'claude-code'))
+  const [engine, setEngine] = useState<Engine>(() => engineFor(readPref<Engine>('forge.design.engine', 'claude-code')))
   const filled = hasContent(section, design)
   const run = async () => {
     if (
@@ -372,7 +372,7 @@ function AiBar({ section, design, onResult }: { section: DesignSection; design: 
                 setEngine(v as Engine)
                 writePref('forge.design.engine', v)
               }}
-              options={AI_ENGINES}
+              options={engineOptions()}
             />
           </Field>
         </div>

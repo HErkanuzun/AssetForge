@@ -7,6 +7,7 @@ import { useStore } from '../store'
 import { AsyncButton, Field, NumberInput, Select, Toggle } from './ui'
 
 import { L } from '../../../shared/i18n'
+import { ensureNeeds } from '../needs'
 export default function BatchDialog({ assetIds, onClose, onStarted }: { assetIds: string[]; onClose: () => void; onStarted: () => void }) {
   const { project, toast, saveNow } = useStore()
   const [pipelineId, setPipelineId] = useState('')
@@ -48,6 +49,7 @@ export default function BatchDialog({ assetIds, onClose, onStarted }: { assetIds
   const runnable = (plan?.items.length ?? 0) - skipped.length
 
   const start = async () => {
+    if (!(await ensureNeeds({ assetIds, pipelineId: pipelineId || undefined }))) return
     await window.forge.batch.start(assetIds, { name, budgetUsd: budget ?? 0, useCache, skipDone, pipelineId: pipelineId || undefined })
     toast(L(`Toplu üretim başladı: ${runnable} asset`, `Batch run started: ${runnable} assets`), 'ok')
     onStarted()

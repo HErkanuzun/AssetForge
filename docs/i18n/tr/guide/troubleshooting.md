@@ -1,4 +1,4 @@
-<!-- source: 27daacc97d (guide/troubleshooting.md) -->
+<!-- source: 20225bc8e5 (guide/troubleshooting.md) -->
 # Sorun giderme
 
 ## Sorun bildirme {#report-a-problem}
@@ -50,10 +50,14 @@ topluyor. Daha eski bir sürümde görürseniz editörü yeniden başlatın.
 **ComfyUI adımı eksik modeller yüzünden başarısız oluyor.** Ayarlar → Yerel araçlar'ı açın: iş akışı kütüphanesi
 her iş akışının gerektirdiği modellerin hangi sunucularda olduğunu gösterir; hazır paket onları indirebilir.
 
+**Bir pencere çalıştırmadan önce kurulumun eksik olduğunu söylüyor.** Hat henüz bağlanmamış ya da kurulmamış bir
+şey kullanıyor; pencere onun ne işe yaradığını yazar. Kurmak için düğmesine basın ya da **Yine de başlat**'ı
+seçin. Bkz. [Çalışmadan önce](pipelines.md#before-a-run-what-it-needs).
+
 **Kimodo başlamıyor.** CUDA'lı bir NVIDIA ekran kartı, yaklaşık 25 GB disk ve Llama-3 lisansı kabul edilmiş bir
-Hugging Face belirteci gerekir. Animasyon sayfası her kurulum adımını ve hizmet günlüğünü gösterir. "Kimodo bu
-bilgisayarda henüz kurulu değil" mesajı eksik adımları sayar: onları **NVIDIA Kimodo** kutusunda tamamlayın
-(*Sistemler*'de **Kurulumu göster**'e basın).
+Hugging Face belirteci gerekir. Animasyon sayfasında **Kimodo'yu kur**'a basın: **NVIDIA Kimodo** kutusu önce
+bunları denetler, sonra her şeyi tek düğmeyle kurar ve çıktıyı gösterir. Hugging Face adımı durursa aynı hesapla
+Llama-3 sayfasında lisansı kabul edin (onay birkaç dakika sürebilir) ve **Kuruluma devam et**'e basın.
 
 **Bir güncelleme görünmüyor.** Denetim açılıştan 15 saniye sonra ve günde bir kez çalışır; Ayarlar → Hakkında →
 Güncellemeler'de **Şimdi denetle**'ye basın. Taşınabilir sürüm kendini güncellemez.
