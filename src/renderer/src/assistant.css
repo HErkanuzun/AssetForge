@@ -232,6 +232,57 @@
   width: 100%;
   min-width: 0;
 }
+.prov-cli {
+  grid-template-columns: 1fr 1.5fr 1.1fr auto;
+}
+.prov-key .input {
+  flex: 1;
+}
+.llm-card {
+  container-type: inline-size;
+}
+.llm-roles {
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+}
+.llm-roles > .input {
+  width: 100%;
+  min-width: 0;
+}
+.llm-roles > .role-note {
+  grid-column: 2;
+}
+/* Dar ayar sütununda (Yapımcı açık) beş sütun anahtar alanını "API a" kadar daraltıyordu: satır ikiye bölünür */
+@container (max-width: 640px) {
+  .prov {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .prov > b,
+  .prov-claude > .prov-key,
+  .prov-claude > .muted,
+  .prov-cli > .muted,
+  .prov-cli > .input,
+  .prov-custom > .input,
+  .prov-custom > .row:has(> .input) {
+    grid-column: 1 / -1;
+  }
+  .prov-claude > .chip {
+    justify-self: end;
+  }
+  .prov-claude > .btn {
+    justify-self: start;
+  }
+  .llm-roles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .llm-roles > .role-note {
+    grid-column: 1;
+  }
+  .llm-roles > span:not(.role-note) {
+    margin-top: 6px;
+  }
+}
 .presets {
   display: flex;
   gap: 6px;

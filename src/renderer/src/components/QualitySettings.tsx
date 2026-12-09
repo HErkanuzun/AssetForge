@@ -175,8 +175,8 @@ export default function QualitySettingsPanel() {
       <Card
         title={L('Yapay zekâ ile ayarla', 'Set it up with AI')}
         desc={L(
-          'Ne istediğinizi anlatın; Claude aşağıdaki ayarları değiştirmeyi önerir. Uygulamadan önce neyin değişeceğini görürsünüz.',
-          'Describe what you want; Claude suggests changes to the settings below. You see what will change before applying.'
+          'Ne istediğinizi anlatın; yapay zekâ aşağıdaki ayarları değiştirmeyi önerir. Uygulamadan önce neyin değişeceğini görürsünüz.',
+          'Describe what you want; the AI suggests changes to the settings below. You see what will change before applying.'
         )}
       >
         <div className="gen">
@@ -260,7 +260,7 @@ export default function QualitySettingsPanel() {
                 <span className="qa-kind" role="cell">
                   <Icon name={k[kind].icon} size={15} /> {k[kind].label}
                 </span>
-                <span role="cell" className="qa-stop">
+                <span role="cell" className="qa-stop" data-label={L('Art arda hata', 'Failures in a row')}>
                   <button type="button" className="btn ghost icon-only" aria-label={L('Azalt', 'Decrease')} disabled={r.stopAfter <= 0} onClick={() => setRule(kind, { stopAfter: r.stopAfter - 1 })}>
                     −
                   </button>
@@ -269,7 +269,7 @@ export default function QualitySettingsPanel() {
                     +
                   </button>
                 </span>
-                <span role="cell">
+                <span role="cell" data-label={L('Eşik', 'Threshold')}>
                   <select
                     className="input"
                     value={r.minScore === undefined ? '' : String(r.minScore)}
@@ -282,7 +282,7 @@ export default function QualitySettingsPanel() {
                     ))}
                   </select>
                 </span>
-                <span role="cell">
+                <span role="cell" data-label={L('Yeniden deneme', 'Retries')}>
                   <select className="input" value={r.retries === undefined ? '' : String(r.retries)} onChange={(e) => setRule(kind, { retries: e.target.value ? Number(e.target.value) : undefined })}>
                     {retryOpts.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -291,7 +291,7 @@ export default function QualitySettingsPanel() {
                     ))}
                   </select>
                 </span>
-                <span role="cell">
+                <span role="cell" data-label={L('Tutmazsa', 'If not met')}>
                   <select className="input" value={r.onFail ?? ''} onChange={(e) => setRule(kind, { onFail: (e.target.value || undefined) as QualityRule['onFail'] })}>
                     {failOpts.map((o) => (
                       <option key={o.value} value={o.value}>

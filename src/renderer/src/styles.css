@@ -4275,9 +4275,35 @@ a.btn {
 @container (max-width: 620px) {
   .qa-row {
     grid-template-columns: 1fr 1fr;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
   }
   .qa-headrow {
     display: none;
+  }
+  .qa-kind {
+    grid-column: 1 / -1;
+  }
+  /* Sütun başlıkları gizlenince her seçici kendi etiketini taşır (yoksa üç seçici de yalnızca "Hattaki" der) */
+  .qa-row > [data-label] {
+    display: grid;
+    gap: 4px;
+  }
+  .qa-row > [data-label]::before {
+    content: attr(data-label);
+    font: 600 10.5px var(--font);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .qa-row > .qa-stop[data-label] {
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    align-items: center;
+  }
+  .qa-row > .qa-stop[data-label]::before {
+    grid-column: 1 / -1;
   }
 }
 

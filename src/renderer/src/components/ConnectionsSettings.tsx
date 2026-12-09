@@ -165,21 +165,19 @@ export function ModelSettings() {
     const u = use[role]
     if (!u.usable)
       return (
-        <span className="small" style={{ gridColumn: 2, color: 'var(--warn, #fbbf24)' }}>
+        <span className="small role-note" style={{ color: 'var(--warn, #fbbf24)' }}>
           {L('Bağlı bir yapay zekâ yok: anahtar girin ya da “Otomatik seç”e basın', 'No AI connected: enter a key or press “Pick automatically”')}
         </span>
       )
     if (u.used.id !== u.assigned.id)
       return (
-        <span className="small muted" style={{ gridColumn: 2 }}>
-          {L(`${u.assigned.name} kullanılamıyor; şu an ${u.used.name} çalışıyor`, `${u.assigned.name} is not usable; ${u.used.name} is running instead`)}
-        </span>
+        <span className="small muted role-note">{L(`${u.assigned.name} kullanılamıyor; şu an ${u.used.name} çalışıyor`, `${u.assigned.name} is not usable; ${u.used.name} is running instead`)}</span>
       )
     return null
   }
 
   return (
-    <section className="card">
+    <section className="card llm-card">
       <CardHead
         title={L('Sağlayıcılar', 'Providers')}
         desc={
@@ -196,7 +194,7 @@ export function ModelSettings() {
           </>
         }
       />
-      <div className="prov">
+      <div className="prov prov-claude">
         <b>Claude (Anthropic)</b>
         {s.hasKeys.anthropic ? (
           <span className="muted small">
@@ -223,7 +221,7 @@ export function ModelSettings() {
             )}
           </span>
         ) : (
-          <div className="row" style={{ gap: 6 }}>
+          <div className="row prov-key" style={{ gap: 6 }}>
             <input
               className="input"
               type="password"
@@ -255,7 +253,7 @@ export function ModelSettings() {
       {custom
         .filter((p) => p.kind === 'cli')
         .map((p) => (
-          <div key={p.id} className="prov" style={{ gridTemplateColumns: '1fr 1.5fr 1.1fr auto' }}>
+          <div key={p.id} className="prov prov-cli">
             <b>{p.name}</b>
             <span className="muted small">{L('bu bilgisayardaki CLI · kendi girişi, anahtar gerekmez', 'CLI on this computer · its own sign-in, no key needed')}</span>
             <input
@@ -278,7 +276,7 @@ export function ModelSettings() {
       {custom
         .filter((p) => p.kind !== 'cli')
         .map((p) => (
-          <div key={p.id} className="prov" style={{ gridTemplateColumns: '1fr 1.5fr 1.1fr 0.9fr auto' }}>
+          <div key={p.id} className="prov prov-custom">
             <input className="input" value={p.name} onChange={(e) => editProvider(p.id, { name: e.target.value })} title={L('Ad', 'Name')} />
             <input
               className="input"
@@ -339,7 +337,7 @@ export function ModelSettings() {
           {busy === 'auto' ? <span className="spinner" /> : <Icon name="wand" size={13} />} {L('Otomatik seç', 'Pick automatically')}
         </button>
       </div>
-      <div className="kv2" style={{ gridTemplateColumns: '190px 1fr', alignItems: 'center' }}>
+      <div className="kv2 llm-roles">
         <span>{L('Yapımcı asistanı', 'Producer assistant')}</span>
         <select className="input" value={s.llmRoles.assistant} onChange={(e) => setRole('assistant', e.target.value)}>
           {roleOpts}
