@@ -38,6 +38,16 @@ function Find-Uv {
   return $local
 }
 
+# Yerel aracı sessizce çalıştırır, çıkış kodunu döndürür. Windows PowerShell 5.1'de 'Stop' altında aracın stderr'e
+# yazdığı her satır (git'in "Cloning into…", uv'nin ilerlemesi) 2>&1 ile hata kaydına dönüşüp betiği durduruyordu;
+# başarı çıkış kodundan anlaşılır.
+function Invoke-Quiet([scriptblock]$Cmd) {
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { & $Cmd 2>&1 | Out-Null } finally { $ErrorActionPreference = $prev }
+  return $LASTEXITCODE
+}
+
 switch ($Step) {
   'env' {
     $uv = Find-Uv
@@ -57,10 +67,10 @@ switch ($Step) {
   'clone' {
     if (-not (Test-Path (Join-Path $Repo '.git'))) {
       Log 'kimodo indiriliyor…'
-      git clone --depth 1 https://github.com/nv-tlabs/kimodo.git $Repo 2>&1 | Out-Null
-      if ($LASTEXITCODE -ne 0) { throw 'git clone başarısız' }
+      $code = Invoke-Quiet { git clone --depth 1 https://github.com/nv-tlabs/kimodo.git $Repo }
+      if ($code -ne 0) { throw 'git clone başarısız' }
     } else {
-      git -C $Repo pull --ff-only 2>&1 | Out-Null
+      Invoke-Quiet { git -C $Repo pull --ff-only } | Out-Null
     }
     Log "depo hazır: $Repo"
   }
@@ -71,8 +81,8 @@ switch ($Step) {
     & $uv pip install --python $Py -e $Repo
     if ($LASTEXITCODE -ne 0) { throw 'kimodo kurulamadı' }
     # MotionCorrection (ayak kayması düzeltme) C++ derleyici ister; olmazsa servis son işlemeyi atlar
-    & $uv pip install --python $Py (Join-Path $Repo 'MotionCorrection') 2>&1 | Out-Null
-    if ($LASTEXITCODE -eq 0) { Log 'MotionCorrection kuruldu' } else { Log 'MotionCorrection kurulamadı (isteğe bağlı) — son işleme kapalı çalışır' }
+    $mc = Invoke-Quiet { & $uv pip install --python $Py (Join-Path $Repo 'MotionCorrection') }
+    if ($mc -eq 0) { Log 'MotionCorrection kuruldu' } else { Log 'MotionCorrection kurulamadı (isteğe bağlı) — son işleme kapalı çalışır' }
     & $Py -c "import kimodo; print('kimodo', 'ok')"
   }
   'token' {

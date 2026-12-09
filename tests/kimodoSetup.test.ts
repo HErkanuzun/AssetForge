@@ -133,6 +133,16 @@ describe('disk ve kurulum betiği', () => {
     expect(mk[0]).toMatch(/-notin @\('status', 'logs', 'stop'\)/)
     expect(ps1).toMatch(/\$env:UV_CACHE_DIR = Join-Path \$Root 'uv-cache'/)
   })
+
+  it('yerel araçların stderr çıktısı betiği durdurmaz (git clone "Cloning into…" ile düşüyordu)', () => {
+    // Windows PowerShell 5.1'de $ErrorActionPreference = 'Stop' altında "2>&1" stderr satırını hata kaydına çevirip
+    // betiği durdurur: yönlendirme yalnızca 'Continue' altında çalışan Invoke-Quiet içinde olmalı
+    const lines = fs.readFileSync(path.join(__dirname, '..', 'resources', 'kimodo', 'setup_native.ps1'), 'utf8').split(/\r?\n/)
+    const redirects = lines.filter((l) => !l.trim().startsWith('#') && l.includes('2>&1'))
+    expect(redirects).toHaveLength(1)
+    expect(redirects[0]).toMatch(/try \{ & \$Cmd 2>&1 \| Out-Null \}/)
+    expect(lines.some((l) => l.includes('Invoke-Quiet { git clone'))).toBe(true)
+  })
 })
 
 describe('tek tıkla kurulum (kimodoInstall)', () => {
