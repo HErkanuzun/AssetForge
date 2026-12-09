@@ -579,7 +579,8 @@ function RunDialog({
   const { project } = useStore()
   const [q, setQ] = useState('')
   const [ids, setIds] = useState<string[]>(preselected)
-  const assets = project!.assets.filter((a) => !q || `${a.id} ${a.name}`.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr'))).slice(0, 200)
+  const matches = project!.assets.filter((a) => !q || `${a.id} ${a.name}`.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')))
+  const assets = matches.slice(0, 200)
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -593,7 +594,18 @@ function RunDialog({
               <span className="mono">{a.id}</span> {a.name}
             </label>
           ))}
-          {!assets.length && <p className="muted">{L("Asset yok — önce Asset Listesi'nden içe aktarın.", 'No assets — import some in the Asset List first.')}</p>}
+          {!assets.length && (
+            <p className="muted" style={{ padding: '8px 10px' }}>
+              {project!.assets.length
+                ? L(`“${q}” ile eşleşen asset yok.`, `No asset matches “${q}”.`)
+                : L("Asset yok — önce Asset Listesi'nden içe aktarın.", 'No assets — import some in the Asset List first.')}
+            </p>
+          )}
+          {matches.length > assets.length && (
+            <p className="muted small" style={{ padding: '8px 10px' }}>
+              {L(`İlk ${assets.length} gösteriliyor (${matches.length} eşleşme) — aramayla daraltın.`, `Showing the first ${assets.length} of ${matches.length} — narrow it down with the search.`)}
+            </p>
+          )}
         </div>
         <div className="row between">
           <span className="muted">

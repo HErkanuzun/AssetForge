@@ -478,6 +478,11 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                 </div>
               ))}
               {!libList.length && <div className="dim small">{L('Kütüphane boş.', 'The library is empty.')}</div>}
+              {libList.length > 120 && (
+                <div className="dim small" style={{ gridColumn: '1 / -1' }}>
+                  {L(`İlk 120 gösteriliyor (${libList.length}) — aramayla daraltın.`, `Showing the first 120 of ${libList.length} — narrow it down with the search.`)}
+                </div>
+              )}
             </div>
           </aside>
         )}
