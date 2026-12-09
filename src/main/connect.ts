@@ -231,7 +231,7 @@ export async function verifyKey(service: KeyService, key: string): Promise<strin
   const fail = async (r: Response) => {
     const body = await r.text().catch(() => '')
     return r.status === 401 || r.status === 403
-      ? new KeyRejected('Anahtar reddedildi')
+      ? new KeyRejected(L('Anahtar reddedildi', 'The key was rejected'))
       : new Error(L(`Servis yanıtı ${r.status} ${body.slice(0, 120)}`, `Service replied ${r.status} ${body.slice(0, 120)}`))
   }
   switch (service) {
@@ -255,7 +255,7 @@ export async function verifyKey(service: KeyService, key: string): Promise<strin
       // Kısıtlı anahtar: geçerli ama abonelik okuma izni yok
       const body = await r.text().catch(() => '')
       if (body.includes('missing_permissions')) return L('ElevenLabs bağlandı (kısıtlı anahtar)', 'ElevenLabs connected (restricted key)')
-      throw r.status === 401 ? new KeyRejected('Anahtar reddedildi') : new Error(L(`Servis yanıtı ${r.status}`, `Service replied ${r.status}`))
+      throw r.status === 401 ? new KeyRejected(L('Anahtar reddedildi', 'The key was rejected')) : new Error(L(`Servis yanıtı ${r.status}`, `Service replied ${r.status}`))
     }
     case 'huggingface': {
       const r = await get('https://huggingface.co/api/whoami-v2', { Authorization: `Bearer ${key}` })
@@ -275,7 +275,8 @@ export async function verifyLlmKey(service: LlmKeyService, key: string): Promise
   if (!r.ok) {
     const body = await r.text().catch(() => '')
     // Gemini geçersiz anahtara 400 API_KEY_INVALID döner
-    if (r.status === 401 || r.status === 403 || /API_KEY_INVALID|API key not valid|invalid.api.key|Incorrect API key/i.test(body)) throw new KeyRejected('Anahtar reddedildi')
+    if (r.status === 401 || r.status === 403 || /API_KEY_INVALID|API key not valid|invalid.api.key|Incorrect API key/i.test(body))
+      throw new KeyRejected(L('Anahtar reddedildi', 'The key was rejected'))
     throw new Error(L(`Servis yanıtı ${r.status} ${body.slice(0, 120)}`, `Service replied ${r.status} ${body.slice(0, 120)}`))
   }
   const j = (await r.json().catch(() => ({}))) as { data?: { id?: string }[]; models?: { name?: string }[] }

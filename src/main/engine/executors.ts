@@ -628,10 +628,11 @@ ${bgLine}`
         )
       )
     ctx.log(
-      `Çıktılar: ${Object.entries(f)
-        .filter(([, v]) => v.length)
-        .map(([k, v]) => `${k} ×${v.length}`)
-        .join(', ')}`
+      L('Çıktılar: ', 'Outputs: ') +
+        Object.entries(f)
+          .filter(([, v]) => v.length)
+          .map(([k, v]) => `${k} ×${v.length}`)
+          .join(', ')
     )
     ctx.progress(100)
     return { outputs }
@@ -1213,7 +1214,12 @@ ${bgLine}`
       signal: ctx.signal
     })
     const s = res.stats
-    ctx.log(`Üçgen ${s.tris} (orijinal ${s.originalTris}) · ölçü ${s.dims.join('×')} m · UV ${s.hasUV ? 'var' : 'YOK'}${s.collisionHulls ? ` · ${s.collisionHulls} çarpışma parçası` : ''}`)
+    ctx.log(
+      L(
+        `Üçgen ${s.tris} (orijinal ${s.originalTris}) · ölçü ${s.dims.join('×')} m · UV ${s.hasUV ? 'var' : 'YOK'}${s.collisionHulls ? ` · ${s.collisionHulls} çarpışma parçası` : ''}`,
+        `Triangles ${s.tris} (original ${s.originalTris}) · size ${s.dims.join('×')} m · UVs ${s.hasUV ? 'yes' : 'NONE'}${s.collisionHulls ? ` · ${s.collisionHulls} collision hulls` : ''}`
+      )
+    )
     return {
       outputs: {
         model: { ...m, kind: 'model', file: res.file, glb: res.file.endsWith('.glb') ? res.file : undefined, meshyTaskId: undefined, previews: res.previews, stats: s }
@@ -1240,7 +1246,10 @@ ${bgLine}`
       log: ctx.log,
       signal: ctx.signal
     })
-    ctx.log(`PBR: ${Object.keys(r.files).join(', ')} · ${r.size.join('×')} px${r.seamless ? ` · döşenebilir yapıldı (dikiş ${r.seamBefore} → ${r.seamAfter})` : ''}`)
+    ctx.log(
+      `PBR: ${Object.keys(r.files).join(', ')} · ${r.size.join('×')} px` +
+        (r.seamless ? L(` · döşenebilir yapıldı (dikiş ${r.seamBefore} → ${r.seamAfter})`, ` · made tileable (seam ${r.seamBefore} → ${r.seamAfter})`) : '')
+    )
     ctx.progress(100)
     return { outputs: { image: { kind: 'image', files: [r.files.BaseColor, r.files.Normal], maps: r.files } } }
   },
@@ -1557,7 +1566,10 @@ ${bgLine}`
       })
       const g = subject.grid
       ctx.log(
-        `Modüler kit: ${subject.parts.length} parça → ${kitDest}${g ? ` · ızgara ${g.module} m (Unreal’da Grid Snap ${Math.round(g.module * 100)}), yükseklik ${g.height} m` : ''}${hasTex ? ` · materyal ${mi}` : ''}`
+        L(
+          `Modüler kit: ${subject.parts.length} parça → ${kitDest}${g ? ` · ızgara ${g.module} m (Unreal’da Grid Snap ${Math.round(g.module * 100)}), yükseklik ${g.height} m` : ''}${hasTex ? ` · materyal ${mi}` : ''}`,
+          `Modular kit: ${subject.parts.length} parts → ${kitDest}${g ? ` · grid ${g.module} m (Grid Snap ${Math.round(g.module * 100)} in Unreal), height ${g.height} m` : ''}${hasTex ? ` · material ${mi}` : ''}`
+        )
       )
     } else if (subject.kind === 'model') {
       const prefix = subject.rigged ? t.naming.skeletalMesh : t.naming.staticMesh
@@ -1658,7 +1670,12 @@ ${bgLine}`
           const name = `${tex}_Icon${size ? `_${size}` : ''}`
           items.push({ type: 'ui_texture', file: copy(f, name), name, dest: contentPath, pixel })
         })
-        ctx.log(`İkon: ${subject.files.length} boyut${ui.sizes ? ` (${ui.sizes.join(', ')} px)` : ''} → UI dokusu`)
+        ctx.log(
+          L(
+            `İkon: ${subject.files.length} boyut${ui.sizes ? ` (${ui.sizes.join(', ')} px)` : ''} → UI dokusu`,
+            `Icon: ${subject.files.length} size${subject.files.length === 1 ? '' : 's'}${ui.sizes ? ` (${ui.sizes.join(', ')} px)` : ''} → UI texture`
+          )
+        )
       } else if (ui.use === 'ui') {
         items.push({
           type: 'ui_texture',
@@ -1671,13 +1688,18 @@ ${bgLine}`
           height: ui.height,
           brush: ui.nine ? `SB_${base}` : ''
         })
-        ctx.log(`Arayüz öğesi: ${tex}${ui.nine ? ` + 9-slice fırça SB_${base} (kenarlar ${ui.nine.join('/')} px)` : ''}`)
+        ctx.log(
+          L(
+            `Arayüz öğesi: ${tex}${ui.nine ? ` + 9-slice fırça SB_${base} (kenarlar ${ui.nine.join('/')} px)` : ''}`,
+            `UI element: ${tex}${ui.nine ? ` + 9-slice brush SB_${base} (borders ${ui.nine.join('/')} px)` : ''}`
+          )
+        )
       } else if (ui.use === 'sprite') {
         items.push({ type: 'paper_sprite', file: copy(subject.files[0], tex), name: tex, dest: contentPath, sprite: `SPR_${base}`, pixel })
         ctx.log(`Paper2D sprite: SPR_${base}`)
       } else {
         items.push({ type: 'paper_tileset', file: copy(subject.files[0], tex), name: tex, dest: contentPath, tileset: `TS_${base}`, tile: ui.tile ?? 32, pixel })
-        ctx.log(`Paper2D tileset: TS_${base} (${ui.cols}×${ui.rows} karo, ${ui.tile} px)`)
+        ctx.log(L(`Paper2D tileset: TS_${base} (${ui.cols}×${ui.rows} karo, ${ui.tile} px)`, `Paper2D tileset: TS_${base} (${ui.cols}×${ui.rows} tiles, ${ui.tile} px)`))
       }
     } else if (subject.kind === 'image' && subject.maps && Object.keys(subject.maps).length) {
       // PBR seti → dokular + master materyalden instance (Height yalnız doku olarak gelir)
@@ -1722,7 +1744,7 @@ ${bgLine}`
     } else if (subject.kind === 'musicset') {
       const states = subject.states.map((st, i) => ({ file: copy(st.file, `${t.naming.sound}MUS_${base}_S${i}`), name: `${t.naming.sound}MUS_${base}_S${i}`, label: st.label }))
       items.push({ type: 'music_states', name: `MS_MUS_${base}`, dest: contentPath, file: '', states, bpm: subject.meta?.bpm ?? 0 })
-      ctx.log(`Uyarlanabilir müzik: ${states.map((x, i) => `${i}=${x.label}`).join(', ')} → MS_MUS_${base} (giriş: State)`)
+      ctx.log(L('Uyarlanabilir müzik: ', 'Adaptive music: ') + `${states.map((x, i) => `${i}=${x.label}`).join(', ')} → MS_MUS_${base} (` + L('giriş', 'input') + ': State)')
     } else {
       throw new Error(`Export desteklenmiyor: ${subject.kind}`)
     }

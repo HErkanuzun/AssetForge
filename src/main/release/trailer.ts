@@ -85,7 +85,7 @@ export async function buildTrailer(project: Project, projectDir: string, o: Trai
         const size = file ? fs.statSync(file).size : 0
         const secs = Math.round((Date.now() - t0) / 1000)
         if (s.rendering) {
-          progress(`Render sürüyor… ${secs} sn${size ? `, ${(size / 1e6).toFixed(1)} MB` : ''}`)
+          progress(L(`Render sürüyor… ${secs} sn`, `Rendering… ${secs} s`) + (size ? `, ${(size / 1e6).toFixed(1)} MB` : ''))
         } else if (file && size > 0) {
           // Kodlayıcı dosyayı kapatana dek boyut değişebilir: iki ölçüm sabit
           stableFor = size === last ? stableFor + 1 : 0

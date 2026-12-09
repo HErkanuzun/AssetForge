@@ -46,7 +46,11 @@ export async function runModularKit(ctx: ExecCtx, p: Params, img?: ImageArt): Pr
   })
   if (!r.parts.length) throw new Error(L('Modüler kitte parça yok (parça listesini kontrol edin)', 'The modular kit has no pieces (check the piece list)'))
   const textures = img?.maps && Object.keys(img.maps).length ? img.maps : img?.files[0] ? { BaseColor: img.files[0] } : undefined
-  ctx.log(`Kit: ${r.parts.map((x) => x.key).join(', ')} · ${r.module} m modül, ${r.height} m yükseklik${textures ? ` · doku: ${Object.keys(textures).join(', ')}` : ''}`)
+  ctx.log(
+    `Kit: ${r.parts.map((x) => x.key).join(', ')} · ` +
+      L(`${r.module} m modül, ${r.height} m yükseklik`, `${r.module} m module, ${r.height} m height`) +
+      (textures ? L(` · doku: `, ` · textures: `) + Object.keys(textures).join(', ') : '')
+  )
   ctx.progress(100)
   return { kind: 'model', file: r.parts[0].file, parts: r.parts, grid: { module: r.module, height: r.height }, textures }
 }

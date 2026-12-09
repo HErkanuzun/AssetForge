@@ -90,9 +90,14 @@ export async function runTerrain(ctx: ExecCtx, p: Params): Promise<ModelArt> {
   }
   const cov = Object.entries(r.coverage)
     .filter(([, v]) => v >= 0.01)
-    .map(([k, v]) => `${{ grass: 'çimen', rock: 'kaya', sand: 'kum', snow: 'kar' }[k] ?? k} %${Math.round(v * 100)}`)
+    .map(([k, v]) => `${{ grass: L('çimen', 'grass'), rock: L('kaya', 'rock'), sand: L('kum', 'sand'), snow: L('kar', 'snow') }[k] ?? k} ${L(`%${Math.round(v * 100)}`, `${Math.round(v * 100)}%`)}`)
     .join(', ')
-  ctx.log(`Arazi: ${r.size_m} m × ${r.size_m} m, ${r.height_m} m yükseklik · harita ${r.res}² · mesh ${r.tris.toLocaleString(locale())} üçgen · ${cov}${r.water ? ' · deniz seviyesi z = 0' : ''}`)
+  ctx.log(
+    L(
+      `Arazi: ${r.size_m} m × ${r.size_m} m, ${r.height_m} m yükseklik · harita ${r.res}² · mesh ${r.tris.toLocaleString(locale())} üçgen · ${cov}${r.water ? ' · deniz seviyesi z = 0' : ''}`,
+      `Terrain: ${r.size_m} m × ${r.size_m} m, ${r.height_m} m height · map ${r.res}² · mesh ${r.tris.toLocaleString(locale())} triangles · ${cov}${r.water ? ' · sea level z = 0' : ''}`
+    )
+  )
   ctx.progress(100)
   return {
     kind: 'model',
