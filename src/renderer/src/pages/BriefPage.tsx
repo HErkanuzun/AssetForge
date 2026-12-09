@@ -74,14 +74,17 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
   }
 
   useEffect(() => {
-    window.forge.brief.get(id).then((b) => {
-      if (!b) return toast(L('Brief bulunamadı', 'Brief not found'), 'error')
-      setBrief(b)
-      if (firstMessage && !sentFirst.current && b.view.length === 0) {
-        sentFirst.current = true
-        send({ text: firstMessage })
-      }
-    })
+    window.forge.brief
+      .get(id)
+      .then((b) => {
+        if (!b) return toast(L('Brief bulunamadı', 'Brief not found'), 'error')
+        setBrief(b)
+        if (firstMessage && !sentFirst.current && b.view.length === 0) {
+          sentFirst.current = true
+          send({ text: firstMessage })
+        }
+      })
+      .catch((e: Error) => toast(L('Brief açılamadı: ', 'Could not open the brief: ') + e.message, 'error'))
     return window.forge.brief.onEvent((e) => {
       if (e.type === 'brief') {
         if (e.brief.id === id) setBrief(e.brief)

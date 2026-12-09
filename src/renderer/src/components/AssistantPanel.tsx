@@ -113,10 +113,13 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
   const prov = providers.find((p) => p.id === (conv?.providerId ?? (providerId || defaultProvider)))
 
   useEffect(() => {
-    window.forge.agent.list().then((l) => {
-      setConvs(l)
-      if (l[0]) window.forge.agent.get(l[0].id).then(setConv)
-    })
+    window.forge.agent
+      .list()
+      .then((l) => {
+        setConvs(l)
+        if (l[0]) return window.forge.agent.get(l[0].id).then(setConv)
+      })
+      .catch((e: Error) => toast(L('Sohbetler yüklenemedi: ', 'Could not load the conversations: ') + e.message, 'error'))
     return window.forge.agent.onEvent((e) => {
       if (e.type === 'conv') {
         setConvs((l) => [e.conv, ...l.filter((c) => c.id !== e.conv.id)])
@@ -162,7 +165,10 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
       setConv(r)
     } catch (e) {
       toast((e as Error).message, 'error')
-      window.forge.agent.get(c.id).then((x) => x && setConv(x))
+      window.forge.agent.get(c.id).then(
+        (x) => x && setConv(x),
+        () => undefined
+      )
     }
   }
 
