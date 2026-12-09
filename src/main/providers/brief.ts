@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { designContext } from '../../shared/design'
 import type { AssetKind, AssetSpec, Brief, BriefEvent, BriefInput, BriefMode, BriefQuestion, BriefSpec, KitItem, Project } from '../../shared/types'
 import { directorContext, modeInstruction } from '../../shared/gameStyle'
+import { sizeFromText } from '../../shared/templates'
 import { briefsDir, listJobs, loadBrief, saveBrief } from '../project'
 import { cliTurn, type TurnMsg } from '../ai/cli'
 import { getSettings, providerFor } from '../settings'
@@ -70,6 +71,8 @@ const KitSchema = z.object({
         purpose: z.string().describe(`${aiLang()}: why the game needs it / when it plays`),
         description: z.string().describe(`${aiLang()} design note for the prompt engine (materials, intensity, surface, perspective...)`),
         priority: z.enum(['P0', 'P1', 'P2']),
+        size: z.string().optional().describe('Extra models only (group "model"): real size in meters, height like "0,9 m" or "LxWxH"'),
+        materials: z.string().optional().describe(`Extra models only: this object's own ${aiLang()} materials and colors (palette codes). Omit to reuse the main asset's materials`),
         existing_id: z.string().optional().describe('If a LIBRARY asset already covers this, its id (it will be reused, not regenerated)'),
         dynamic: z
           .object({
@@ -158,6 +161,7 @@ WHAT TO COVER (adapt to the asset type, skip what is irrelevant)
 KIT RULES
 - Every kit item is its own asset that a pipeline will produce. Make descriptions specific to THIS asset and world (e.g. dust "tinted like the referenced sand texture", crash "sheet metal of a small hatchback on asphalt").
 - Typical size 6-18 items. Priorities: P0 = needed for the first playable, P1 = polish, P2 = nice to have.
+- Extra models (group "model") are separate objects: give each its real size and its own materials (a rifle is not made of the character's jumpsuit fabric).
 - If the LIBRARY already contains a matching asset, set existing_id to reuse it (and mention it).
 - VFX items (kind "vfx") produce a sprite/flipbook texture for Niagara; textures (kind "texture") are tileable materials.
 - Never invent library ids; only use ids from the LIBRARY list.`
@@ -241,6 +245,8 @@ function applyKit(b: Brief, k: z.infer<typeof KitSchema>, validIds: Set<string>)
       purpose: it.purpose,
       description: it.description,
       priority: it.priority,
+      size: it.size?.trim() || undefined,
+      materials: it.materials?.trim() || undefined,
       // Kullanıcının kapattığı kalemler kapalı kalsın
       include: old ? old.include : true,
       existingId: it.existing_id && validIds.has(it.existing_id) ? it.existing_id : undefined,
@@ -555,8 +561,10 @@ export function briefToAssets(b: Brief, existing: AssetSpec[], suggest: (a: Asse
       category: main.category,
       subcategory: k.group,
       description: `${k.description}\nAmaç: ${k.purpose}\nAna asset: ${main.name} (${main.id}). ${s.style ? 'Stil: ' + s.style + '.' : ''}`,
-      size: '',
-      materials: main.materials,
+      // Kit nesnesinin kendi ölçüsü ve malzemesi; yoksa açıklamadaki ölçü. Ana asset'ten farklı türde bir model (karakterin
+      // tüfeği) ana asset'in malzemesini (tulum kumaşı) değil yalnızca paletini alır
+      size: k.size || (k.group === 'model' ? sizeFromText(k.description) : ''),
+      materials: k.materials ? [s.palette.join(', '), k.materials].filter(Boolean).join(' · ') : k.group === 'model' && k.kind !== s.kind ? s.palette.join(', ') : main.materials,
       variants: '',
       triBudget: 0,
       budgetNote: '',

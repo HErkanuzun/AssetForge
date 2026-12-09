@@ -769,6 +769,32 @@ export function parseSizeMeters(size: string): number[] {
   return values
 }
 
+/** Sahnede gerçek ölçüsü olan türler: boyut alanı boşsa ölçü açıklamadan okunur */
+const SIZED_KINDS = new Set(['model', 'character', 'creature', 'vehicle', 'weapon'])
+// Ölçü sözcüğü (sözcük sonunda biter: "boyalı" boy sayılmasın)
+const SIZE_WORD = '(?:boy(?:u|unda|utunda)?|uzun(?:lu[ğg]u(?:nda)?)?|y[üu]ksek(?:li[ğg]i(?:nde)?)?|geni[şs](?:li[ğg]i(?:nde)?)?|[çc]ap(?:ı|ında)?|tall|long|high|wide|length|height|diameter)(?!\\p{L})'
+const SIZE_NUM = '(\\d+(?:[.,]\\d+)?)\\s*(cm|m(?:etre|eter)?s?)(?!\\p{L})'
+
+/**
+ * Açıklamadaki ölçü: "yaklaşık 0,9 m boyunda" → "0,9 m", "1.2 m long" → "1.2 m", "120 × 60 × 80 cm" aynen. Tek sayı
+ * yalnızca bir ölçü sözcüğüyle birlikte alınır; "10 m menzil", "3 m ileride", "6-8k üçgen" boyut sanılmaz. Yoksa ''.
+ */
+export function sizeFromText(text: string): string {
+  if (!text) return ''
+  const t = text.replace(/\s+/g, ' ')
+  const dims = t.match(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)(?:\s*[x×]\s*(\d+(?:[.,]\d+)?))?\s*(cm|m)(?!\p{L})/iu)
+  if (dims) return dims[0]
+  const m = t.match(new RegExp(`${SIZE_NUM}\\s*(?:\\S+\\s+)?${SIZE_WORD}`, 'iu')) ?? t.match(new RegExp(`${SIZE_WORD}\\s*(?:\\S+\\s+){0,2}?${SIZE_NUM}`, 'iu'))
+  if (!m) return ''
+  return `${m[1]} ${/^cm$/i.test(m[2]) ? 'cm' : 'm'}`
+}
+
+/** Asset'in ölçüsü: boyut alanı; boşsa (fiziksel türlerde) açıklamada yazan ölçü. Brief kitlerinde alan çoğu kez boş kalıyordu. */
+export function assetSize(a: { kind: string; size?: string; description?: string }): string {
+  if (a.size?.trim()) return a.size
+  return SIZED_KINDS.has(a.kind) ? sizeFromText(a.description ?? '') : ''
+}
+
 /** "1-4K + Nanite yok" → 4000, "12000" → 12000 */
 export function parseTriBudget(text: string): number {
   if (!text) return 0

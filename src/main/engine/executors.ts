@@ -20,7 +20,7 @@ import type {
   VfxBehavior
 } from '../../shared/types'
 import type { AssetIntake } from '../../shared/skillContracts'
-import { assetBaseName, parseSizeMeters, safeName } from '../../shared/templates'
+import { assetBaseName, assetSize, parseSizeMeters, safeName } from '../../shared/templates'
 import { aspectFromSize, contrastBackground, subjectColors } from '../../shared/quality'
 import { layoutOf, uePaths } from '../../shared/ueLayout'
 import { ueCollectionPlan } from '../../shared/ueCollections'
@@ -504,7 +504,7 @@ const executors: Record<string, Executor> = {
     const pr = need(inputs, 'prompt', 'prompt').prompt
     const multi = bool(p.multi_view)
     const pose = poseFor(str(p.pose_mode, 'auto'), pr)
-    const aspect = str(p.aspect_ratio, 'auto') === 'auto' ? aspectFromSize(ctx.asset.size) : str(p.aspect_ratio, '1:1')
+    const aspect = str(p.aspect_ratio, 'auto') === 'auto' ? aspectFromSize(assetSize(ctx.asset)) : str(p.aspect_ratio, '1:1')
     // Zemin nesneye zıt renkte: aynı tonda olunca arka plan temizliği yüzeyleri de siliyordu (delikli paneller)
     const bg = contrastBackground(subjectColors(ctx.asset, ctx.bible.palette))
     const bgLine = `Background: plain seamless ${bg.name} (${bg.hex}), clearly separated from the object; every surface of the object is solid.`
@@ -963,7 +963,7 @@ ${bgLine}`
       const script = resourcePath('python', 'forge_assembly.py')
       const buildDir = path.join(ctx.dir, 'build')
       const q = (x: string) => `"${x}"`
-      const sizeM = parseSizeMeters(ctx.asset.size)
+      const sizeM = parseSizeMeters(assetSize(ctx.asset))
       const lengthM = num(p.length, 0) || (kind === 'vehicle' && sizeM.length ? Math.max(...sizeM) : 0)
       const task = [
         `Make a game-ready assembly of this model: ${src}`,
@@ -1012,7 +1012,7 @@ ${bgLine}`
     const kitRoles = loadProject(ctx.projectDir)
       .assets.filter((a) => a.parentId === ctx.asset.id && a.role)
       .map((a) => a.role!)
-    const sizeM = parseSizeMeters(ctx.asset.size)
+    const sizeM = parseSizeMeters(assetSize(ctx.asset))
     const lengthM = num(p.length, 0) || (kind === 'vehicle' && sizeM.length ? Math.max(...sizeM) : 0)
     const extra = [str(p.extra), lengthM > 0 ? `Real length: ${lengthM} m (set length_m).` : ''].filter(Boolean).join('\n')
     const reference = inputs.image?.kind === 'image' ? inputs.image.files.slice(0, 1) : []
@@ -1176,7 +1176,7 @@ ${bgLine}`
   'model.meshy.rig': async (ctx, p, inputs) => {
     const m = need(inputs, 'model', 'model')
     let height = num(p.height_meters)
-    if (height <= 0) height = Math.max(...parseSizeMeters(ctx.asset.size), 0) || 1.7
+    if (height <= 0) height = Math.max(...parseSizeMeters(assetSize(ctx.asset)), 0) || 1.7
     const task = await meshyRun(ctx, 'rigging', { ...modelSource(m), height_meters: height }, 0, 90)
     const r = task.result ?? {}
     const base = assetBaseName(ctx.asset)
@@ -1203,7 +1203,7 @@ ${bgLine}`
       name: (m.rigged ? ctx.bible.technical.naming.skeletalMesh : ctx.bible.technical.naming.staticMesh) + assetBaseName(ctx.asset),
       format: str(p.format, 'fbx') === 'glb' ? 'glb' : 'fbx',
       targetTris: bool(p.decimate, true) ? triBudget(ctx, 0) : 0,
-      targetSize: bool(p.fit_size, true) ? parseSizeMeters(ctx.asset.size) : [],
+      targetSize: bool(p.fit_size, true) ? parseSizeMeters(assetSize(ctx.asset)) : [],
       origin: str(p.origin, 'bottom'),
       preview: bool(p.preview, true),
       skeleton: str(p.skeleton, 'none') === 'manny' ? 'manny' : 'none',
@@ -1278,7 +1278,7 @@ ${bgLine}`
         const budget = triBudget(ctx, 0)
         technical.push(`Triangles: ${s.tris} (budget ${budget})`)
         technical.push(`UVs present: ${s.hasUV}`)
-        technical.push(`Bounding box (m): ${s.dims.join(' x ')} — brief size: ${ctx.asset.size || 'n/a'}`)
+        technical.push(`Bounding box (m): ${s.dims.join(' x ')} — brief size: ${assetSize(ctx.asset) || 'n/a'}`)
         technical.push(`Mesh objects: ${s.objects}, materials: ${s.materials}, rigged: ${s.rigged}`)
         if (s.uvCoverage !== undefined) technical.push(`UV coverage: ${Math.round(s.uvCoverage * 100)}%, UV overlap: ${Math.round((s.uvOverlap ?? 0) * 100)}%`)
         if (s.texelDensity) technical.push(`Texel density: ${s.texelDensity} px/m`)

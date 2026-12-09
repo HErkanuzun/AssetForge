@@ -1394,6 +1394,9 @@ export interface KitItem {
   description: string
   priority: string
   include: boolean
+  /** Ek modeller: gerçek ölçü ("0,9 m") ve nesnenin kendi malzemesi; boşsa ana asset'inki kullanılır */
+  size?: string
+  materials?: string
   /** Kütüphanede zaten varsa onun id'si (yeniden üretilmez) */
   existingId?: string
   dynamic?: DynamicSoundSpec
