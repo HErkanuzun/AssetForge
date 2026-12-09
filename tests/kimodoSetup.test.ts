@@ -26,7 +26,8 @@ vi.mock('../src/main/integrations/process', () => ({
 }))
 
 const settings = await import('../src/main/settings')
-const { diskFreeGb, ensureKimodo, kimodoInstall, kimodoInstalled, kimodoPrecheck, kimodoSetupProblem, LLAMA_LICENSE_URL } = await import('../src/main/integrations/kimodo')
+const { diskFreeGb, ensureKimodo, forgetKimodoStatus, kimodoInstall, kimodoInstalled, kimodoPrecheck, kimodoSetupProblem, kimodoStatus, LLAMA_LICENSE_URL } =
+  await import('../src/main/integrations/kimodo')
 
 const home = path.join(tmp, 'kimodo')
 const ALL = { venv: true, torch: true, cloned: true, kimodo: true, token: true, running: false }
@@ -45,6 +46,7 @@ function healthSeq(...oks: boolean[]) {
 beforeEach(() => {
   fs.rmSync(home, { recursive: true, force: true })
   settings.setSettings({ kimodoBackend: 'native', kimodoHome: home, kimodoUrl: 'http://127.0.0.1:9551', secrets: { huggingface: '' } })
+  forgetKimodoStatus()
   ps.calls = []
   ps.status = {}
   ps.codes = {}
@@ -182,5 +184,20 @@ describe('tek tıkla kurulum (kimodoInstall)', () => {
     const b = await kimodoPrecheck()
     expect(b.gpu).toBeUndefined()
     expect(b.huggingface).toBe(true)
+  })
+})
+
+describe('kurulum durumu önbelleği', () => {
+  it('durum betiği 60 sn içinde bir kez çalışır; bir adım çalışınca yeniden sorulur', async () => {
+    ps.status = { venv: true, torch: true, cloned: false, kimodo: false, token: false, running: false }
+    await kimodoStatus()
+    await kimodoStatus()
+    expect(ps.calls.filter((c) => c === 'status')).toHaveLength(1)
+    settings.setSettings({ secrets: { huggingface: 'hf_test' } })
+    await kimodoStatus()
+    expect(ps.calls.filter((c) => c === 'status')).toHaveLength(2)
+    await kimodoInstall(() => undefined)
+    await kimodoStatus()
+    expect(ps.calls.filter((c) => c === 'status')).toHaveLength(4)
   })
 })

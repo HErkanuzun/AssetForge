@@ -74,8 +74,14 @@ function useKimodoStatus(visible: boolean) {
   )
   useEffect(() => {
     refresh()
-    const t = window.setInterval(refresh, visible ? 8000 : 60000)
-    return () => window.clearInterval(t)
+    // Pencere simge durumundayken sorulmaz; geri gelince hemen tazelenir
+    const t = window.setInterval(() => !document.hidden && refresh(), visible ? 8000 : 60000)
+    const back = () => !document.hidden && refresh()
+    document.addEventListener('visibilitychange', back)
+    return () => {
+      window.clearInterval(t)
+      document.removeEventListener('visibilitychange', back)
+    }
   }, [refresh, visible])
   return { st, refresh }
 }

@@ -440,7 +440,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
   const jobSig = jobs.map((j) => j.id + j.status).join()
   useEffect(() => {
     refreshStates(sys?.id)
-    const t = window.setInterval(() => refreshStates(sys?.id), sys?.producing ? 2500 : 8000)
+    const t = window.setInterval(() => !document.hidden && refreshStates(sys?.id), sys?.producing ? 2500 : 8000)
     return () => window.clearInterval(t)
   }, [sys?.id, sys?.producing, jobSig])
 

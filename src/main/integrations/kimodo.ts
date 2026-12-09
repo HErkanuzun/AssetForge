@@ -26,12 +26,41 @@ function tokenEnv(): Record<string, string> {
   return t ? { HF_TOKEN: t, WSLENV: 'HF_TOKEN/u' } : {}
 }
 
+/**
+ * "status" betiği her seferinde PowerShell açar (~0,5 sn işlemci) ve Animasyon Stüdyosu açıkken 8 sn'de bir sorulur.
+ * Kurulum durumu ancak bir adım çalışınca değişir: sonuç 60 sn saklanır, herhangi bir adım çalışınca unutulur.
+ * Servisin sağlığı (HTTP) her çağrıda tazedir.
+ */
+let statusCache: { key: string; at: number; r: Promise<{ code: number; out: string }> } | null = null
+const STATUS_TTL_MS = 60_000
+
+/** Testler ve ayar değişiklikleri için: saklanan kurulum durumunu unut */
+export function forgetKimodoStatus(): void {
+  statusCache = null
+}
+
 function native(step: string, log?: LogFn, timeoutMs?: number) {
   const s = getSettings()
-  return run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', nativeScript(), '-Step', step, '-Root', s.kimodoHome], {
-    env: tokenEnv(),
-    log,
-    timeoutMs
+  const go = () =>
+    run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', nativeScript(), '-Step', step, '-Root', s.kimodoHome], {
+      env: tokenEnv(),
+      log,
+      timeoutMs
+    })
+  if (step === 'status') {
+    const key = `${s.kimodoHome}|${!!getSecret('huggingface')}`
+    if (statusCache && statusCache.key === key && Date.now() - statusCache.at < STATUS_TTL_MS) return statusCache.r
+    const r = go()
+    statusCache = { key, at: Date.now(), r }
+    void r.then((x) => {
+      if (x.code !== 0 && statusCache?.r === r) statusCache = null
+    })
+    return r
+  }
+  if (step === 'logs') return go()
+  statusCache = null
+  return go().finally(() => {
+    statusCache = null
   })
 }
 
@@ -259,6 +288,7 @@ export async function kimodoInstall(log: LogFn): Promise<void> {
         'One-click setup is for the “Native Windows” way. On the WSL2 + Docker way, run the steps one by one with “Install”.'
       )
     )
+  forgetKimodoStatus() // hangi adımların kalacağı taze durumdan
   const st = await kimodoStatus()
   const todo = st.steps.filter((x) => !x.done)
   for (const [i, step] of todo.entries()) {
@@ -334,6 +364,7 @@ export function notInstalledMessage(missing: string[]): string {
  */
 export async function ensureKimodo(signal?: AbortSignal, log?: LogFn, o: { waitMs?: number; pollMs?: number } = {}): Promise<void> {
   if ((await health()).ok) return
+  forgetKimodoStatus() // karar taze duruma göre verilir (servisi açmak ya da kurulumu istemek)
   const st = await kimodoStatus()
   if (st.healthy) return
   const missing = missingSteps(st)
