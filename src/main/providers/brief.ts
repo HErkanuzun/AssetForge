@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { designContext } from '../../shared/design'
 import type { AssetKind, AssetSpec, Brief, BriefEvent, BriefInput, BriefMode, BriefQuestion, BriefSpec, KitItem, Project } from '../../shared/types'
 import { directorContext, modeInstruction } from '../../shared/gameStyle'
-import { briefsDir, loadBrief, saveBrief } from '../project'
+import { briefsDir, listJobs, loadBrief, saveBrief } from '../project'
 import { cliTurn, type TurnMsg } from '../ai/cli'
 import { getSettings, providerFor } from '../settings'
 import { ensureDir, newId, sniffImage } from '../util'
@@ -468,39 +468,27 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
 // ---------------------------------------------------------------------------
 // Kütüphane küçük resimleri: bir asset'in en son üretim işindeki önizleme
 
-let thumbCache: { at: number; map: Record<string, string> } | null = null
-
+/**
+ * Asset başına son başarılı görselin / model önizlemesinin yolu. İşler önbellekli listeden gelir (dosyası değişmeyen iş
+ * yeniden okunmaz); en yeni işten geriye bakılır ve her asset için ilk bulunan alınır. Eskiden 4 sn'lik süreli önbellek
+ * vardı: art arda biten ikinci işin küçük resmi, iş bitince istenen listede görünmüyordu.
+ */
 export function libraryThumbnails(dir: string): Record<string, string> {
-  if (thumbCache && Date.now() - thumbCache.at < 4000) return thumbCache.map
   const map: Record<string, string> = {}
-  const jd = path.join(dir, 'jobs')
-  let files: string[] = []
-  try {
-    files = fs.readdirSync(jd).filter((f) => f.endsWith('.json'))
-  } catch {
-    /* henüz iş yok */
-  }
-  const jobs = files
-    .map((f) => {
-      try {
-        return JSON.parse(fs.readFileSync(path.join(jd, f), 'utf8')) as import('../../shared/types').Job
-      } catch {
-        return null
-      }
-    })
-    .filter((j): j is import('../../shared/types').Job => !!j)
-    .sort((a, b) => a.createdAt - b.createdAt)
-  for (const j of jobs) {
+  if (!fs.existsSync(path.join(dir, 'jobs'))) return map
+  for (const j of listJobs(dir, Number.MAX_SAFE_INTEGER)) {
+    if (map[j.assetId]) continue
+    let found: string | undefined
     for (const st of Object.values(j.nodes)) {
       for (const art of Object.values(st.outputs ?? {})) {
         let img: string | undefined
         if (art.kind === 'model') img = art.previews?.[0] ?? art.thumbnail
         else if (art.kind === 'image') img = art.files[0]
-        if (img && fs.existsSync(img)) map[j.assetId] = img
+        if (img && fs.existsSync(img)) found = img
       }
     }
+    if (found) map[j.assetId] = found
   }
-  thumbCache = { at: Date.now(), map }
   return map
 }
 
