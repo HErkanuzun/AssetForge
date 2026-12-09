@@ -628,7 +628,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
                   value={planText}
                   onChange={(e) => setPlanText(e.target.value)}
                 />
-                <button className="btn" disabled={!!busy} onClick={plan} title={L('Claude kartı karaktere ve tarife göre uyarlar', 'Claude adapts the card to the character and the description')}>
+                <button className="btn" disabled={!!busy} onClick={plan} title={L('Yapay zekâ kartı karaktere ve tarife göre uyarlar', 'AI adapts the card to the character and the description')}>
                   {busy === 'plan' ? <span className="spinner" /> : <Icon name="wand" size={15} />} {L('AI ile uyarla', 'Adapt with AI')}
                 </button>
               </div>

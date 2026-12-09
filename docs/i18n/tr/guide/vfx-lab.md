@@ -1,4 +1,4 @@
-<!-- source: f0d0f33fd3 (guide/vfx-lab.md) -->
+<!-- source: 5ff94cb812 (guide/vfx-lab.md) -->
 # VFX Lab
 
 **VFX Laboratuvarı** (sol menüde VFX Lab) parçacık efektlerini uygulamanın içinde üretir ve Unreal'ın Niagara'sı için
@@ -12,8 +12,8 @@ parçacık simülasyonu çizer; aynı ayarlar ve aynı tohum her zaman aynı atl
 - **Rastgele** bir başlangıcı başka hareket ve görünüm ayarlarıyla, bazen de başka bir başlangıcın renkleriyle
   karıştırır.
 - **Yeni tohum** her ayarı korur, yalnızca parçacıkların gittiği yeri değiştirir.
-- **Claude'a tarif et:** istediğiniz efekti yazın ("mavi büyü füzesi çarpması", "meşale alevi, döngü"); Claude yayımı,
-  hareketi, renkleri ve Niagara ayarlarını seçer, önizleme hemen değişir. Claude'un açık olan efekti değiştirmesi
+- **Yapay zekâya tarif et:** istediğiniz efekti yazın ("mavi büyü füzesi çarpması", "meşale alevi, döngü"); yapay zekâ yayımı,
+  hareketi, renkleri ve Niagara ayarlarını seçer, önizleme hemen değişir. Açık olan efekti değiştirmesi
   için ("daha çok duman, daha yavaş") "Açık olan efekti temel al"ı işaretleyin.
 
 ## Önizleme {#preview}

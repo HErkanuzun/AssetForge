@@ -366,7 +366,7 @@ export default function MusicPage() {
             </button>
           </div>
           <button className="btn ai-fill-btn fx-ai" onClick={() => setAiOpen(true)}>
-            <Icon name="wand" size={14} /> {L('Claude’a tarif et', 'Describe it to Claude')}
+            <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI')}
           </button>
           <div className="mu-adapt">
             <h4>{L('Uyarlanabilir müzik', 'Adaptive music')}</h4>
@@ -822,7 +822,7 @@ function MusicAiDialog(props: { open: boolean; onClose: () => void; base: MusicP
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Claude’a tarif et', 'Describe it to Claude')}
+      title={L('Yapay zekâya tarif et', 'Describe it to AI')}
       sub={L(
         'Müziği anlatın; Claude rolü, tonu, gamayı, tempoyu, akorları ve katmanları seçer, parça hemen yeniden bestelenir.',
         'Describe the music; Claude picks the role, key, mode, tempo, chords and layers, and the cue is composed again at once.'

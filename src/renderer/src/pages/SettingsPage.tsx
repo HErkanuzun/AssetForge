@@ -40,7 +40,7 @@ const SECTIONS: { id: Section; label: string; icon: IconName; desc: string; keyw
     id: 'connect',
     label: L('Hesaplar ve API', 'Accounts and API'),
     icon: 'link',
-    desc: L('Claude, Meshy, ElevenLabs, Hugging Face ve OpenRouter bağlantıları', 'Claude, Meshy, ElevenLabs, Hugging Face and OpenRouter connections'),
+    desc: L('Dil modelleri, 3D, görsel, ses ve animasyon servislerinin bağlantıları', 'Connections to language model, 3D, image, sound and animation services'),
     keywords: 'anahtar key api giriş sign in login claude anthropic meshy elevenlabs hugging face openrouter bağlan connect token'
   },
   {

@@ -1,4 +1,4 @@
-<!-- source: bc9033a9ba (guide/ui-studio.md) -->
+<!-- source: c5d5f49125 (guide/ui-studio.md) -->
 # Arayüz Stüdyosu
 
 **Arayüz Stüdyosu** (sol menüde Arayüz Stüdyosu) oyununuzun arayüzünün nasıl göründüğünü, nasıl hareket ettiğini ve
@@ -13,7 +13,7 @@ gösterir. Hiçbir şey indirilmez, hiçbir şey ücretli değildir.
 - **Rastgele** bir hazır temanın renklerini (vurgusu başka bir tona kaydırılmış olarak) başka temaların biçimi,
   hareketi ve sesleriyle karıştırır.
 - **Yeni ses varyasyonu** ses ayarlarını korur, her sesin küçük ayrıntılarını değiştirir.
-- **Claude'a tarif et** bir cümleyi ("karanlık fantastik RPG, eski altın ve parşömen") temaya çevirir. Açık olan temayı
+- **Yapay zekâya tarif et** bir cümleyi ("karanlık fantastik RPG, eski altın ve parşömen") temaya çevirir. Açık olan temayı
   istenen yönde değiştirmek için **Açık olan temayı temel al** kutusunu işaretleyin.
 
 ## Canlı önizleme {#live-preview}

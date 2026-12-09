@@ -23,7 +23,7 @@ import { suggestPipeline } from '../../../shared/templates'
 import { newId } from '../../../shared/design'
 import { L } from '../../../shared/i18n'
 import { useStore } from '../store'
-import { Icon } from '../components/icons'
+import { Icon, type IconName } from '../components/icons'
 import { Empty, Modal, PageHead, confirmDialog } from '../components/overlay'
 import { MixEngine } from '../components/sound/engine'
 import { Browser } from '../components/sound/Browser'
@@ -50,6 +50,14 @@ const savePref = (k: string, v: number) => {
     /* depolama kapalı */
   }
 }
+
+/** Ses Stüdyosu'nun araçları (boş ekranda başlangıç kartları) */
+const SOUND_TOOLS = (): { id: 'mix' | 'loops' | 'sfx' | 'amb'; icon: IconName; title: string; text: string }[] => [
+  { id: 'mix', icon: 'sliders', title: L('Miks', 'Mix'), text: L('Sesleri kanallara diz, kırp, EQ ve yankı ver, WAV çıkar', 'Lay sounds on tracks, trim, EQ and reverb, export a WAV') },
+  { id: 'sfx', icon: 'spark', title: L('Efekt Lab', 'SFX Lab'), text: L('Tek tıkla oyun efekti: para, lazer, patlama, adım', 'One-click game sound effects: coin, laser, explosion, step') },
+  { id: 'loops', icon: 'beat', title: L('Ritim Makinesi', 'Beat Maker'), text: L('Davul, bas ve melodiyle dikişsiz döngü', 'A seamless loop with drums, bass and melody') },
+  { id: 'amb', icon: 'waves', title: L('Ortam Sesi', 'Ambience'), text: L('Rüzgâr, yağmur, orman, şehir katmanlarıyla sahne', 'A scene from wind, rain, forest and city layers') }
+]
 
 export default function SoundPage() {
   const { project, update, toast, settings, jobs, startRun } = useStore()
@@ -434,15 +442,33 @@ export default function SoundPage() {
         {head}
         <Empty
           icon={<Icon name="sliders" size={30} />}
-          title={L('İlk miksinizi başlatın', 'Start your first mix')}
+          title={L('Ne yapmak istersin?', 'What would you like to do?')}
           text={L(
-            'Müzik, ortam, efekt ve ses için dört kanallı boş bir miks açılır. Sesleri soldaki listeden kanallara sürükleyin.',
-            'A blank mix with four tracks for music, ambience, effects and voice opens. Drag sounds from the list on the left onto the tracks.'
+            'Dört araç da yaptığını tek tıkla bir miksin kanalına ekler; ilk açtığında müzik, ortam, efekt ve ses için dört kanallı boş bir miks hazırlanır.',
+            'All four tools add what you make to a mix track in one click; the first time, a blank mix with four tracks for music, ambience, effects and voice is set up.'
           )}
         >
-          <button className="btn primary" onClick={addSession}>
-            <Icon name="plus" size={14} /> {L('Yeni miks', 'New mix')}
-          </button>
+          <div className="snd-start">
+            {SOUND_TOOLS().map((t) => (
+              <button
+                key={t.id}
+                className="snd-start-card"
+                onClick={() => {
+                  addSession()
+                  setTab(t.id)
+                  try {
+                    localStorage.setItem('forge.sound.tab', t.id)
+                  } catch {
+                    /* depolama kapalı */
+                  }
+                }}
+              >
+                <Icon name={t.icon} size={18} />
+                <b>{t.title}</b>
+                <span>{t.text}</span>
+              </button>
+            ))}
+          </div>
         </Empty>
       </div>
     )

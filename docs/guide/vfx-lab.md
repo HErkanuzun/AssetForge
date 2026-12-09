@@ -10,9 +10,9 @@ simulation draws every frame; the same settings and seed always give the same at
 - **Starters:** twelve ready effects. Each click starts from that effect with a new random scatter.
 - **Random** mixes a starter with other motion and look settings, and sometimes another starter's colors.
 - **New seed** keeps every setting and changes only where the particles go.
-- **Describe it to Claude:** write the effect you want ("a blue magic missile impact", "a looping torch flame") and
-  Claude picks the emission, the motion, the colors and the Niagara settings; the preview changes at once. Tick
-  "Start from the open effect" to have Claude change the current one ("more smoke, slower").
+- **Describe it to AI:** write the effect you want ("a blue magic missile impact", "a looping torch flame") and
+  the AI picks the emission, the motion, the colors and the Niagara settings; the preview changes at once. Tick
+  "Start from the open effect" to have it change the current one ("more smoke, slower").
 
 ## Preview
 

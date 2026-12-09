@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Empty } from '../components/overlay'
 import { useEffect, useMemo, useState } from 'react'
-import type { AssetKind } from '../../../shared/types'
+import type { AssetKind, Job } from '../../../shared/types'
 import { suggestPipeline } from '../../../shared/templates'
 import { useNav } from '../App'
 import { Icon } from '../components/icons'
@@ -19,7 +19,16 @@ import type { UeAuditReport } from '../../../shared/ueAudit'
 import UeAuditModal, { UE_STATE_LABEL } from '../components/UeAuditModal'
 import { useAssetMenu } from '../components/assetMenu'
 import { confirmDialog } from '../components/overlay'
-const STATUS_COLOR: Record<string, string> = { Üretildi: 'var(--ok)', Brief: 'var(--accent2)' }
+/** Asset listelerindeki bilinen durumların rengi (serbest metin; bilinmeyen gri) */
+const STATUS_COLOR: Record<string, string> = {
+  Üretildi: 'var(--ok)',
+  Hazır: 'var(--ok)',
+  Tamamlandı: 'var(--ok)',
+  Brief: 'var(--accent2)',
+  Taslak: 'var(--accent2)',
+  Üretiliyor: 'var(--accent)',
+  Hata: 'var(--err)'
+}
 
 export default function LibraryPage() {
   const { project, jobs, selectedAssets, setSelectedAssets, startRun, toast, update, me } = useStore()
@@ -79,6 +88,14 @@ export default function LibraryPage() {
 
   const counts = useMemo(() => p.assets.reduce<Record<string, number>>((m, a) => ((m[a.kind] = (m[a.kind] ?? 0) + 1), m), {}), [p.assets])
   const runningIds = useMemo(() => new Set(jobs.filter((j) => j.status === 'running' || j.status === 'queued').map((j) => j.assetId)), [jobs])
+  /** Son işi başarısız olan asset'ler → hata metni (kartta kırmızı rozet; üretim kuyruğuna gitmeden görülür) */
+  const failedLast = useMemo(() => {
+    const last = new Map<string, Job>()
+    for (const j of jobs) if (!last.has(j.assetId) || last.get(j.assetId)!.createdAt < j.createdAt) last.set(j.assetId, j)
+    const out = new Map<string, string>()
+    for (const [id, j] of last) if (j.status === 'failed') out.set(id, j.error ?? '')
+    return out
+  }, [jobs])
   const list = useMemo(() => {
     const n = q.toLocaleLowerCase('tr')
     return p.assets.filter((a) => (!kind || a.kind === kind) && (!n || `${a.id} ${a.name} ${a.description} ${a.category}`.toLocaleLowerCase('tr').includes(n)))
@@ -199,10 +216,22 @@ export default function LibraryPage() {
             >
               <div className="thumb">
                 <AssetThumb id={a.id} kind={a.kind} seed={hashSeed(a.id)} />
-                <span className="st chip" style={{ background: 'rgba(0,0,0,.55)' }}>
-                  {runningIds.has(a.id) ? <span className="pulse" /> : <span className="st-dot" style={{ background: STATUS_COLOR[a.status] ?? 'var(--dim)', marginRight: 0 }} />}
-                  {runningIds.has(a.id) ? L('üretiliyor', 'generating') : statusLabel(a.status) || L('bekliyor', 'pending')}
-                </span>
+                {runningIds.has(a.id) ? (
+                  <span className="st chip" style={{ background: 'rgba(0,0,0,.55)' }}>
+                    <span className="pulse" />
+                    {L('üretiliyor', 'generating')}
+                  </span>
+                ) : failedLast.has(a.id) ? (
+                  <span className="st chip failed" title={L('Son üretim başarısız: ', 'The last generation failed: ') + failedLast.get(a.id)!.slice(0, 240)}>
+                    <span className="st-dot" style={{ background: 'var(--err)', marginRight: 0 }} />
+                    {L('başarısız', 'failed')}
+                  </span>
+                ) : (
+                  <span className="st chip" style={{ background: 'rgba(0,0,0,.55)' }}>
+                    <span className="st-dot" style={{ background: STATUS_COLOR[a.status] ?? 'var(--dim)', marginRight: 0 }} />
+                    {statusLabel(a.status) || L('bekliyor', 'pending')}
+                  </span>
+                )}
                 <span className="tick">{sel.has(a.id) && <Icon name="check" size={13} strokeWidth={3} />}</span>
                 {ueState.has(a.id) && (
                   <span className={`ua-badge ${ueState.get(a.id)}`} title={L('Son Unreal denetimi: ', 'Last Unreal check: ') + UE_STATE_LABEL(ueState.get(a.id)!)}>

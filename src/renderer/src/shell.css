@@ -58,6 +58,43 @@
   color: var(--dim);
   letter-spacing: 0;
 }
+.side-scroll-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Menünün devamı aşağıda: alt kenar solar, ortada küçük bir ok */
+.side-scroll-wrap.more .side-scroll {
+  mask-image: linear-gradient(180deg, #000 calc(100% - 56px), transparent);
+}
+.side-more {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%) rotate(90deg);
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line2);
+  background: rgba(20, 22, 30, 0.92);
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  animation: side-more-in 0.2s var(--ease);
+}
+.side-more:hover {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+@keyframes side-more-in {
+  from {
+    opacity: 0;
+  }
+}
 .side-scroll {
   flex: 1;
   min-height: 0;
@@ -523,5 +560,18 @@
   from {
     opacity: 0;
     transform: translateY(-8px) scale(0.98);
+  }
+}
+
+/* Kısa pencerede (ör. 1500×920 varsayılan) menü biraz sıkılaşır ki bölümlerin çoğu kaydırmadan görünsün */
+@media (max-height: 1000px) {
+  .side-item {
+    height: 32px;
+  }
+  .side-gh {
+    height: 22px;
+  }
+  .side-group + .side-group {
+    margin-top: 4px;
   }
 }

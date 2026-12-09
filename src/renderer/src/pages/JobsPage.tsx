@@ -436,7 +436,7 @@ export default function JobsPage() {
             </button>
           </span>
         </div>
-        <div className="muted small">{L(`Toplam: Claude $${totals.usd.toFixed(2)} · Meshy ${totals.credits} kredi`, `Total: Claude $${totals.usd.toFixed(2)} · Meshy ${totals.credits} credits`)}</div>
+        <div className="muted small">{L(`Toplam: yapay zekâ $${totals.usd.toFixed(2)} · Meshy ${totals.credits} kredi`, `Total: AI $${totals.usd.toFixed(2)} · Meshy ${totals.credits} credits`)}</div>
         <BatchPanel />
         {jobs.length === 0 && <p className="muted small">{L('Henüz iş yok.', 'No jobs yet.')}</p>}
         {jobs.length > 0 && (

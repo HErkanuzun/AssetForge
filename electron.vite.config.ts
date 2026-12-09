@@ -17,6 +17,12 @@ export default defineConfig({
   renderer: {
     root: resolve(__dirname, 'src/renderer'),
     plugins: [react()],
-    define: { __APP_VERSION__: JSON.stringify(pkg.version) }
+    define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+    // electron-vite arayüzü varsayılan olarak küçültmez (~5 MB düz kod). Küçültülmüş kod daha hızlı ayrıştırılır;
+    // fonksiyon / sınıf adları korunur ki hata raporlarındaki yığın izleri okunur kalsın.
+    build: {
+      minify: 'oxc',
+      rolldownOptions: { output: { minify: { compress: true, mangle: { keepNames: true }, codegen: true } } }
+    }
   }
 })

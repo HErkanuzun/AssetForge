@@ -156,7 +156,7 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
             <Icon name="plus" size={14} /> {L('Yeni döngü', 'New loop')}
           </button>
           <button className="btn ai-fill-btn" onClick={() => setAiOpen(true)}>
-            <Icon name="wand" size={14} /> {L('Claude ile öner', 'Suggest with Claude')}
+            <Icon name="wand" size={14} /> {L('Yapay zekâ ile öner', 'Suggest with AI')}
           </button>
         </div>
         <LoopAiDialog open={aiOpen} onClose={() => setAiOpen(false)} player={player} onApply={(p) => addLoop(p)} />
@@ -247,7 +247,7 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
         </div>
         <span className="grow" />
         <button className="btn ai-fill-btn" onClick={() => setAiOpen(true)}>
-          <Icon name="wand" size={14} /> {L('Claude ile öner', 'Suggest with Claude')}
+          <Icon name="wand" size={14} /> {L('Yapay zekâ ile öner', 'Suggest with AI')}
         </button>
       </div>
 
@@ -659,7 +659,7 @@ function LoopAiDialog(props: {
     <Modal
       open={props.open}
       onClose={close}
-      title={L('Claude ile döngü öner', 'Suggest a loop with Claude')}
+      title={L('Yapay zekâ ile döngü öner', 'Suggest a loop with AI')}
       sub={L(
         'Tarzı tarif edin: davul, bas ve melodi gelir, hemen dinlersiniz. Beğenirseniz eklersiniz.',
         'Describe the style: drums, bass and melody come back and play right away. Keep it if you like it.'

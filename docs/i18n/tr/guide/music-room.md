@@ -1,4 +1,4 @@
-<!-- source: 69ccc2b0d5 (guide/music-room.md) -->
+<!-- source: 545286dcd4 (guide/music-room.md) -->
 # Müzik Odası
 
 **Müzik Odası** (sol menüde Müzik Odası) oyun müziğini uygulamanın içinde besteler: açılış ve giriş müzikleri, ana
@@ -21,7 +21,7 @@ darbe, drone). Aynı ayarlar her zaman aynı müziği verir.
   - **Zafer** ve **Yenilgi** sesi yavaşça sönen kısa müziklerdir. Döngü değildir.
 - **Rastgele** bir rol, ton, gama ve akor yürüyüşü seçer, katmanları da değiştirir.
 - **Yeni melodi** bütün ayarları korur, yeni bir melodi ve ritim yazar.
-- **Claude'a tarif et** bir cümleyi ("ejderhaya karşı epik boss savaşı, koro ve davullar") ayarlara çevirir. Açık olan
+- **Yapay zekâya tarif et** bir cümleyi ("ejderhaya karşı epik boss savaşı, koro ve davullar") ayarlara çevirir. Açık olan
   parçayı istenen yönde değiştirmek için **Açık olan parçayı temel al** kutusunu işaretleyin.
 
 ## Partisyon {#the-score}

@@ -10,9 +10,9 @@ noise that repeats exactly at the edge of the tile.
 - **Starters:** twelve ready textures. Each click starts from that look with a new random layout.
 - **Random** mixes a starter with other settings and sometimes another starter's colors.
 - **New seed** keeps every setting and changes only the layout (where the stones, cracks and rings fall).
-- **Describe it to Claude:** write the surface you want ("an old castle wall with moss", "polished dark walnut
-  floor") and Claude picks the pattern, the colors and the surface settings; the preview changes at once. Tick
-  "Start from the open texture" to have Claude change the current one ("smaller bricks, more worn").
+- **Describe it to AI:** write the surface you want ("an old castle wall with moss", "polished dark walnut
+  floor") and the AI picks the pattern, the colors and the surface settings; the preview changes at once. Tick
+  "Start from the open texture" to have it change the current one ("smaller bricks, more worn").
 
 ## Preview
 

@@ -1,4 +1,4 @@
-<!-- source: 6d7df0dfea (guide/pixel-studio.md) -->
+<!-- source: fd5efe5869 (guide/pixel-studio.md) -->
 # Piksel Atölyesi
 
 Soldaki menüde **Piksel**, sprite, eşya, döşeme (tile), ikon ve animasyonlar için bir piksel sanatı editörü açar.
@@ -39,7 +39,7 @@ piksel kalınlığında çıkar. **Ayna (X)** iki yarıyı aynı anda boyar. **S
 altında soluk, sonraki kareyi daha da soluk gösterir. Ctrl+Z geri alır, Ctrl+Y yineler; kare, palet ve boyut
 değişiklikleri de dahil.
 
-Gölgelendirme fırçası, rampaları kendi içinde koyudan açığa sıralı paletlerle en iyi çalışır; **Claude ile palet**
+Gölgelendirme fırçası, rampaları kendi içinde koyudan açığa sıralı paletlerle en iyi çalışır; **Yapay zekâ ile palet**
 ve **Ton rampası** böyle paletler kurar.
 
 ## Teknikler {#techniques}
@@ -71,8 +71,8 @@ geçer ve her pikseli yeni paletin en yakın rengine taşır.
 rampa kurar ve paletin sonuna ekler. Gölgeler maviye, ışıklar sarıya kayar (ton kaydırma); düz koyulaştırmanın
 çamurlu görünümünü önler. Adım sayısını, tonun ne kadar kayacağını ve ışık aralığının genişliğini siz seçersiniz.
 
-**Claude ile palet:** bir sahne ya da hava tarif edin ("çölde gün batımı: kum, turuncu gökyüzü, mor gölgeler") ve
-kaç renk olacağını seçin. Claude dış hat rengi, parlak noktalar ve gölge geçişleri olan bir palet kurar;
+**Yapay zekâ ile palet:** bir sahne ya da hava tarif edin ("çölde gün batımı: kum, turuncu gökyüzü, mor gölgeler") ve
+kaç renk olacağını seçin. Yapay zekâ dış hat rengi, parlak noktalar ve gölge geçişleri olan bir palet kurar;
 **Uygula** sprite'ı bu palete taşır.
 
 ## Canlandırma {#animate}
@@ -102,7 +102,7 @@ Sağ sütunun üstündeki **Yapay zekâ** kartında üç düğme vardır:
 
 - **Tariften sprite** yapay zekâ penceresini açar.
 - **Bu kareyi canlandır** pencereyi seçili kareyi başlangıç alarak açar.
-- **Claude ile palet** yukarıda anlatılan palet penceresini açar.
+- **Yapay zekâ ile palet** yukarıda anlatılan palet penceresini açar.
 
 Yapay zekâ penceresinde konuyu tarif eder ve şunları seçersiniz:
 
@@ -115,12 +115,12 @@ Yapay zekâ penceresinde konuyu tarif eder ve şunları seçersiniz:
 
 İki yöntem vardır:
 
-**Claude çizer:** ızgaraya piksel piksel, tam olarak sizin paletiniz ve tuval boyutunuzla, en çok 64×64 çizer.
+**Yapay zekâ çizer:** ızgaraya piksel piksel, tam olarak sizin paletiniz ve tuval boyutunuzla, en çok 64×64 çizer.
 Piksel sanatı kurallarına uyar: önce siluet, tek ışık kaynağı, gürültü yerine kümeler, temiz çaprazlar ve açık
 bırakırsanız koyu kontur. Canlandırabilir de: bekleme, yürüme, koşma, saldırı, zıplama, hasar alma, ölme, büyü ya
 da sizin tarif ettiğiniz bir hareket. Her animasyon türü yapım yönergesiyle gelir; örneğin yürüyüşte temas, iniş,
 geçiş ve yükseliş pozları, saldırıda hazırlık, iz (smear) karesi, vuruş ve toparlanma. Boyuta göre en çok 12 kare.
-**Seçili kareyi temel al** işaretliyse Claude tasarımınızı ve renklerinizi korur, kendi çiziminizi canlandırır.
+**Seçili kareyi temel al** işaretliyse yapay zekâ tasarımınızı ve renklerinizi korur, kendi çiziminizi canlandırır.
 Alttan seçtiğiniz motoru kullanır: Claude Code, Codex ya da API.
 
 **Görsel modeli + pikselleştir:** bir görsel modelinden daha zengin bir görsel ister. Ayarlar → Yapay zeka

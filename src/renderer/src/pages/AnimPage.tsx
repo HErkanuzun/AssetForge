@@ -634,11 +634,11 @@ export default function AnimPage() {
             <div className="composer" style={{ maxWidth: 'none' }}>
               <textarea
                 rows={2}
-                placeholder={L('Ne yapsın? Türkçe yazabilirsin — Claude Kimodo’nun anlayacağı segmentlere çevirir.', 'What should it do? Claude turns your text into segments Kimodo understands.')}
+                placeholder={L('Ne yapsın? Türkçe yazabilirsin — yapay zekâ Kimodo’nun anlayacağı segmentlere çevirir.', 'What should it do? AI turns your text into segments Kimodo understands.')}
                 value={d.idea}
                 onChange={(e) => setD({ ...d, idea: e.target.value })}
               />
-              <button className="btn" disabled={suggesting || !d.idea.trim()} onClick={suggest} title={L('Claude ile segmentlere çevir', 'Split into segments with Claude')}>
+              <button className="btn" disabled={suggesting || !d.idea.trim()} onClick={suggest} title={L('Yapay zekâ ile segmentlere çevir', 'Split into segments with AI')}>
                 {suggesting ? <span className="spinner" /> : <Icon name="wand" size={15} />} {L('Segmentle', 'Segment')}
               </button>
             </div>

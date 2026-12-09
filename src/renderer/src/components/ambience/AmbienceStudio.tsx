@@ -349,7 +349,7 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
           ))}
         </div>
         <button className="btn ai-fill-btn fx-ai" onClick={() => setAiOpen(true)}>
-          <Icon name="wand" size={14} /> {L('Claude’a tarif et', 'Describe it to Claude')}
+          <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI')}
         </button>
         <p className="fx-tip">
           {L(
@@ -633,7 +633,7 @@ function AmbAiDialog(props: { open: boolean; onClose: () => void; base: AmbScene
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Claude’a tarif et', 'Describe it to Claude')}
+      title={L('Yapay zekâya tarif et', 'Describe it to AI')}
       sub={L(
         'Yeri, saati ve havayı anlatın; Claude katmanları seçip ayarlar, sahne hemen çalar. Sonra düğmelerle ince ayar yapabilirsiniz.',
         'Describe the place, the time and the weather; Claude picks and sets the layers and the scene plays right away. Fine-tune it with the knobs afterwards.'

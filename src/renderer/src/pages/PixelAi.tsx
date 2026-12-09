@@ -360,7 +360,7 @@ export function AiSpriteDialog(props: {
                   if (palId === 'image') setPalId('endesga32')
                 }}
               >
-                <b>{L('Claude çizer', 'Claude draws')}</b>
+                <b>{L('Yapay zekâ çizer', 'AI draws')}</b>
                 <small>{L('Piksel piksel, paletinizle; animasyon da yapar. En çok 64×64.', 'Pixel by pixel with your palette; also animates. Up to 64×64.')}</small>
               </button>
               <button
@@ -485,7 +485,7 @@ export function AiSpriteDialog(props: {
 
           {tooBig && (
             <div className="ai-error">
-              {L(`Claude en çok ${AI_MAX_SIDE}×${AI_MAX_SIDE} çizer; görsel modeli yolunu seçin.`, `Claude draws up to ${AI_MAX_SIDE}×${AI_MAX_SIDE}; pick the image model route.`)}
+              {L(`Yapay zekâ en çok ${AI_MAX_SIDE}×${AI_MAX_SIDE} çizer; görsel modeli yolunu seçin.`, `AI draws up to ${AI_MAX_SIDE}×${AI_MAX_SIDE}; pick the image model route.`)}
             </div>
           )}
           {!cellsOk && !tooBig && (

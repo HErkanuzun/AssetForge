@@ -12,7 +12,7 @@ money.
 - **Random** mixes the colors of one starter (with its accent moved to another hue) with the shape, motion and
   sounds of others.
 - **New sound variation** keeps the sound settings and changes the small details of every sound.
-- **Describe it to Claude** turns a sentence ("dark fantasy RPG, old gold and parchment") into a theme. Tick
+- **Describe it to AI** turns a sentence ("dark fantasy RPG, old gold and parchment") into a theme. Tick
   **Start from the open theme** to change the current one as asked.
 
 ## Live preview

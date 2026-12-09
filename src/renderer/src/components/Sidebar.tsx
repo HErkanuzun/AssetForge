@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Sol menü: gruplanmış, açılır kapanır bölümler; dar (yalnız simge) ve geniş görünüm. Grupların açık / kapalı hali
 // ve menü genişliği hatırlanır. Ctrl+B menüyü daraltır / genişletir.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { L } from '../../../shared/i18n'
 import { ForgeMark, Icon, type IconName } from './icons'
 import type { Page } from '../App'
@@ -135,6 +135,27 @@ export function Sidebar(props: {
   const [closed, setClosed] = useState<string[]>(() => read('forge.side.closed', []))
   useEffect(() => write('forge.side.narrow', narrow), [narrow])
   useEffect(() => write('forge.side.closed', closed), [closed])
+  // Menü pencereye sığmıyorsa altta solma + ok: kaydırma çubuğu gizli olduğundan alttaki bölümler fark edilmiyordu
+  const navRef = useRef<HTMLElement>(null)
+  const [more, setMore] = useState(false)
+  const measure = () => {
+    const n = navRef.current
+    if (n) setMore(n.scrollTop + n.clientHeight < n.scrollHeight - 6)
+  }
+  useEffect(() => {
+    const n = navRef.current
+    if (!n) return
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(n)
+    if (n.firstElementChild) for (const c of n.children) ro.observe(c)
+    // Grup açılıp kapanırken yükseklik geçişle değişir; geçiş bitince yeniden ölç
+    const t = window.setTimeout(measure, 260)
+    return () => {
+      ro.disconnect()
+      window.clearTimeout(t)
+    }
+  }, [closed, narrow])
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
@@ -198,31 +219,43 @@ export function Sidebar(props: {
         </button>
       </div>
 
-      <nav className="side-scroll">
-        {groups.map((g) => {
-          const open = narrow || !g.label || !closed.includes(g.id)
-          const hasActive = g.items.some((x) => x.id === props.page)
-          const busy = g.items.some((x) => x.id === 'jobs') && props.running > 0
-          return (
-            <div key={g.id} className={`side-group ${open ? 'open' : ''}`}>
-              {g.label &&
-                (narrow ? (
-                  <div className="side-sep" />
-                ) : (
-                  <button className="side-gh" onClick={() => setClosed((c) => (c.includes(g.id) ? c.filter((x) => x !== g.id) : [...c, g.id]))} aria-expanded={open}>
-                    <span>{g.label}</span>
-                    {!open && (hasActive || busy) && <i className="side-dot" />}
-                    {!open && <em>{g.items.length}</em>}
-                    <Icon name="chevron" size={12} className="side-caret" />
-                  </button>
-                ))}
-              <div className="side-items">
-                <div>{g.items.map(item)}</div>
+      <div className={`side-scroll-wrap ${more ? 'more' : ''}`}>
+        <nav className="side-scroll" ref={navRef} onScroll={measure}>
+          {groups.map((g) => {
+            const open = narrow || !g.label || !closed.includes(g.id)
+            const hasActive = g.items.some((x) => x.id === props.page)
+            const busy = g.items.some((x) => x.id === 'jobs') && props.running > 0
+            return (
+              <div key={g.id} className={`side-group ${open ? 'open' : ''}`}>
+                {g.label &&
+                  (narrow ? (
+                    <div className="side-sep" />
+                  ) : (
+                    <button className="side-gh" onClick={() => setClosed((c) => (c.includes(g.id) ? c.filter((x) => x !== g.id) : [...c, g.id]))} aria-expanded={open}>
+                      <span>{g.label}</span>
+                      {!open && (hasActive || busy) && <i className="side-dot" />}
+                      {!open && <em>{g.items.length}</em>}
+                      <Icon name="chevron" size={12} className="side-caret" />
+                    </button>
+                  ))}
+                <div className="side-items">
+                  <div>{g.items.map(item)}</div>
+                </div>
               </div>
-            </div>
-          )
-        })}
-      </nav>
+            )
+          })}
+        </nav>
+        {more && (
+          <button
+            className="side-more"
+            title={L('Menünün devamı', 'More of the menu')}
+            aria-label={L('Menünün devamı', 'More of the menu')}
+            onClick={() => navRef.current?.scrollBy({ top: 220, behavior: 'smooth' })}
+          >
+            <Icon name="chevron" size={14} />
+          </button>
+        )}
+      </div>
 
       <div className="side-foot">
         {!narrow && props.tier && (

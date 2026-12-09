@@ -223,7 +223,7 @@ export default function TexturePage() {
             </button>
           </div>
           <button className="btn ai-fill-btn fx-ai" onClick={() => setAiOpen(true)}>
-            <Icon name="wand" size={14} /> {L('Claude’a tarif et', 'Describe it to Claude')}
+            <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI')}
           </button>
         </aside>
 
@@ -548,7 +548,7 @@ function TexAiDialog(props: { open: boolean; onClose: () => void; base: TexParam
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Claude’a tarif et', 'Describe it to Claude')}
+      title={L('Yapay zekâya tarif et', 'Describe it to AI')}
       sub={L(
         'Yüzeyi anlatın; Claude desen, renk ve yüzey ayarlarını seçer, önizleme hemen değişir.',
         'Describe the surface; Claude picks the pattern, colors and surface settings and the preview changes at once.'

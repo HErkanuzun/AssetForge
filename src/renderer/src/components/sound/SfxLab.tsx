@@ -213,7 +213,7 @@ export function SfxLab(props: { tracks: MixTrack[]; defaultTrack?: string; onRen
           </button>
         </div>
         <button className="btn ai-fill-btn fx-ai" onClick={() => setAiOpen(true)}>
-          <Icon name="wand" size={14} /> {L('Claude’a tarif et', 'Describe it to Claude')}
+          <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI')}
         </button>
         <p className="fx-tip">{L('Her tıklama yeni bir varyasyon üretir ve çalar. Boşluk: yeniden dinlet.', 'Every click makes and plays a new variation. Space: play again.')}</p>
       </aside>
@@ -451,7 +451,7 @@ function SfxAiDialog(props: { open: boolean; onClose: () => void; base: SfxParam
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Claude’a tarif et', 'Describe it to Claude')}
+      title={L('Yapay zekâya tarif et', 'Describe it to AI')}
       sub={L(
         'Duymak istediğiniz sesi anlatın; Claude sentez ayarlarını seçer, ses hemen çalar. İstediğiniz kadar deneyin.',
         'Describe the sound you want to hear; Claude picks the synth settings and it plays right away. Try as often as you like.'

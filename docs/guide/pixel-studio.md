@@ -39,7 +39,7 @@ current one and the next frame more faintly. Ctrl+Z undoes and Ctrl+Y redoes, in
 changes.
 
 The shading brush works best with palettes ordered dark to light inside each ramp, like the ones **Palette with
-Claude** and **Color ramp** make.
+AI** and **Color ramp** make.
 
 ## Techniques
 
@@ -71,8 +71,8 @@ selected color and adds it to the end of the palette. Shadows shift toward blue 
 shifting), which avoids the muddy look of plain darkening. You choose the number of steps, how far the hue shifts and
 how wide the light range is.
 
-**Palette with Claude:** describe a scene or mood ("desert sunset: sand, orange sky, purple shadows") and pick how
-many colors. Claude builds a palette with an outline color, highlights and shading ramps; **Apply** moves the sprite
+**Palette with AI:** describe a scene or mood ("desert sunset: sand, orange sky, purple shadows") and pick how
+many colors. The AI builds a palette with an outline color, highlights and shading ramps; **Apply** moves the sprite
 onto it.
 
 ## Animate
@@ -101,7 +101,7 @@ The **AI** card at the top of the right column has three buttons:
 
 - **Sprite from a description** opens the AI window.
 - **Animate this frame** opens it with the selected frame as the starting point.
-- **Palette with Claude** opens the palette window described above.
+- **Palette with AI** opens the palette window described above.
 
 In the AI window you describe the subject and pick:
 
@@ -114,12 +114,12 @@ In the AI window you describe the subject and pick:
 
 There are two methods:
 
-**Claude draws** pixel by pixel on the grid, with exactly your palette and canvas size, up to 64×64. It follows
+**AI draws** pixel by pixel on the grid, with exactly your palette and canvas size, up to 64×64. It follows
 pixel art rules: silhouette first, a single light source, clusters instead of noise, clean diagonals, and a dark
 outline if you leave it on. It can also animate: idle, walk, run, attack, jump, hurt, death, cast, or a motion you
 describe. Each animation type comes with production guidance, such as contact, down, passing and up poses for a walk,
 or anticipation, a smear frame, impact and recovery for an attack. Up to 12 frames, depending on the size. With
-**Start from the selected frame**, Claude keeps your design and colors and animates your own drawing. It uses the
+**Start from the selected frame**, the AI keeps your design and colors and animates your own drawing. It uses the
 engine you pick at the bottom: Claude Code, Codex or the API.
 
 **Image model + pixelize** asks an image model for a richer picture. It works with an OpenAI-compatible provider from

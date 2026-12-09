@@ -1,4 +1,4 @@
-<!-- source: 714a94c002 (guide/texture-lab.md) -->
+<!-- source: f6bfdda786 (guide/texture-lab.md) -->
 # Doku Lab
 
 **Doku Lab** (soldaki menüde Doku Lab) uygulamanın içinde ayarlardan dikişsiz PBR dokular üretir: taş duvarlar,
@@ -12,8 +12,8 @@ karonun kenarında birebir tekrar eden gürültüden kurulur.
 - **Rastgele** bir başlangıcı başka ayarlarla, bazen de başka bir başlangıcın renkleriyle karıştırır.
 - **Yeni tohum** her ayarı korur ve yalnızca yerleşimi değiştirir (taşların, çatlakların ve halkaların nereye
   düştüğünü).
-- **Claude'a tarif et:** istediğiniz yüzeyi yazın ("yosunlu eski bir kale duvarı", "cilalı koyu ceviz zemin");
-  Claude deseni, renkleri ve yüzey ayarlarını seçer, önizleme hemen değişir. Claude'un o anki dokuyu
+- **Yapay zekâya tarif et:** istediğiniz yüzeyi yazın ("yosunlu eski bir kale duvarı", "cilalı koyu ceviz zemin");
+  Yapay zekâ deseni, renkleri ve yüzey ayarlarını seçer, önizleme hemen değişir. O anki dokuyu
   değiştirmesi için ("daha küçük tuğlalar, daha aşınmış") "Açık olan dokuyu temel al"ı işaretleyin.
 
 ## Önizleme {#preview}

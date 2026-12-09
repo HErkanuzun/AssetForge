@@ -294,7 +294,7 @@ export default function VfxPage() {
             </button>
           </div>
           <button className="btn ai-fill-btn fx-ai" onClick={() => setAiOpen(true)}>
-            <Icon name="wand" size={14} /> {L('Claude’a tarif et', 'Describe it to Claude')}
+            <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI')}
           </button>
         </aside>
 
@@ -722,7 +722,7 @@ function VfxAiDialog(props: { open: boolean; onClose: () => void; base: VfxParam
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Claude’a tarif et', 'Describe it to Claude')}
+      title={L('Yapay zekâya tarif et', 'Describe it to AI')}
       sub={L(
         'Efekti anlatın; Claude yayım, hareket, renk ve Niagara ayarlarını seçer, önizleme hemen değişir.',
         'Describe the effect; Claude picks the emission, motion, colors and Niagara settings and the preview changes at once.'

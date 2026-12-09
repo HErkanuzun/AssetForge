@@ -81,7 +81,7 @@ type Pt = { x: number; y: number }
 let lastOpen = ''
 
 export default function PixelPage() {
-  const { jobs, toast } = useStore()
+  const { jobs, toast, project } = useStore()
   const [docs, setDocs] = useState<PixelDoc[] | null>(null)
   const [meta, setMeta] = useState<PixelDoc | null>(null)
   const frames = useRef<Uint8Array[]>([])
@@ -95,6 +95,14 @@ export default function PixelPage() {
   const [zoomPref, setZoomPref] = useState<number | 'fit'>('fit')
   const [playing, setPlaying] = useState(true)
   const [newOpen, setNewOpen] = useState(false)
+  /** Yeni sprite penceresi bir asset'ten açıldıysa: adı ve boyutu dolu gelir */
+  const [preset, setPreset] = useState<SpritePreset | null>(null)
+  const openNew = (p: SpritePreset | null) => {
+    setPreset(p)
+    setNewOpen(true)
+  }
+  // Asset listesindeki piksel işleri (sprite, tileset): boş ekranda tek tıkla başlanır
+  const listed = (project?.assets ?? []).filter((a) => a.kind === 'sprite' || a.kind === 'tileset').slice(0, 8)
   const [importOpen, setImportOpen] = useState(false)
   const [palOpen, setPalOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState<'new' | 'animate' | null>(null)
@@ -465,7 +473,7 @@ export default function PixelPage() {
               </option>
             ))}
           </select>
-          <button className="btn ghost" onClick={() => setNewOpen(true)}>
+          <button className="btn ghost" onClick={() => openNew(null)}>
             <Icon name="plus" size={14} /> {L('Yeni', 'New')}
           </button>
           <button className="btn ghost" title={L('Kopyasını oluştur', 'Duplicate')} onClick={() => void create(newPixelDocFrom(meta, frames.current))}>
@@ -511,11 +519,23 @@ export default function PixelPage() {
             'Pick a size and a palette; draw with the pencil, fill and mirror, add frames to animate, export a sprite sheet or a GIF.'
           )}
         >
-          <button className="btn primary" onClick={() => setNewOpen(true)}>
+          <button className="btn primary" onClick={() => openNew(null)}>
             <Icon name="plus" size={14} /> {L('Yeni sprite', 'New sprite')}
           </button>
+          {listed.length > 0 && (
+            <div className="px-listed">
+              <span className="muted small">{L('Asset listenden başla:', 'Start from your asset list:')}</span>
+              <div className="px-listed-row">
+                {listed.map((a) => (
+                  <button key={a.id} className="chip soft" title={a.description} onClick={() => openNew(presetOf(a))}>
+                    {a.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </Empty>
-        <NewDialog open={newOpen} onClose={() => setNewOpen(false)} onCreate={(d) => void create(d)} />
+        <NewDialog key={preset?.name ?? ''} preset={preset} open={newOpen} onClose={() => setNewOpen(false)} onCreate={(d) => void create(d)} />
       </div>
     )
 
@@ -767,7 +787,7 @@ export default function PixelPage() {
               <Icon name="anim" size={14} /> {L('Bu kareyi canlandır', 'Animate this frame')}
             </button>
             <button className="btn ghost px-ai" onClick={() => setPalOpen(true)}>
-              <Icon name="sliders" size={14} /> {L('Claude ile palet', 'Palette with Claude')}
+              <Icon name="sliders" size={14} /> {L('Yapay zekâ ile palet', 'Palette with AI')}
             </button>
           </div>
 
@@ -898,7 +918,7 @@ export default function PixelPage() {
         </aside>
       </div>
 
-      <NewDialog open={newOpen} onClose={() => setNewOpen(false)} onCreate={(d) => void create(d)} />
+      <NewDialog key={preset?.name ?? ''} preset={preset} open={newOpen} onClose={() => setNewOpen(false)} onCreate={(d) => void create(d)} />
       <ImportDialog
         open={importOpen}
         onClose={() => setImportOpen(false)}
@@ -1206,10 +1226,25 @@ function densityHint(w: number, h: number): string {
   return L('HD piksel: çizim gibi, emek ister', 'HD pixel: illustration-like, takes work')
 }
 
-function NewDialog(props: { open: boolean; onClose: () => void; onCreate: (d: PixelDoc) => void }) {
-  const [name, setName] = useState(L('Kahraman', 'Hero'))
-  const [size, setSize] = useState(32)
-  const [h, setH] = useState(32)
+interface SpritePreset {
+  name: string
+  w: number
+  h: number
+}
+
+/** Asset'ten sprite ayarı: adı ve adındaki / boyutundaki / açıklamasındaki "32×32" (yoksa 32; tileset karosu 16) */
+function presetOf(a: { kind: string; name: string; size?: string; description?: string }): SpritePreset {
+  const m = /(\d{1,3})\s*[×x*]\s*(\d{1,3})/i.exec(`${a.name} ${a.size ?? ''} ${a.description ?? ''}`)
+  const fit = (n: number) => Math.min(PIXEL_MAX, Math.max(PIXEL_MIN, n))
+  const d = a.kind === 'tileset' ? 16 : 32
+  const name = a.name.replace(/\s*\(\s*\d{1,3}\s*[×x*]\s*\d{1,3}\s*\)\s*/i, ' ').trim() || a.name
+  return m ? { name, w: fit(Number(m[1])), h: fit(Number(m[2])) } : { name, w: d, h: d }
+}
+
+function NewDialog(props: { open: boolean; preset?: SpritePreset | null; onClose: () => void; onCreate: (d: PixelDoc) => void }) {
+  const [name, setName] = useState(props.preset?.name ?? L('Kahraman', 'Hero'))
+  const [size, setSize] = useState(props.preset?.w ?? 32)
+  const [h, setH] = useState(props.preset?.h ?? 32)
   const [pal, setPal] = useState('endesga32')
   return (
     <Modal
@@ -1432,7 +1467,7 @@ function PaletteDialog(props: { open: boolean; onClose: () => void; onApply: (co
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Claude ile palet', 'Palette with Claude')}
+      title={L('Yapay zekâ ile palet', 'Palette with AI')}
       sub={L(
         'Sahneyi ya da havayı anlatın; Claude kontur, gölge ve parlaklık geçişleri olan bir piksel paleti kurar. Uygulayınca mevcut pikseller en yakın yeni renge geçer.',
         'Describe the scene or mood; Claude builds a pixel palette with outline, shade and highlight ramps. When applied, existing pixels move to the nearest new color.'

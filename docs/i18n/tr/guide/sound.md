@@ -1,4 +1,4 @@
-<!-- source: eec4761506 (guide/sound.md) -->
+<!-- source: ac12298abd (guide/sound.md) -->
 # Ses Stüdyosu
 
 **Ses Stüdyosu**, AssetForge'un içinde küçük, çok kanallı bir miks masasıdır. Projenizin ürettiği sesleri ya da
@@ -59,9 +59,9 @@ pluck, klavye, pad, lead) çalarken uygulamada üretilir.
   pan'ı vardır. En fazla dört şerit; bir akor tek adımdaki birkaç notadır.
 - **Döngü ayarları:** tempo, 16 ya da 32 adım (32'ye geçmek döngüyü ikinci yarıya kopyalar), swing, ton ve gama.
   İstediğiniz kadar döngü tutun ve aralarında geçiş yapın.
-- **Claude ile öner:** bir tarz tarif edin ("karanlık synthwave kovalamaca, 110 BPM", "lo-fi köy akşamı"); Claude
+- **Yapay zekâ ile öner:** bir tarz tarif edin ("karanlık synthwave kovalamaca, 110 BPM", "lo-fi köy akşamı"); yapay zekâ
   hemen çalmaya başlayan davul, bas ve melodi yazar. Yeni bir döngü olarak ekleyin ya da o ankinin yerine koyun;
-  Claude'un döngünüzü istediğiniz yönde değiştirmesi için "temel al"ı işaretleyin.
+  Döngünüzü istediğiniz yönde değiştirmesi için "temel al"ı işaretleyin.
 - **Mikse ekle** döngüyü dikişsiz bir WAV olarak (1, 2, 4 ya da 8 tekrar) `audio/loops` altına yazar ve seçtiğiniz
   kanala, oynatma çizgisine koyar. Ses listesinde **Döngüler** altında da görünür.
 
@@ -80,8 +80,8 @@ hiçbir şey para tutmaz.
   (süpürmeli ve rezonanslı alçak geçiren, yüksek geçiren) ve efektler (flanger, bit derinliği, örnekleme düşürme,
   seviye) olarak gruplanmıştır. Bir düğmeyi yukarı ya da aşağı sürükleyin (ince adımlar için Shift), sıfırlamak
   için çift tıklayın; bıraktığınızda ses yeniden çalar. Değiştirilen düğmeler yanar.
-- **Claude'a tarif et:** duymak istediğinizi yazın ("uzakta boğuk bir top atışı", "menü için yumuşak bir tık");
-  Claude ayarları seçer ve ses hemen çalar. Claude'un o anki sesi değiştirmesi için ("daha kısa ve daha parlak")
+- **Yapay zekâya tarif et:** duymak istediğinizi yazın ("uzakta boğuk bir top atışı", "menü için yumuşak bir tık");
+  Yapay zekâ ayarları seçer ve ses hemen çalar. O anki sesi değiştirmesi için ("daha kısa ve daha parlak")
   "Açık olan sesi temel al"ı işaretleyin.
 - **Ses bankası:** **Bankaya kaydet** ayarları proje dosyasında tutar; böylece bir sese sonra dönüp ince ayar
   yapabilirsiniz. Kayıtlı bir sesi açmak için ona, dinlemek için ▶'ye tıklayın.
@@ -108,7 +108,7 @@ tekrarladığında ek yeri duyulmaz.
 - Değişiklikler çalarken kısa bir çapraz geçişle ve konum kaybolmadan duyulur. Katmanların üstündeki resim her
   katmanın döngü boyunca ne kadar yüksek olduğunu gösterir; beyaz çizgi oynatma çizgisidir.
 - **Uzunluk** döngüyü 12 ile 60 saniye arasında ayarlar; **Ana** genel seviyeyi ayarlar.
-- **Claude'a tarif et:** yeri, zamanı ve havayı anlatın ("tipide bir dağ kulübesi, ocakta ateş"); Claude katmanları
+- **Yapay zekâya tarif et:** yeri, zamanı ve havayı anlatın ("tipide bir dağ kulübesi, ocakta ateş"); yapay zekâ katmanları
   seçer ve ayarlar. O anki sahneyi değiştirmesi için "Açık sahneyi temel al"ı işaretleyin.
 - **Sahne bankası:** **Bankaya kaydet** sahneyi proje dosyasında tutar; çalmak ve düzenlemek için kayıtlı bir sahneye
   tıklayın.

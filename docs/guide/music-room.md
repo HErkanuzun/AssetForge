@@ -20,7 +20,7 @@ hall. The same settings always give the same music.
   - **Victory** and **Defeat** are short stingers that ring out. They are not looped.
 - **Random** picks a role, a key, a mode and a chord progression, and varies the layers.
 - **New tune** keeps every setting and writes a new tune and rhythm.
-- **Describe it to Claude** turns a sentence ("an epic boss fight against a dragon, choir and drums") into settings.
+- **Describe it to AI** turns a sentence ("an epic boss fight against a dragon, choir and drums") into settings.
   Tick **Start from the open cue** to change the current one as asked.
 
 ## The score

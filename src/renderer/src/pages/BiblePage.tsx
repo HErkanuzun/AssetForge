@@ -287,7 +287,7 @@ export default function BiblePage() {
             >
               <div className="grid2 loose">
                 <Field label={L('Proje adı', 'Project name')}>
-                  <TextInput value={b.projectName} onChange={(v) => set({ projectName: v })} />
+                  <TextInput value={b.projectName} onChange={(v) => set({ projectName: v })} placeholder={project?.name} />
                 </Field>
                 <Field label={L('Tür', 'Genre')}>
                   <TextInput value={b.genre} onChange={(v) => set({ genre: v })} placeholder={L('Coop TPS hayatta kalma', 'Coop TPS survival')} />

@@ -56,9 +56,9 @@ are made in the app as they play.
   lanes; a chord is several notes on one step.
 - **Loop settings:** tempo, 16 or 32 steps (going to 32 copies the loop into the second half), swing, key and scale.
   Keep as many loops as you like and switch between them.
-- **Suggest with Claude:** describe a style ("dark synthwave chase, 110 BPM", "lo-fi village evening") and Claude
+- **Suggest with AI:** describe a style ("dark synthwave chase, 110 BPM", "lo-fi village evening") and the AI
   writes drums, bass and melody that start playing right away. Add it as a new loop or let it replace the current one;
-  tick "Start from" to have Claude change your loop in the direction you ask.
+  tick "Start from" to have it change your loop in the direction you ask.
 - **Add to the mix** writes the loop as a seamless WAV (1, 2, 4 or 8 repeats) into `audio/loops` and puts it on the
   track you pick, at the playhead. It also shows up under **Loops** in the sound list.
 
@@ -76,8 +76,8 @@ power-ups, hits, jumps, menu blips, magic and UI clicks. Nothing is downloaded a
   (low-pass with sweep and resonance, high-pass) and effects (flanger, bit depth, downsampling, level). Drag a knob up
   or down (Shift for fine steps), double-click to reset it; the sound plays again when you let go. Changed knobs are
   lit.
-- **Describe it to Claude:** write what you want to hear ("a muffled cannon in the distance", "a soft tick for a
-  menu") and Claude picks the settings; it plays at once. Tick "Start from the open sound" to have Claude change the
+- **Describe it to AI:** write what you want to hear ("a muffled cannon in the distance", "a soft tick for a
+  menu") and the AI picks the settings; it plays at once. Tick "Start from the open sound" to have it change the
   current one ("shorter and brighter").
 - **Sound bank:** **Save to bank** keeps the settings in the project file, so you can come back and tweak a sound
   later. Click a saved sound to open it, ▶ to hear it.
@@ -102,8 +102,8 @@ seamless loop: its end is blended into its start, so no seam is heard when the g
 - Changes are heard while it plays, with a short crossfade and without losing the position. The picture above the
   layers shows how loud each layer is across the loop; the white line is the playhead.
 - **Length** sets the loop from 12 to 60 seconds; **Master** sets the overall level.
-- **Describe it to Claude:** describe the place, the time and the weather ("a mountain hut in a blizzard, a fire in
-  the hearth") and Claude picks and sets the layers. Tick "Start from the open scene" to have it change the current
+- **Describe it to AI:** describe the place, the time and the weather ("a mountain hut in a blizzard, a fire in
+  the hearth") and the AI picks and sets the layers. Tick "Start from the open scene" to have it change the current
   one.
 - **Scene bank:** **Save to bank** keeps the scene in the project file; click a saved scene to play and edit it.
 - **Write WAV loop** saves 44.1 kHz stereo into `audio/ambience`; **Add to the mix** writes it and puts it on the

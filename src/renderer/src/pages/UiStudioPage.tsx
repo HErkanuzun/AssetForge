@@ -320,7 +320,7 @@ export default function UiStudioPage() {
             </button>
           </div>
           <button className="btn ai-fill-btn fx-ai" onClick={() => setAiOpen(true)}>
-            <Icon name="wand" size={14} /> {L('Claude’a tarif et', 'Describe it to Claude')}
+            <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI')}
           </button>
           <h4 className="us-bank-h">
             {L('Tema bankası', 'Theme bank')} <span>{bank.length}</span>
@@ -808,7 +808,7 @@ function UiAiDialog(props: { open: boolean; onClose: () => void; base: UiTheme; 
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Claude’a tarif et', 'Describe it to Claude')}
+      title={L('Yapay zekâya tarif et', 'Describe it to AI')}
       sub={L(
         'Oyunun arayüzünü anlatın; Claude renkleri, biçimi, yazıyı, hareketi ve ses tınısını seçer.',
         'Describe your game’s interface; Claude picks the colors, shape, font, motion and sound timbre.'

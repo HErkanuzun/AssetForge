@@ -2027,6 +2027,9 @@ select.input {
   overflow: auto;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  /* Satırlar içeriğe göre: kartlar overflow:hidden olduğundan "auto" satırlar alana sığmak için eziliyor, ad satırı
+     kesiliyordu (çok asset'te) */
+  grid-auto-rows: max-content;
   gap: 14px;
   align-content: start;
   padding-bottom: 30px;
@@ -2083,6 +2086,11 @@ select.input {
   position: absolute;
   top: 8px;
   left: 8px;
+}
+.acard .st.failed {
+  background: rgba(60, 8, 18, 0.82);
+  color: #ffd2da;
+  box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.55);
 }
 .acard .tick {
   position: absolute;
@@ -4573,4 +4581,65 @@ a.btn {
     animation: none;
     display: none;
   }
+}
+
+/* Piksel Atölyesi boş ekranı: asset listesindeki sprite / tileset'lerden başla */
+.px-listed {
+  margin-top: 18px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.px-listed-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 520px;
+}
+
+/* Ses Stüdyosu boş ekranı: dört araç */
+.snd-start {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 250px));
+  gap: 10px;
+  margin-top: 6px;
+}
+.snd-start-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 3px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line2);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
+}
+.snd-start-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  transform: translateY(-1px);
+}
+.snd-start-card > svg {
+  color: var(--accent2);
+  grid-row: span 2;
+  align-self: start;
+  margin-top: 1px;
+}
+.snd-start-card b {
+  font-size: 13.5px;
+}
+.snd-start-card span {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
 }
