@@ -1,4 +1,4 @@
-<!-- source: 10945a46bd (guide/release.md) -->
+<!-- source: 7d5413bdf1 (guide/release.md) -->
 # Yayın
 
 **Yayın** sayfası asset'lerinizi ve oyununuzu mağazalara hazırlar.
@@ -22,6 +22,10 @@ yazar.
 **Steam AI içerik beyanı (taslak)**, içerik türüne göre gruplanmış İngilizce bir metindir; Steam yayın formu için
 uyarlamaya hazırdır. Fab da yapay zekâyla yapılan ürünlerin etiketlenmesini ister; defter ve paketin
 `AI_DISCLOSURE.md` dosyası bunu karşılar.
+
+Üretilmiş bir asset'in işinde onu yapan araçların kaydı yoksa (hattı silinmiş eski ya da elle düzenlenmiş bir iş),
+defter onu "yapay zekâsız" değil **Bilinmiyor** olarak işaretler ve taslağın başına, göndermeden önce bu asset'leri
+kontrol etmenizi isteyen bir satır eklenir.
 
 ## Satış paketi (Fab / mağaza) {#sales-pack-fab--store}
 

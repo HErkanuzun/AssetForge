@@ -21,6 +21,10 @@ use. Always check the current license of each model yourself before selling.
 Steam publishing form. Fab asks for AI-made products to be labelled too; the ledger and the pack's
 `AI_DISCLOSURE.md` cover that.
 
+If a generated asset's job has no record of the tools that made it (an old or hand-edited job whose pipeline
+was deleted), the ledger marks it **Unknown** rather than "not AI", and the draft starts with a line asking
+you to check those assets before you submit it.
+
 ## Sales pack (Fab / store)
 
 Pick produced assets and **Build pack**. In `release/packs/<Name>/` you get:
