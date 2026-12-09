@@ -38,8 +38,15 @@ export const CACHEABLE = new Set([
   'anim.kimodo'
 ])
 
-/** Önbellek anahtarının sürümü: düğümlerin çıktısını değiştiren bir güncellemede artırılır */
+/** Önbellek anahtarının sürümü: tüm düğümlerin çıktısını değiştiren bir güncellemede artırılır */
 const VERSION = 1
+
+/**
+ * Tek düğümün sürümü: yalnızca o düğümün çıktısını değiştiren bir düzeltmede artırılır, böylece eski (hatalı) sonuç
+ * önbellekten gelmez ama öncesindeki pahalı adımlar (Meshy) yeniden ücretlendirilmez.
+ * blender.process / image.icon_render / rig.assembly 2: glTF kemik küresi mesh sayılıp rigli karakteri küçültüyordu.
+ */
+const NODE_VERSION: Record<string, number> = { 'blender.process': 2, 'image.icon_render': 2, 'rig.assembly': 2 }
 
 const looksLikePath = (s: string) => /^(?:[A-Za-z]:[\\/]|\/|\\\\)/.test(s) && s.length < 1024
 
@@ -64,9 +71,15 @@ export function fingerprint(v: unknown): unknown {
   return v
 }
 
+// Sürümü 1 olan düğümün anahtarı değişmez (önceki önbellek geçerli kalır)
+const nodeVersion = (type: unknown): Record<string, number> => {
+  const nv = typeof type === 'string' ? NODE_VERSION[type] : undefined
+  return nv && nv > 1 ? { nv } : {}
+}
+
 export function cacheKey(parts: Record<string, unknown>): string {
   return createHash('sha256')
-    .update(JSON.stringify(fingerprint({ v: VERSION, ...parts })))
+    .update(JSON.stringify(fingerprint({ v: VERSION, ...nodeVersion(parts.type), ...parts })))
     .digest('hex')
     .slice(0, 40)
 }
