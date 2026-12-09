@@ -235,6 +235,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const offSettings = window.forge.settings.onChanged(setSettings)
     // Dil modeli bağlı değildi: bu bilgisayardaki Claude Code / Codex kendiliğinden seçildi
     const offLlmAuto = window.forge.llm.onAuto((e) => toast(e.message, 'ok'))
+    let pendingJobs = new Map<string, Job>()
+    let jobFlush: number | undefined
+    const flushJobs = () => {
+      jobFlush = undefined
+      const batch = pendingJobs
+      pendingJobs = new Map()
+      setJobs((list) => {
+        const fresh = [...batch.values()].filter((j) => !list.some((x) => x.id === j.id)).reverse()
+        return [...fresh, ...list.map((j) => batch.get(j.id) ?? j)]
+      })
+    }
     const offJobs = window.forge.onJobUpdate((job) => {
       const prev = lastStatus.current.get(job.id)
       lastStatus.current.set(job.id, job.status)
@@ -260,9 +271,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         toast(L(`${job.assetName} bitmediği için ${n} bekleyen animasyon işi iptal edildi`, `${job.assetName} did not finish, so ${n} waiting animation job(s) were cancelled`), 'error')
       }
       if (job.status === 'failed' && prev !== 'failed') toast(`✗ ${job.assetName}: ${job.error ?? L('hata', 'error')}`, 'error')
-      setJobs((list) => (list.some((j) => j.id === job.id) ? list.map((j) => (j.id === job.id ? job : j)) : [job, ...list]))
+      // Bildirimler anında; liste güncellemeleri kısa bir pencerede tek çizime toplanır (paralel işler sayfayı saniyede
+      // onlarca kez yeniden çizdirmesin)
+      pendingJobs.set(job.id, job)
+      if (jobFlush === undefined) jobFlush = window.setTimeout(flushJobs, 150)
     })
     return () => {
+      if (jobFlush !== undefined) window.clearTimeout(jobFlush)
       offJobs()
       offProject()
       offExternal()

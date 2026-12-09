@@ -6,28 +6,15 @@ import path from 'node:path'
 import type { Job } from '../shared/types'
 import { SOUND_EXTS, baseName, jobSounds, safeFileName, type SoundFile } from '../shared/mix'
 import { L } from '../shared/i18n'
+import { listJobs } from './project'
 
 const isSound = (f: string) => SOUND_EXTS.includes(path.extname(f).toLowerCase())
 /** Tek bir dosyanın sınırı: 200 MB */
 const MAX_BYTES = 200 * 1024 * 1024
 
+/** İş kayıtları: önbellekli listeden (dosyası değişmeyen iş yeniden okunmaz); iş klasörü yoksa oluşturulmaz */
 function readJobs(dir: string): Job[] {
-  const jd = path.join(dir, 'jobs')
-  let files: string[] = []
-  try {
-    files = fs.readdirSync(jd).filter((f) => f.endsWith('.json'))
-  } catch {
-    return []
-  }
-  const out: Job[] = []
-  for (const f of files) {
-    try {
-      out.push(JSON.parse(fs.readFileSync(path.join(jd, f), 'utf8')) as Job)
-    } catch {
-      /* bozuk iş kaydı: atla */
-    }
-  }
-  return out
+  return fs.existsSync(path.join(dir, 'jobs')) ? listJobs(dir, Number.MAX_SAFE_INTEGER) : []
 }
 
 function walk(root: string, depth = 0, out: string[] = []): string[] {
