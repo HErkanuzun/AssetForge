@@ -3,7 +3,7 @@
 import path from 'node:path'
 import type { MeshyResource } from '../../shared/types'
 import { getSecret } from '../settings'
-import { downloadTo, sleep } from '../util'
+import { downloadTo, isNetworkError, requestNeverSent, sleep } from '../util'
 import { L } from '../../shared/i18n'
 
 const BASE = 'https://api.meshy.ai'
@@ -48,12 +48,23 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
   const key = getSecret('meshy')
   if (!key) throw new Error(L('Meshy API anahtarı yok (Ayarlar)', 'No Meshy API key (Settings)'))
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(BASE + url, {
-      method,
-      signal,
-      headers: { Authorization: `Bearer ${key}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      body: body ? JSON.stringify(body) : undefined
-    })
+    let res: Response
+    try {
+      res = await fetch(BASE + url, {
+        method,
+        signal,
+        headers: { Authorization: `Bearer ${key}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined
+      })
+    } catch (e) {
+      // Anlık bağlantı kopması: okuma (GET) yinelenir; görev açan POST yalnızca istek sunucuya hiç gitmediyse (çift ücret olmasın)
+      const safe = method === 'GET' ? isNetworkError(e) : requestNeverSent(e)
+      if (safe && attempt < 5 && !signal?.aborted) {
+        await sleep(2000 * 2 ** attempt, signal)
+        continue
+      }
+      throw e
+    }
     if (res.ok) return (await res.json()) as T
     const retryable = res.status === 429 || res.status >= 500
     if (retryable && attempt < 4) {
@@ -77,8 +88,22 @@ export function getTask(resource: MeshyResource, id: string, signal?: AbortSigna
 
 export async function waitTask(resource: MeshyResource, id: string, onProgress: (p: number, note: string) => void, signal?: AbortSignal, timeoutMs = 40 * 60 * 1000): Promise<MeshyTask> {
   const start = Date.now()
+  let lastOk = start
+  let progress = 0
   for (;;) {
-    const t = await getTask(resource, id, signal)
+    let t: MeshyTask
+    try {
+      t = await getTask(resource, id, signal)
+      lastOk = Date.now()
+    } catch (e) {
+      // Bağlantı uzun sürse de kopsa görev Meshy'de sürer (kredisi ödendi): 10 dakika boyunca sormaya devam
+      if (!isNetworkError(e) || signal?.aborted) throw e
+      if (Date.now() - lastOk > 10 * 60 * 1000) throw new Error(L(`Meshy'ye 10 dakikadır ulaşılamıyor (görev ${id})`, `Meshy has been unreachable for 10 minutes (task ${id})`), { cause: e })
+      onProgress(progress, L('bağlantı koptu, yeniden deneniyor', 'connection lost, retrying'))
+      await sleep(10000, signal)
+      continue
+    }
+    progress = t.progress ?? progress
     if (t.status === 'SUCCEEDED') return t
     if (t.status === 'FAILED' || t.status === 'CANCELED') {
       throw new Error(
