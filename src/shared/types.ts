@@ -1567,6 +1567,8 @@ export interface KimodoStatus {
   postprocess?: boolean
   /** BIOS sanallaştırma (yalnızca WSL yolu için gerekli) */
   virtualization?: boolean
+  /** Kurulum klasörünün diskindeki boş alan (GB) */
+  diskFreeGb?: number
   error?: string
 }
 

@@ -1,4 +1,4 @@
-<!-- source: 2b25ea9f1e (guide/troubleshooting.md) -->
+<!-- source: 27daacc97d (guide/troubleshooting.md) -->
 # Sorun giderme
 
 ## Sorun bildirme {#report-a-problem}
@@ -51,7 +51,9 @@ topluyor. Daha eski bir sürümde görürseniz editörü yeniden başlatın.
 her iş akışının gerektirdiği modellerin hangi sunucularda olduğunu gösterir; hazır paket onları indirebilir.
 
 **Kimodo başlamıyor.** CUDA'lı bir NVIDIA ekran kartı, yaklaşık 25 GB disk ve Llama-3 lisansı kabul edilmiş bir
-Hugging Face belirteci gerekir. Animasyon sayfası her kurulum adımını ve hizmet günlüğünü gösterir.
+Hugging Face belirteci gerekir. Animasyon sayfası her kurulum adımını ve hizmet günlüğünü gösterir. "Kimodo bu
+bilgisayarda henüz kurulu değil" mesajı eksik adımları sayar: onları **NVIDIA Kimodo** kutusunda tamamlayın
+(*Sistemler*'de **Kurulumu göster**'e basın).
 
 **Bir güncelleme görünmüyor.** Denetim açılıştan 15 saniye sonra ve günde bir kez çalışır; Ayarlar → Hakkında →
 Güncellemeler'de **Şimdi denetle**'ye basın. Taşınabilir sürüm kendini güncellemez.

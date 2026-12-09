@@ -10,6 +10,7 @@ import { assetContext, bibleContext, structured } from '../providers/claude'
 import { getSecret, getSettings } from '../settings'
 import { appendSkillRun, describeRun, runSkill, type SkillLlm, type SkillRun } from '../engine/skillHarness'
 import { appSkills, findSkill, SKILL_ALLOWLIST } from './skillRegistry'
+import { kimodoInstalled } from '../integrations/kimodo'
 
 /** Servis → bu bilgisayarda bağlı/kurulu mu (anahtar ya da yol var mı; sunucunun açık olup olmadığına bakmaz) */
 export function connectedServices(): Record<string, boolean> {
@@ -22,7 +23,7 @@ export function connectedServices(): Record<string, boolean> {
     openai: s.llmProviders.some((p) => p.kind === 'openai' && !p.builtin && !!getSecret(`llm:${p.id}`)),
     blender: !!s.blenderPath && fs.existsSync(s.blenderPath),
     unreal: !!s.ueProject,
-    kimodo: !!s.kimodoHome && fs.existsSync(s.kimodoHome)
+    kimodo: kimodoInstalled()
   }
 }
 

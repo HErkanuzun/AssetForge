@@ -10,6 +10,12 @@ downloads the models (about 25 GB; move them to a big drive under Settings → A
 service. Kimodo uses a Llama-3 text encoder, so you need a Hugging Face token and must accept the Llama-3
 license once (Settings → Accounts and API shows the link).
 
+Until Kimodo is installed, the page says what is still missing: under **Generate** on *Single clips*, and in a
+strip at the top of *Systems* with **Show setup**. Nothing is queued until the steps are done. If the install
+folder's disk has less than 30 GB free, the panel warns you before you install, so move the folder first. Once
+Kimodo is installed you do not need to press **Start**: a generation starts the service itself and waits for it
+(the first start downloads models and can take a few minutes).
+
 ## Single clips
 
 Pick a character (a rigged character asset), then **New clip**: describe the motion, choose **Loop**,

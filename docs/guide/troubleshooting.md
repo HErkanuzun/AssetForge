@@ -48,7 +48,9 @@ see it with an older version, restart the editor.
 servers have the models each workflow needs, and the ready-made pack can download them.
 
 **Kimodo does not start.** It needs an NVIDIA GPU with CUDA, about 25 GB of disk and a Hugging Face token
-with the Llama-3 license accepted. The Animation page shows each setup step and the service log.
+with the Llama-3 license accepted. The Animation page shows each setup step and the service log. "Kimodo is not
+installed on this computer yet" lists the steps that are missing: finish them in the **NVIDIA Kimodo** box
+(on *Systems*, press **Show setup**).
 
 **An update does not appear.** The check runs 15 seconds after start and once a day; press **Check now** in
 Settings → About → Updates. The portable version does not update itself.

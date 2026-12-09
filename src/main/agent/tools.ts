@@ -7,7 +7,7 @@ import type { AssetKind, AssetSpec, Bible, Job, Project } from '../../shared/typ
 import { designMarkdown } from '../../shared/design'
 import { suggestPipeline } from '../../shared/templates'
 import type { Runner } from '../engine/runner'
-import { kimodoStatus } from '../integrations/kimodo'
+import { kimodoSetupProblem, kimodoStatus } from '../integrations/kimodo'
 import { discoverUe, runInUe } from '../integrations/ue'
 import { listBriefs, listJobs, loadBrief, loadProject, saveProject } from '../project'
 import { ANIM_SYSTEMS, animSystemInfo, newAnimSystem, stylePrompt } from '../../shared/animSystems'
@@ -736,6 +736,8 @@ export function builtinTools(): AgentTool[] {
           `Produce animation system ${d.systemId}?${d.keys?.length ? ` (${d.keys.join(', ')})` : ''} This can take a long time on the local GPU.`
         ),
       run: async (ctx, d) => {
+        const why = kimodoSetupProblem()
+        if (why) return why
         const r = produceSystem(ctx, d.systemId, { keys: d.keys, force: d.force })
         return r.clips
           ? `${r.clips} klip ${r.phases} fazda sıraya alındı.`

@@ -1,4 +1,4 @@
-<!-- source: 29dc4cf35f (guide/animation.md) -->
+<!-- source: f42c2eefc6 (guide/animation.md) -->
 # Animasyon
 
 AssetForge, ekran kartınızda yerel olarak çalışan **NVIDIA Kimodo** ile metinden insan hareketi üretir ve klip
@@ -10,6 +10,12 @@ setlerini eksiksiz Unreal animasyon sistemlerine dönüştürür.
 da WSL'de), modelleri indirir (yaklaşık 25 GB; Ayarlar → Animasyon altında büyük bir diske taşıyın) ve hizmeti
 başlatır. Kimodo bir Llama-3 metin kodlayıcısı kullanır; bu yüzden bir Hugging Face belirtecine ihtiyacınız var
 ve Llama-3 lisansını bir kez kabul etmelisiniz (Ayarlar → Hesaplar ve API bağlantıyı gösterir).
+
+Kimodo kurulana kadar sayfa neyin eksik olduğunu yazar: *Tek klipler*'de **Üret**'in altında, *Sistemler*'de ise
+üstteki **Kurulumu göster** şeridinde. Adımlar bitmeden hiçbir şey kuyruğa girmez. Kurulum klasörünün diskinde
+30 GB'tan az boş yer varsa panel kurmadan önce uyarır; önce klasörü taşıyın. Kimodo kurulduktan sonra **Başlat**'a
+basmanız gerekmez: üretim servisi kendisi açar ve hazır olmasını bekler (ilk açılışta modeller iner, birkaç dakika
+sürebilir).
 
 ## Tek klipler {#single-clips}
 

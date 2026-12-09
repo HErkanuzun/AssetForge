@@ -29,7 +29,7 @@ import { isMobile, mobileManifest, MOBILE } from '../../shared/platform'
 import { runAssembly, runBlender, runBlenderAnim, runBlenderPbr } from '../integrations/blender'
 import { planAssembly, reviewAssembly, RIGGER_GUIDE, toForgePlan, type LlmPlan } from '../agent/assemblyPlanner'
 import { loadProject } from '../project'
-import { kimodoGenerate, type KimodoRequest } from '../integrations/kimodo'
+import { ensureKimodo, kimodoGenerate, type KimodoRequest } from '../integrations/kimodo'
 import { buildKimodoRequest, type KimodoSpec } from '../anim/motion'
 import { decodeWav, judgeAudio, measureAudio } from '../../shared/audioQa'
 import { estimateBpm, loudness, purposeOf, readWav } from '../../shared/audioDsp'
@@ -1453,6 +1453,8 @@ ${bgLine}`
       )
     )
     ctx.progress(5)
+    // Kurulum eksikse burada açık bir hatayla durur (kısıtsız tekrar denemeye düşmez); servis kapalıysa açılır
+    await ensureKimodo(ctx.signal, (l) => ctx.log(l))
     let res
     try {
       res = await kimodoGenerate(req, ctx.signal)

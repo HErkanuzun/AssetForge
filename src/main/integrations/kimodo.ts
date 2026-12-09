@@ -4,6 +4,8 @@
 //   native : Windows'ta doğrudan Python 3.12 + CUDA PyTorch (BIOS sanallaştırması gerekmez)
 //   wsl    : WSL2 Ubuntu içinde Docker + NVIDIA Container Toolkit
 // Her iki yol da aynı forge_kimodo_server.py servisini (port 9551) çalıştırır.
+// Üretimden önce ensureKimodo: kurulum eksikse ne eksik olduğunu söyler, kuruluysa kapalı servisi kendisi açar.
+import fs from 'node:fs'
 import path from 'node:path'
 import type { KimodoSetupStep, KimodoStatus } from '../../shared/types'
 import { getSecret, getSettings } from '../settings'
@@ -63,6 +65,53 @@ async function health(): Promise<{ ok: boolean; model?: string; device?: string;
   }
 }
 
+/** Kurulum klasörünün diskindeki boş alan (GB); klasör henüz yoksa en yakın var olan üst klasöre bakılır */
+export function diskFreeGb(dir: string): number | undefined {
+  let d = path.resolve(dir)
+  while (!fs.existsSync(d)) {
+    const up = path.dirname(d)
+    if (up === d) return undefined
+    d = up
+  }
+  try {
+    const s = fs.statfsSync(d)
+    return Math.round(((s.bavail * s.bsize) / 1024 ** 3) * 10) / 10
+  } catch {
+    return undefined
+  }
+}
+
+/** Kurulum ~25 GB (PyTorch, Kimodo ve Llama-3 metin kodlayıcısı); altında uyarılır */
+export const KIMODO_NEEDS_GB = 30
+
+/**
+ * Bu bilgisayarda kurulu mu (sunucuya ve PowerShell'e sormadan, dosyalara bakarak). Yerel Windows yolunda Python
+ * ortamı ve NVIDIA deposu olmalı: yalnızca klasörün var olması yetmez (durum sorgusu bile klasörü oluştururdu).
+ */
+export function kimodoInstalled(): boolean {
+  const s = getSettings()
+  if (!s.kimodoHome) return false
+  if (s.kimodoBackend === 'wsl') return fs.existsSync(s.kimodoHome)
+  return fs.existsSync(path.join(s.kimodoHome, 'venv', 'Scripts', 'python.exe')) && fs.existsSync(path.join(s.kimodoHome, 'kimodo', '.git'))
+}
+
+/**
+ * Üretim kuyruğa girmeden önceki hızlı denetim (dosyalara ve anahtara bakar, PowerShell çalıştırmaz): kurulum eksikse
+ * kullanıcıya gösterilecek açıklama, değilse null. Servisin açık olup olmadığına bakmaz; onu ensureKimodo açar.
+ */
+export function kimodoSetupProblem(): string | null {
+  const s = getSettings()
+  const missing: string[] = []
+  if (s.kimodoBackend === 'wsl') {
+    if (!s.kimodoHome || !fs.existsSync(s.kimodoHome)) missing.push(L('Kimodo kurulumu (WSL2 + Docker)', 'Kimodo setup (WSL2 + Docker)'))
+  } else {
+    if (!s.kimodoHome || !fs.existsSync(path.join(s.kimodoHome, 'venv', 'Scripts', 'python.exe'))) missing.push('Python 3.12 + PyTorch (CUDA)')
+    if (!s.kimodoHome || !fs.existsSync(path.join(s.kimodoHome, 'kimodo', '.git'))) missing.push(L('Kimodo deposu (NVIDIA)', 'Kimodo repository (NVIDIA)'))
+  }
+  if (!getSecret('huggingface')) missing.push(L('Hugging Face erişimi (Llama-3-8B)', 'Hugging Face access (Llama-3-8B)'))
+  return missing.length ? notInstalledMessage(missing) : null
+}
+
 async function virtualizationEnabled(): Promise<boolean> {
   const r = await run('powershell.exe', ['-NoProfile', '-Command', '(Get-CimInstance Win32_Processor | Select-Object -First 1).VirtualizationFirmwareEnabled'], { timeoutMs: 15000 })
   return /true/i.test(r.out)
@@ -71,7 +120,7 @@ async function virtualizationEnabled(): Promise<boolean> {
 export async function kimodoStatus(): Promise<KimodoStatus> {
   const s = getSettings()
   const h = await health()
-  const base = { running: h.ok, healthy: h.ok, model: h.model, device: h.device, busy: h.busy, postprocess: h.postprocess }
+  const base = { running: h.ok, healthy: h.ok, model: h.model, device: h.device, busy: h.busy, postprocess: h.postprocess, diskFreeGb: diskFreeGb(s.kimodoHome) }
   const hasToken = !!getSecret('huggingface')
 
   if (s.kimodoBackend === 'native') {
@@ -178,10 +227,59 @@ export interface KimodoResult {
   motion?: Record<string, unknown>[]
 }
 
+/** Kurulumun servis dışındaki eksik adımları */
+export const missingSteps = (st: KimodoStatus): KimodoSetupStep[] => st.steps.filter((x) => x.id !== 'start' && !x.done)
+
+export function notInstalledMessage(missing: string[]): string {
+  const list = missing.join(', ')
+  return L(
+    `Kimodo bu bilgisayarda henüz kurulu değil (eksik: ${list}). Animasyon Stüdyosu’ndaki “NVIDIA Kimodo” kutusunda adımları sırayla “Kur” ile tamamlayın; sonra üretim servisi kendiliğinden açılır.`,
+    `Kimodo is not installed on this computer yet (missing: ${list}). Finish the steps in the “NVIDIA Kimodo” box in the Animation Studio with “Install”; the generation service then starts by itself.`
+  )
+}
+
+/**
+ * Üretimden önce: servis hazırsa hemen döner. Kurulum eksikse ne eksik olduğunu söyleyen bir hata verir. Kuruluysa ama
+ * servis kapalıysa açar ve hazır olmasını bekler (ilk açılışta modeller iner, dakikalar sürebilir).
+ */
+export async function ensureKimodo(signal?: AbortSignal, log?: LogFn, o: { waitMs?: number; pollMs?: number } = {}): Promise<void> {
+  if ((await health()).ok) return
+  const st = await kimodoStatus()
+  if (st.healthy) return
+  const missing = missingSteps(st)
+  if (missing.length) throw new Error(notInstalledMessage(missing.map((x) => x.label)))
+  if (!st.running) {
+    log?.(L('Kimodo servisi kapalı; açılıyor…', 'The Kimodo service is stopped; starting it…'))
+    await kimodoStep('start', (l) => log?.(l))
+  }
+  log?.(L('Kimodo servisinin hazır olması bekleniyor (ilk açılışta modeller iner)…', 'Waiting for the Kimodo service (models download on the first start)…'))
+  const waitMs = o.waitMs ?? 15 * 60 * 1000
+  const until = Date.now() + waitMs
+  while (Date.now() < until) {
+    if (signal?.aborted) throw new Error(L('İptal edildi', 'Canceled'))
+    if ((await health()).ok) {
+      log?.(L('Kimodo servisi hazır', 'The Kimodo service is ready'))
+      return
+    }
+    await new Promise((r) => setTimeout(r, o.pollMs ?? 3000))
+  }
+  throw new Error(
+    L(
+      `Kimodo servisi ${Math.round(waitMs / 60000)} dakikada hazır olmadı. Animasyon Stüdyosu’ndaki “NVIDIA Kimodo” kutusunda “Servis günlüğü”ne bakın.`,
+      `The Kimodo service was not ready after ${Math.round(waitMs / 60000)} minutes. See “Service log” in the “NVIDIA Kimodo” box in the Animation Studio.`
+    )
+  )
+}
+
 export async function kimodoGenerate(req: KimodoRequest, signal?: AbortSignal): Promise<KimodoResult> {
   const h = await health()
   if (!h.ok)
-    throw new Error(L('Kimodo servisi çalışmıyor. Animasyon Stüdyosu → Kimodo kurulumu → "Servisi başlat"', 'The Kimodo service is not running. Animation Studio → Kimodo setup → "Start service"'))
+    throw new Error(
+      L(
+        'Kimodo servisi çalışmıyor. Animasyon Stüdyosu’ndaki “NVIDIA Kimodo” kutusunda kurulumu tamamlayıp “Başlat”a basın.',
+        'The Kimodo service is not running. Finish the setup in the “NVIDIA Kimodo” box in the Animation Studio and press “Start”.'
+      )
+    )
   const url = getSettings().kimodoUrl.replace(/\/$/, '') + '/generate'
   const body = {
     texts: req.texts,

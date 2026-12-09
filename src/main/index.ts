@@ -18,7 +18,7 @@ import { mcpStatus, mcpTest } from './agent/mcpClient'
 import { mcpServerRunning, mcpUrl, syncMcpServer } from './agent/mcpServer'
 import { oaTest } from './ai/openai'
 import { suggestPipeline } from '../shared/templates'
-import { kimodoLogs, kimodoStatus, kimodoStep } from './integrations/kimodo'
+import { kimodoLogs, kimodoSetupProblem, kimodoStatus, kimodoStep } from './integrations/kimodo'
 import { comfyLocalLogs, comfyLocalStatus, comfyLocalStep, managedServer } from './integrations/comfy'
 import { discoverLocal, findServer, serverStates, testServer } from './integrations/comfyServers'
 import {
@@ -905,7 +905,12 @@ function registerIpc(): void {
     const next = saveSystem(sysCtx(), { ...applyPlan(sys, data), description: request || sys.description })
     return { system: next, rationale: data.rationale, usd }
   })
-  handle('animsys:produce', (id: string, opts?: ProduceOptions) => produceSystem(sysCtx(), id, { ...opts, log: (m) => console.log('[animsys]', m) }))
+  handle('animsys:produce', (id: string, opts?: ProduceOptions) => {
+    // Kimodo kurulu değilse klipler kuyruğa girip tek tek düşmesin: ne eksik olduğu hemen söylenir
+    const why = kimodoSetupProblem()
+    if (why) throw new Error(why)
+    return produceSystem(sysCtx(), id, { ...opts, log: (m) => console.log('[animsys]', m) })
+  })
   handle('animsys:stop', (id: string) => stopProduce(sysCtx(), id))
   handle('animsys:build', (id: string) => buildSystemInUe(sysCtx(), id))
 

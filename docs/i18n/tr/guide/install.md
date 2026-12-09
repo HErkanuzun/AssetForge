@@ -1,4 +1,4 @@
-<!-- source: 02027e54ae (guide/install.md) -->
+<!-- source: 7b70e921df (guide/install.md) -->
 # Kurulum ve ayarlar
 
 ## Gereksinimler {#requirements}

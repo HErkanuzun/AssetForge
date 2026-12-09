@@ -23,7 +23,10 @@ $Py = Join-Path $Venv 'Scripts\python.exe'
 $Repo = Join-Path $Root 'kimodo'
 $HfHome = Join-Path $Root 'hf'
 $LogFile = Join-Path $Root 'server.log'
-New-Item -ItemType Directory -Force -Path $Root, $HfHome | Out-Null
+# Durum / günlük / durdurma klasör oluşturmaz: klasörün varlığı "kurulu" sanılmasın
+if ($Step -notin @('status', 'logs', 'stop')) { New-Item -ItemType Directory -Force -Path $Root, $HfHome | Out-Null }
+# uv önbelleği (PyTorch ~3 GB) de kurulum diskinde kalsın, C: dolmasın
+$env:UV_CACHE_DIR = Join-Path $Root 'uv-cache'
 
 function Find-Uv {
   $c = Get-Command uv -ErrorAction SilentlyContinue

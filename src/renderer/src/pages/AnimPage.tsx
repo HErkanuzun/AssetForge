@@ -48,13 +48,18 @@ function draftFrom(a: AssetSpec): Draft {
   }
 }
 
-function KimodoPanel() {
-  const { settings, toast } = useStore()
-  const nav = useNav()
-  const [st, setSt] = useState<KimodoStatus | null>(null)
-  const [busyStep, setBusyStep] = useState('')
-  const [lines, setLines] = useState<string[]>([])
+/** Kurulumun servis dışındaki eksik adımları */
+const missingOf = (st: KimodoStatus | null) => (st ? st.steps.filter((x) => x.id !== 'start' && !x.done) : [])
 
+/** Kurulum klasörünün diskinde bu kadar GB'tan az boş yer varsa uyarılır (kurulum ~25 GB) */
+const NEEDS_GB = 30
+
+/**
+ * Kimodo durumu (Üret düğmesi ve kurulum kutusu aynı durumu görür). Sorgu PowerShell çalıştırır: kurulum kutusu
+ * görünürken 8 sn'de, değilken dakikada bir yenilenir.
+ */
+function useKimodoStatus(visible: boolean) {
+  const [st, setSt] = useState<KimodoStatus | null>(null)
   const refresh = useCallback(
     () =>
       window.forge.kimodo.status().then(setSt, (e: Error) =>
@@ -70,13 +75,19 @@ function KimodoPanel() {
   )
   useEffect(() => {
     refresh()
-    const t = window.setInterval(refresh, 8000)
-    const off = window.forge.kimodo.onLog((l) => setLines((x) => [...x.slice(-300), l]))
-    return () => {
-      window.clearInterval(t)
-      off()
-    }
-  }, [refresh])
+    const t = window.setInterval(refresh, visible ? 8000 : 60000)
+    return () => window.clearInterval(t)
+  }, [refresh, visible])
+  return { st, refresh }
+}
+
+function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => void }) {
+  const { settings, toast } = useStore()
+  const nav = useNav()
+  const [busyStep, setBusyStep] = useState('')
+  const [lines, setLines] = useState<string[]>([])
+
+  useEffect(() => window.forge.kimodo.onLog((l) => setLines((x) => [...x.slice(-300), l])), [])
 
   const step = async (id: string) => {
     setBusyStep(id)
@@ -94,8 +105,9 @@ function KimodoPanel() {
 
   const led = st?.healthy ? 'on' : st?.running ? 'wait' : ''
   const next = st?.steps.find((s) => !s.done)
+  const lowDisk = st?.backend === 'native' && st.diskFreeGb !== undefined && st.diskFreeGb < NEEDS_GB && missingOf(st).length > 0
   return (
-    <section className="panel">
+    <section className="panel" id="kimodo-setup">
       <div className="panel-head">
         <Icon name="cube" size={16} />
         <h3>NVIDIA Kimodo</h3>
@@ -135,7 +147,7 @@ function KimodoPanel() {
                 {s.hint && <div className="dim small">{s.hint}</div>}
               </div>
               {s.id === 'token' && !settings?.hasKeys.huggingface ? (
-                <button className="btn" onClick={() => nav.go('settings')}>
+                <button className="btn" onClick={() => nav.openSettings('connect')}>
                   {L('Anahtar', 'Key')}
                 </button>
               ) : (
@@ -146,6 +158,20 @@ function KimodoPanel() {
             </div>
           ))}
         </div>
+        {lowDisk && (
+          <div className="kimodo-warn small">
+            <Icon name="alert" size={14} />
+            <div>
+              {L(
+                `Kurulum klasörünün diskinde yalnızca ${st!.diskFreeGb} GB boş yer var; Kimodo yaklaşık 25 GB ister. Kurmadan önce klasörü boş yeri bol bir diske (ör. D:) taşıyın.`,
+                `Only ${st!.diskFreeGb} GB is free on the install folder’s disk; Kimodo needs about 25 GB. Before installing, move the folder to a disk with more space (such as D:).`
+              )}
+              <button className="btn" onClick={() => nav.openSettings('anim')}>
+                <Icon name="folder" size={13} /> {L('Klasörü değiştir (Ayarlar → Animasyon)', 'Change folder (Settings → Animation)')}
+              </button>
+            </div>
+          </div>
+        )}
         {st?.backend === 'wsl' && st.virtualization === false && (
           <p className="small" style={{ color: 'var(--warn)', marginTop: 10 }}>
             {L(
@@ -189,6 +215,10 @@ export default function AnimPage() {
     }
   }
 
+  const [showSetup, setShowSetup] = useState(false)
+  const kimodo = useKimodoStatus(mode === 'clips' || showSetup)
+  const kMissing = missingOf(kimodo.st)
+
   useEffect(() => setD(EMPTY), [char?.id])
 
   const jobFor = (id: string) => jobs.filter((j) => j.assetId === id).sort((a, b) => b.createdAt - a.createdAt)[0]
@@ -222,6 +252,11 @@ export default function AnimPage() {
 
   const produce = async () => {
     if (!char) return
+    // Kurulum eksikse iş kuyruğa girip "servis çalışmıyor" diye düşmesin
+    if (kMissing.length) {
+      document.getElementById('kimodo-setup')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return toast(L('Önce Kimodo’yu kurun: sağdaki NVIDIA Kimodo kutusu', 'Install Kimodo first: the NVIDIA Kimodo box on the right'), 'error')
+    }
     const segs = d.segments.length ? d.segments : d.idea.trim() ? [{ text: d.idea.trim(), seconds: 4 }] : []
     if (!segs.length) return toast(L('Önce ne yapacağını yaz', 'First write what it should do'), 'error')
     const used = new Set(p.assets.map((a) => a.id))
@@ -286,8 +321,8 @@ export default function AnimPage() {
         'Animate characters with NVIDIA Kimodo: single clips or game-ready animation systems'
       )}
       info={L(
-        'Kimodo yazdığın tarifi insan iskeletinde (SOMA) harekete çevirir; sonuç Unreal’ın Manny iskeletine aktarılır. Sistemler: Blend Space, Montage, Aim Offset, durum makinesi ve Motion Matching için birbirine uyan klip setleri. Kimodo kurulumu Ayarlar → Animasyon’dadır.',
-        'Kimodo turns your description into motion on a human skeleton (SOMA); the result is retargeted to Unreal’s Manny skeleton. Systems: matching clip sets for Blend Space, Montage, Aim Offset, state machine and Motion Matching. Kimodo setup is in Settings → Animation.'
+        'Kimodo yazdığın tarifi insan iskeletinde (SOMA) harekete çevirir; sonuç Unreal’ın Manny iskeletine aktarılır. Sistemler: Blend Space, Montage, Aim Offset, durum makinesi ve Motion Matching için birbirine uyan klip setleri. Kimodo bu sayfadaki NVIDIA Kimodo kutusundan kurulur; kurulum klasörü ve yöntemi Ayarlar → Animasyon’dadır.',
+        'Kimodo turns your description into motion on a human skeleton (SOMA); the result is retargeted to Unreal’s Manny skeleton. Systems: matching clip sets for Blend Space, Montage, Aim Offset, state machine and Motion Matching. Kimodo is installed from the NVIDIA Kimodo box on this page; its folder and method are in Settings → Animation.'
       )}
     />
   )
@@ -333,6 +368,27 @@ export default function AnimPage() {
       <div className="anim-wrap">
         {head}
         {tabs}
+        {kMissing.length > 0 && (
+          <div className="kimodo-need-wrap">
+            <div className="kimodo-need">
+              <Icon name="info" size={16} />
+              <div>
+                <b>{L('Kimodo bu bilgisayarda henüz kurulu değil', 'Kimodo is not installed on this computer yet')}</b>
+                <div className="muted small">
+                  {L(
+                    `Klipleri NVIDIA Kimodo kendi ekran kartında üretir. Eksik: ${kMissing.map((x) => x.label).join(', ')}.`,
+                    `NVIDIA Kimodo makes the clips on your own graphics card. Missing: ${kMissing.map((x) => x.label).join(', ')}.`
+                  )}
+                </div>
+              </div>
+              <span className="spacer" />
+              <button className={`btn ${showSetup ? '' : 'primary'}`} onClick={() => setShowSetup(!showSetup)}>
+                {showSetup ? L('Gizle', 'Hide') : L('Kurulumu göster', 'Show setup')}
+              </button>
+            </div>
+            {showSetup && <KimodoPanel st={kimodo.st} refresh={kimodo.refresh} />}
+          </div>
+        )}
         <SystemsView characters={characters} charId={char?.id ?? ''} setCharId={setCharId} />
       </div>
     )
@@ -537,6 +593,27 @@ export default function AnimPage() {
                 </button>
               )}
             </div>
+            {kMissing.length > 0 ? (
+              <div className="kimodo-warn small" style={{ marginTop: 10 }}>
+                <Icon name="info" size={14} />
+                <span>
+                  {L(
+                    `Kimodo bu bilgisayarda henüz kurulu değil (eksik: ${kMissing.map((x) => x.label).join(', ')}). Sağdaki “NVIDIA Kimodo” kutusunda adımları “Kur” ile tamamlayın.`,
+                    `Kimodo is not installed on this computer yet (missing: ${kMissing.map((x) => x.label).join(', ')}). Finish the steps in the “NVIDIA Kimodo” box on the right with “Install”.`
+                  )}
+                </span>
+              </div>
+            ) : (
+              kimodo.st &&
+              !kimodo.st.healthy && (
+                <p className="muted small" style={{ marginTop: 8 }}>
+                  {L(
+                    'Kimodo servisi kapalı: “Üret”e basınca kendiliğinden açılır (ilk açılışta modeller iner, birkaç dakika sürebilir).',
+                    'The Kimodo service is stopped: it starts by itself when you press “Generate” (models download on the first start, this can take a few minutes).'
+                  )}
+                </p>
+              )
+            )}
             {curJob?.status === 'failed' && (
               <p className="small" style={{ color: 'var(--err)', marginTop: 8 }}>
                 {curJob.error}
@@ -545,7 +622,7 @@ export default function AnimPage() {
           </div>
         </section>
 
-        <KimodoPanel />
+        <KimodoPanel st={kimodo.st} refresh={kimodo.refresh} />
       </div>
     </div>
   )
