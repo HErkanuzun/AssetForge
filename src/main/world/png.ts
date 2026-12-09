@@ -40,7 +40,7 @@ export function readPng(file: string): PngData {
     off += 12 + len
   }
   const channels = CHANNELS[ctype]
-  if (!channels || (bits !== 8 && bits !== 16)) throw new Error(`Desteklenmeyen PNG biçimi (tür ${ctype}, ${bits} bit)`)
+  if (!channels || (bits !== 8 && bits !== 16)) throw new Error(L(`Desteklenmeyen PNG biçimi (tür ${ctype}, ${bits} bit)`, `Unsupported PNG format (type ${ctype}, ${bits}-bit)`))
   const bpp = (channels * bits) / 8
   const stride = width * bpp
   const raw = zlib.inflateSync(Buffer.concat(idat))

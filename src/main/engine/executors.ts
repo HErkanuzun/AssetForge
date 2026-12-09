@@ -589,7 +589,11 @@ ${bgLine}`
     const mesh = f.model.find((x) => x.endsWith('.glb')) ?? f.model[0]
     if (mesh) outputs.model = { kind: 'model', file: mesh, glb: mesh.endsWith('.glb') ? mesh : undefined, thumbnail: f.image[0] }
     if (f.audio.length) outputs.audio = { kind: 'audio', files: f.audio, target: seconds ? { seconds, loop: pr?.loop } : undefined }
-    if (!Object.keys(outputs).length) throw new Error(`Gradio uygulaması görsel, model ya da ses döndürmedi${r.text.length ? ` (metin: ${r.text[0].slice(0, 120)})` : ''}`)
+    if (!Object.keys(outputs).length)
+      throw new Error(
+        L('Gradio uygulaması görsel, model ya da ses döndürmedi', 'The Gradio app returned no image, model or sound') +
+          (r.text.length ? L(` (metin: ${r.text[0].slice(0, 120)})`, ` (text: ${r.text[0].slice(0, 120)})`) : '')
+      )
     return { outputs }
   },
 

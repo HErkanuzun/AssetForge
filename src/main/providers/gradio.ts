@@ -252,7 +252,10 @@ export async function gradioRun(o: GradioRunOptions): Promise<{ files: Record<Co
   const err = events.find((e) => e.event === 'error')
   const done = [...events].reverse().find((e) => e.event === 'complete')
   if (!done)
-    throw new Error(`Gradio uygulaması hata verdi${err?.data ? ` — ${String(typeof err.data === 'string' ? err.data : JSON.stringify(err.data)).slice(0, 300)}` : ' (uygulamanın konsoluna bakın)'}`)
+    throw new Error(
+      L('Gradio uygulaması hata verdi', 'The Gradio app reported an error') +
+        (err?.data ? ` — ${String(typeof err.data === 'string' ? err.data : JSON.stringify(err.data)).slice(0, 300)}` : L(' (uygulamanın konsoluna bakın)', ' (see the app’s console)'))
+    )
   const result = Array.isArray(done.data) ? done.data : [done.data]
   o.progress?.(80)
 

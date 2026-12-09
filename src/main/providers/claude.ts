@@ -141,7 +141,7 @@ export async function structured<S extends z.ZodType>(
     )
   )
   if (res.stop_reason === 'refusal') {
-    throw new Error(`Claude isteği reddetti${res.stop_details?.explanation ? `: ${res.stop_details.explanation}` : ''}`)
+    throw new Error(L('Claude isteği reddetti', 'Claude declined the request') + (res.stop_details?.explanation ? `: ${res.stop_details.explanation}` : ''))
   }
   if (res.stop_reason === 'max_tokens') throw new Error(L('Claude yanıtı token sınırında kesildi', 'The Claude reply was cut at the token limit'))
   const data = res.parsed_output as z.infer<S> | null

@@ -68,7 +68,13 @@ export async function resolveEngineDir(uproject: string): Promise<string> {
       if (fs.existsSync(guess)) root = guess
     }
   } else if (assoc) root = await regQuery('HKCU\\SOFTWARE\\Epic Games\\Unreal Engine\\Builds', assoc)
-  if (!root) throw new Error(`Unreal Engine ${assoc || '(ilişkisiz)'} kurulumu bulunamadı. Editörü açıp "Açık editörden al" deyin.`)
+  if (!root)
+    throw new Error(
+      L(
+        `Unreal Engine ${assoc || '(ilişkisiz)'} kurulumu bulunamadı. Projeyi Unreal editöründe açın ya da “Motor klasörü”ne motorun yolunu yazın.`,
+        `The Unreal Engine ${assoc || '(unassociated)'} install was not found. Open the project in the Unreal editor, or enter the engine path in “Engine folder”.`
+      )
+    )
   return path.join(root, 'Engine')
 }
 

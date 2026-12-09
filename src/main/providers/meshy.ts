@@ -61,7 +61,7 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
       continue
     }
     const detail = await res.text().catch(() => '')
-    throw new Error(`${ERRORS[res.status] ?? 'Meshy hatası'} (${res.status}) ${detail.slice(0, 300)}`)
+    throw new Error(`${ERRORS[res.status] ?? L('Meshy hatası', 'Meshy error')} (${res.status}) ${detail.slice(0, 300)}`)
   }
 }
 
@@ -81,7 +81,10 @@ export async function waitTask(resource: MeshyResource, id: string, onProgress: 
     const t = await getTask(resource, id, signal)
     if (t.status === 'SUCCEEDED') return t
     if (t.status === 'FAILED' || t.status === 'CANCELED') {
-      throw new Error(`Meshy görevi ${t.status === 'FAILED' ? 'başarısız' : 'iptal'}: ${t.task_error?.message ?? 'bilinmeyen hata'}`)
+      throw new Error(
+        (t.status === 'FAILED' ? L('Meshy görevi başarısız', 'The Meshy task failed') : L('Meshy görevi iptal edildi', 'The Meshy task was cancelled')) +
+          `: ${t.task_error?.message ?? L('bilinmeyen hata', 'unknown error')}`
+      )
     }
     onProgress(t.progress ?? 0, t.status === 'PENDING' ? `sırada (${t.preceding_tasks ?? '?'} görev önde)` : L('işleniyor', 'processing'))
     if (Date.now() - start > timeoutMs) throw new Error(L(`Meshy görevi zaman aşımına uğradı (${id})`, `The Meshy task timed out (${id})`))

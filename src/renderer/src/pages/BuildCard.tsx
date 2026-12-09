@@ -186,7 +186,7 @@ export default function BuildCard() {
             <TextInput value={rs.itchTarget ?? ''} placeholder={L('kullanici/oyunum', 'user/my-game')} onChange={(v) => set({ itchTarget: v.trim() })} />
           </Field>
           <Field label={L('Motor klasörü', 'Engine folder')} help={L('Boş = otomatik (Epic Launcher kurulumu ya da açık editör)', 'Empty = automatic (Epic Launcher install or the open editor)')}>
-            <TextInput value={rs.engineDir ?? ''} placeholder={info?.engineDir ?? 'otomatik'} onChange={(v) => set({ engineDir: v })} />
+            <TextInput value={rs.engineDir ?? ''} placeholder={info?.engineDir ?? L('otomatik', 'automatic')} onChange={(v) => set({ engineDir: v })} />
           </Field>
         </div>
       </div>

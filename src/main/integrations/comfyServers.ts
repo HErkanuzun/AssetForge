@@ -141,7 +141,13 @@ async function chooseServer(o: ServerChoice): Promise<ResolvedServer> {
     if (s.managed) await ensureComfy(o.log, o.signal)
     const f = await fitOn(s, source)
     if (!f.online) throw new Error(L(`ComfyUI sunucusu “${s.name}” yanıt vermiyor (${s.url}). ${f.error ?? ''}`, `ComfyUI server “${s.name}” is not responding (${s.url}). ${f.error ?? ''}`).trim())
-    if (!f.ok) throw new Error(`“${s.name}” bu workflow’u çalıştıramaz — ${describeFit(f)}. ComfyUI Manager’dan eksikleri kurun ya da düğümde başka bir sunucu / Otomatik seçin.`)
+    if (!f.ok)
+      throw new Error(
+        L(
+          `“${s.name}” bu workflow’u çalıştıramaz — ${describeFit(f)}. ComfyUI Manager’dan eksikleri kurun ya da düğümde başka bir sunucu / Otomatik seçin.`,
+          `“${s.name}” cannot run this workflow — ${describeFit(f)}. Install what is missing with ComfyUI Manager, or pick another server / Automatic on the node.`
+        )
+      )
     if (f.error) o.log(f.error)
     return s
   }

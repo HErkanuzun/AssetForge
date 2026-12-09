@@ -101,7 +101,7 @@ async function load(): Promise<AppUpdater | null> {
   // CommonJS paketi: autoUpdater bir getter olduğu için ESM içe aktarmada adıyla görünmeyebilir (default altında gelir)
   const mod = (await import('electron-updater')) as typeof import('electron-updater') & { default?: typeof import('electron-updater') }
   const autoUpdater = mod.autoUpdater ?? mod.default?.autoUpdater
-  if (!autoUpdater) throw new Error('electron-updater yüklenemedi')
+  if (!autoUpdater) throw new Error(L('Güncelleyici yüklenemedi (electron-updater)', 'The updater could not be loaded (electron-updater)'))
   autoUpdater.autoDownload = false
   // İndirildiyse ve kullanıcı "şimdi kur" demediyse uygulama kapanırken kurulur (deneme beslemesinde asla)
   autoUpdater.autoInstallOnAppQuit = state.mode === 'installed' && !dryRun()

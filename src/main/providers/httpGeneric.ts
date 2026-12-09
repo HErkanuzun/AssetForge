@@ -133,7 +133,7 @@ const list = (s: string | undefined, d: string) =>
 export async function httpRun(o: HttpRunOptions): Promise<string[]> {
   const v = o.values
   const url = fillTemplate(o.url, v, 'url').trim()
-  if (!/^https?:\/\//i.test(url)) throw new Error(`HTTP adresi geçersiz: ${url || '(boş)'}`)
+  if (!/^https?:\/\//i.test(url)) throw new Error(L(`HTTP adresi geçersiz: ${url || '(boş)'}`, `Invalid HTTP address: ${url || '(empty)'}`))
   const headers: Record<string, string> = { ...parseHeaders(o.headers, v), ...(o.token ? { Authorization: `Bearer ${o.token}` } : {}) }
   let body: string | FormData | undefined
   if (o.method !== 'GET' && o.bodyType === 'json' && o.body.trim()) {

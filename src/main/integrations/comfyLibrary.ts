@@ -52,7 +52,10 @@ async function toApiText(raw: string): Promise<string> {
     }
   }
   throw new Error(
-    `Bu dosya ComfyUI’ın arayüz biçiminde. Çevirmek için açık bir ComfyUI sunucusu gerekiyor (Ayarlar → Yerel araçlar → ComfyUI) ya da ComfyUI’da Workflow → Export (API) ile kaydedin.${errors.length ? ` (${errors.join('; ')})` : ''}`
+    L(
+      'Bu dosya ComfyUI’ın arayüz biçiminde. Çevirmek için açık bir ComfyUI sunucusu gerekiyor (Ayarlar → Yerel araçlar → ComfyUI) ya da ComfyUI’da Workflow → Export (API) ile kaydedin.',
+      'This file is in ComfyUI’s UI format. Converting it needs a running ComfyUI server (Settings → Local tools → ComfyUI), or save it in ComfyUI with Workflow → Export (API).'
+    ) + (errors.length ? ` (${errors.join('; ')})` : '')
   )
 }
 
