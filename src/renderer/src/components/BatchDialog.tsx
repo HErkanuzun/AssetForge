@@ -8,6 +8,7 @@ import { AsyncButton, Field, NumberInput, Select, Toggle } from './ui'
 
 import { L } from '../../../shared/i18n'
 import { ensureNeeds } from '../needs'
+import { NeedsBar } from './Needs'
 export default function BatchDialog({ assetIds, onClose, onStarted }: { assetIds: string[]; onClose: () => void; onStarted: () => void }) {
   const { project, toast, saveNow } = useStore()
   const [pipelineId, setPipelineId] = useState('')
@@ -46,6 +47,8 @@ export default function BatchDialog({ assetIds, onClose, onStarted }: { assetIds
     return [...m.values()].sort((a, b) => b.n - a.n)
   }, [plan])
   const skipped = plan?.items.filter((x) => x.skip) ?? []
+  // Kurulum eksikleri pencere açılınca görünsün (Başlat'a basınca değil)
+  const runPipelines = useMemo(() => [...new Set((plan?.items ?? []).filter((x) => !x.skip).map((x) => x.pipelineId))], [plan])
   const runnable = (plan?.items.length ?? 0) - skipped.length
 
   const start = async () => {
@@ -57,7 +60,7 @@ export default function BatchDialog({ assetIds, onClose, onStarted }: { assetIds
 
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal wide" onClick={(e) => e.stopPropagation()}>
+      <div className="modal wide batch-modal" onClick={(e) => e.stopPropagation()}>
         <h2>{L(`Toplu üretim — ${assetIds.length} asset`, `Batch run — ${assetIds.length} assets`)}</h2>
         <p className="muted small">
           {L(
@@ -83,27 +86,30 @@ export default function BatchDialog({ assetIds, onClose, onStarted }: { assetIds
         </div>
 
         {err && <div className="error-box">{err}</div>}
+        {runPipelines.length > 0 && <NeedsBar pipelines={runPipelines} title={L('Bu üretim için kurulum eksik', 'Setup is missing for this run')} />}
         {!plan && !err && <p className="muted">{L('Tahmin hesaplanıyor…', 'Estimating…')}</p>}
         {plan && (
           <>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{L('Hat', 'Pipeline')}</th>
-                  <th style={{ width: 80 }}>Asset</th>
-                  <th style={{ width: 120 }}>{L('Beklenen', 'Expected')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {groups.map((g) => (
-                  <tr key={g.name}>
-                    <td>{g.name}</td>
-                    <td>{g.n}</td>
-                    <td>~{g.usd.toFixed(2)} $</td>
+            <div className="batch-table">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>{L('Hat', 'Pipeline')}</th>
+                    <th style={{ width: 80 }}>Asset</th>
+                    <th style={{ width: 120 }}>{L('Beklenen', 'Expected')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {groups.map((g) => (
+                    <tr key={g.name}>
+                      <td>{g.name}</td>
+                      <td>{g.n}</td>
+                      <td>~{g.usd.toFixed(2)} $</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             {skipped.length > 0 && (
               <p className="muted small">
                 {L(`Atlanacak ${skipped.length}:`, `Will skip ${skipped.length}:`)}{' '}
@@ -118,8 +124,8 @@ export default function BatchDialog({ assetIds, onClose, onStarted }: { assetIds
               <b>
                 {L('Beklenen', 'Expected')}: ~{plan.expectedUsd.toFixed(2)} $
               </b>{' '}
-              (Claude {plan.expected.usd.toFixed(2)} $ · Meshy {Math.round(plan.expected.credits)} {L('kredi', 'credits')} · ElevenLabs {Math.round(plan.expected.chars)} {L('karakter', 'characters')})
-              · {L('en kötü', 'worst case')} ~{plan.worstUsd.toFixed(2)} $ · {L('süre', 'time')} ~{fmtDuration(plan.wallSeconds)}
+              ({L('yapay zekâ', 'AI')} {plan.expected.usd.toFixed(2)} $ · Meshy {Math.round(plan.expected.credits)} {L('kredi', 'credits')} · ElevenLabs {Math.round(plan.expected.chars)}{' '}
+              {L('karakter', 'characters')}) · {L('en kötü', 'worst case')} ~{plan.worstUsd.toFixed(2)} $ · {L('süre', 'time')} ~{fmtDuration(plan.wallSeconds)}
               <div className="muted small">
                 {plan.learned
                   ? L('Tahmin bu projenin geçmiş işlerinden öğrenildi.', 'The estimate was learned from this project’s past jobs.')

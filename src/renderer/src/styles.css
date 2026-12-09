@@ -858,6 +858,21 @@ select.input {
   width: min(860px, 94vw);
   overflow: auto;
 }
+/* Uzun hat listesi kendi içinde kayar: toplam tutar ve Başlat düğmesi hep görünür kalır */
+.batch-modal > * {
+  flex-shrink: 0;
+}
+.batch-modal > .batch-table {
+  flex: 0 1 auto;
+  min-height: 120px;
+  overflow: auto;
+}
+.batch-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel-solid, var(--panel));
+}
 .batch-list {
   display: flex;
   flex-direction: column;
