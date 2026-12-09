@@ -82,8 +82,10 @@ export function setLiveJobCheck(fn: ((id: string) => boolean) | null): void {
  * AssetForge iş sürerken kapandıysa kayıt "sırada / çalışıyor" kalır ve sonsuza dek sürüyor görünür.
  * Bu oturumda süren bir iş değilse iptal edilmiş olarak düzeltilip yazılır.
  */
-function settleStale(file: string, job: Job): Job {
-  if (!liveJob || (job.status !== 'running' && job.status !== 'queued') || liveJob(job.id)) return job
+function settleStale(file: string, cached: Job): Job {
+  if (!liveJob || (cached.status !== 'running' && cached.status !== 'queued') || liveJob(cached.id)) return cached
+  // Önbellekteki nesne başka çağıranlarla paylaşılır: düzeltme kopyada yapılır
+  const job = structuredClone(cached)
   job.status = 'canceled'
   job.error = L('AssetForge kapandığı için yarıda kaldı', 'Stopped halfway because AssetForge was closed')
   try {
@@ -94,27 +96,65 @@ function settleStale(file: string, job: Job): Job {
   for (const s of Object.values(job.nodes ?? {})) if (s.status === 'running' || s.status === 'retrying' || s.status === 'idle') s.status = 'skipped'
   try {
     fs.writeFileSync(file, JSON.stringify(job, null, 2))
+    const st = fs.statSync(file)
+    jobCache.set(file, { mtimeMs: st.mtimeMs, size: st.size, job: freezeInTests(job) })
   } catch {
     /* salt okunur klasör: yalnız listede düzeltilir */
   }
   return job
 }
 
+/**
+ * Ayrıştırılmış iş kayıtları, dosyanın tarihi ve boyutu değişmedikçe yeniden okunmaz. Animasyon Sistemleri listeyi
+ * 2,5–8 sn'de bir ister: 2000 işlik projede hepsini okumak ana süreci ~1,2 sn kilitler, tarihlere bakmak ~25 ms.
+ * Dönen nesneler paylaşılır, çağıran değiştirmemeli (testlerde dondurulur, değiştiren kod hata verir).
+ */
+const jobCache = new Map<string, { mtimeMs: number; size: number; job: Job | null }>()
+let jobCacheDir = ''
+
+function freezeInTests<T>(v: T): T {
+  if (!process.env.VITEST || !v || typeof v !== 'object' || Object.isFrozen(v)) return v
+  Object.freeze(v)
+  for (const x of Object.values(v)) freezeInTests(x)
+  return v
+}
+
+function readJob(file: string, st: fs.Stats): Job | null {
+  const hit = jobCache.get(file)
+  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit.job
+  let job: Job | null = null
+  try {
+    job = freezeInTests(JSON.parse(fs.readFileSync(file, 'utf8')) as Job)
+  } catch {
+    /* bozuk ya da yazılmakta olan kayıt: değişince yeniden okunur */
+  }
+  jobCache.set(file, { mtimeMs: st.mtimeMs, size: st.size, job })
+  return job
+}
+
 export function listJobs(dir: string, limit = 200): Job[] {
   const jd = jobsDir(dir)
-  return fs
-    .readdirSync(jd)
-    .filter((f) => f.endsWith('.json'))
-    .map((f) => {
-      try {
-        return settleStale(path.join(jd, f), JSON.parse(fs.readFileSync(path.join(jd, f), 'utf8')) as Job)
-      } catch {
-        return null
-      }
-    })
-    .filter((j): j is Job => !!j)
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, limit)
+  if (jd !== jobCacheDir) {
+    jobCache.clear()
+    jobCacheDir = jd
+  }
+  const seen = new Set<string>()
+  const out: Job[] = []
+  for (const f of fs.readdirSync(jd)) {
+    if (!f.endsWith('.json')) continue
+    const file = path.join(jd, f)
+    let st: fs.Stats
+    try {
+      st = fs.statSync(file)
+    } catch {
+      continue
+    }
+    seen.add(file)
+    const job = readJob(file, st)
+    if (job) out.push(settleStale(file, job))
+  }
+  for (const k of jobCache.keys()) if (!seen.has(k)) jobCache.delete(k)
+  return out.sort((a, b) => b.createdAt - a.createdAt).slice(0, limit)
 }
 
 // ---------------------------------------------------------------------------
