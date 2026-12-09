@@ -601,7 +601,7 @@ function LoopEditor({ loop, setLoop, onDelete }: { loop: DesignGraph; setLoop: (
     <div className="loop-editor">
       <section className="card loop-head">
         <div className="grid2">
-          <Field label="Ad">
+          <Field label={L('Ad', 'Name')}>
             <TextInput value={loop.name} onChange={(v) => setLoop({ name: v })} />
           </Field>
           <Field label={L('Kapsam', 'Scope')}>
@@ -775,7 +775,7 @@ function StoryTab({ d, set }: { d: GameDesign; set: SetFn }) {
         {st.characters.map((c, i) => (
           <div key={c.id} className="design-block">
             <div className="design-row">
-              <input className="input" style={{ width: 180, fontWeight: 600 }} value={c.name} placeholder="Ad" onChange={(e) => setChr(i, { name: e.target.value })} />
+              <input className="input" style={{ width: 180, fontWeight: 600 }} value={c.name} placeholder={L('Ad', 'Name')} onChange={(e) => setChr(i, { name: e.target.value })} />
               <input className="input" style={{ width: 180 }} value={c.role} placeholder={L('Rol', 'Role')} onChange={(e) => setChr(i, { role: e.target.value })} />
               <input className="input" style={{ flex: 1 }} value={c.description} placeholder={L('Tanım', 'Description')} onChange={(e) => setChr(i, { description: e.target.value })} />
               <button className="btn ghost" title={L('Sil', 'Delete')} onClick={() => setStory({ characters: st.characters.filter((_, j) => j !== i) })}>
@@ -850,7 +850,7 @@ function ScreensTab({ d, set }: { d: GameDesign; set: SetFn }) {
             </button>
           </div>
           <div className="grid2">
-            <Field label="Ad">
+            <Field label={L('Ad', 'Name')}>
               <TextInput value={s.name} onChange={(v) => setScreen({ name: v })} />
             </Field>
             <Field label={L('Katman', 'Layer')}>

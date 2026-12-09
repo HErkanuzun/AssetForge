@@ -85,7 +85,7 @@ export default function ComfyServers() {
               <span className="svc" style={{ padding: 0, margin: 0, border: 0, background: 'none' }}>
                 <span className={`led ${led}`} title={st?.online ? L('Açık', 'Online') : (st?.error ?? L('Kapalı', 'Offline'))} />
               </span>
-              <input className="input" style={{ width: 200 }} value={x.name} title="Ad" onChange={(e) => edit(x.id, { name: e.target.value })} />
+              <input className="input" style={{ width: 200 }} value={x.name} title={L('Ad', 'Name')} onChange={(e) => edit(x.id, { name: e.target.value })} />
               <input
                 className="input"
                 style={{ flex: 1 }}

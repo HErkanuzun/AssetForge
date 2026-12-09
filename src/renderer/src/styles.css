@@ -266,8 +266,16 @@ p {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  flex-wrap: wrap;
   gap: 16px;
   margin-bottom: 16px;
+}
+/* Dar alanda (düzenleme paneli + Yapımcı açık) düğmeler başlığı tek kelimelik sütuna sıkıştırmasın: alt satıra geçer */
+.page-head > div:first-child {
+  min-width: 200px;
+}
+.page-head > .row {
+  flex-wrap: wrap;
 }
 .empty {
   margin: auto;
@@ -519,6 +527,7 @@ select.input {
 }
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
 }

@@ -670,6 +670,10 @@ textarea.input {
 .split-main > * {
   flex-shrink: 0;
 }
+/* .field yan yana dizilince eşit paylaşsın diye flex: 1; dikey yan panelde büyüyüp alanlar arasında boşluk açıyordu */
+.split-side > .field {
+  flex-grow: 0;
+}
 .split-main > .empty-state,
 .split-side > .empty-state {
   flex-shrink: 1;

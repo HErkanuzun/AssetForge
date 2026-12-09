@@ -106,7 +106,7 @@ export default function WorldPage() {
           {world.factions.map((f) => (
             <div key={f.id} className="world-row">
               <div className="grid2">
-                <Field label="Ad">
+                <Field label={L('Ad', 'Name')}>
                   <TextInput value={f.name} onChange={(v) => setFaction(f.id, { name: v })} />
                 </Field>
                 <Field label={L('Renkler', 'Colors')}>
@@ -189,7 +189,7 @@ export default function WorldPage() {
                 />
               </div>
               <div className="grid2">
-                <Field label="Ad">
+                <Field label={L('Ad', 'Name')}>
                   <TextInput value={region.name} onChange={(v) => setRegion(region.id, { name: v })} />
                 </Field>
                 <Field label={L('Biyom', 'Biome')}>

@@ -304,7 +304,7 @@ export default function AssetsPage({ goJobs }: { goPipeline: () => void; goJobs:
               </button>
             </div>
           </div>
-          <Field label="Ad">
+          <Field label={L('Ad', 'Name')}>
             <TextInput value={open.name} onChange={(v) => edit(open.id, { name: v })} />
           </Field>
           <Field label={L('Tür', 'Kind')}>

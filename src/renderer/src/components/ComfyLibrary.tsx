@@ -163,7 +163,7 @@ export default function ComfyLibrary() {
               className="input"
               style={{ flex: 1 }}
               defaultValue={w.name}
-              title="Ad"
+              title={L('Ad', 'Name')}
               onBlur={(e) => {
                 const v = e.target.value.trim()
                 if (v && v !== w.name) void act(`name:${w.id}`, () => window.forge.comfy.wf.update(w.id, { name: v }))
