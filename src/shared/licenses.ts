@@ -220,6 +220,8 @@ export interface LedgerEntry {
   prompt?: string
   notes: string[]
   usd: number
+  /** Üretilmiş ama hiçbir adımının kaynağı bilinmiyor (adım kaydı yok, hattı silinmiş) */
+  untraced?: boolean
 }
 
 /** Eski işlerde köken yoksa düğüm türü hattan bulunur */
@@ -237,12 +239,15 @@ export function buildLedger(project: Project, jobs: Job[], plans: PlanInfo): Led
     const job = latest.get(a.id)
     const steps: LedgerStep[] = []
     let prompt: string | undefined
+    // Hiçbir adımın kaynağı bilinmiyorsa (adım kaydı yok, hattı da silinmiş) "yapay zekâsız, ticari serbest" sayılmaz
+    let traced = false
     if (job) {
       for (const [nodeId, st] of Object.entries(job.nodes)) {
         if (st.status !== 'done') continue
         const out = Object.values(st.outputs ?? {}).find((x) => x?.kind === 'prompt')
         if (out?.kind === 'prompt' && !prompt) prompt = out.prompt.prompt
         const p = provFor(job, nodeId, project.pipelines)
+        if (p) traced = true
         if (!p || p.service === 'local') continue
         const svc = SERVICES[p.service] ?? SERVICES.custom
         steps.push({ node: nodeId, service: svc.label, model: modelLabel(p), workflow: p.workflow, license: licenseOf(p, plans), ai: svc.ai, seed: p.seed })
@@ -250,9 +255,16 @@ export function buildLedger(project: Project, jobs: Job[], plans: PlanInfo): Led
     }
     const ai = steps.some((s) => s.ai)
     const content = steps.filter((s) => s.ai || s.service === SERVICES.user.label)
-    const commercial = job ? worst(content.map((s) => s.license.commercial)) : 'unknown'
+    const commercial = job && traced ? worst(content.map((s) => s.license.commercial)) : 'unknown'
     const notes = [...new Set(content.filter((s) => s.license.commercial !== 'yes').map((s) => `${s.service}${s.model ? ` / ${s.model}` : ''}: ${s.license.note}`))]
     if (!job) notes.push(L('Henüz üretilmedi', 'Not generated yet'))
+    else if (!traced)
+      notes.push(
+        L(
+          'Üreten araç kayıtlı değil (iş kaydında adım bilgisi yok ya da hattı silinmiş): elle kontrol edin',
+          'The tool that made it is not recorded (the job has no step records, or its pipeline was deleted): check it by hand'
+        )
+      )
     return {
       assetId: a.id,
       assetName: a.name,
@@ -266,7 +278,8 @@ export function buildLedger(project: Project, jobs: Job[], plans: PlanInfo): Led
       commercial,
       prompt,
       notes,
-      usd: job?.cost.claudeUsd ?? 0
+      usd: job?.cost.claudeUsd ?? 0,
+      ...(job && !traced ? { untraced: true } : {})
     }
   })
 }
@@ -353,7 +366,10 @@ const CONTENT_TYPE: Record<AssetKind, string> = {
 /** Steam yayın formundaki AI içerik beyanı için İngilizce taslak */
 export function steamDisclosure(entries: LedgerEntry[]): string {
   const ai = entries.filter((e) => e.produced && e.ai)
-  if (!ai.length) return 'This game does not contain AI-generated content.'
+  const untraced = entries.filter((e) => e.produced && e.untraced).length
+  // Kaynağı bilinmeyen asset varken "yapay zekâ içermez" diye kesin konuşulmaz: taslağın başına kontrol notu
+  const check = untraced ? [`[Check before submitting: ${untraced} generated asset${untraced > 1 ? 's have' : ' has'} no record of the tool that made ${untraced > 1 ? 'them' : 'it'}.]`, ''] : []
+  if (!ai.length) return [...check, 'This game does not contain AI-generated content.'].join('\n')
   const groups = new Map<string, { n: number; tools: Set<string> }>()
   for (const e of ai) {
     const g = groups.get(CONTENT_TYPE[e.kind]) ?? { n: 0, tools: new Set<string>() }
@@ -363,6 +379,7 @@ export function steamDisclosure(entries: LedgerEntry[]): string {
   }
   const list = [...groups.entries()].map(([k, g]) => `- ${k} (${g.n} asset${g.n > 1 ? 's' : ''}; ${[...g.tools].join(', ')})`)
   return [
+    ...check,
     'Pre-Generated AI content:',
     'We used AI tools during development to create part of the game content:',
     ...list,

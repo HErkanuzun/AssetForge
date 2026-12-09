@@ -100,6 +100,21 @@ describe('defter', () => {
     expect(steam).toContain('Live-Generated AI content:\nNone.')
     expect(steamDisclosure([])).toBe('This game does not contain AI-generated content.')
   })
+  it('kaynağı izlenemeyen iş "yapay zekâsız, ticari serbest" sayılmaz', () => {
+    const { p } = setup()
+    // adım kaydı yok ve hattı da silinmiş: hiçbir adımın kaynağı bilinmiyor
+    const lost = buildLedger(p, [job('jx', 'A3', {}, 1000, 'silinen-hat'), job('jy', 'A4', { a: done() }, 1000, 'silinen-hat')], { paidPlans: [] })
+    const by = (id: string) => lost.find((e) => e.assetId === id)!
+    expect(by('A3')).toMatchObject({ produced: true, ai: false, commercial: 'unknown', untraced: true })
+    expect(by('A3').notes.join()).toMatch(/kayıtlı değil/)
+    expect(by('A4')).toMatchObject({ commercial: 'unknown', untraced: true })
+    expect(steamDisclosure(lost)).toMatch(/^\[Check before submitting: 2 generated assets have no record/)
+    expect(steamDisclosure(lost)).toContain('This game does not contain AI-generated content.')
+    // tamamen yerel bir hat izlenebilir: ticari serbest kalır
+    const local = buildLedger(p, [job('jz', 'A3', { b: done({ provenance: { service: 'local' } }) })], { paidPlans: [] })
+    expect(local.find((e) => e.assetId === 'A3')).toMatchObject({ ai: false, commercial: 'yes' })
+    expect(local.find((e) => e.assetId === 'A3')?.untraced).toBeUndefined()
+  })
 })
 
 describe('ticari mod', () => {
