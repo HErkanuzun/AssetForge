@@ -493,7 +493,12 @@ export function McpSettings() {
                 >
                   {testing === x.id ? <span className="spinner" /> : L('Bağlan / test', 'Connect / test')}
                 </button>
-                <button className="btn ghost" onClick={() => setServers(s.mcpServers.filter((y) => y.id !== x.id))}>
+                <button
+                  className="btn ghost"
+                  title={L('Sunucuyu sil', 'Delete the server')}
+                  aria-label={L('Sunucuyu sil', 'Delete the server')}
+                  onClick={() => setServers(s.mcpServers.filter((y) => y.id !== x.id))}
+                >
                   <Icon name="trash" size={14} />
                 </button>
               </div>

@@ -473,9 +473,13 @@ function SynthControls({ s, set, remove }: { s: SynthLane; set: (p: Partial<Synt
         ))}
       </select>
       <span className="lm-oct" title={L('Oktav', 'Octave')}>
-        <button onClick={() => set({ octave: Math.max(1, s.octave - 1) })}>−</button>
+        <button title={L('Oktavı düşür', 'Octave down')} aria-label={L('Oktavı düşür', 'Octave down')} onClick={() => set({ octave: Math.max(1, s.octave - 1) })}>
+          −
+        </button>
         <b>{L(`Oktav ${s.octave}`, `Octave ${s.octave}`)}</b>
-        <button onClick={() => set({ octave: Math.min(6, s.octave + 1) })}>+</button>
+        <button title={L('Oktavı yükselt', 'Octave up')} aria-label={L('Oktavı yükselt', 'Octave up')} onClick={() => set({ octave: Math.min(6, s.octave + 1) })}>
+          +
+        </button>
       </span>
       <Knob label={L('Ses', 'Level')} value={s.gain} min={-30} max={6} def={0} step={0.5} size={26} fmt={(v) => `${v.toFixed(1)} dB`} onChange={(v) => set({ gain: v })} />
       <Knob label={L('Parlak', 'Bright')} value={s.cutoff} min={0} max={1} def={0.6} step={0.01} size={26} fmt={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set({ cutoff: v })} />
@@ -746,6 +750,8 @@ function LoopAiDialog(props: {
             <div className="lm-ai-top">
               <button
                 className={`tp-play small ${listening ? 'on' : ''}`}
+                title={listening ? L('Durdur', 'Stop') : L('Dinle', 'Listen')}
+                aria-label={listening ? L('Durdur', 'Stop') : L('Dinle', 'Listen')}
                 onClick={() => {
                   if (listening) {
                     props.player.stop()

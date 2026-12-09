@@ -259,6 +259,8 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
               <button
                 className="btn ghost"
                 style={{ height: 22, padding: '0 4px' }}
+                title={L('Sohbeti sil', 'Delete the conversation')}
+                aria-label={L('Sohbeti sil', 'Delete the conversation')}
                 onClick={async (e) => {
                   e.stopPropagation()
                   await window.forge.agent.remove(c.id)
@@ -344,7 +346,13 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
             {images.map((im, i) => (
               <div key={i} className="pa">
                 {im.preview ? <img src={im.preview} alt="" /> : <Icon name="image" size={18} />}
-                <button className="btn ghost" style={{ height: 22, padding: '0 4px' }} onClick={() => setImages(images.filter((_, j) => j !== i))}>
+                <button
+                  title={L('Görseli kaldır', 'Remove the image')}
+                  aria-label={L('Görseli kaldır', 'Remove the image')}
+                  className="btn ghost"
+                  style={{ height: 22, padding: '0 4px' }}
+                  onClick={() => setImages(images.filter((_, j) => j !== i))}
+                >
                   <Icon name="x" size={12} />
                 </button>
               </div>
@@ -384,7 +392,13 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
               <Icon name="pause" size={14} />
             </button>
           ) : (
-            <button className="btn primary" disabled={!text.trim() && !images.length} onClick={() => send()}>
+            <button
+              className="btn primary"
+              title={L('Gönder (Enter)', 'Send (Enter)')}
+              aria-label={L('Gönder (Enter)', 'Send (Enter)')}
+              disabled={!text.trim() && !images.length}
+              onClick={() => send()}
+            >
               <Icon name="send" size={15} />
             </button>
           )}

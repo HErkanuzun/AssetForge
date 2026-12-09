@@ -319,7 +319,7 @@ export default function LibraryPage() {
               <Icon name="copy" size={14} /> {L('Arama satırı', 'Search line')}
             </button>
           )}
-          <button className="btn ghost" onClick={() => setSelectedAssets([])}>
+          <button className="btn ghost" title={L('Seçimi temizle', 'Clear the selection')} aria-label={L('Seçimi temizle', 'Clear the selection')} onClick={() => setSelectedAssets([])}>
             <Icon name="x" size={14} />
           </button>
         </div>

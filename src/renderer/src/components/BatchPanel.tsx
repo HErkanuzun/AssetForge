@@ -70,7 +70,7 @@ export default function BatchPanel() {
           <div className="modal wide" onClick={(e) => e.stopPropagation()}>
             <div className="row between">
               <h2>{report.name}</h2>
-              <button className="icon-btn" onClick={() => setReport(null)}>
+              <button className="icon-btn" title={L('Kapat', 'Close')} aria-label={L('Kapat', 'Close')} onClick={() => setReport(null)}>
                 ✕
               </button>
             </div>

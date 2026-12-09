@@ -168,7 +168,13 @@ export default function BvhViewer({ url }: { url: string }) {
       {noGl && <NoWebGL height="100%" compact />}
       {err && <div className="stage-empty">{err}</div>}
       <div className="stage-bar">
-        <button className="btn ghost" onClick={toggle} style={{ height: 28, padding: '0 8px' }}>
+        <button
+          className="btn ghost"
+          onClick={toggle}
+          style={{ height: 28, padding: '0 8px' }}
+          title={playing ? L('Duraklat', 'Pause') : L('Oynat', 'Play')}
+          aria-label={playing ? L('Duraklat', 'Pause') : L('Oynat', 'Play')}
+        >
           <Icon name={playing ? 'pause' : 'play'} size={15} />
         </button>
         <input

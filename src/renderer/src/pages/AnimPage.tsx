@@ -157,7 +157,7 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
         <h3>NVIDIA Kimodo</h3>
         <span className="spacer" />
         <span className="chip">{st?.backend === 'wsl' ? 'WSL2 + Docker' : L('Yerel Windows', 'Native Windows')}</span>
-        <button className="btn ghost" style={{ height: 28, padding: '0 6px' }} onClick={refresh}>
+        <button className="btn ghost" style={{ height: 28, padding: '0 6px' }} onClick={refresh} title={L('Durumu yenile', 'Refresh the status')} aria-label={L('Durumu yenile', 'Refresh the status')}>
           <Icon name="refresh" size={14} />
         </button>
       </div>
@@ -681,6 +681,8 @@ export default function AnimPage() {
                       />
                       <button
                         className="btn ghost"
+                        title={L('Bölümü sil', 'Delete the segment')}
+                        aria-label={L('Bölümü sil', 'Delete the segment')}
                         onClick={() =>
                           setD({
                             ...d,

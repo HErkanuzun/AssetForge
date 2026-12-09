@@ -383,7 +383,13 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                   <span className="ellipsis" style={{ maxWidth: 140 }}>
                     {im.path.split(/[\\/]/).pop()}
                   </span>
-                  <button className="btn ghost" style={{ height: 22, padding: '0 4px' }} onClick={() => setImages(images.filter((_, j) => j !== i))}>
+                  <button
+                    title={L('Görseli kaldır', 'Remove the image')}
+                    aria-label={L('Görseli kaldır', 'Remove the image')}
+                    className="btn ghost"
+                    style={{ height: 22, padding: '0 4px' }}
+                    onClick={() => setImages(images.filter((_, j) => j !== i))}
+                  >
                     <Icon name="x" size={12} />
                   </button>
                 </div>
@@ -396,7 +402,13 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                     <span className="ellipsis" style={{ maxWidth: 140 }}>
                       {a?.name ?? l}
                     </span>
-                    <button className="btn ghost" style={{ height: 22, padding: '0 4px' }} onClick={() => setLinks(links.filter((x) => x !== l))}>
+                    <button
+                      className="btn ghost"
+                      title={L('Bağlantıyı kaldır', 'Remove the link')}
+                      aria-label={L('Bağlantıyı kaldır', 'Remove the link')}
+                      style={{ height: 22, padding: '0 4px' }}
+                      onClick={() => setLinks(links.filter((x) => x !== l))}
+                    >
                       <Icon name="x" size={12} />
                     </button>
                   </div>
@@ -431,7 +443,13 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                 }
               }}
             />
-            <button className="btn primary" disabled={busy || (!text.trim() && !images.length && !links.length)} onClick={() => submit()}>
+            <button
+              className="btn primary"
+              title={L('Gönder (Enter)', 'Send (Enter)')}
+              aria-label={L('Gönder (Enter)', 'Send (Enter)')}
+              disabled={busy || (!text.trim() && !images.length && !links.length)}
+              onClick={() => submit()}
+            >
               {busy ? <span className="spinner" /> : <Icon name="send" size={15} />}
             </button>
           </div>
@@ -444,7 +462,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
             <div className="drawer-head">
               <div className="row between" style={{ marginBottom: 8 }}>
                 <b>{L('Kütüphane', 'Library')}</b>
-                <button className="btn ghost" onClick={() => setDrawer(false)}>
+                <button className="btn ghost" title={L('Kütüphaneyi kapat', 'Close the library')} aria-label={L('Kütüphaneyi kapat', 'Close the library')} onClick={() => setDrawer(false)}>
                   <Icon name="x" size={14} />
                 </button>
               </div>

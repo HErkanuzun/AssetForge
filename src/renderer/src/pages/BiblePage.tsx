@@ -561,7 +561,12 @@ export default function BiblePage() {
                         />
                       </td>
                       <td>
-                        <button className="icon-btn" onClick={() => setVoices(voices.filter((_, j) => j !== i))}>
+                        <button
+                          className="icon-btn"
+                          title={L('Satırı sil', 'Delete the row')}
+                          aria-label={L('Satırı sil', 'Delete the row')}
+                          onClick={() => setVoices(voices.filter((_, j) => j !== i))}
+                        >
                           ✕
                         </button>
                       </td>
@@ -650,7 +655,12 @@ export default function BiblePage() {
                         <Select value={c.material ?? ''} onChange={(v) => setCat(i, { material: (v || undefined) as MaterialVariant | undefined })} options={MATERIAL} />
                       </td>
                       <td>
-                        <button className="icon-btn" onClick={() => set({ categories: b.categories.filter((_, j) => j !== i) })}>
+                        <button
+                          className="icon-btn"
+                          title={L('Satırı sil', 'Delete the row')}
+                          aria-label={L('Satırı sil', 'Delete the row')}
+                          onClick={() => set({ categories: b.categories.filter((_, j) => j !== i) })}
+                        >
                           ✕
                         </button>
                       </td>

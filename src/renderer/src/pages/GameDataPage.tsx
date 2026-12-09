@@ -453,7 +453,12 @@ export default function GameDataPage() {
                       )}
                       <Cell type="number" w={50} value={o.count} onChange={(v) => setObj(i, { count: num(v) })} />
                       <Cell value={o.text} w={260} onChange={(v) => setObj(i, { text: v })} />
-                      <button className="icon-btn" onClick={() => u(q.id, { objectives: q.objectives.filter((_, j) => j !== i) })}>
+                      <button
+                        className="icon-btn"
+                        title={L('Hedefi sil', 'Delete the objective')}
+                        aria-label={L('Hedefi sil', 'Delete the objective')}
+                        onClick={() => u(q.id, { objectives: q.objectives.filter((_, j) => j !== i) })}
+                      >
                         ✕
                       </button>
                     </div>
@@ -508,7 +513,12 @@ export default function GameDataPage() {
                         options={lineOpts.filter((o) => o.value !== l.id)}
                         onChange={(v) => u(l.id, { choices: l.choices.map((x, j) => (j === i ? { ...x, next: v } : x)) })}
                       />
-                      <button className="icon-btn" onClick={() => u(l.id, { choices: l.choices.filter((_, j) => j !== i) })}>
+                      <button
+                        className="icon-btn"
+                        title={L('Seçeneği sil', 'Delete the choice')}
+                        aria-label={L('Seçeneği sil', 'Delete the choice')}
+                        onClick={() => u(l.id, { choices: l.choices.filter((_, j) => j !== i) })}
+                      >
                         ✕
                       </button>
                     </div>
