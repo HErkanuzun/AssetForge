@@ -793,9 +793,13 @@ textarea.input {
   display: inline;
   flex: 1;
   min-width: 0;
+  /* "3D: Meshy anahtarı ya da yerel …" gibi uzun adımlar kesilmesin: en çok iki satır */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: left;
+  line-height: 1.3;
   font-weight: 600;
 }
 .setup-step.need .setup-mark {
