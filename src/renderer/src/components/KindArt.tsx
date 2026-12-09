@@ -22,7 +22,59 @@ export const KIND_THEME: Record<AssetKind, { label: string; a: string; b: string
   tileset: { label: 'Tileset', a: '#b48cff', b: '#26124d', glow: '#e2d4ff' }
 }
 
-function Figure({ kind, g }: { kind: AssetKind; g: string }) {
+/** Silahın biçimi adından / alt kategorisinden: kılıç, kalkan, balta; diğerleri tüfek */
+export function weaponShape(hint: string): 'sword' | 'shield' | 'axe' | 'gun' {
+  const h = hint.toLocaleLowerCase('tr')
+  if (/kalkan|shield|buckler/.test(h)) return 'shield'
+  if (/balta|axe|teber|hatchet/.test(h)) return 'axe'
+  if (/kılıç|kilic|sword|blade|bıçak|bicak|knife|dagger|hançer|hancer|katana|pala|mızrak|spear/.test(h)) return 'sword'
+  return 'gun'
+}
+
+function WeaponFigure({ shape, fill, line }: { shape: ReturnType<typeof weaponShape>; fill: string; line: string }) {
+  if (shape === 'sword')
+    return (
+      <g transform="rotate(-40 100 120)">
+        <path d="M100 26l11 16v104h-22V42z" fill={fill} />
+        <path d="M100 34v108" stroke={line} strokeWidth="2" opacity=".55" />
+        <rect x="68" y="146" width="64" height="11" rx="4" fill={fill} />
+        <rect x="93" y="157" width="14" height="34" rx="4" fill="#000" opacity=".4" />
+        <circle cx="100" cy="198" r="9" fill={fill} />
+      </g>
+    )
+  if (shape === 'shield')
+    return (
+      <g>
+        <ellipse cx="100" cy="206" rx="54" ry="7" fill="#000" opacity=".35" />
+        <circle cx="100" cy="120" r="70" fill={fill} />
+        <circle cx="100" cy="120" r="70" fill="none" stroke={line} strokeWidth="5" opacity=".7" />
+        <circle cx="100" cy="120" r="52" fill="none" stroke="#000" strokeOpacity=".22" strokeWidth="3" />
+        <path d="M100 50v140M30 120h140" stroke="#000" strokeOpacity=".18" strokeWidth="4" />
+        <circle cx="100" cy="120" r="16" fill={line} opacity=".9" />
+      </g>
+    )
+  if (shape === 'axe')
+    return (
+      <g transform="rotate(-30 100 120)">
+        <rect x="94" y="40" width="12" height="160" rx="5" fill={fill} />
+        <path d="M106 52c30-6 50 8 54 38-24-6-40 0-54 10z" fill={fill} />
+        <path d="M110 58c22-2 38 8 44 26" stroke={line} strokeWidth="2.5" fill="none" opacity=".7" />
+        <rect x="94" y="168" width="12" height="26" rx="4" fill="#000" opacity=".35" />
+      </g>
+    )
+  return (
+    <g transform="rotate(-28 100 120)">
+      <rect x="28" y="108" width="128" height="20" rx="4" fill={fill} />
+      <rect x="150" y="112" width="34" height="10" rx="3" fill={fill} />
+      <path d="M60 128l-6 46h22l10-46z" fill={fill} />
+      <rect x="94" y="128" width="12" height="22" rx="3" fill="#000" opacity=".35" />
+      <rect x="36" y="100" width="40" height="8" rx="3" fill={line} />
+      <path d="M28 112h-14v12h14" fill={fill} />
+    </g>
+  )
+}
+
+function Figure({ kind, g, hint = '' }: { kind: AssetKind; g: string; hint?: string }) {
   const fill = `url(#${g}-fig)`
   const line = 'rgba(255,255,255,.85)'
   switch (kind) {
@@ -62,16 +114,7 @@ function Figure({ kind, g }: { kind: AssetKind; g: string }) {
         </g>
       )
     case 'weapon':
-      return (
-        <g transform="rotate(-28 100 120)">
-          <rect x="28" y="108" width="128" height="20" rx="4" fill={fill} />
-          <rect x="150" y="112" width="34" height="10" rx="3" fill={fill} />
-          <path d="M60 128l-6 46h22l10-46z" fill={fill} />
-          <rect x="94" y="128" width="12" height="22" rx="3" fill="#000" opacity=".35" />
-          <rect x="36" y="100" width="40" height="8" rx="3" fill={line} />
-          <path d="M28 112h-14v12h14" fill={fill} />
-        </g>
-      )
+      return <WeaponFigure shape={weaponShape(hint)} fill={fill} line={line} />
     case 'texture':
       return (
         <g>
@@ -153,7 +196,7 @@ function Figure({ kind, g }: { kind: AssetKind; g: string }) {
   }
 }
 
-export default function KindArt({ kind, className, seed = 0 }: { kind: AssetKind; className?: string; seed?: number }) {
+export default function KindArt({ kind, className, seed = 0, hint }: { kind: AssetKind; className?: string; seed?: number; hint?: string }) {
   const g = 'ka' + useId().replace(/[^a-z0-9]/gi, '')
   const t = KIND_THEME[kind] ?? KIND_THEME.model
   return (
@@ -184,7 +227,7 @@ export default function KindArt({ kind, className, seed = 0 }: { kind: AssetKind
       <rect width="200" height="240" fill={`url(#${g}-grid)`} />
       <path d="M0 196 L200 196" stroke={t.glow} strokeOpacity=".25" />
       <g filter={`url(#${g}-glow)`}>
-        <Figure kind={kind} g={g} />
+        <Figure kind={kind} g={g} hint={hint} />
       </g>
     </svg>
   )

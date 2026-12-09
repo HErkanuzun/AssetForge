@@ -117,7 +117,8 @@ export default function QuickConnect() {
   const found = searchCatalog(all, q, groups)
   const shown = found.filter((e) => group === 'all' || e.group === group)
   const count = (g: CatalogGroup | 'all') => found.filter((e) => g === 'all' || e.group === g).length
-  const linked = new Set(all.filter((e) => e.status === 'ready' && connected(e.connect!)).map((e) => e.connect)).size
+  // Claude, anahtar yerine Claude Code / Codex aboneliğiyle kullanılıyorsa da bağlı sayılır (kartında "✓ … ile" yazar)
+  const linked = new Set(all.filter((e) => e.status === 'ready' && (connected(e.connect!) || (e.connect === 'anthropic' && !!cliInUse))).map((e) => e.connect)).size
 
   const chip = (e: CatalogEntry) => {
     if (e.status === 'ready') {

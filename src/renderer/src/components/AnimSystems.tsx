@@ -10,6 +10,9 @@ import { AssetThumb, hashSeed } from './Thumb'
 import { Select, Toggle } from './ui'
 
 import { L, locale } from '../../../shared/i18n'
+
+const clipCount = (n: number) => L(`${n} klip`, n === 1 ? '1 clip' : `${n} clips`)
+const sysCount = (n: number) => L(`${n} sistem`, n === 1 ? '1 system' : `${n} systems`)
 const KIND_ICON: Record<AnimSystemKind, string> = {
   single: 'anim',
   montage: 'bolt',
@@ -61,7 +64,7 @@ function Gallery({ onPick, busy }: { onPick: (k: AnimSystemKind) => void; busy: 
                 <b>{s.title}</b>
                 <div className="dim small">{s.ue}</div>
               </div>
-              <span className="chip">{L(`${s.clips().length} klip`, `${s.clips().length} clips`)}</span>
+              <span className="chip">{clipCount(s.clips().length)}</span>
             </div>
             <p className="small" style={{ margin: '10px 0 0' }}>
               {s.short}
@@ -534,7 +537,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
       <section className="panel">
         <div className="panel-head">
           <Icon name="anim" size={16} />
-          <h3>Karakterler</h3>
+          <h3>{L('Karakterler', 'Characters')}</h3>
         </div>
         <div className="panel-body">
           {characters.map((c) => (
@@ -546,12 +549,12 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
                 <b className="ellipsis" style={{ display: 'block' }}>
                   {c.name}
                 </b>
-                <span className="muted small">{(project?.animSystems ?? []).filter((s) => s.characterId === c.id).length} sistem</span>
+                <span className="muted small">{sysCount((project?.animSystems ?? []).filter((s) => s.characterId === c.id).length)}</span>
               </div>
             </div>
           ))}
           <div className="section-title" style={{ margin: '18px 4px 8px', fontSize: 12.5 }}>
-            Sistemler
+            {L('Sistemler', 'Systems')}
             <span className="spacer" />
             <button className="btn ghost" style={{ height: 26, padding: '0 6px' }} onClick={() => (setGallery(true), setSysId(null))} title={L('Yeni sistem', 'New system')}>
               <Icon name="plus" size={14} />
@@ -568,7 +571,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
               </div>
               <div className="row between small muted">
                 <span>{animSystemInfo(s.kind).ue}</span>
-                <span>{L(`${s.clips.filter((c) => c.enabled).length} klip`, `${s.clips.filter((c) => c.enabled).length} clips`)}</span>
+                <span>{clipCount(s.clips.filter((c) => c.enabled).length)}</span>
               </div>
             </div>
           ))}

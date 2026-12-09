@@ -154,11 +154,11 @@ p {
 .topbar > * {
   -webkit-app-region: no-drag;
 }
-/* Dar pencerede (1100 px) sayfa yolu ve proje adı iki satıra kırılmaz, sonu "…" olur */
+/* Dar pencerede (1100 px) önce proje adı ve arama kutusu daralır; sayfanın adı (en uzunu ~18 harf) hep tam görünür */
 .topbar .crumb {
   color: var(--text);
   font-weight: 600;
-  min-width: 0;
+  flex: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -168,6 +168,7 @@ p {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  flex: 0 1 auto;
   max-width: 240px;
   white-space: nowrap;
   padding: 4px 10px;

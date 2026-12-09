@@ -35,7 +35,7 @@ import {
   spliceTimeline
 } from '../../../shared/pixel'
 import { cleanOrphans, ditherPx, flipY, isLCorner, linePoints, outline, pixelizeImage, shadePx, type OutlineMode } from '../../../shared/pixelFx'
-import { L } from '../../../shared/i18n'
+import { enPlural, L } from '../../../shared/i18n'
 import type { PixelDoc, PixelTag } from '../../../shared/types'
 import { forgeUrl, useStore } from '../store'
 import { Icon, type IconName } from '../components/icons'
@@ -456,7 +456,7 @@ export default function PixelPage() {
       title={L('Piksel Atölyesi', 'Pixel Studio')}
       lead={
         meta
-          ? `${meta.name} · ${meta.w}×${meta.h} · ${L(`${frames.current.length} kare`, `${frames.current.length} frames`)} · ${L(`${meta.palette.length} renk`, `${meta.palette.length} colors`)}`
+          ? `${meta.name} · ${meta.w}×${meta.h} · ${L(`${frames.current.length} kare`, `${frames.current.length} ${enPlural(frames.current.length, 'frame')}`)} · ${L(`${meta.palette.length} renk`, `${meta.palette.length} colors`)}`
           : L('Kare kare piksel sanatı', 'Frame-by-frame pixel art')
       }
       info={L(

@@ -29,7 +29,7 @@ import {
 } from '../../../../shared/loops'
 import { normalizeStudio } from '../../../../shared/mix'
 import { newId } from '../../../../shared/design'
-import { L } from '../../../../shared/i18n'
+import { enPlural, L } from '../../../../shared/i18n'
 import type { DrumLane, DrumVoice, LoopPattern, MixTrack, SynthLane, SynthNote, SynthPreset } from '../../../../shared/types'
 import { useStore } from '../../store'
 import { Icon } from '../icons'
@@ -724,7 +724,7 @@ function LoopAiDialog(props: {
           <div className="seg lm-seg">
             {([16, 32] as const).map((n) => (
               <button key={n} className={steps === n ? 'on' : ''} onClick={() => setSteps(n)}>
-                {L(`${n} adım`, `${n} steps`)}
+                {L(`${n} adım`, `${n} ${enPlural(n, 'step')}`)}
               </button>
             ))}
           </div>

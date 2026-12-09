@@ -298,7 +298,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                           return (
                             <div key={l} className="pending-attach">
                               <div className="pa">
-                                <AssetThumb id={l} kind={a?.kind ?? 'model'} />
+                                <AssetThumb id={l} kind={a?.kind ?? 'model'} hint={a?.name} />
                                 {a?.name ?? l}
                               </div>
                             </div>
@@ -392,7 +392,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                 const a = assetsById.get(l)
                 return (
                   <div key={l} className="pa">
-                    <AssetThumb id={l} kind={a?.kind ?? 'model'} />
+                    <AssetThumb id={l} kind={a?.kind ?? 'model'} hint={a?.name} />
                     <span className="ellipsis" style={{ maxWidth: 140 }}>
                       {a?.name ?? l}
                     </span>
@@ -469,7 +469,7 @@ export default function BriefPage({ id, firstMessage, onBack }: { id: string; fi
                   onClick={() => addLink(a.id)}
                 >
                   <div className="thumb">
-                    <AssetThumb id={a.id} kind={a.kind} seed={hashSeed(a.id)} />
+                    <AssetThumb id={a.id} kind={a.kind} seed={hashSeed(a.id)} hint={`${a.subcategory ?? ''} ${a.name}`} />
                   </div>
                   <div className="meta">
                     <b>{a.name}</b>

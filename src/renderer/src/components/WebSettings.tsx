@@ -97,7 +97,7 @@ export default function WebSettings() {
             <div className="row">
               <TextInput value={port} onChange={setPort} />
               <AsyncButton disabled={!portOk || portNum === cfg.port} onClick={() => patchWeb({ port: portNum })}>
-                Uygula
+                {L('Uygula', 'Apply')}
               </AsyncButton>
             </div>
           </Field>
@@ -294,7 +294,7 @@ export default function WebSettings() {
             </span>
             <span className="spacer" />
             {u.role === 'owner' ? (
-              <span className="chip ok">Sahip</span>
+              <span className="chip ok">{L('Sahip', 'Owner')}</span>
             ) : (
               <>
                 <select

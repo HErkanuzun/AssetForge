@@ -72,6 +72,11 @@ export function langFromSetting(setting: LangSetting | undefined): Lang {
 }
 
 /** Türkçe metin, İngilizce karşılığı */
+/** İngilizce sayılı ad: 1 → tekil, diğerleri -s (yalnızca düzenli çoğullar) */
+export function enPlural(n: number, word: string): string {
+  return n === 1 ? word : `${word}s`
+}
+
 export function L(tr: string, en: string): string {
   return current === 'en' ? en : tr
 }

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import type { ChapterStatus, StoryChapter, StoryRoom } from '../../../shared/types'
 import { STATUS_LABEL, makeCards, normalizeStoryRoom, readingMinutes, totals, wordCount, type StoryAiResponse } from '../../../shared/story'
 import { newId } from '../../../shared/design'
-import { L, locale } from '../../../shared/i18n'
+import { enPlural, L, locale } from '../../../shared/i18n'
 import { useStore } from '../store'
 import { Icon } from '../components/icons'
 import { Empty, PageHead, confirmDialog } from '../components/overlay'
@@ -142,7 +142,7 @@ export default function StoryPage() {
         {r.title && <h3 className="preview-title">{r.title}</h3>}
         {r.summary && <p className="preview-summary">{r.summary}</p>}
         {r.text && prose(r.text)}
-        {r.text && <p className="small muted">{L(`${wordCount(r.text)} kelime`, `${wordCount(r.text)} words`)}</p>}
+        {r.text && <p className="small muted">{L(`${wordCount(r.text)} kelime`, `${wordCount(r.text)} ${enPlural(wordCount(r.text), 'word')}`)}</p>}
       </>
     )
   }
@@ -265,10 +265,10 @@ export default function StoryPage() {
       title={L('Hikâye Odası', 'Story Room')}
       lead={
         <span className="story-stats">
-          <span>{L(`${t.chapters} bölüm`, `${t.chapters} chapters`)}</span>
-          <span>{L(`${t.words.toLocaleString(locale())} kelime`, `${t.words.toLocaleString(locale())} words`)}</span>
-          <span>{L(`${room.cards.length} kart`, `${room.cards.length} cards`)}</span>
-          <span>{L(`${room.circles.length} döngü`, `${room.circles.length} loops`)}</span>
+          <span>{L(`${t.chapters} bölüm`, `${t.chapters} ${enPlural(t.chapters, 'chapter')}`)}</span>
+          <span>{L(`${t.words.toLocaleString(locale())} kelime`, `${t.words.toLocaleString(locale())} ${enPlural(t.words, 'word')}`)}</span>
+          <span>{L(`${room.cards.length} kart`, `${room.cards.length} ${enPlural(room.cards.length, 'card')}`)}</span>
+          <span>{L(`${room.circles.length} döngü`, `${room.circles.length} ${enPlural(room.circles.length, 'loop')}`)}</span>
         </span>
       }
       info={L(

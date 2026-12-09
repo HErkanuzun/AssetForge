@@ -46,7 +46,7 @@ import {
 import { fromRole, normalizeMusicBank, ROLE_GLYPH } from '../../../shared/music'
 import { writeWav } from '../../../shared/audioDsp'
 import { newId } from '../../../shared/design'
-import { L } from '../../../shared/i18n'
+import { enPlural, L } from '../../../shared/i18n'
 import type { UiDesign, UiEvent, UiMotion, UiPalette, UiShape, UiSoundSet, UiTheme } from '../../../shared/types'
 import { useStore } from '../store'
 import { Icon } from '../components/icons'
@@ -573,7 +573,9 @@ export default function UiStudioPage() {
             <div className="vx-ue">
               <b>
                 <Icon name="check" size={13} />{' '}
-                {ueResult.styles.length ? ueResult.styles.map((s) => s.split('/').pop()?.split('.')[0]).join(' · ') : L(`${ueResult.assets.length} asset`, `${ueResult.assets.length} assets`)}
+                {ueResult.styles.length
+                  ? ueResult.styles.map((s) => s.split('/').pop()?.split('.')[0]).join(' · ')
+                  : L(`${ueResult.assets.length} asset`, `${ueResult.assets.length} ${enPlural(ueResult.assets.length, 'asset')}`)}
               </b>
               {ueResult.notes.map((n, i) => (
                 <small key={`n${i}`}>✓ {n}</small>

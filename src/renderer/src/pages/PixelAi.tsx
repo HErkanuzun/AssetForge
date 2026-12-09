@@ -4,7 +4,7 @@
 // üretir ve uygulama onu seçilen tekniklerle (baskın renk, dithering, kontur, temizlik) piksel ızgarasına indirir.
 import { useEffect, useMemo, useState } from 'react'
 import type { AiEngine } from '../../../shared/aiFill'
-import { L } from '../../../shared/i18n'
+import { enPlural, L } from '../../../shared/i18n'
 import { MAX_FRAMES, PALETTES, decodeFrame, encodeFrame, newPixelDoc } from '../../../shared/pixel'
 import { pixelizeImage, type DitherMode, type DownsampleMethod, type PixelizeOptions, type Rgba } from '../../../shared/pixelFx'
 import { AI_MAX_CELLS, AI_MAX_FRAMES, AI_MAX_SIDE, SPRITE_ANIMS, SPRITE_DENSITIES, SPRITE_KINDS, SPRITE_VIEWS, type SpriteAnim, type SpriteKind, type SpriteView } from '../../../shared/pixelAi'
@@ -517,7 +517,7 @@ export function AiSpriteDialog(props: {
               <div className="px-aig-meta">
                 <b>{res.name}</b>
                 <span>
-                  {res.w}×{res.h} · {L(`${res.frames.length} kare`, `${res.frames.length} frames`)} · {L(`${res.palette.length} renk`, `${res.palette.length} colors`)}
+                  {res.w}×{res.h} · {L(`${res.frames.length} kare`, `${res.frames.length} ${enPlural(res.frames.length, 'frame')}`)} · {L(`${res.palette.length} renk`, `${res.palette.length} colors`)}
                 </span>
               </div>
               {src && (
@@ -532,7 +532,7 @@ export function AiSpriteDialog(props: {
             <div className="px-aig-wait idle">
               <Icon name="pixel" size={34} />
               <b>
-                {w}×{h} · {frames > 1 ? L(`${frames} kare`, `${frames} frames`) : L('tek kare', 'one frame')}
+                {w}×{h} · {frames > 1 ? L(`${frames} kare`, `${frames} ${enPlural(frames, 'frame')}`) : L('tek kare', 'one frame')}
               </b>
               <small>{L('Sonuç burada oynar; beğenmezseniz yeniden üretin.', 'The result plays here; make it again if you do not like it.')}</small>
             </div>

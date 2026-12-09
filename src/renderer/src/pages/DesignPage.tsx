@@ -32,7 +32,7 @@ import { Fold, filled } from '../components/Fold'
 import '../design.css'
 import { DEVICES, previewMeasures, ScreenPreview, type PreviewDevice } from '../components/ScreenPreview'
 
-import { L } from '../../../shared/i18n'
+import { enPlural, L } from '../../../shared/i18n'
 import { engineFor, engineOptions } from '../needs'
 /** Tür başlangıç şablonu: boş tasarım alanlarını, başlangıç asset'lerini ve örnek oyun verisini doldurur */
 function GenreCard() {
@@ -47,7 +47,7 @@ function GenreCard() {
     added.loops && L('çekirdek döngü', 'core loop'),
     added.screens && L(`${added.screens} ekran`, `${added.screens} screens`),
     added.assets && `${added.assets} asset`,
-    added.items && L(`${added.items} eşya`, `${added.items} items`),
+    added.items && L(`${added.items} eşya`, `${added.items} ${enPlural(added.items, 'item')}`),
     added.enemies && L(`${added.enemies} düşman`, `${added.enemies} enemies`)
   ].filter(Boolean)
   const apply = () => {

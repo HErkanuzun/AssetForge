@@ -27,7 +27,7 @@ import {
 import { forgeUrl, useStore } from '../store'
 import { Icon } from './icons'
 import KindArt, { KIND_THEME } from './KindArt'
-import { L } from '../../../shared/i18n'
+import { enPlural, L } from '../../../shared/i18n'
 import { docsUrl } from '../../../shared/docs'
 import '../stylewiz.css'
 
@@ -325,7 +325,7 @@ export default function StyleWizard({
                 <button className="btn" onClick={() => pick('characters')} disabled={!!busy}>
                   <Icon name="image" size={15} /> {L('İlham görseli ekle (isteğe bağlı)', 'Add inspiration images (optional)')}
                 </button>
-                {refs.length > 0 && <span className="muted small">{L(`${refs.length} görsel`, `${refs.length} images`)}</span>}
+                {refs.length > 0 && <span className="muted small">{L(`${refs.length} görsel`, `${refs.length} ${enPlural(refs.length, 'image')}`)}</span>}
               </div>
             </div>
           )}

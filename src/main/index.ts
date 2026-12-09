@@ -473,6 +473,9 @@ function createWindow(): void {
   if (snap) {
     win.webContents.on('console-message', (e) => console.log(`[renderer:${e.level}] ${e.message}`))
     win.webContents.on('render-process-gone', (_e, d) => console.log('[renderer gone]', d.reason))
+    // FORGE_SNAPSHOT_SIZE=1100x700: dar / kısa pencerede nasıl göründüğü
+    const size = /^(\d+)x(\d+)$/.exec(process.env.FORGE_SNAPSHOT_SIZE ?? '')
+    if (size) win.setSize(Number(size[1]), Number(size[2]))
     win.webContents.once('did-finish-load', () => {
       setTimeout(async () => {
         // FORGE_SNAPSHOT_JS: çekimden önce çalışacak JS (ör. kaydırma)

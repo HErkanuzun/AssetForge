@@ -9,7 +9,7 @@ import { isMobile } from '../../../shared/platform'
 import { AsyncButton, Field, TextInput } from '../components/ui'
 import { forgeUrl, useStore } from '../store'
 
-import { L } from '../../../shared/i18n'
+import { enPlural, L } from '../../../shared/i18n'
 const count = (s: StoreId) => STORE_ASSETS.filter((a) => a.store === s).length
 const STORES: { id: StoreId; label: string }[] = (['steam', 'itch', 'gplay', 'appstore'] as StoreId[]).map((id) => ({
   id,
@@ -278,7 +278,7 @@ export default function StoreArtCard() {
       {shots && (
         <div className="pack-result">
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-            <span className="small">{L(`${shots.files.length} görüntü`, `${shots.files.length} images`)}</span>
+            <span className="small">{L(`${shots.files.length} görüntü`, `${shots.files.length} ${enPlural(shots.files.length, 'image')}`)}</span>
             <button className="btn ghost small" onClick={() => window.forge.openPath(shots.dir)}>
               {L('Klasörü aç', 'Open folder')}
             </button>

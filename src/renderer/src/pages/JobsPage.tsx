@@ -301,7 +301,7 @@ function JobDetail({ job }: { job: Job }) {
       <div className="jd-stats">
         <Stat label={L('Adım', 'Steps')} value={`${done}/${order.length}`} tone={job.status === 'done' ? 'ok' : undefined} />
         {(job.finishedAt || job.status === 'running') && <Stat label={L('Süre', 'Time')} value={fmtMs(elapsed)} />}
-        <Stat label="Claude" value={`$${job.cost.claudeUsd.toFixed(3)}`} />
+        <Stat label={L('Yapay zekâ', 'AI')} value={`$${job.cost.claudeUsd.toFixed(3)}`} />
         {job.cost.meshyCredits > 0 && <Stat label="Meshy" value={L(`${job.cost.meshyCredits} kredi`, `${job.cost.meshyCredits} credits`)} />}
         {job.cost.audioChars > 0 && <Stat label="ElevenLabs" value={L(`${job.cost.audioChars} karakter`, `${job.cost.audioChars} characters`)} />}
       </div>

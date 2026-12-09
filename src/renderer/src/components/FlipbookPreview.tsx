@@ -5,7 +5,7 @@ import type { FlipbookMeta } from '../../../shared/types'
 import { BEHAVIOR_LABEL } from '../../../shared/vfx'
 import { forgeUrl } from '../store'
 
-import { L } from '../../../shared/i18n'
+import { enPlural, L } from '../../../shared/i18n'
 export default function FlipbookPreview({ file, fb, size = 160 }: { file: string; fb: FlipbookMeta; size?: number }) {
   const [frame, setFrame] = useState(0)
   const [showAtlas, setShowAtlas] = useState(false)
@@ -35,7 +35,7 @@ export default function FlipbookPreview({ file, fb, size = 160 }: { file: string
         />
         <div className="small">
           <div>
-            <b>{L(`${fb.frames} kare`, `${fb.frames} frames`)}</b> · {fb.cols}×{fb.rows} atlas
+            <b>{L(`${fb.frames} kare`, `${fb.frames} ${enPlural(fb.frames, 'frame')}`)}</b> · {fb.cols}×{fb.rows} atlas
           </div>
           <div className="muted">Niagara: {BEHAVIOR_LABEL[fb.behavior]}</div>
           <div className="muted">{fb.blend === 'additive' ? L('Toplamalı (parlayan) karışım', 'Additive (glowing) blend') : L('Saydam karışım', 'Translucent blend')}</div>

@@ -23,7 +23,7 @@ import {
 import { normalizeStudio } from '../../../../shared/mix'
 import { writeWav } from '../../../../shared/audioDsp'
 import { newId } from '../../../../shared/design'
-import { L } from '../../../../shared/i18n'
+import { enPlural, L } from '../../../../shared/i18n'
 import type { AmbKind, AmbLayer, AmbScene, MixTrack } from '../../../../shared/types'
 import { useStore } from '../../store'
 import { Icon } from '../icons'
@@ -367,7 +367,7 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
           <div className="fx-title">
             <input value={d.name} onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))} />
             <small>
-              {L(`${d.layers.length} katman`, `${d.layers.length} layers`)} · {L(`${d.length} sn döngü`, `${d.length} s loop`)}
+              {L(`${d.layers.length} katman`, `${d.layers.length} ${enPlural(d.layers.length, 'layer')}`)} · {L(`${d.length} sn döngü`, `${d.length} s loop`)}
               {rendering && (
                 <span className="amb-busy">
                   <span className="spinner" /> {L('hazırlanıyor', 'rendering')}
@@ -562,7 +562,7 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
               <button className="fx-item-name" onClick={() => startWith(b)}>
                 <b>{b.name}</b>
                 <small>
-                  {L(`${b.layers.length} katman`, `${b.layers.length} layers`)} · {b.length} {L('sn', 's')}
+                  {L(`${b.layers.length} katman`, `${b.layers.length} ${enPlural(b.layers.length, 'layer')}`)} · {b.length} {L('sn', 's')}
                 </small>
               </button>
               <button

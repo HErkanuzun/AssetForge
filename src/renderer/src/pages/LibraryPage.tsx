@@ -215,7 +215,7 @@ export default function LibraryPage() {
               title={a.description}
             >
               <div className="thumb">
-                <AssetThumb id={a.id} kind={a.kind} seed={hashSeed(a.id)} />
+                <AssetThumb id={a.id} kind={a.kind} seed={hashSeed(a.id)} hint={`${a.subcategory ?? ''} ${a.name}`} />
                 {runningIds.has(a.id) ? (
                   <span className="st chip" style={{ background: 'rgba(0,0,0,.55)' }}>
                     <span className="pulse" />

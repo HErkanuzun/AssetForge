@@ -21,7 +21,7 @@ import {
 import { nextAssetIds } from '../../../shared/aiForms'
 import { suggestPipeline } from '../../../shared/templates'
 import { newId } from '../../../shared/design'
-import { L } from '../../../shared/i18n'
+import { enPlural, L } from '../../../shared/i18n'
 import { useStore } from '../store'
 import { Icon, type IconName } from '../components/icons'
 import { Empty, Modal, PageHead, confirmDialog } from '../components/overlay'
@@ -358,7 +358,7 @@ export default function SoundPage() {
       title={L('Ses Stüdyosu', 'Sound Studio')}
       lead={
         s
-          ? `${s.name} · ${fmtTime(sessionLength(s))} · ${L(`${s.tracks.length} kanal`, `${s.tracks.length} tracks`)} · ${L(`${s.clips.length} klip`, `${s.clips.length} clips`)}`
+          ? `${s.name} · ${fmtTime(sessionLength(s))} · ${L(`${s.tracks.length} kanal`, `${s.tracks.length} ${enPlural(s.tracks.length, 'track')}`)} · ${L(`${s.clips.length} klip`, `${s.clips.length} ${enPlural(s.clips.length, 'clip')}`)}`
           : L('Çok kanallı miks', 'Multitrack mixing')
       }
       info={L(

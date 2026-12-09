@@ -5,10 +5,10 @@ import KindArt from './KindArt'
 
 import { L } from '../../../shared/i18n'
 /** Asset önizlemesi: üretilmiş görsel varsa o, yoksa türün illüstrasyonu */
-export function AssetThumb({ id, kind, seed = 0 }: { id?: string; kind: AssetKind; seed?: number }) {
+export function AssetThumb({ id, kind, seed = 0, hint }: { id?: string; kind: AssetKind; seed?: number; hint?: string }) {
   const { thumbs } = useStore()
   const img = id ? thumbs[id] : undefined
-  return img ? <img src={forgeUrl(img)} alt="" draggable={false} /> : <KindArt kind={kind} seed={seed} />
+  return img ? <img src={forgeUrl(img)} alt="" draggable={false} /> : <KindArt kind={kind} seed={seed} hint={hint} />
 }
 
 /** İşin genel ilerleme yüzdesi (düğümlerin ortalaması) */

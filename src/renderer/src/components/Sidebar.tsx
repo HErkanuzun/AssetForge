@@ -2,7 +2,7 @@
 // Sol menü: gruplanmış, açılır kapanır bölümler; dar (yalnız simge) ve geniş görünüm. Grupların açık / kapalı hali
 // ve menü genişliği hatırlanır. Ctrl+B menüyü daraltır / genişletir.
 import { useEffect, useRef, useState } from 'react'
-import { L } from '../../../shared/i18n'
+import { enPlural, L } from '../../../shared/i18n'
 import { ForgeMark, Icon, type IconName } from './icons'
 import type { Page } from '../App'
 import { openMenuAt, type MenuEntry } from './ContextMenu'
@@ -292,7 +292,9 @@ export function Sidebar(props: {
             <span>
               <b>{props.projectName}</b>
               <small>
-                {props.produced ? L(`${props.produced}/${props.assets} asset üretildi`, `${props.produced}/${props.assets} assets produced`) : L(`${props.assets} asset`, `${props.assets} assets`)}
+                {props.produced
+                  ? L(`${props.produced}/${props.assets} asset üretildi`, `${props.produced}/${props.assets} assets produced`)
+                  : L(`${props.assets} asset`, `${props.assets} ${enPlural(props.assets, 'asset')}`)}
                 {props.running > 0 && <span className="side-proj-run"> · {L(`${props.running} sürüyor`, `${props.running} running`)}</span>}
               </small>
             </span>
