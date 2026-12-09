@@ -1,4 +1,4 @@
-<!-- source: 3fa5907d21 (guide/workshop.md) -->
+<!-- source: f40bb6c347 (guide/workshop.md) -->
 # İlk asset'inizi üretin
 
 ## 1. Atölye'de tarif edin {#1-describe-it-in-the-workshop}
@@ -45,7 +45,9 @@ Tabloda bir asset'in türünü, kategorisini, metre cinsinden boyutunu, üçgen 
 
 - **Üret**, seçili asset'leri önerilen hatlarıyla (ya da seçtiğiniz bir hatla) çalıştırır.
 - **Tümünü toplu üret…** birçok asset'i tek bir toplu iş olarak çalıştırır; kredi ve süre tahmini, isteğe bağlı
-  bütçe sınırı ve sonda bir rapor sunar. **Başarısızları yeniden üret** başarısız olanları yeniden dener.
+  bütçe sınırı ve sonda bir rapor sunar. Üretimdeki bir hat kurulmamış bir hizmete (Meshy ya da ElevenLabs
+  anahtarı, Kimodo…) ihtiyaç duyuyorsa pencere bunu açılır açılmaz, düzeltme düğmesiyle birlikte söyler.
+  **Başarısızları yeniden üret** başarısız olanları yeniden dener.
 - **Excel / CSV içe aktar** var olan bir asset listesini okur. Palet ve malzeme sayfaları Proje Kitabı'na gider.
 - **Yeni asset** boş bir satır ekler; **Yapay zekâ ile ekle** sizin için yeni satırlar yazar (bkz.
   [Yapay zekâ ile doldur](#fill-with-ai)). Açık bir asset'te **Doldur** tasarım notunu, boyutunu ve bütçesini

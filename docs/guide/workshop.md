@@ -45,7 +45,9 @@ and design note, then:
 
 - **Generate** runs the selected assets with their suggested pipeline (or one you pick).
 - **Batch generate…** runs many assets as one batch, with an estimate of credits and time, an optional
-  budget cap and a report at the end. **Regenerate failed ones** retries what failed.
+  budget cap and a report at the end. If a pipeline in the run needs a service that is not set up (a Meshy
+  or ElevenLabs key, Kimodo…), the window says so as soon as it opens, with a button to fix it.
+  **Regenerate failed ones** retries what failed.
 - **Import Excel / CSV** reads an existing asset list. Palette and material sheets go into the Project Bible.
 - **New asset** adds an empty row; **Add with AI** writes new rows for you (see [Fill with AI](#fill-with-ai)).
   In an open asset, **Fill** improves its design note, size and budget, and **Remove from list** deletes the row
