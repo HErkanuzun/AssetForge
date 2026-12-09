@@ -30,10 +30,31 @@ args = ap.parse_args(argv)
 
 ANGLES = {"three_quarter": (35, 24), "front": (0, 6), "side": (90, 6), "top": (20, 72)}
 
+
+def drop_gltf_bone_shapes():
+    """glTF içe aktarıcısı kemiklerin görünüşü için bir küre (Icosphere, "glTF_not_exported" koleksiyonu) ekler. Modelin
+    parçası değildir: kalırsa mesh sayılır, ölçek hesabını bozar (1,78 m karakter 1,14 m çıkıyordu) ve export'a girer."""
+    shapes = set()
+    for a in bpy.data.objects:
+        if a.type == "ARMATURE" and a.pose:
+            for pb in a.pose.bones:
+                if pb.custom_shape:
+                    shapes.add(pb.custom_shape)
+                    pb.custom_shape = None
+    for c in bpy.data.collections:
+        if c.name.startswith("glTF_not_exported"):
+            shapes.update(c.objects)
+    for o in shapes:
+        bpy.data.objects.remove(o, do_unlink=True)
+    for c in [c for c in bpy.data.collections if c.name.startswith("glTF_not_exported") and not c.objects]:
+        bpy.data.collections.remove(c)
+
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 ext = os.path.splitext(args.inp)[1].lower()
 if ext in (".glb", ".gltf"):
     bpy.ops.import_scene.gltf(filepath=args.inp)
+    drop_gltf_bone_shapes()
 elif ext == ".fbx":
     bpy.ops.import_scene.fbx(filepath=args.inp)
 elif ext == ".obj":
