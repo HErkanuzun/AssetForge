@@ -11,7 +11,7 @@
 ![Unreal Engine](https://img.shields.io/badge/Unreal%20Engine-5.x-313131?logo=unrealengine)
 ![Electron](https://img.shields.io/badge/Electron-React%20%2B%20TypeScript-47848f?logo=electron)
 ![MCP](https://img.shields.io/badge/MCP-server%20%2B%20client-8a2be2)
-![Version](https://img.shields.io/badge/version-0.63.0%20alpha-orange)
+![Version](https://img.shields.io/badge/version-0.63.1%20alpha-orange)
 ![Road to 1.0](https://img.shields.io/badge/road%20to%201.0-89%25-2ea44f)
 
 **English** · [Türkçe](README.tr.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
@@ -179,7 +179,7 @@ Full history: [CHANGELOG.md](CHANGELOG.md)
 
 ## Where we are
 
-Current version: **0.63.0 (alpha)**, about 89 % of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor.
+Current version: **0.63.1 (alpha)**, about 89 % of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor.
 
 | ✅ Done | 🟡 In progress | ⏭️ Next |
 |---|---|---|

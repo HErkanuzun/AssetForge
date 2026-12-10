@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.63.1] - 2026-12-10
+
 ### Changed
 - **Pipelines open readable:** a long pipeline used to be shrunk until its nodes' text was unreadable. It now opens at a readable size starting from its first node; the minimap and **Fit everything** show the whole of it.
 - **The Map Table centers the map** in its view, and keeps it centered when the window or the side panel changes size, until you pan or zoom.

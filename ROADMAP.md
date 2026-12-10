@@ -6,7 +6,7 @@ AssetForge follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH
 - **1.0.0** = first stable release. The project file format and the MCP tool API are frozen, and later breaking changes need a new MAJOR version.
 - Tags look like `v0.4.0`. Pushing a tag builds the Windows installer on GitHub Actions and publishes it as a GitHub Release.
 
-## Where we are: v0.63.0 (alpha), December 2026
+## Where we are: v0.63.1 (alpha), December 2026
 
 About **90 %** of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor; the Unreal vehicle setup and live Kimodo motion are still untested live, and releases are unsigned.
 
