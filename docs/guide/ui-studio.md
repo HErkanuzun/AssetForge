@@ -113,6 +113,12 @@ Pick the place behind the menu:
 **Day**, **Sunset** and **Night** change the light, sky and fog. The scene uses the accent color of the open theme, and
 the buttons are drawn in the theme.
 
+**Centerpiece** puts one of your own produced 3D models into the set: in the hangar it takes the craft's place on the
+landing pad, by the campfire it stands next to the fire, in the throne hall it stands on the dais in front of the throne,
+and in orbit it floats in front of the planet. The list shows the latest model of each asset. A model keeps its real
+size when it fits the place, and is scaled when it is much smaller or larger (for example, 2.5 to 7 m in the hangar).
+The Map Table set has no centerpiece.
+
 ### Shots
 
 Every menu screen gets a shot: where the camera stands, what it looks at, and how it gets there. The first suggestion
@@ -142,6 +148,8 @@ shots keep your changes.
 **Send to Unreal** puts one cine camera per shot into the open level, in the `AF/MenuScene` folder, named
 `CAM_Menu_<screen>` and tagged `AF.MenuShot.<widget>`. The field of view becomes the focal length, and the background
 blur the aperture and focus distance. Sending again moves the same cameras; the camera of a deleted screen is removed.
+The centerpiece is placed too, from the asset's own Unreal folder, at the same place and size as in the preview, and
+tagged `AF.MenuCenterpiece`. Send the asset to Unreal first; if it is not there, the result says so.
 
 The cameras stand in your level: build your own set around them (for example, a ship interior). With a Map Table map,
 the scene sits where the map's Landscape is.

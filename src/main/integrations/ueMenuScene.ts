@@ -6,7 +6,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Project } from '../../shared/types'
-import { menuCamPlan, normalizeMenuScene, type MenuSceneUeResult } from '../../shared/menuScene'
+import { menuCamPlan, menuCenterpiecePlan, normalizeMenuScene, type MenuSceneUeResult } from '../../shared/menuScene'
+import { uePaths } from '../../shared/ueLayout'
+import { assetBaseName } from '../../shared/templates'
 import { umgPlan } from '../../shared/umg'
 import { resourcePath } from '../util'
 import { runInUe } from './ue'
@@ -19,7 +21,14 @@ export function menuScenePlan(project: Project) {
   const plan = umgPlan(project)
   const screens = project.design?.screens ?? []
   const assetOf = (s: { id: string }) => plan.screens.find((x) => x.id === s.id)?.asset ?? 'WBP_AF_Ekran'
-  return { cams: menuCamPlan(scene, screens, assetOf), set: scene.set }
+  // odaktaki model: asset'in Unreal klasörü (kit parçasıysa kitin altında)
+  const a = project.assets.find((x) => x.id === scene.centerpiece)
+  const parent = a?.parentId ? project.assets.find((x) => x.id === a.parentId) : null
+  const folders = a ? [...new Set([uePaths(project.bible, a, parent).own, uePaths(project.bible, a, parent).flat])] : []
+  const n = project.bible.technical.naming
+  const names = a ? [`${n.staticMesh}${assetBaseName(a)}`, `${n.skeletalMesh}${assetBaseName(a)}`] : []
+  const root = (project.bible.technical.ueContentRoot || '/Game/AssetForge').replace(/\/$/, '')
+  return { cams: menuCamPlan(scene, screens, assetOf), set: scene.set, centerpiece: menuCenterpiecePlan(scene, { folders, names, root }) }
 }
 
 export async function sendMenuSceneToUe(project: Project, o: { rebuildMenus?: boolean } = {}): Promise<MenuSceneUeResult> {

@@ -9,15 +9,18 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { MenuScene, MenuShot, SceneSet, UiEvent, UiTheme } from '../../../../shared/types'
 import {
+  CENTER_SLOTS,
   MENU_SIDES,
   SCENE_SETS,
   SHOT_IDLES,
   SHOT_MOVES,
   autoShots,
   camOf,
+  fitSize,
   frameOf,
   idleCam,
   mapFrame,
+  menuModels,
   menuScreens,
   newMenuScene,
   normalizeMenuScene,
@@ -33,7 +36,8 @@ import {
 import { normalizeMap } from '../../../../shared/worldMap'
 import { umgPlan } from '../../../../shared/umg'
 import { L } from '../../../../shared/i18n'
-import { useStore } from '../../store'
+import { forgeUrl, useStore } from '../../store'
+import { loadModel } from '../ModelViewer'
 import { makeRenderer, NoWebGL } from '../webgl'
 import { AsyncButton, Select, Toggle } from '../ui'
 import { Icon } from '../icons'
@@ -68,7 +72,7 @@ const ENV: Record<SceneSet, number> = { hangar: 0.55, hall: 0.3, campfire: 0.12,
 const vfov = (h: number, aspect: number) => (2 * Math.atan(Math.tan((h * Math.PI) / 360) / Math.max(0.1, aspect)) * 180) / Math.PI
 
 export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: UiEvent, pitch?: number) => void; title: string }) {
-  const { project, update, toast } = useStore()
+  const { project, update, toast, jobs } = useStore()
   const p = project!
   const screens = useMemo(() => p.design?.screens ?? [], [p.design?.screens])
   const menus = useMemo(() => menuScreens(screens), [screens])
@@ -76,6 +80,7 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
   const plan = useMemo(() => umgPlan(p), [p])
   const idOfAsset = useCallback((a: string) => plan.screens.find((s) => s.asset === a)?.id, [plan])
   const maps = p.maps ?? []
+  const models = useMemo(() => menuModels(jobs, p.assets), [jobs, p.assets])
   const { theme: t, skin, play } = props
 
   const save = useCallback(
@@ -277,6 +282,49 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
     x.camera.updateProjectionMatrix()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setKey, noGl])
+
+  // odaktaki model: projede üretilmiş 3B asset setteki yerine boyu sığdırılarak konur
+  const slot = scene ? CENTER_SLOTS[scene.set] : undefined
+  const cpFile = (slot && models.find((m) => m.assetId === scene?.centerpiece)?.file) || ''
+  const [cpErr, setCpErr] = useState('')
+  useEffect(() => {
+    const x = three.current
+    setCpErr('')
+    if (!x || !x.set || !slot || !cpFile) return
+    const hero = slot.replaces ? x.set.hero : undefined
+    let dead = false
+    let holder: THREE.Group | null = null
+    loadModel(forgeUrl(cpFile), cpFile.split('.').pop()!.toLowerCase())
+      .then((obj) => {
+        if (dead) return disposeObj(obj)
+        const box = new THREE.Box3().setFromObject(obj)
+        const sz = box.getSize(new THREE.Vector3())
+        const c = box.getCenter(new THREE.Vector3())
+        const size = Math.max(sz.x, sz.y, sz.z)
+        obj.position.set(-c.x, -box.min.y, -c.z)
+        obj.traverse((o) => {
+          const m = o as THREE.Mesh
+          if (m.isMesh) m.castShadow = m.receiveShadow = true
+        })
+        holder = new THREE.Group()
+        holder.add(obj)
+        holder.scale.setScalar(size > 0 ? fitSize(size, slot) / size : 1)
+        holder.position.set(...slot.pos)
+        holder.rotation.y = slot.yaw
+        x.scene.add(holder)
+        if (hero) hero.visible = false
+      })
+      .catch((e: unknown) => !dead && setCpErr(e instanceof Error ? e.message : String(e)))
+    return () => {
+      dead = true
+      if (hero) hero.visible = true
+      if (holder) {
+        x.scene.remove(holder)
+        disposeObj(holder)
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cpFile, setKey, noGl])
 
   const go = useCallback(
     (id: string, o: { instant?: boolean; sound?: UiEvent | null } = {}) => {
@@ -556,6 +604,24 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
             options={maps.map((m) => ({ value: m.id, label: m.name }))}
           />
         )}
+        {slot && (
+          <label className="mss-row">
+            <span>{L('Odaktaki model', 'Centerpiece')}</span>
+            <Select
+              value={scene.centerpiece ?? ''}
+              onChange={(v) => save((s) => ({ ...s, centerpiece: v || undefined }))}
+              options={[{ value: '', label: slot.replaces ? L('Setin kendi aracı', 'The set’s own craft') : L('Yok', 'None') }, ...models.map((m) => ({ value: m.assetId, label: m.name }))]}
+            />
+          </label>
+        )}
+        {slot && !models.length && (
+          <p className="muted small">{L('Projede üretilmiş bir 3B model olunca buraya koyabilirsiniz.', 'Once the project has a produced 3D model, you can place it here.')}</p>
+        )}
+        {cpErr && (
+          <p className="small warn-text">
+            {L('Model açılamadı', 'The model could not be opened')}: {cpErr}
+          </p>
+        )}
         {scene.set !== 'orbit' && (
           <div className="seg">
             {TIMES.map((x) => (
@@ -683,6 +749,12 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
               ✓ {L(`${ue.created} kamera eklendi, ${ue.updated} güncellendi`, `${ue.created} cameras added, ${ue.updated} updated`)}
               {ue.removed > 0 && L(`, ${ue.removed} kaldırıldı`, `, ${ue.removed} removed`)} {ue.level && <span className="muted">· {ue.level}</span>}
             </div>
+            {ue.centerpiece && <div>✓ {L(`Odaktaki model: ${ue.centerpiece.asset.split('/').pop()}`, `Centerpiece: ${ue.centerpiece.asset.split('/').pop()}`)}</div>}
+            {ue.centerpiece === null && scene.centerpiece && slot && (
+              <div className="warn">
+                ! {L('Odaktaki model Unreal projesinde bulunamadı: önce asset’i Unreal’a aktarın', 'The centerpiece was not found in the Unreal project: send the asset to Unreal first')}
+              </div>
+            )}
             {ue.umg && <div>✓ {L(`${ue.umg.widgets.length} menü widget’ı yeniden kuruldu`, `${ue.umg.widgets.length} menu widgets rebuilt`)}</div>}
             {[...ue.errors, ...(ue.umg?.errors ?? [])].map((e, i) => (
               <div key={i} className="warn">
@@ -694,4 +766,18 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
       </aside>
     </div>
   )
+}
+
+/** Yüklenen modelin geometri, malzeme ve dokularını bırakır */
+function disposeObj(o: THREE.Object3D): void {
+  o.traverse((n) => {
+    const m = n as THREE.Mesh
+    if (!m.isMesh) return
+    m.geometry?.dispose()
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+      if (!mat) continue
+      for (const v of Object.values(mat)) if (v instanceof THREE.Texture) v.dispose()
+      mat.dispose()
+    }
+  })
 }

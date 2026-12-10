@@ -4,7 +4,7 @@
 // girişinin gemi içine geçmesi gibi). Sahne Harita Masası'ndaki bir harita ya da hazır bir set olabilir.
 // Koordinatlar metre: x doğu, y yukarı, z güney; harita sahnesinde merkez haritanın ortası, y = 0 deniz seviyesi
 // (Unreal'da Landscape ile aynı yer: X = x, Y = z, Z = y, santimetre).
-import type { MenuScene, MenuShot, MenuSide, SceneSet, ShotIdle, ShotMove, UiScreen, WorldMap } from './types'
+import type { AssetSpec, Job, MenuScene, MenuShot, MenuSide, SceneSet, ShotIdle, ShotMove, UiScreen, WorldMap } from './types'
 import { L } from './i18n'
 
 export type V3 = [number, number, number]
@@ -387,6 +387,8 @@ export interface MenuSceneUeResult {
   errors: string[]
   /** Menü widget'ları yeniden kurulduysa UMG sonucu */
   umg?: import('./umg').UmgResult | null
+  /** Odaktaki model: konan / taşınan Unreal asset'i, Unreal'da bulunamadıysa null */
+  centerpiece?: { asset: string; status: 'created' | 'updated' } | null
 }
 
 export interface MenuCamPlan {
@@ -428,4 +430,81 @@ export function menuCamPlan(scene: MenuScene, screens: UiScreen[], assetOf: (s: 
       }
     ]
   })
+}
+
+// ---- odaktaki model: projede üretilmiş bir 3B asset setin ortasında durur
+
+/** Modelin yeri (set merkezine göre metre; yaw: radyan, y ekseni çevresinde). Boyu (en uzun kenarı) min..max arasına
+ *  sığdırılır: gerçek ölçülü bir model olduğu gibi kalır, çok küçük ya da büyük olan sete göre ölçeklenir. */
+export interface CenterSlot {
+  pos: V3
+  yaw: number
+  min: number
+  max: number
+  /** Setin kendi odak nesnesi (hangarda gemi) yerine geçer */
+  replaces?: boolean
+}
+
+export const CENTER_SLOTS: Partial<Record<SceneSet, CenterSlot>> = {
+  // iniş pistinin üstünde, geminin yerinde
+  hangar: { pos: [0, 0.12, 0], yaw: 0.5, min: 2.5, max: 7, replaces: true },
+  // ateşin yanında, ateşe dönük
+  campfire: { pos: [1.7, 0, -0.9], yaw: Math.atan2(-1.7, 0.9), min: 0.6, max: 2.2 },
+  // kürsünün üstünde, tahtın önünde
+  hall: { pos: [0, 0.75, 1.1], yaw: 0, min: 0.6, max: 2.2 },
+  // gezegenin önünde süzülür
+  orbit: { pos: [2.9, 0.9, 2.8], yaw: -0.6, min: 0.6, max: 1.4 }
+}
+
+/** Modelin sahnedeki boyu (metre): en uzun kenar min..max arasına */
+export const fitSize = (size: number, slot: Pick<CenterSlot, 'min' | 'max'>): number => (size > 0 ? Math.min(slot.max, Math.max(slot.min, size)) : slot.max)
+
+export interface MenuModel {
+  assetId: string
+  name: string
+  file: string
+}
+
+const VIEW3D = /\.(glb|gltf|fbx|obj)$/i
+
+/** Projede üretilmiş 3B modeller: her asset'in en son biten işinin son model çıktısı (GLB tercih edilir) */
+export function menuModels(jobs: Job[], assets: Pick<AssetSpec, 'id' | 'name'>[] = []): MenuModel[] {
+  const best = new Map<string, { file: string; at: number; name: string }>()
+  for (const j of jobs) {
+    if (j.status !== 'done' || j.external) continue
+    let file = ''
+    for (const n of Object.values(j.nodes ?? {}))
+      for (const a of Object.values(n.outputs ?? {})) {
+        if (a.kind !== 'model') continue
+        const f = a.glb && VIEW3D.test(a.glb) ? a.glb : VIEW3D.test(a.file) ? a.file : ''
+        if (f) file = f
+      }
+    if (!file) continue
+    const at = j.finishedAt ?? j.createdAt
+    const old = best.get(j.assetId)
+    if (!old || at >= old.at) best.set(j.assetId, { file, at, name: assets.find((a) => a.id === j.assetId)?.name ?? j.assetName })
+  }
+  return [...best.entries()].map(([assetId, v]) => ({ assetId, name: v.name, file: v.file })).sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export interface MenuCenterpiecePlan {
+  assetId: string
+  /** Unreal'da mesh'in aranacağı klasörler (asset'in kendi klasörü önce) */
+  folders: string[]
+  /** Klasörlerde yoksa içerik kökünün altında bu adlarla aranır (SM_<ad>, SK_<ad>) */
+  names: string[]
+  root: string
+  /** Tabanın ortası (cm) */
+  loc: [number, number, number]
+  yaw: number
+  min: number
+  max: number
+}
+
+/** Odaktaki modelin Unreal planı; folders: asset'in Unreal klasörleri (uePaths) */
+export function menuCenterpiecePlan(scene: MenuScene, where: Pick<MenuCenterpiecePlan, 'folders' | 'names' | 'root'>): MenuCenterpiecePlan | null {
+  const slot = CENTER_SLOTS[scene.set]
+  if (!slot || !scene.centerpiece || !where.folders.length) return null
+  // three.js'te y çevresinde θ dönüş, Unreal'da (X = x, Y = z) yaw = −θ
+  return { assetId: scene.centerpiece, ...where, loc: toUeCm(slot.pos), yaw: r2((-slot.yaw * 180) / Math.PI), min: slot.min, max: slot.max }
 }

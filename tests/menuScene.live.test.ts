@@ -2,6 +2,7 @@
 // Canlı sahneli menü testi (AF_MENU_LIVE=1): geçici ve boş bir UE 5.8 projesinde (Editor Toolset + UMG Toolset açık)
 // - sahneli menünün çekimleri açık seviyeye CineCameraActor olarak konur: etiket, konum, dönüş, odak ve diyafram;
 // - ikinci gönderim kameraları çoğaltmaz, silinen ekranın kamerası kalkar;
+// - odaktaki model: asset'in Unreal klasöründeki mesh hangarın pistine boyu sığdırılarak konur, model kaldırılınca gider;
 // - menü widget'ları yeniden kurulur: ekran açan düğmelerin ve HUD'un grafiğinde görüş karışımı (SetViewTargetWithBlend)
 //   var, Blueprint'ler derleniyor.
 //   AF_MENU_LIVE=1 npx vitest run tests/menuScene.live.test.ts   (AF_MENU_KEEP=1: proje bırakılır)
@@ -9,7 +10,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { defaultProject } from '../src/shared/templates'
-import { menuCamPlan, newMenuScene, sampleMenuScreens } from '../src/shared/menuScene'
+import { CENTER_SLOTS, menuCamPlan, newMenuScene, sampleMenuScreens, toUeCm } from '../src/shared/menuScene'
+import { uePaths } from '../src/shared/ueLayout'
+import type { AssetSpec } from '../src/shared/types'
 import { umgPlan } from '../src/shared/umg'
 import { sendMenuSceneToUe } from '../src/main/integrations/ueMenuScene'
 import { closeTempEditor, MIN, openTempEditor, py, type UeSession } from './helpers/ueSession'
@@ -139,5 +142,45 @@ print("OUT " + json.dumps(out))`)
       )
     },
     10 * MIN
+  )
+
+  it(
+    'odaktaki model pistin üstüne, boyu sığdırılarak konur; seçim kalkınca gider',
+    async () => {
+      const crate = { id: 'CP1', name: 'Sandik', kind: 'model', category: 'Props', description: '', extra: {} } as unknown as AssetSpec
+      project.assets = [crate]
+      const own = uePaths(project.bible, crate).own
+      const sm = `${project.bible.technical.naming.staticMesh}Sandik`
+      // motorun 1 m'lik küpü asset'in klasörüne: pivot ortada, boyu 1 m → hangarda en az 2,5 m'ye büyür
+      await py(`import json, unreal
+unreal.EditorAssetLibrary.duplicate_asset("/Engine/BasicShapes/Cube", "${own}/${sm}")
+print("OUT " + json.dumps(True))`)
+      project.menuScene = { ...project.menuScene!, centerpiece: crate.id }
+      const r = await sendMenuSceneToUe(project)
+      expect(r.errors).toEqual([])
+      expect(r.centerpiece).toMatchObject({ asset: `${own}/${sm}`, status: 'created' })
+      const got = await py<{ loc: number[]; scale: number; yaw: number; n: number }>(`import json, unreal
+xs = [a for a in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors() if "AF.MenuCenterpiece" in [str(t) for t in a.tags]]
+a = xs[0]
+l = a.get_actor_location()
+print("OUT " + json.dumps({"loc": [round(l.x), round(l.y), round(l.z)], "scale": round(a.get_actor_scale3d().x, 3), "yaw": round(a.get_actor_rotation().yaw, 1), "n": len(xs)}))`)
+      const slot = CENTER_SLOTS.hangar!
+      const base = toUeCm(slot.pos)
+      expect(got.n).toBe(1)
+      expect(got.scale).toBeCloseTo(slot.min, 2)
+      // küpün tabanı pistte: merkez yarım boy (1,25 m) yukarıda
+      expect(got.loc[0]).toBeCloseTo(base[0], -1)
+      expect(got.loc[1]).toBeCloseTo(base[1], -1)
+      expect(Math.abs(got.loc[2] - (base[2] + 125))).toBeLessThanOrEqual(1)
+      expect(got.yaw).toBeCloseTo((-slot.yaw * 180) / Math.PI, 0)
+      // ikinci gönderim çoğaltmaz; seçim kalkınca kaldırılır
+      expect((await sendMenuSceneToUe(project)).centerpiece).toMatchObject({ status: 'updated' })
+      project.menuScene = { ...project.menuScene, centerpiece: undefined }
+      expect((await sendMenuSceneToUe(project)).centerpiece).toBeNull()
+      const left = await py<number>(`import json, unreal
+print("OUT " + json.dumps(len([a for a in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors() if "AF.MenuCenterpiece" in [str(t) for t in a.tags]])))`)
+      expect(left).toBe(0)
+    },
+    5 * MIN
   )
 })

@@ -42,7 +42,7 @@ function cloudHtml(): Plugin {
     name: 'assetforge-cloud-html',
     transformIndexHtml(html) {
       return html
-        .replace(/connect-src [^;]*;/, `connect-src 'self'${origin ? ' ' + origin : ''};`)
+        .replace(/connect-src [^;]*;/, `connect-src 'self' blob: data:${origin ? ' ' + origin : ''};`)
         .replace(/img-src [^;]*;/, "img-src 'self' data: blob:;")
         .replace(/media-src [^;]*;/, "media-src 'self' blob:;")
         .replace('<title>AssetForge</title>', `<title>AssetForge Web</title>\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    ${BOOT_STYLE}`)

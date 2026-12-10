@@ -1,4 +1,4 @@
-<!-- source: 9f79ef4d22 (guide/ui-studio.md) -->
+<!-- source: ffe6c2cbd2 (guide/ui-studio.md) -->
 # Arayüz Stüdyosu
 
 **Arayüz Stüdyosu** (sol menüde Arayüz Stüdyosu) oyununuzun arayüzünün nasıl göründüğünü, nasıl hareket ettiğini ve
@@ -114,6 +114,11 @@ Menünün arkasındaki yeri seçin:
 **Gündüz**, **Gün batımı** ve **Gece** ışığı, gökyüzünü ve sisi değiştirir. Sahne açık temanın vurgu rengini kullanır,
 düğmeler de temayla çizilir.
 
+**Odaktaki model** kendi ürettiğiniz 3B modellerden birini sete koyar: hangarda iniş pistinde aracın yerini alır, kamp
+ateşinde ateşin yanında, taht salonunda kürsünün üstünde tahtın önünde durur, yörüngede gezegenin önünde süzülür. Listede
+her asset'in en son modeli vardır. Model yere sığıyorsa gerçek boyunda kalır, çok küçük ya da büyükse ölçeklenir
+(örneğin hangarda 2,5 ile 7 m arası). Harita Masası setinde odaktaki model yoktur.
+
 ### Çekimler {#shots}
 
 Her menü ekranının bir çekimi vardır: kameranın nerede durduğu, neye baktığı ve oraya nasıl geldiği. İlk öneri ekranın
@@ -142,7 +147,9 @@ Seçili çekim için:
 
 **Unreal'a gönder** açık seviyeye her çekim için bir sinema kamerası koyar: `AF/MenuScene` klasöründe, adı
 `CAM_Menu_<ekran>`, etiketi `AF.MenuShot.<widget>`. Görüş açısı odak uzaklığına, arka plan bulanıklığı diyafram ve odak
-mesafesine çevrilir. Yeniden gönderince aynı kameralar taşınır; silinen ekranın kamerası kaldırılır.
+mesafesine çevrilir. Yeniden gönderince aynı kameralar taşınır; silinen ekranın kamerası kaldırılır. Odaktaki model de
+asset'in kendi Unreal klasöründen alınıp önizlemedeki yerine ve boyuna konur, etiketi `AF.MenuCenterpiece` olur. Önce
+asset'i Unreal'a aktarın; orada yoksa sonuç bunu söyler.
 
 Kameralar sizin seviyenizde durur: setinizi (örneğin bir gemi içini) çevrelerine kurun. Harita Masası haritasıyla sahne,
 haritanın Landscape'iyle aynı yerdedir.

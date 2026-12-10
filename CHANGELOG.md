@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Your own model in the scene menu:** **Centerpiece** puts one of your produced 3D models into the menu's set: on the hangar's landing pad in place of the craft, next to the campfire, on the throne hall's dais or in front of the planet in orbit. It keeps its real size when it fits and is scaled when it is much smaller or larger. **Send to Unreal** places the same asset from its Unreal folder at the same spot and size ([guide](docs/guide/ui-studio.md#scene)).
+
+### Fixed
+- 3D previews of GLB models with embedded textures (the Jobs page, the scene menu) showed the model without its textures: the app's content security rules blocked the texture data. The textures now load.
+
 ## [0.62.0] - 2026-12-10
 
 ### Added

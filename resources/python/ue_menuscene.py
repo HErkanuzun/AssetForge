@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # AssetForge — sahneli menü: her menü ekranının çekimi açık seviyede bir CineCameraActor olur (etiket AF.MenuShot.<widget>,
 # AF/MenuScene klasörü). Var olan kamera güncellenir, ekranı silinmiş olanınki kaldırılır. Seviye kaydedilmez (geri alınabilir).
-# AssetForge bu dosyanın başına MS değişkenini ekler (src/main/integrations/ueMenuScene.ts): cams, set, out.
+# Odaktaki model (MS["centerpiece"]): asset'in Unreal klasöründeki mesh, setteki yerine boyu sığdırılarak konur
+# (etiket AF.MenuCenterpiece); model seçilmemişse eskisi kaldırılır.
+# AssetForge bu dosyanın başına MS değişkenini ekler (src/main/integrations/ueMenuScene.ts): cams, set, centerpiece, out.
 
 import json
+import math
 
 import unreal
 
@@ -50,6 +53,62 @@ with unreal.ScopedEditorTransaction("AssetForge: menu cameras"):
         if tag not in keep:
             eas.destroy_actor(a)
             result["removed"] += 1
+
+    # ---- odaktaki model
+    CP = MS.get("centerpiece")  # noqa: F821
+    TAG_CP = "AF.MenuCenterpiece"
+    old_cp = [a for a in eas.get_all_level_actors() if TAG_CP in [str(t) for t in a.tags]]
+    result["centerpiece"] = None
+    for a in old_cp:
+        eas.destroy_actor(a)
+    if CP:
+        try:
+            ar = unreal.AssetRegistryHelpers.get_asset_registry()
+            mesh = None
+            for folder in CP["folders"]:
+                for cls in ("StaticMesh", "SkeletalMesh"):
+                    found = ar.get_assets(unreal.ARFilter(package_paths=[folder], recursive_paths=True, class_paths=[unreal.TopLevelAssetPath("/Script/Engine", cls)]))
+                    if found:
+                        mesh = found[0].get_asset()
+                        break
+                if mesh:
+                    break
+            if not mesh:
+                # özel içerik yolu: içerik kökünün altında adıyla
+                for cls in ("StaticMesh", "SkeletalMesh"):
+                    for d in ar.get_assets(unreal.ARFilter(package_paths=[CP["root"]], recursive_paths=True, class_paths=[unreal.TopLevelAssetPath("/Script/Engine", cls)])):
+                        if str(d.asset_name) in CP["names"]:
+                            mesh = d.get_asset()
+                            break
+                    if mesh:
+                        break
+            if mesh:
+                if isinstance(mesh, unreal.StaticMesh):
+                    box = mesh.get_bounding_box()
+                    mn, mx = box.min, box.max
+                else:
+                    bb = mesh.get_bounds()
+                    mn, mx = bb.origin - bb.box_extent, bb.origin + bb.box_extent
+                size = max(mx.x - mn.x, mx.y - mn.y, mx.z - mn.z) / 100.0
+                target = min(CP["max"], max(CP["min"], size)) if size > 0 else CP["max"]
+                k = target / size if size > 0 else 1.0
+                rot = unreal.Rotator(roll=0.0, pitch=0.0, yaw=float(CP["yaw"]))
+                # tabanın ortası yerine otursun: pivotun tabana göre kayması ölçek ve dönüşle düzeltilir
+                # yaw dönüşü (Unreal'da yaw +X'i +Y'ye döndürür)
+                ox, oy = (mn.x + mx.x) / 2 * k, (mn.y + mx.y) / 2 * k
+                cy, sy = math.cos(math.radians(float(CP["yaw"]))), math.sin(math.radians(float(CP["yaw"])))
+                bx, by, bz = [float(v) for v in CP["loc"]]
+                loc = unreal.Vector(bx - (ox * cy - oy * sy), by - (ox * sy + oy * cy), bz - mn.z * k)
+                a = eas.spawn_actor_from_object(mesh, loc, rot)
+                if not a:
+                    raise RuntimeError("model eklenemedi")
+                a.set_actor_scale3d(unreal.Vector(k, k, k))
+                a.set_editor_property("tags", [unreal.Name(TAG_CP)])
+                a.set_actor_label("AF_MenuCenterpiece")
+                a.set_folder_path("AF/MenuScene")
+                result["centerpiece"] = {"asset": mesh.get_path_name().split(".")[0], "status": "updated" if old_cp else "created"}
+        except Exception as e:  # noqa: BLE001
+            result["errors"].append("centerpiece: %s" % e)
 
 text = json.dumps(result)
 try:

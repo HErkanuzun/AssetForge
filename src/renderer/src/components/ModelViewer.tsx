@@ -18,7 +18,7 @@ export interface ModelInfo {
   size: [number, number, number]
 }
 
-function loadModel(url: string, ext: string): Promise<THREE.Object3D> {
+export function loadModel(url: string, ext: string): Promise<THREE.Object3D> {
   if (ext === 'fbx') return new FBXLoader().loadAsync(url)
   if (ext === 'obj') return new OBJLoader().loadAsync(url)
   return new GLTFLoader().loadAsync(url).then((g) => g.scene)

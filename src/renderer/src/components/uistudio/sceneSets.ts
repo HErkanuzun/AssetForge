@@ -11,6 +11,8 @@ export interface SetHandle {
   far: number
   tick: (sec: number) => void
   dispose: () => void
+  /** Setin odaktaki nesnesi: projeden bir model seçilince gizlenir (CENTER_SLOTS.replaces) */
+  hero?: THREE.Object3D
 }
 
 export interface MapInput {
@@ -247,7 +249,8 @@ function hangar(time: Time, accent: THREE.Color): SetHandle {
       dust.tick(dt, 0.12)
       fills.forEach((l, i) => (l.intensity = 11 + Math.sin(t * 1.7 + i * 2) * 2))
     },
-    dispose: () => disposeAll(g)
+    dispose: () => disposeAll(g),
+    hero: ship
   }
 }
 

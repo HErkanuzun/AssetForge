@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Sahneli menü: rol tahmini, çekim önerisi, geçiş eğrileri, bekleme hareketi, Unreal kamera planı ve UMG bağlantısı
 import { describe, expect, it } from 'vitest'
-import type { MenuShot, Project, UiScreen } from '../src/shared/types'
+import type { Job, MenuShot, Project, UiScreen } from '../src/shared/types'
 import {
   apertureFromBlur,
   autoShots,
+  CENTER_SLOTS,
+  fitSize,
+  menuCenterpiecePlan,
+  menuModels,
   camOf,
   focalFromFov,
   idleCam,
@@ -165,5 +169,41 @@ describe('Unreal', () => {
     expect(main.widgets.find((w) => w.label === 'Ayarlar')?.action).toBe('open:WBP_AF_Ayarlar')
     expect(main.widgets.find((w) => w.label === 'Oyna')?.action).toBe('start')
     expect(umgPlan({ ...p, menuScene: undefined }).shots).toEqual({})
+  })
+})
+
+describe('centerpiece', () => {
+  const job = (id: string, assetId: string, at: number, out: Record<string, unknown>, status: Job['status'] = 'done') =>
+    ({ id, assetId, assetName: assetId, status, createdAt: at, finishedAt: at, nodes: { a: { status: 'done', progress: 1, logs: [], attempts: 1, outputs: out } } }) as unknown as Job
+
+  it('lists the latest produced model of each asset, preferring the GLB', () => {
+    const jobs = [
+      job('1', 'A', 1, { m: { kind: 'model', file: 'a_old.fbx' } }),
+      job('2', 'A', 5, { m: { kind: 'model', file: 'a.fbx', glb: 'a.glb' } }),
+      job('3', 'B', 9, { m: { kind: 'model', file: 'b.blend' } }),
+      job('4', 'C', 9, { m: { kind: 'model', file: 'c.obj' } }, 'failed'),
+      job('5', 'D', 3, { i: { kind: 'image', files: ['d.png'] } }),
+      job('6', 'E', 2, { m: { kind: 'model', file: 'e1.glb' }, n: { kind: 'model', file: 'e2.glb' } })
+    ]
+    expect(menuModels(jobs, [{ id: 'A', name: 'Sandık' }])).toEqual([
+      { assetId: 'E', name: 'E', file: 'e2.glb' },
+      { assetId: 'A', name: 'Sandık', file: 'a.glb' }
+    ])
+  })
+
+  it('keeps real sizes inside the slot range and plans the Unreal placement', () => {
+    const slot = CENTER_SLOTS.hangar!
+    expect(fitSize(4, slot)).toBe(4)
+    expect(fitSize(1, slot)).toBe(slot.min)
+    expect(fitSize(40, slot)).toBe(slot.max)
+    expect(fitSize(0, slot)).toBe(slot.max)
+    expect(CENTER_SLOTS.map).toBeUndefined()
+    const sc = { ...newMenuScene(sampleMenuScreens(), 'hangar'), centerpiece: 'A' }
+    const where = { folders: ['/Game/X/Props/A'], names: ['SM_A'], root: '/Game/X' }
+    const cp = menuCenterpiecePlan(sc, where)!
+    expect(cp.loc).toEqual(toUeCm(slot.pos))
+    expect(cp.yaw).toBeCloseTo((-slot.yaw * 180) / Math.PI, 1)
+    expect(menuCenterpiecePlan({ ...sc, centerpiece: undefined }, where)).toBeNull()
+    expect(menuCenterpiecePlan({ ...sc, set: 'map' }, where)).toBeNull()
   })
 })
