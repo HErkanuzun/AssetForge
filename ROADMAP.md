@@ -8,13 +8,13 @@ AssetForge follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH
 
 ## Where we are: v0.62.0 (alpha), December 2026
 
-About **90 %** of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor; the Unreal vehicle setup and some services are still untested live, and releases are unsigned.
+About **90 %** of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor; the Unreal vehicle setup and live Kimodo motion are still untested live, and releases are unsigned.
 
 | Area | Status |
 |---|---|
 | Node pipeline editor, runner, QA retry loop | ✅ Done |
 | Meshy, ElevenLabs, Blender, UE5 import | ✅ Done |
-| ComfyUI as the production backend (any workflow: images, 3D, audio, motion; partner nodes) | 🟡 Workflow node, managed local install, several servers with automatic choice and a workflow library done; ready-made workflows and running independent steps at the same time next |
+| ComfyUI as the production backend (any workflow: images, 3D, audio, motion; partner nodes) | ✅ Workflow node, managed local install, several servers with automatic choice, a workflow library (API or normal saved workflows), a bundled workflow pack (FLUX.1 schnell, Hunyuan3D 2.1, TRELLIS.2, ACE-Step, Stable Audio) and independent steps running at the same time (0.9) |
 | Custom backends from a git repo (install recipe, own Python environment) and a Gradio app node | ✅ Done, live-tested with a real Gradio app; AI-written recipes next |
 | Agent task node (API, Claude Code, Codex CLI with MCP tools) | ✅ Done, live-tested with Claude Code and Codex |
 | Vehicle assembly rig and Unreal vehicle setup | 🟡 Rig live-tested in Blender; Unreal setup not yet tested in a live editor |
@@ -33,7 +33,7 @@ About **90 %** of the way to 1.0. The core pipeline and every content type (soun
 | VFX Lab (particle effects from settings, seamless loops, flipbook atlas, Claude descriptions, one click into Unreal as texture, flipbook material and Niagara system) | ✅ Done in 0.38 |
 | Dialogue map (branching dialogue as cards and arrows: drag to link or add lines, side panel, tidy up, play-through) | ✅ Done in 0.39 |
 | Music Room (intro, menu, exploration, battle, boss, tension, victory and defeat music composed in the app, orchestral sounds, seamless loops, Claude descriptions, adaptive layers sent to Unreal as one MetaSound) | ✅ Done in 0.40 |
-| UI Studio (game UI theme: colors, 9-slice buttons and panels, motion and feel, a matching UI sound set, a live menu with keyboard focus and menu music; Unreal textures, UI sounds and Slate styles) | ✅ Done in 0.41 (Unreal styles not yet tried in a live editor) |
+| UI Studio (game UI theme: colors, 9-slice buttons and panels, motion and feel, a matching UI sound set, a live menu with keyboard focus and menu music; Unreal textures, UI sounds and Slate styles) | ✅ Done in 0.41 (live-tested in UE 5.8: UI textures, 9-slice brushes, UI sounds, Slate button and check box styles, Common UI button style) |
 | Brief chat, production kits, project bible, spreadsheet import | ✅ Done |
 | Producer agent, multi-LLM providers, MCP server and client | ✅ Done |
 | No-key language model | ✅ Done in 0.22: a signed-in Claude Code or Codex on the computer runs the prompt engine, brief chat, quality checks, Project Bible, Producer and agent tasks with the user's subscription |
