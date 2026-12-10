@@ -68,7 +68,8 @@ export async function aiPlaceStory(o: { project: Project; digest: string; engine
   const questIds = new Set(src.quests.map((q) => q.id))
   const actIds = new Set(src.acts.map((a) => a.id))
   return {
-    stages: d.stages.map((s) => ({ name: s.name, actId: actIds.has(s.actId) ? s.actId : undefined })),
+    // perdeye bağlı aşama perdenin adını taşır (Oyun Tasarımı ile aynı kalsın)
+    stages: d.stages.map((s) => (actIds.has(s.actId) ? { name: src.acts.find((a) => a.id === s.actId)!.title, actId: s.actId } : { name: s.name })),
     pois: d.pois.map((p) => ({
       kind: p.kind as StoryPlacement['pois'][number]['kind'],
       name: p.name,
