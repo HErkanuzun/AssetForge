@@ -3,6 +3,7 @@
 // geri, başka ekrana geç), çubuk renkleri. ue_umg.py bu planı kurar (UMG Toolset ile widget ağacı + olay grafiği).
 import { isMobile, MOBILE } from './platform'
 import type { Project, UiScreen, UiWidgetType } from './types'
+import { menuCamPlan, normalizeMenuScene } from './menuScene'
 
 export type UmgAction = '' | 'start' | 'quit' | 'restart' | `open:${string}`
 
@@ -53,6 +54,11 @@ export interface UmgPlan {
   hud: { name: string; show: string[]; menu: string | null; pause: string | null; gameOver: string | null }
   stats: PlayerStatsPlan
   rebuild: boolean
+  /**
+   * Sahneli menü: widget asset adı → çekim kamerasının etiketi, karışım süresi (sn) ve eğrisi. Ekran açılınca görüş o kameraya
+   * karışır; oyuna dönülünce oyuncuya. Boş = sahneli menü yok
+   */
+  shots: Record<string, { tag: string; blend: number; func: string }>
 }
 
 /** Her projede olan oyuncu verisi: hasar alanı ve düşman canı düşürür, toplanan eşya puanı artırır */
@@ -233,8 +239,20 @@ export function umgPlan(p: Project, o: { rebuild?: boolean } = {}): UmgPlan {
       gameOver: over ? assetOf(over) : null
     },
     stats: { path: playerStatsPath(p.bible.technical.ueContentRoot), vars },
-    rebuild: !!o.rebuild
+    rebuild: !!o.rebuild,
+    shots: menuShotsOf(p, screens, assetOf)
   }
+}
+
+function menuShotsOf(p: Project, screens: UiScreen[], assetOf: (s: UiScreen) => string): UmgPlan['shots'] {
+  const scene = normalizeMenuScene(p.menuScene)
+  if (!scene) return {}
+  return Object.fromEntries(
+    menuCamPlan(scene, screens, assetOf).map((c) => {
+      const sc = screens.find((s) => s.id === c.screen)!
+      return [assetOf(sc), { tag: c.tag, blend: c.blend, func: c.func }]
+    })
+  )
 }
 
 export interface UmgWidgetResult {

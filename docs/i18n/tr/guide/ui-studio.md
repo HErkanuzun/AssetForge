@@ -1,10 +1,14 @@
-<!-- source: c5d5f49125 (guide/ui-studio.md) -->
+<!-- source: 9f79ef4d22 (guide/ui-studio.md) -->
 # Arayüz Stüdyosu
 
 **Arayüz Stüdyosu** (sol menüde Arayüz Stüdyosu) oyununuzun arayüzünün nasıl göründüğünü, nasıl hareket ettiğini ve
 nasıl duyulduğunu tek bir tema olarak tasarlar: renkler, düğme ve panel biçimi, yazı tipi, düğmelerin üzerine gelince
 ve basınca nasıl tepki verdiği ve bunlarla uyumlu bir UI ses seti. Canlı bir oyun menüsü temayı siz değiştirdikçe
 gösterir. Hiçbir şey indirilmez, hiçbir şey ücretli değildir.
+
+Üstteki düğmenin iki kipi vardır: **Tema** (bu sayfa, [Banka, dosyalar ve Unreal](#bank-files-and-unreal) bölümüne
+kadar) ve menülerinizin arkasına üç boyutlu bir sahne koyan, kamerayı ekrandan ekrana taşıyan **Sahneli menü**;
+[Sahneli menü](#scene-menu) bölümüne bakın.
 
 ## Başlangıç {#start}
 
@@ -86,3 +90,63 @@ Sonuç, nelerin oluşturulduğunu listeler. Bu Unreal sürümünün kabul etmedi
 kalanı yine aktarılır.
 
 Unreal editörü açık ve AssetForge bağlantısı çalışıyor olmalıdır; [Unreal Engine](unreal.md#connect) sayfasına bakın.
+
+## Sahneli menü {#scene-menu}
+
+Birçok oyunda menü düz bir sayfa değildir: başlık ekranı bir hangarın ya da bir kampın kamera çekimidir, **Ayarlar**'ı
+açınca kamera aynı yerin başka bir köşesine uçar. **Sahneli menü** bunu [Oyun Tasarımı](game.md#game-design)'nın menü
+ekranlarından kurar. HUD ekranları dahil edilmez.
+
+Projede henüz menü ekranı yoksa **Örnek menü ekranları ekle** düğmeleri birbirine bağlı bir başlık ekranı, ana menü,
+ayarlar, karakter ve emeği geçenler ekranı ekler.
+
+### Sahne {#scene}
+
+Menünün arkasındaki yeri seçin:
+
+- **Hangar / gemi içi:** ışık şeritli metal bir salon, ortada bir araç.
+- **Kamp ateşi:** gece, ağaçların arasında bir ateş, yıldızlar.
+- **Taht salonu:** sütunlar, sancaklar ve meşaleler.
+- **Yörünge:** uzayda bir gezegen ve atmosferi.
+- **Harita Masası haritası:** [Harita Masası](map-designer.md)'ndaki kendi haritalarınızdan birinin yüksekliği, suyu ve
+  noktalarıyla üstünde uçuş. Çekimler oyuncunun başlangıç noktasına bakar.
+
+**Gündüz**, **Gün batımı** ve **Gece** ışığı, gökyüzünü ve sisi değiştirir. Sahne açık temanın vurgu rengini kullanır,
+düğmeler de temayla çizilir.
+
+### Çekimler {#shots}
+
+Her menü ekranının bir çekimi vardır: kameranın nerede durduğu, neye baktığı ve oraya nasıl geldiği. İlk öneri ekranın
+adını okur: ana menüye menü solda olan geniş bir çekim, ayarlara yandan yakın bir çekim, karaktere odağın çevresinde
+dönen bir çekim düşer. Her çekim konuyu menünün öbür yanında bırakır.
+
+Sahnenin altındaki şerit çekimleri listeler. Birine tıklayıp oraya gidin ya da sahnedeki düğmelere basın: ekran açan
+bir düğme o ekranın geçişini oynatır, **Esc** geri döner, **↑ ↓** ve **Enter** canlı önizlemedeki gibi çalışır. **Tur**
+bütün ekranları sırayla gezer.
+
+Seçili çekim için:
+
+- **Menü:** solda, ortada ya da sağda.
+- **Buraya geçiş:** **Uç** (yükselip kavis çizerek uçar), **Kay** (düz bir çizgide kayar), **Dön** (odağın etrafında
+  döner), **Savur** (bulanıklaşarak hızla döner), **Karart** (kararıp yeni çekimde açılır) ya da **Kes** (anında geçer);
+  **Süre**siyle birlikte.
+- **Görüş açısı** ve **Arka plan bulanıklığı**.
+- **Beklerken:** **Sabit**, **Süzülme**, **Yavaş dönüş** ya da **Elde çekim**; ekran açıkken kameranın küçük hareketi.
+- **Açıyı ayarla** kamerayı serbest bırakır (sürükle: döndür, sağ tıkla sürükle: kaydır, tekerlek: yaklaş); **Bu açıyı
+  kaydet** açıyı saklar. **Geçişi oynat** bir önceki ekrandan geçişi yeniden oynatır.
+
+**Çekimleri yeniden öner** bütün çekimleri yeni bir öneriyle değiştirir. Menü ekranı ekleyip sildiğinizde öbür
+çekimlerdeki değişiklikleriniz korunur.
+
+### Unreal'da {#in-unreal}
+
+**Unreal'a gönder** açık seviyeye her çekim için bir sinema kamerası koyar: `AF/MenuScene` klasöründe, adı
+`CAM_Menu_<ekran>`, etiketi `AF.MenuShot.<widget>`. Görüş açısı odak uzaklığına, arka plan bulanıklığı diyafram ve odak
+mesafesine çevrilir. Yeniden gönderince aynı kameralar taşınır; silinen ekranın kamerası kaldırılır.
+
+Kameralar sizin seviyenizde durur: setinizi (örneğin bir gemi içini) çevrelerine kurun. Harita Masası haritasıyla sahne,
+haritanın Landscape'iyle aynı yerdedir.
+
+Menü Widget Blueprint'lerini de yeniden kurmak için **Menü widget'larını yeniden kur** kutusunu işaretleyin
+([Unreal'da arayüz (UMG)](game.md#ui-in-unreal-umg) bölümüne bakın). Düğmeleri görüşü açtıkları ekranın kamerasına
+geçişin süresiyle karıştırır, **Oyna** ise oyuncuya geri döner. Oyun başlarken görüş ilk menünün kamerasına kesilir.

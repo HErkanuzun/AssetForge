@@ -260,6 +260,8 @@ export interface Project {
   world?: World
   /** Harita Masası: oyun haritaları (yükseklik ve bölge boyası maps/<id>/ altında PNG) */
   maps?: WorldMap[]
+  /** Sahneli menü: menü ekranlarının arkasındaki 3B sahne ve her ekranın kamera çekimi */
+  menuScene?: MenuScene
   /** Oyun verisi: eşyalar, düşmanlar, görevler, diyalog */
   gameData?: GameData
   /** Yayın: Unreal projesi, sürüm, mağaza kimlikleri, mağaza görselleri */
@@ -1085,6 +1087,43 @@ export interface UiScreen {
   widgets: UiWidget[]
   /** Geçilebilen ekranların id'leri */
   next: string[]
+}
+
+/** Sahneli menünün arka planı: hazır set ya da Harita Masası'ndan bir harita */
+export type SceneSet = 'hangar' | 'campfire' | 'hall' | 'orbit' | 'map'
+/** Çekime nasıl gelinir */
+export type ShotMove = 'fly' | 'dolly' | 'orbit' | 'whip' | 'fade' | 'cut'
+/** Çekimde beklerken kamera hareketi */
+export type ShotIdle = 'still' | 'drift' | 'orbit' | 'sway'
+export type MenuSide = 'left' | 'center' | 'right'
+
+export interface MenuShot {
+  /** UiScreen.id */
+  screen: string
+  /** Kamera ve baktığı nokta (metre: x doğu, y yukarı, z güney) */
+  pos: [number, number, number]
+  look: [number, number, number]
+  /** Yatay görüş açısı (derece) */
+  fov: number
+  /** Alan derinliği bulanıklığı 0..1 */
+  blur: number
+  /** Menünün ekrandaki yeri */
+  side: MenuSide
+  move: ShotMove
+  /** Geçiş süresi (ms) */
+  ms: number
+  idle: ShotIdle
+}
+
+export interface MenuScene {
+  set: SceneSet
+  /** set 'map' ise WorldMap.id */
+  mapId?: string
+  time: 'day' | 'sunset' | 'night'
+  /** Odakta duran 3B asset (AssetSpec.id; üretilmiş GLB) */
+  centerpiece?: string
+  shots: MenuShot[]
+  updatedAt?: number
 }
 
 export interface GameDesign {

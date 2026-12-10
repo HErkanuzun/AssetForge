@@ -2,6 +2,7 @@
 import type { UeAuditReport } from '../shared/ueAudit'
 import type { MapUeOptions } from '../shared/worldMap'
 import type { StoryPlacement } from '../shared/mapStory'
+import type { MenuSceneUeResult } from '../shared/menuScene'
 import type { NeedsQuery, NeedsReport, NeedState } from '../shared/needs'
 import type {
   PixelDoc,
@@ -259,6 +260,11 @@ export interface ForgeApi {
     }>
   }
   /** Harita Masası: yükseklik / bölge boyası dosyaları, içe aktarma, Unreal'a gönderme */
+  /** Sahneli menü (Arayüz Stüdyosu) */
+  menuScene: {
+    /** Çekimleri açık Unreal seviyesine sinema kamerası olarak koyar; rebuildMenus: menü widget'larını geçişlerle yeniden kurar */
+    ue(o: { rebuildMenus?: boolean }): Promise<MenuSceneUeResult>
+  }
   map: {
     /** maps/<id>/height.png (16 bit) ve regions.png; yoksa null */
     load(id: string): Promise<{ res: number; height: Uint16Array | null; paintSize: number; paint: Uint8Array | null }>

@@ -213,6 +213,50 @@ def class_path(asset):
 
 
 PC = "(Game|GetPlayerController :PlayerIndex 0)"
+# Sahneli menü: widget → çekim kamerası (etiket, karışım süresi, eğri). Düğüm kimlikleri ilk grafikte bulunur (resolve).
+SHOTS = UM.get("shots") or {}  # noqa: F821
+NODE = {"tagged": "Actor|GetAllActorswithTag", "view": "Game|Player|SetViewTargetwithBlend", "pawn": "Game|GetPlayerPawn"}
+_resolved = []
+
+
+def resolve(graph):
+    """Unreal sürümleri arasında kategori yolu değişebilir: adı aynı biten düğüm türünü ara"""
+    if _resolved or not SHOTS:
+        return
+    _resolved.append(True)
+    for key, guess in list(NODE.items()):
+        name = guess.split("|")[-1].lower()
+        try:
+            found = [x for x in BT.find_node_types(graph, guess.split("|")[-1]) if x.lower().endswith("|" + name)]
+            if found and guess not in found:
+                NODE[key] = sorted(found, key=len)[0]
+        except Exception:  # noqa: BLE001
+            pass
+
+
+_seq = [0]
+
+
+def blend_to(asset, pc="pc", cut=False):
+    """Görüşü ekranın çekim kamerasına karıştıran DSL satırları (çekimi yoksa boş)"""
+    s = SHOTS.get(asset)
+    if not s:
+        return ""
+    _seq[0] += 1
+    v = "cams%d" % _seq[0]
+    t = 0.0 if cut else float(s["blend"])
+    return """
+  (bind (%s) (%s :Tag "%s"))
+  (for cam %s
+    (%s :self %s :NewViewTarget cam :BlendTime %s :BlendFunc "%s" :BlendExp 2.0))""" % (v, NODE["tagged"], s["tag"], v, NODE["view"], pc, t, s["func"])
+
+
+def blend_to_player(pc="pc"):
+    if not SHOTS:
+        return ""
+    return '\n  (%s :self %s :NewViewTarget (%s :PlayerIndex 0) :BlendTime 0.8 :BlendFunc "VTBlend_EaseInOut" :BlendExp 2.0)' % (NODE["view"], pc, NODE["pawn"])
+
+
 TO_GAME = """
   (bind pc %s)
   (Class|PlayerController|SetShowMouseCursor :self pc :bShowMouseCursor false)
@@ -238,15 +282,17 @@ def events_dsl(sc):
             continue
         head = "(event OnClicked(%s)" % w["name"]
         if act == "start":
-            body = TO_GAME
+            body = TO_GAME.replace("\n  (Widget|RemovefromParent)", blend_to_player() + "\n  (Widget|RemovefromParent)")
         elif act == "restart":
             body = TO_GAME.replace("\n  (Widget|RemovefromParent)", "") + "\n  (Game|OpenLevel(byName) :LevelName (Game|GetCurrentLevelName :bRemovePrefixString true))"
         elif act == "quit":
             body = '\n  (Game|QuitGame :SpecificPlayer %s :QuitPreference "Quit")' % PC
         elif act.startswith("open:"):
             body = """
-  (bind w (UserInterface|CreateWidget :Class "%s" :OwningPlayer %s))
-  (UserInterface|Viewport|AddtoViewport :self w)""" % (class_path(act[5:]), PC)
+  (bind pc %s)
+  (bind w (UserInterface|CreateWidget :Class "%s" :OwningPlayer pc))
+  (UserInterface|Viewport|AddtoViewport :self w)""" % (PC, class_path(act[5:]))
+            body += blend_to(act[5:])
             if sc["layer"] != "hud":  # HUD açık kalır; menü yerini yenisine bırakır
                 body += "\n  (Widget|RemovefromParent)"
         else:
@@ -260,11 +306,17 @@ def expected_events(sc):
     out = ["onclicked(%s)" % w["name"].lower() for w in sc["widgets"] if w["type"] == "button" and (w.get("action") or "")]
     if sc["layer"] != "hud":
         out.append("setgamepaused")
+    # sahneli menü: açılan ekranın kamerası varsa görüş karışımı da yazılmış olmalı
+    if any((w.get("action") or "").startswith("open:") and SHOTS.get(w["action"][5:]) for w in sc["widgets"] if w["type"] == "button"):
+        out.append("setviewtarget")
     return out
 
 
 def write_checked(bp, dsl, expect):
     g = BT.get_graph(bp, "EventGraph")
+    if SHOTS and not _resolved:
+        resolve(g)
+        dsl = dsl.replace("Actor|GetAllActorswithTag", NODE["tagged"]).replace("Game|Player|SetViewTargetwithBlend", NODE["view"]).replace("Game|GetPlayerPawn", NODE["pawn"])
     BT.write_graph_dsl(g, dsl)
     back = BT.read_graph_dsl(g).lower()
     missing = [e for e in expect if e not in back]
@@ -342,6 +394,8 @@ if show or menu:
             for i, a in enumerate(show + ([menu] if menu else [])):
                 lines.append('  (bind w%d (UserInterface|CreateWidget :Class "%s" :OwningPlayer pc))' % (i, class_path(a)))
                 lines.append("  (UserInterface|Viewport|AddtoViewport :self w%d)" % i)
+            if menu and SHOTS.get(menu):
+                lines += blend_to(menu, cut=True).strip("\n").split("\n")
             lines[-1] += ")"
             expect = ["eventbeginplay"]
             pause = hud.get("pause") if hud.get("pause") and eal.does_asset_exist("%s/%s" % (ROOT, hud.get("pause"))) else None

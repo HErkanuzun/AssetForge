@@ -6,7 +6,7 @@ AssetForge follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH
 - **1.0.0** = first stable release. The project file format and the MCP tool API are frozen, and later breaking changes need a new MAJOR version.
 - Tags look like `v0.4.0`. Pushing a tag builds the Windows installer on GitHub Actions and publishes it as a GitHub Release.
 
-## Where we are: v0.61.0 (alpha), December 2026
+## Where we are: v0.62.0 (alpha), December 2026
 
 About **90 %** of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor; the Unreal vehicle setup and some services are still untested live, and releases are unsigned.
 
@@ -63,6 +63,7 @@ About **90 %** of the way to 1.0. The core pipeline and every content type (soun
 | Free trial without an account (every page open, 10 AI requests or productions), every studio shown in the web version | ✅ Done in 0.58 |
 | Agent Task permission for external tools and the terminal; versioned, validated skills (asset brief check, pipeline choice) with a harness; a game-like website | ✅ Done in 0.59 |
 | Map Table: heights, sea, rivers and lakes, biome paint, gated areas with level ranges, breaking points, reach per story stage and a map check; the story laid on the map (with AI or automatically) and played along its route; one click builds the Landscape, water, areas and points in Unreal through the new editor plugin | ✅ Done in 0.61 (live-tested in a UE 5.8 World Partition level) |
+| Scene menu in UI Studio: a 3D set (hangar, campfire, throne hall, orbit or a Map Table map) behind the game's menus, a camera shot per screen with fly, dolly, orbit, whip-pan, fade and cut transitions and idle motion; in Unreal, a tagged cine camera per shot and menu widgets that blend the view between them | ✅ Done in 0.62 (live-tested in UE 5.8) |
 
 ## Direction
 

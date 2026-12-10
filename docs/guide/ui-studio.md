@@ -5,6 +5,10 @@ theme: colors, the shape of buttons and panels, a font, how buttons react when y
 matching set of UI sounds. A live game menu shows the theme as you change it. Nothing is downloaded and nothing costs
 money.
 
+The switch at the top has two modes: **Theme** (this page down to [Bank, files and Unreal](#bank-files-and-unreal)) and
+**Scene menu**, which puts a 3D scene behind your menus and moves the camera from screen to screen; see
+[Scene menu](#scene-menu).
+
 ## Start
 
 - **Starter themes:** Fantasy gold, Sci-fi neon, Clean modern, Cozy pastel, Dark horror and Retro pixel. Each sets
@@ -85,3 +89,64 @@ The result lists what was made. A setting that this Unreal version does not acce
 rest still goes in.
 
 The Unreal editor has to be open with the AssetForge connection running; see [Unreal Engine](unreal.md#connect).
+
+## Scene menu
+
+In many games the menu is not a flat page: the title screen is a camera shot of a hangar or a camp, and opening
+**Settings** flies the camera to another corner of the same place. **Scene menu** builds this from the menu screens of
+[Game Design](game.md#game-design). HUD screens are left out.
+
+If the project has no menu screens yet, **Add sample menu screens** adds a title screen, a main menu, settings,
+character and credits, with their buttons linked.
+
+### Scene
+
+Pick the place behind the menu:
+
+- **Hangar / ship interior:** a metal hall with light strips and a craft in the middle.
+- **Campfire:** night, a fire among trees, stars.
+- **Throne hall:** columns, banners and torches.
+- **Orbit:** a planet and its atmosphere in space.
+- **Map Table map:** a flight over one of your own maps from the [Map Table](map-designer.md), with its height, water
+  and points. The shots look at the player start.
+
+**Day**, **Sunset** and **Night** change the light, sky and fog. The scene uses the accent color of the open theme, and
+the buttons are drawn in the theme.
+
+### Shots
+
+Every menu screen gets a shot: where the camera stands, what it looks at, and how it gets there. The first suggestion
+reads the screen's name: a main menu gets a wide shot with the menu on the left, settings a close shot from the side,
+character a shot that circles the focus. Each shot leaves the subject on the side away from the menu.
+
+The strip under the scene lists the shots. Click one to go there, or click the buttons in the scene: a button that opens
+a screen plays that screen's transition, **Esc** goes back, and **↑ ↓** and **Enter** work as in the live preview.
+**Tour** visits every screen in turn.
+
+For the selected shot:
+
+- **Menu:** on the left, in the centre or on the right.
+- **Transition here:** **Fly** (rises and flies along an arc), **Dolly** (slides in a straight line), **Orbit** (circles
+  around the focus), **Whip pan** (turns fast with a blur), **Fade** (fades to black and opens on the new shot) or
+  **Cut** (switches at once), with its **Duration**.
+- **Field of view** and **Background blur**.
+- **While idle:** **Still**, **Drift**, **Slow orbit** or **Handheld**, the small camera motion while the screen is open.
+- **Frame the shot** frees the camera (drag to rotate, right-drag to pan, the wheel to zoom); **Save this angle** keeps
+  it. **Replay** plays the transition from the previous screen again.
+
+**Suggest the shots again** replaces every shot with a new suggestion. When you add or remove menu screens, the other
+shots keep your changes.
+
+### In Unreal
+
+**Send to Unreal** puts one cine camera per shot into the open level, in the `AF/MenuScene` folder, named
+`CAM_Menu_<screen>` and tagged `AF.MenuShot.<widget>`. The field of view becomes the focal length, and the background
+blur the aperture and focus distance. Sending again moves the same cameras; the camera of a deleted screen is removed.
+
+The cameras stand in your level: build your own set around them (for example, a ship interior). With a Map Table map,
+the scene sits where the map's Landscape is.
+
+Tick **Rebuild the menu widgets** to rebuild the menu Widget Blueprints as well (see
+[UI in Unreal (UMG)](game.md#ui-in-unreal-umg)). Their buttons then blend the view to the camera of the screen they open, with the
+transition's duration, and **Play** blends back to the player. When the game starts, the view cuts to the camera of
+the first menu.

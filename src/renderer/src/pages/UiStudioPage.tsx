@@ -55,6 +55,7 @@ import { readEngine, saveEngine } from '../components/AiFill'
 import { Knob } from '../components/sound/Controls'
 import { computeMusic } from '../components/music/musicCompute'
 import UiPreview, { type Skin } from '../components/uistudio/Preview'
+import { MenuSceneStudio } from '../components/uistudio/MenuSceneStudio'
 import '../sound.css'
 import '../texture.css'
 import '../uistudio.css'
@@ -96,6 +97,8 @@ export default function UiStudioPage() {
     lastDraft = d
   }, [d])
   const t = d.theme
+  const [mode, setMode] = useState<'theme' | 'scene'>(() => (localStorage.getItem('forge.ui.mode') === 'scene' ? 'scene' : 'theme'))
+  useEffect(() => localStorage.setItem('forge.ui.mode', mode), [mode])
   const setTheme = (fn: (x: UiTheme) => unknown) => setD((x) => ({ ...x, theme: normalizeUiTheme({ ...(fn(x.theme) as object), preset: 'custom' }) }))
   const setPalette = (k: keyof UiPalette, v: string) => setTheme((x) => ({ ...x, palette: { ...x.palette, [k]: v } }))
   const setShape = (patch: Partial<UiShape>) => setTheme((x) => ({ ...x, shape: { ...x.shape, ...patch } }))
@@ -292,7 +295,7 @@ export default function UiStudioPage() {
           'Button, panel, slider and check box textures are drawn here; the preview shows exactly what goes to Unreal. Every UI sound comes from the same timbre, so the set sounds consistent. Click the preview and use the arrow keys, Enter and Esc too. Files are written under ui/<name>/ in the project folder.'
         )}
       />
-      <div className="tx">
+      <div className={`tx ${mode === 'scene' ? 'scene-mode' : ''}`}>
         <aside className="fx-side tx-side">
           <h4>{L('Hazır temalar', 'Starter themes')}</h4>
           <div className="us-presets">
@@ -364,228 +367,257 @@ export default function UiStudioPage() {
         </aside>
 
         <section className="fx-main">
-          <div className="fx-hero">
-            <span className="us-glyph" style={{ background: t.palette.bg, color: t.palette.accent, borderColor: t.palette.accent }}>
-              Aa
-            </span>
-            <div className="fx-title">
-              <input value={d.name} onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))} />
-              <small>
-                {PRESET_LABEL(t.preset)} · {STYLE_LABEL(t.shape.style)} · {FONT_LABEL(t.font)} · {TIMBRE_LABEL(t.sounds.timbre)}
-              </small>
-            </div>
-            <span className="grow" />
-            {d.id && bank.some((b) => b.id === d.id) ? (
-              <>
-                <button className="btn ghost" onClick={() => save(true)}>
-                  {L('Kopya kaydet', 'Save a copy')}
-                </button>
-                <button className="btn" onClick={() => save(false)}>
-                  <Icon name="check" size={14} /> {L('Kaydet', 'Save')}
-                </button>
-              </>
-            ) : (
-              <button className="btn" onClick={() => save(true)}>
-                <Icon name="plus" size={14} /> {L('Bankaya kaydet', 'Save to bank')}
-              </button>
-            )}
+          <div className="seg us-mode">
+            <button className={mode === 'theme' ? 'on' : ''} onClick={() => setMode('theme')}>
+              {L('Tema', 'Theme')}
+            </button>
+            <button className={mode === 'scene' ? 'on' : ''} onClick={() => setMode('scene')}>
+              {L('Sahneli menü', 'Scene menu')}
+            </button>
           </div>
-
-          <div className="us-stage">
-            <div className="mu-transport">
-              <b className="us-stage-h">{L('Canlı önizleme', 'Live preview')}</b>
-              <span className="grow" />
-              <label className="lm-inline">
-                {L('Menü müziği', 'Menu music')}
-                <select
-                  value={musicSrc}
-                  onChange={(e) => {
-                    setMusicSrc(e.target.value)
-                    if (musicOn) void startMusic(e.target.value)
-                  }}
-                >
-                  <option value="">{L('Yeni menü müziği', 'A new menu cue')}</option>
-                  {musicBank.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {ROLE_GLYPH[c.params.role]} {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                className={`tp-play ${musicOn ? 'on' : ''}`}
-                disabled={musicBusy}
-                title={L('Menü müziğini çal / durdur', 'Play / stop the menu music')}
-                onClick={() => (musicOn ? stopMusic() : void startMusic(musicSrc))}
-              >
-                {musicBusy ? <span className="spinner" /> : <Icon name={musicOn ? 'pause' : 'play'} size={15} />}
-              </button>
-            </div>
-            {skin ? (
-              <UiPreview
-                theme={t}
-                skin={skin}
-                title={project!.bible?.projectName || project!.name || name}
-                play={play}
-                musicVol={musicVol}
-                uiVol={uiVol}
-                setMusicVol={setMusicVol}
-                setUiVol={setUiVol}
-                onScreen={onScreen}
-              />
+          {mode === 'scene' ? (
+            skin ? (
+              <MenuSceneStudio theme={t} skin={skin} play={play} title={project!.bible?.projectName || project!.name || name} />
             ) : (
               <div className="uip uip-wait">
                 <span className="spinner" />
               </div>
-            )}
-          </div>
-
-          <div className="fx-params us-sounds">
-            <div className="fx-group">
-              <h5>{L('UI ses seti', 'UI sound set')}</h5>
-              <div className="seg us-timbres">
-                {UI_TIMBRES.map((x) => (
-                  <button key={x} className={t.sounds.timbre === x ? 'on' : ''} onClick={() => setSounds({ timbre: x })}>
-                    {TIMBRE_LABEL(x)}
-                  </button>
-                ))}
-              </div>
-              <div className="fx-knobs">
-                <div className="fx-k">
-                  <Knob
-                    label={L('Perde', 'Pitch')}
-                    value={t.sounds.root}
-                    min={-12}
-                    max={12}
-                    def={0}
-                    step={1}
-                    size={36}
-                    fmt={(v) => `${v > 0 ? '+' : ''}${Math.round(v)}`}
-                    onChange={(v) => setSounds({ root: Math.round(v) })}
-                  />
+            )
+          ) : (
+            <>
+              <div className="fx-hero">
+                <span className="us-glyph" style={{ background: t.palette.bg, color: t.palette.accent, borderColor: t.palette.accent }}>
+                  Aa
+                </span>
+                <div className="fx-title">
+                  <input value={d.name} onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))} />
                   <small>
-                    {t.sounds.root > 0 ? '+' : ''}
-                    {t.sounds.root}
+                    {PRESET_LABEL(t.preset)} · {STYLE_LABEL(t.shape.style)} · {FONT_LABEL(t.font)} · {TIMBRE_LABEL(t.sounds.timbre)}
                   </small>
                 </div>
-                <div className="fx-k">
-                  <Knob
-                    label={L('Parlaklık', 'Brightness')}
-                    value={t.sounds.bright}
-                    min={0}
-                    max={1}
-                    def={0.5}
-                    step={0.01}
-                    size={36}
-                    fmt={(v) => v.toFixed(2)}
-                    onChange={(v) => setSounds({ bright: v })}
+                <span className="grow" />
+                {d.id && bank.some((b) => b.id === d.id) ? (
+                  <>
+                    <button className="btn ghost" onClick={() => save(true)}>
+                      {L('Kopya kaydet', 'Save a copy')}
+                    </button>
+                    <button className="btn" onClick={() => save(false)}>
+                      <Icon name="check" size={14} /> {L('Kaydet', 'Save')}
+                    </button>
+                  </>
+                ) : (
+                  <button className="btn" onClick={() => save(true)}>
+                    <Icon name="plus" size={14} /> {L('Bankaya kaydet', 'Save to bank')}
+                  </button>
+                )}
+              </div>
+
+              <div className="us-stage">
+                <div className="mu-transport">
+                  <b className="us-stage-h">{L('Canlı önizleme', 'Live preview')}</b>
+                  <span className="grow" />
+                  <label className="lm-inline">
+                    {L('Menü müziği', 'Menu music')}
+                    <select
+                      value={musicSrc}
+                      onChange={(e) => {
+                        setMusicSrc(e.target.value)
+                        if (musicOn) void startMusic(e.target.value)
+                      }}
+                    >
+                      <option value="">{L('Yeni menü müziği', 'A new menu cue')}</option>
+                      {musicBank.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {ROLE_GLYPH[c.params.role]} {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    className={`tp-play ${musicOn ? 'on' : ''}`}
+                    disabled={musicBusy}
+                    title={L('Menü müziğini çal / durdur', 'Play / stop the menu music')}
+                    onClick={() => (musicOn ? stopMusic() : void startMusic(musicSrc))}
+                  >
+                    {musicBusy ? <span className="spinner" /> : <Icon name={musicOn ? 'pause' : 'play'} size={15} />}
+                  </button>
+                </div>
+                {skin ? (
+                  <UiPreview
+                    theme={t}
+                    skin={skin}
+                    title={project!.bible?.projectName || project!.name || name}
+                    play={play}
+                    musicVol={musicVol}
+                    uiVol={uiVol}
+                    setMusicVol={setMusicVol}
+                    setUiVol={setUiVol}
+                    onScreen={onScreen}
                   />
-                  <small>{Math.round(t.sounds.bright * 100)}%</small>
+                ) : (
+                  <div className="uip uip-wait">
+                    <span className="spinner" />
+                  </div>
+                )}
+              </div>
+
+              <div className="fx-params us-sounds">
+                <div className="fx-group">
+                  <h5>{L('UI ses seti', 'UI sound set')}</h5>
+                  <div className="seg us-timbres">
+                    {UI_TIMBRES.map((x) => (
+                      <button key={x} className={t.sounds.timbre === x ? 'on' : ''} onClick={() => setSounds({ timbre: x })}>
+                        {TIMBRE_LABEL(x)}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="fx-knobs">
+                    <div className="fx-k">
+                      <Knob
+                        label={L('Perde', 'Pitch')}
+                        value={t.sounds.root}
+                        min={-12}
+                        max={12}
+                        def={0}
+                        step={1}
+                        size={36}
+                        fmt={(v) => `${v > 0 ? '+' : ''}${Math.round(v)}`}
+                        onChange={(v) => setSounds({ root: Math.round(v) })}
+                      />
+                      <small>
+                        {t.sounds.root > 0 ? '+' : ''}
+                        {t.sounds.root}
+                      </small>
+                    </div>
+                    <div className="fx-k">
+                      <Knob
+                        label={L('Parlaklık', 'Brightness')}
+                        value={t.sounds.bright}
+                        min={0}
+                        max={1}
+                        def={0.5}
+                        step={0.01}
+                        size={36}
+                        fmt={(v) => v.toFixed(2)}
+                        onChange={(v) => setSounds({ bright: v })}
+                      />
+                      <small>{Math.round(t.sounds.bright * 100)}%</small>
+                    </div>
+                    <div className="fx-k">
+                      <Knob
+                        label={L('Uzunluk', 'Length')}
+                        value={t.sounds.length}
+                        min={0.5}
+                        max={2}
+                        def={1}
+                        step={0.01}
+                        size={36}
+                        fmt={(v) => `×${v.toFixed(2)}`}
+                        onChange={(v) => setSounds({ length: v })}
+                      />
+                      <small>×{t.sounds.length.toFixed(2)}</small>
+                    </div>
+                    <div className="fx-k">
+                      <Knob label={L('Oda', 'Room')} value={t.sounds.space} min={0} max={1} def={0.3} step={0.01} size={36} fmt={(v) => v.toFixed(2)} onChange={(v) => setSounds({ space: v })} />
+                      <small>{Math.round(t.sounds.space * 100)}%</small>
+                    </div>
+                    <div className="fx-k">
+                      <Knob label={L('Ses', 'Volume')} value={t.sounds.volume} min={0} max={1} def={0.8} step={0.01} size={36} fmt={(v) => v.toFixed(2)} onChange={(v) => setSounds({ volume: v })} />
+                      <small>{Math.round(t.sounds.volume * 100)}%</small>
+                    </div>
+                  </div>
                 </div>
-                <div className="fx-k">
-                  <Knob
-                    label={L('Uzunluk', 'Length')}
-                    value={t.sounds.length}
-                    min={0.5}
-                    max={2}
-                    def={1}
-                    step={0.01}
-                    size={36}
-                    fmt={(v) => `×${v.toFixed(2)}`}
-                    onChange={(v) => setSounds({ length: v })}
-                  />
-                  <small>×{t.sounds.length.toFixed(2)}</small>
-                </div>
-                <div className="fx-k">
-                  <Knob label={L('Oda', 'Room')} value={t.sounds.space} min={0} max={1} def={0.3} step={0.01} size={36} fmt={(v) => v.toFixed(2)} onChange={(v) => setSounds({ space: v })} />
-                  <small>{Math.round(t.sounds.space * 100)}%</small>
-                </div>
-                <div className="fx-k">
-                  <Knob label={L('Ses', 'Volume')} value={t.sounds.volume} min={0} max={1} def={0.8} step={0.01} size={36} fmt={(v) => v.toFixed(2)} onChange={(v) => setSounds({ volume: v })} />
-                  <small>{Math.round(t.sounds.volume * 100)}%</small>
+                <div className="us-events">
+                  {[0, 1].map((k) => (
+                    <div key={`h${k}`} className={`us-ev us-ev-h ${k ? 'second' : ''}`}>
+                      <span />
+                      <span>{L('Olay', 'Event')}</span>
+                      <span>{L('Açık', 'On')}</span>
+                      <span>{L('Seviye', 'Level')}</span>
+                      <span>{L('Perde', 'Pitch')}</span>
+                    </div>
+                  ))}
+                  {UI_EVENTS.map((e) => {
+                    const x = t.sounds.events[e]
+                    return (
+                      <div key={e} className={`us-ev ${x.on ? '' : 'off'}`} title={EVENT_HINT(e)}>
+                        <button className="us-ev-play" disabled={!x.on} onClick={() => play(e)} title={L('Dinle', 'Listen')}>
+                          <Icon name="play" size={11} />
+                        </button>
+                        <b>{EVENT_LABEL(e)}</b>
+                        <input type="checkbox" checked={x.on} title={L('Bu olayın sesi', 'A sound for this event')} onChange={(ev) => setEvent(e, { on: ev.target.checked })} />
+                        <input
+                          type="range"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={x.gain}
+                          disabled={!x.on}
+                          title={L('Seviye', 'Level')}
+                          onChange={(ev) => setEvent(e, { gain: Number(ev.target.value) })}
+                        />
+                        <input
+                          type="range"
+                          min={-12}
+                          max={12}
+                          step={1}
+                          value={x.pitch}
+                          disabled={!x.on}
+                          title={L('Perde (yarım ton)', 'Pitch (semitones)')}
+                          onChange={(ev) => setEvent(e, { pitch: Number(ev.target.value) })}
+                        />
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
-            </div>
-            <div className="us-events">
-              {[0, 1].map((k) => (
-                <div key={`h${k}`} className={`us-ev us-ev-h ${k ? 'second' : ''}`}>
-                  <span />
-                  <span>{L('Olay', 'Event')}</span>
-                  <span>{L('Açık', 'On')}</span>
-                  <span>{L('Seviye', 'Level')}</span>
-                  <span>{L('Perde', 'Pitch')}</span>
-                </div>
-              ))}
-              {UI_EVENTS.map((e) => {
-                const x = t.sounds.events[e]
-                return (
-                  <div key={e} className={`us-ev ${x.on ? '' : 'off'}`} title={EVENT_HINT(e)}>
-                    <button className="us-ev-play" disabled={!x.on} onClick={() => play(e)} title={L('Dinle', 'Listen')}>
-                      <Icon name="play" size={11} />
-                    </button>
-                    <b>{EVENT_LABEL(e)}</b>
-                    <input type="checkbox" checked={x.on} title={L('Bu olayın sesi', 'A sound for this event')} onChange={(ev) => setEvent(e, { on: ev.target.checked })} />
-                    <input type="range" min={0} max={1} step={0.05} value={x.gain} disabled={!x.on} title={L('Seviye', 'Level')} onChange={(ev) => setEvent(e, { gain: Number(ev.target.value) })} />
-                    <input
-                      type="range"
-                      min={-12}
-                      max={12}
-                      step={1}
-                      value={x.pitch}
-                      disabled={!x.on}
-                      title={L('Perde (yarım ton)', 'Pitch (semitones)')}
-                      onChange={(ev) => setEvent(e, { pitch: Number(ev.target.value) })}
-                    />
-                  </div>
-                )
-              })}
-            </div>
-          </div>
 
-          <div className="fx-foot">
-            <span className="grow" />
-            {written && (
-              <button className="btn ghost" onClick={() => void window.forge.texture.show(written.folder).catch((e: Error) => toast(e.message, 'error'))}>
-                <Icon name="folder" size={14} /> {L('Klasörde göster', 'Show in folder')}
-              </button>
-            )}
-            <button
-              className="btn"
-              disabled={!!work}
-              onClick={() => void exportFiles()}
-              title={L('Dokular (PNG, 9 dilimli), sesler (WAV) ve tema bilgisi (JSON): her oyun motoru için', 'Textures (9-slice PNG), sounds (WAV) and theme info (JSON): for any engine')}
-            >
-              {work === 'files' ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('Dosyaları yaz', 'Write files')}
-            </button>
-            <button
-              className="btn primary"
-              disabled={!!work}
-              onClick={() => void sendUe()}
-              title={L(
-                'Açık Unreal editörüne: UI dokuları ve fırçaları, UI sesleri, düğme ve onay kutusu stilleri',
-                'Into the open Unreal editor: UI textures and brushes, UI sounds, button and check box styles'
+              <div className="fx-foot">
+                <span className="grow" />
+                {written && (
+                  <button className="btn ghost" onClick={() => void window.forge.texture.show(written.folder).catch((e: Error) => toast(e.message, 'error'))}>
+                    <Icon name="folder" size={14} /> {L('Klasörde göster', 'Show in folder')}
+                  </button>
+                )}
+                <button
+                  className="btn"
+                  disabled={!!work}
+                  onClick={() => void exportFiles()}
+                  title={L('Dokular (PNG, 9 dilimli), sesler (WAV) ve tema bilgisi (JSON): her oyun motoru için', 'Textures (9-slice PNG), sounds (WAV) and theme info (JSON): for any engine')}
+                >
+                  {work === 'files' ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('Dosyaları yaz', 'Write files')}
+                </button>
+                <button
+                  className="btn primary"
+                  disabled={!!work}
+                  onClick={() => void sendUe()}
+                  title={L(
+                    'Açık Unreal editörüne: UI dokuları ve fırçaları, UI sesleri, düğme ve onay kutusu stilleri',
+                    'Into the open Unreal editor: UI textures and brushes, UI sounds, button and check box styles'
+                  )}
+                >
+                  {work === 'ue' ? <span className="spinner" /> : <Icon name="send" size={14} />} {L('Unreal’a gönder', 'Send to Unreal')}
+                </button>
+              </div>
+              {ueResult && (
+                <div className="vx-ue">
+                  <b>
+                    <Icon name="check" size={13} />{' '}
+                    {ueResult.styles.length
+                      ? ueResult.styles.map((s) => s.split('/').pop()?.split('.')[0]).join(' · ')
+                      : L(`${ueResult.assets.length} asset`, `${ueResult.assets.length} ${enPlural(ueResult.assets.length, 'asset')}`)}
+                  </b>
+                  {ueResult.notes.map((n, i) => (
+                    <small key={`n${i}`}>✓ {n}</small>
+                  ))}
+                  {ueResult.warnings.map((n, i) => (
+                    <small key={`w${i}`} className="warn">
+                      ! {n}
+                    </small>
+                  ))}
+                </div>
               )}
-            >
-              {work === 'ue' ? <span className="spinner" /> : <Icon name="send" size={14} />} {L('Unreal’a gönder', 'Send to Unreal')}
-            </button>
-          </div>
-          {ueResult && (
-            <div className="vx-ue">
-              <b>
-                <Icon name="check" size={13} />{' '}
-                {ueResult.styles.length
-                  ? ueResult.styles.map((s) => s.split('/').pop()?.split('.')[0]).join(' · ')
-                  : L(`${ueResult.assets.length} asset`, `${ueResult.assets.length} ${enPlural(ueResult.assets.length, 'asset')}`)}
-              </b>
-              {ueResult.notes.map((n, i) => (
-                <small key={`n${i}`}>✓ {n}</small>
-              ))}
-              {ueResult.warnings.map((n, i) => (
-                <small key={`w${i}`} className="warn">
-                  ! {n}
-                </small>
-              ))}
-            </div>
+            </>
           )}
         </section>
 

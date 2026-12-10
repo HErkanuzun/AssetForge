@@ -99,7 +99,8 @@ const EDIT = new Set([
   'map:save',
   'map:export',
   'map:ue',
-  'map:storyAi'
+  'map:storyAi',
+  'menuScene:ue'
 ])
 
 export function allowed(role: WebRole, channel: string): boolean {

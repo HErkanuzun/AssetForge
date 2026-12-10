@@ -114,6 +114,9 @@ export function createApi(b: ForgeBridge): ForgeApi {
       env: (regionId) => call('world:env', regionId),
       scatter: (regionId, o) => call('world:scatter', regionId, o)
     },
+    menuScene: {
+      ue: (o) => call('menuScene:ue', o)
+    },
     map: {
       load: (id) => call('map:load', id),
       save: (id, res, height, paint, paintSize) => call('map:save', id, res, height, paint, paintSize),
