@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-10
+
 ### Added
 - **Scene menu: a 3D scene behind your game's menus:** UI Studio has a new **Scene menu** mode. Pick a set (a hangar or ship interior, a campfire at night, a throne hall, a planet in orbit, or a flight over one of your own Map Table maps), and every menu screen from Game Design gets a camera shot in it. Click the menu's buttons and the camera moves to the next screen: it flies along an arc, dollies, orbits, whip-pans with a blur, fades through black or cuts, and drifts, orbits or sways while the screen is open. The first shots are suggested from the screen names and keep the subject on the side away from the menu; change the side, the transition and its duration, the field of view and the background blur, or free the camera and save your own angle. **Tour** visits every screen in turn, and **Add sample menu screens** gives an empty project a linked title screen, main menu, settings, character and credits ([guide](docs/guide/ui-studio.md#scene-menu)).
 - **The scene menu works in Unreal:** **Send to Unreal** places a tagged cine camera per shot in the open level (focal length from the field of view, aperture and focus distance from the background blur), moves them when you send again and removes the camera of a deleted screen. The rebuilt menu Widget Blueprints blend the view to the camera of the screen a button opens, with the transition's duration, and back to the player on **Play**; the game starts on the first menu's camera.
