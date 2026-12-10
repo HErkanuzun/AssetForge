@@ -1,0 +1,124 @@
+<!-- source: 5e1910f273 (guide/map-designer.md) -->
+# Harita Masası
+
+**Harita Masası** (Tasarım ve Hikâye → Harita Masası) oyun haritasının kendisini tasarladığınız yerdir:
+arazi, su, hangi bölgenin nerede olduğu, oyuncunun hikâyenin hangi anında hangi alanlara girebildiği ve
+hikâyenin nerede ilerlediği. Hazır olunca tek tıkla açık Unreal seviyesine kurulur.
+
+Harita Masası masaüstü uygulamasında çalışır; yükseklik haritaları büyük dosyalardır.
+
+## Harita açın {#start-a-map}
+
+- **Yeni harita** 2 km'lik bir harita açar (**Büyük harita** 4 km). Kenar uzunluğunu, yükseklik farkını (en
+  alçak noktadan en yükseğe), çözünürlüğü ve deniz seviyesini **Harita** sekmesinden değiştirin.
+- **Arazi üret** bir başlangıç arazisi yapar: tepeler, dağlar, ada, ortasında göl olan havza, ova ya da
+  ortadan geçen vadi. Aynı tohum aynı araziyi verir; **Pürüzlülük** ayrıntı ekler.
+- **İçe aktar** elinizdeki haritayı alır:
+  - **gri ya da 16 bit yükseklik haritası** (PNG, R16, RAW) olduğu gibi arazi olur. *Ters çevir* koyuyu
+    yüksek yapar; *Tüm aralığa yay* yükseklik aralığının tamamını kullanır;
+  - **renkli çizim harita** (eskiz, fantastik harita, tasarım belgenizdeki harita) renklerine ayrılır. Her
+    renge bir arazi türü (su, ova, tepe, dağ, zirve ya da yazı ve çizgiler için *yok say*) ve isterseniz bir
+    bölge seçersiniz. Yükseklik bu sınıflardan doğal bir pürüzle üretilir, su alanları denizin altına iner
+    ve bölgeler sizin yerinize boyanır.
+
+Çözünürlük bir Unreal Landscape boyutudur: kenar başına 505, 1009, 2017 ya da 4033 nokta. Liste bir
+noktanın kaç metre tuttuğunu gösterir.
+
+## Araziyi düzenleyin {#edit-the-land}
+
+| Araç | Tuş | Ne yapar |
+| --- | --- | --- |
+| Seç / taşı | V | Noktaları, gölleri, alanların, yolların ve nehirlerin köşelerini seçip sürükler |
+| Yükselt, Alçalt | B, N | Zemini yükseltir ya da alçaltır |
+| Yumuşat | S | Basamakları ve sivrilikleri yumuşatır |
+| Düzleştir | F | İlk tıkladığınız yüksekliğe düzler (kasaba için düzlük) |
+| Pürüz ekle | J | Doğal engebe ekler |
+| Bölge boya, Bölge doldur | P, G | Evren'deki bir bölgeyi haritaya boyar ya da kapalı bir alanı doldurur |
+
+Boyut ve güç haritanın üstündedir. **Ctrl+Z / Ctrl+Y** fırça darbelerini geri alır ve yineler. Tekerlek
+yakınlaştırır, sağ tıkla ya da Boşluk + sürükleyerek kaydırırsınız. Harita her darbeden iki saniye sonra
+kaydedilir.
+
+**Görünümler:** *Arazi* (eş yükselti eğrili gölgeli kabartma), *Bölgeler*, *Yükseklik* ve *Eğim*. Eğim
+oyuncunun nerede yürüyebildiğini gösterir: 42°'den dik her yer uçurum sayılır.
+
+## Su {#water}
+
+- **Deniz seviyesi** (Harita sekmesi): altında kalan her yer denizdir.
+- **Nehir** (W): kaynaktan ağza doğru tıklayın, sonra Enter ya da çift tık. Nehir ilk noktadan akar; yatağı
+  verdiğiniz genişlik ve derinlikte araziye kazılır. 1,5 m'den derin su yürüyerek geçilemez.
+- **Göl** (L): bir çukura tıklayın. Göl, su yüzeyinin altında kalan ve o noktaya bağlı her yeri doldurur.
+
+## Bölgeler ve biyomlar {#regions-and-biomes}
+
+[Evren](world.md) sayfasındaki bölgeleri haritaya ekleyip boyayın. Unreal'da zemin katmanları (çimen, orman
+zemini, kum, kar, kaya, çamur, çakıl, kül) bunlardan kendiliğinden dağıtılır: her biyomun ana katmanı vardır,
+dik yamaçlar kaya, kıyılar kum, nehir yatakları çamur, yollar çakıl olur.
+
+## Hikâye aşamaları ve kırılma noktaları {#story-stages-and-breaking-points}
+
+**Hikâye** sekmesi hikâyenizin aşamalarını sırayla listeler, örneğin *Uyanış*, *Kırılma sonrası*, *Kuzey*.
+İlk aşama baştan açıktır.
+
+**Kırılma noktası** hikâyeyi ilerleten andır: haritaya bir tane koyun (O, sonra *Kırılma noktası*) ve
+**ulaşılınca açtığı aşamayı** seçin. İlkinden sonraki her aşamaya bir tane gerekir.
+
+**Alanlar** (Z) çokgen olarak çizilir ve şunları taşır:
+
+- **tür**: serbest, hikâyeyle açılan, seviye alanı, güvenli, tehlikeli ya da geçilmez;
+- **seviye aralığı** (en düşük ve en yüksek oyuncu seviyesi);
+- **açıldığı aşama** ve o zamana kadar **duvarlı** mı (görünmez duvar) yoksa yalnız uyarı mı verdiği.
+
+**Noktalar** (O) başlangıcı, hikâye anlarını, görevleri, yerleşimleri, kampları, zindanları, boss'ları, simge
+yapıları, manzaraları, hızlı seyahati, kaynakları ve gizli yerleri işaretler. Noktanın aşaması, aşama içindeki
+sırası, seviyesi ve [Oyun Verisi](game.md#game-data) kullanıyorsanız görevi olur.
+
+### Oyuncu nereye gidebilir? {#where-can-the-player-go}
+
+Haritanın altındaki çubuktan bir aşama seçip **Erişim**'i açın. Harita, oyuncunun o aşamada başlangıçtan
+ulaşamadığı yerleri (uçurum, derin su, duvarlı ya da geçilmez alan yüzünden) karartır. Henüz açılmamış ama
+duvarsız alanlar sarıdır. Bir oyuncu seviyesi yazarsanız seviyesinin yetmediği yerler turuncu olur. Sonraki
+aşamaların noktaları soluk görünür.
+
+## Denetim {#the-check}
+
+**Denetim** sekmesi tüm haritaya bakar ve oyunda neyin ters gideceğini listeler; bir maddeye tıklayınca
+oraya gidersiniz:
+
+- başlangıç noktası yok, ya da bir nokta su altında veya uçurumda;
+- oyuncunun kendi aşamasında ulaşamadığı hikâye noktası ve nedeni;
+- hiçbir şey açmayan ya da kendi aşamasını veya öncekini açan kırılma noktası; hiçbir şeyin açmadığı aşama;
+- hiç ulaşılamayan alan ya da komşu alanlar arasında seviye sıçraması;
+- [Oyun Verisi](game.md#game-data)'ndeki düşmanlardan seviyesi alanın aralığına uymayanlar.
+
+Ayrıca **hikâye yolunu** (başlangıçtan hikâye noktalarına sırayla, uçurumların ve duvarların etrafından)
+çizer ve her aşamanın uzunluğunu ve koşu süresini verir.
+
+## Unreal'a gönderin {#send-it-to-unreal}
+
+**Unreal** sekmesi haritayı editörde açık olan seviyeye kurar:
+
+- 16 bit yükseklik ve boya katmanlarıyla bir **Landscape**, sizin için hazırlanan katman malzemesi, doğru
+  boyut ve yükseklik: en alçak nokta ve deniz seviyesi verdiğiniz yerdedir. World Partition seviyesinde
+  akış parçalarına bölünür;
+- su malzemeli **deniz** düzlemi, **göl** düzlemleri ve **nehir** yüzeyleri;
+- oyunda görünmez, etiketli hacimler olarak **alanlar** (`AF.Zone.Kind`, `AF.Zone.MinLevel`,
+  `AF.Zone.OpensAt`, `AF.Zone.Walled`). Duvarlı ve geçilmez alanlar oyuncuyu durdurur; diğerleri yalnız
+  örtüşme bildirir, böylece oyun kodunuz uyarı gösterebilir ya da aşamaya gelince duvarı açabilir;
+- türüne göre klasörlenmiş, etiketli Target Point olarak **noktalar** (`AF.POI.Kind`, `AF.POI.Stage`,
+  `AF.POI.Unlocks`, `AF.POI.Order`, `AF.POI.Quest`);
+- spline olarak **yollar** ve **hikâye yolu**;
+- oyun içi harita ekranınız için **dünya haritası dokusu** (`T_<Harita>_WorldMap`).
+
+Tekrar gönderince aynı Landscape güncellenir (çözünürlük değiştiyse yeniden kurulur), diğer aktörler
+yenilenir. Seviyenin kendisi kaydedilmez; önce bakıp geri alabilirsiniz.
+
+**Yalnız dosyaları yaz** aynı dosyaları proje klasörünüzde `maps/<id>/ue/` altına koyar: yükseklik haritası,
+katman başına bir ağırlık haritası, dünya haritası, su ve alan mesh'leri ve bir JSON planı.
+
+### AssetForge Editor Helper {#the-assetforge-editor-helper}
+
+Unreal'ın Python'u Landscape oluşturamaz; bu yüzden AssetForge küçük bir editör eklentisi getirir. Unreal
+sekmesi eklentinin yüklü olup olmadığını gösterir. **Eklentiyi projeye kur** onu projenin `Plugins`
+klasörüne kopyalar; Unreal'ı bir kez yeniden başlatın. Unreal 5.8 için derlenmiştir. Eklenti yokken arazi,
+dünya haritası dokusuyla bir Nanite mesh olarak konur.

@@ -51,6 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
       it('design', L('Oyun Tasarımı', 'Game Design'), 'spark'),
       it('story', L('Hikâye Odası', 'Story Room'), 'quill'),
       it('world', L('Evren', 'World'), 'globe'),
+      it('map', L('Harita Masası', 'Map Table'), 'map'),
       it('bible', L('Proje Kitabı', 'Project Bible'), 'book')
     ]
   },

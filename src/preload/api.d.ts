@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { UeAuditReport } from '../shared/ueAudit'
+import type { MapUeOptions } from '../shared/worldMap'
 import type { NeedsQuery, NeedsReport, NeedState } from '../shared/needs'
 import type {
   PixelDoc,
@@ -255,6 +256,24 @@ export interface ForgeApi {
       errors: string[]
       notes: string[]
     }>
+  }
+  /** Harita Masası: yükseklik / bölge boyası dosyaları, içe aktarma, Unreal'a gönderme */
+  map: {
+    /** maps/<id>/height.png (16 bit) ve regions.png; yoksa null */
+    load(id: string): Promise<{ res: number; height: Uint16Array | null; paintSize: number; paint: Uint8Array | null }>
+    save(id: string, res: number, height: Uint16Array | null, paint: Uint8Array | null, paintSize?: number): Promise<void>
+    /** Klasörü maps/.trash/ altına taşır */
+    trash(id: string): Promise<void>
+    /** PNG (8/16 bit), JPG, WebP, BMP, R16 / RAW çözer */
+    readImage(file: string): Promise<{ width: number; height: number; channels: 1 | 4; bits: 8 | 16; data: Uint8Array | Uint16Array }>
+    /** Unreal dosyalarını maps/<id>/ue/ altına yazar */
+    exportFiles(id: string, o?: MapUeOptions): Promise<{ folder: string; files: string[] }>
+    /** Haritayı açık Unreal seviyesine kurar */
+    ue(id: string, o?: MapUeOptions): Promise<{ notes: string[]; errors: string[]; landscape: string; helper: boolean; actors: number; folder: string; via: string }>
+    /** AssetForge Editor Helper eklentisinin durumu (açık editörde) */
+    helper(): Promise<{ loaded: boolean; version: number; project: string; inProject: boolean; engine: string }>
+    /** Eklentiyi açık projenin Plugins/ klasörüne kopyalar (editör yeniden başlatılınca yüklenir) */
+    installHelper(): Promise<{ project: string; folder: string; prebuilt: boolean }>
   }
   /** Oyun verisi: eşya, düşman, görev, diyalog tabloları */
   gameData: {

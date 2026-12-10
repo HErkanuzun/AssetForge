@@ -62,6 +62,7 @@ olduğunu gösterir. Her kart açık mı kapalı mı bıraktığınızı hatırl
 - [Piksel Atölyesi](pixel-studio.md): piksel sanatı sprite ve animasyonlar, paletler, sprite sheet ve GIF.
 - [Blender ve diğer araçlar](external-tools.md): bir modeli Blender'da düzenleyin, kaydedince geri gelsin; dosyaları Krita, GIMP, Aseprite, Audacity ya da Inkscape'te açın.
 - [Evren](world.md): fraksiyonlar ve bölgeler, arazi, kaya ve bitki saçma, gökyüzü ve ışık.
+- [Harita Masası](map-designer.md): oyun haritası: arazi, su, biyomlar, seviye ve hikâyeyle açılan alanlar, kırılma noktaları; Unreal'a Landscape olarak gider.
 - [Oyun tasarımı ve oyun verisi](game.md): GDD, tür başlangıç şablonları, eşyalar, düşmanlar, görevler, diyaloglar, oynanış Blueprint'leri ve UMG ekranları.
 - [Hikâye Odası](story.md): yapay zekâyla yazılan bölümler, mantar pano ve hikâye döngüleri.
 - [Yayın](release.md): lisans defteri, ticari mod, Steam yapay zekâ beyanı, satış paketleri, mağaza görselleri, fragman ve oyun derlemesi.

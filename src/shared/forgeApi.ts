@@ -114,6 +114,16 @@ export function createApi(b: ForgeBridge): ForgeApi {
       env: (regionId) => call('world:env', regionId),
       scatter: (regionId, o) => call('world:scatter', regionId, o)
     },
+    map: {
+      load: (id) => call('map:load', id),
+      save: (id, res, height, paint, paintSize) => call('map:save', id, res, height, paint, paintSize),
+      trash: (id) => call('map:trash', id),
+      readImage: (file) => call('map:readImage', file),
+      exportFiles: (id, o) => call('map:export', id, o),
+      ue: (id, o) => call('map:ue', id, o),
+      helper: () => call('map:helper'),
+      installHelper: () => call('map:installHelper')
+    },
     gameData: {
       generate: (project, tables, instruction, engine) => call('gamedata:generate', project, tables, instruction, engine),
       exportFiles: (project) => call('gamedata:exportFiles', project),

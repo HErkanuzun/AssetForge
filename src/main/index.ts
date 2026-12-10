@@ -95,6 +95,7 @@ import { saveMusic, sendMusicToUe } from './music'
 import { uiAi, type UiAiRequest } from './ai/uiStudio'
 import { saveUi, sendUiToUe } from './uiStudio'
 import { exportPixel, listPixel, readImage, removePixel, savePixel, type PixelExportFile } from './pixel'
+import { decodeImage, exportMap, helperStatus, installHelper, loadMapRasters, saveMapRasters, sendMapToUe, trashMap, type MapUeOptions } from './world/maps'
 import { paletteAi, spriteAi, spriteImage, type PaletteAiRequest, type SpriteAiRequest, type SpriteImageRequest } from './ai/pixel'
 import { storyMarkdown } from '../shared/story'
 import { importSounds, listSounds, saveMix } from './sound'
@@ -798,6 +799,19 @@ function registerIpc(): void {
     return applyEnvironment(region)
   })
   handle('world:scatter', (regionId: string, o?: ScatterOptions) => runScatter(loadProject(dir()), listJobs(dir(), 100000), regionId, o))
+  handle('map:load', (id: string) => loadMapRasters(dir(), String(id ?? '')))
+  handle('map:save', (id: string, res: number, height: Uint16Array | null, paint: Uint8Array | null, paintSize?: number) =>
+    saveMapRasters(dir(), String(id ?? ''), Number(res), height ?? null, paint ?? null, paintSize ? Number(paintSize) : undefined)
+  )
+  handle('map:trash', (id: string) => trashMap(dir(), String(id ?? '')))
+  handle('map:readImage', (file: string) => decodeImage(String(file ?? '')))
+  handle('map:export', (id: string, o?: MapUeOptions) => {
+    const r = exportMap(dir(), loadProject(dir()), String(id ?? ''), o ?? {})
+    return { folder: r.folder, files: r.files }
+  })
+  handle('map:ue', (id: string, o?: MapUeOptions) => sendMapToUe(dir(), loadProject(dir()), String(id ?? ''), o ?? {}))
+  handle('map:helper', () => helperStatus())
+  handle('map:installHelper', () => installHelper())
   handle('setup:status', () => ({ blender: !!getSettings().blenderPath && fs.existsSync(getSettings().blenderPath) }))
   handle('test:claude', () => testClaude())
   handle('test:meshy', () => balance())

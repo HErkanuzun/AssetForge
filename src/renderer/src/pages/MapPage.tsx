@@ -1,0 +1,1538 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Harita Masası: oyun haritasını tasarlar. Yükseklik (üret, fırça, içe aktar), su (deniz, göl, nehir), biyom / bölge
+// boyası, oynanış alanları (seviye aralığı, hangi hikâye aşamasında açıldığı), önemli noktalar (başlangıç, hikâye anı,
+// kırılma noktası…), yollar. Aşama önizlemesi oyuncunun o aşamada nereye gidebildiğini gösterir; denetim ulaşılamayan
+// hikâye noktalarını ve seviye sıçramalarını bulur. Unreal'a Landscape + su + alanlar + noktalar olarak kurulur.
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import type { MapLake, MapPath, MapPoi, MapPoiKind, MapPoint, MapRiver, MapZone, MapZoneKind, Region, WorldMap } from '../../../shared/types'
+import {
+  BIOME_COLOR,
+  MAP_RESOLUTIONS,
+  POI_KINDS,
+  POI_KIND_ORDER,
+  ZONE_KINDS,
+  ZONE_KIND_ORDER,
+  accessAt,
+  breakersOf,
+  newMap,
+  normalizeMap,
+  polygonArea,
+  polygonCentroid,
+  polylineLengthM,
+  rid,
+  stageIndex,
+  storyPois,
+  zoneSummary,
+  type MapUeOptions
+} from '../../../shared/worldMap'
+import { RUN_MS, TERRAIN_STYLES, analyzeMap, generateHeight, navGrid, passable, reachable, resample, type BrushMode, type MapReport, type TerrainStyle, type ViewMode } from '../../../shared/mapRaster'
+import { L } from '../../../shared/i18n'
+import { useStore } from '../store'
+import { CardHead, Empty, PageHead, confirmDialog } from '../components/overlay'
+import { AsyncButton, Field, Select, TextArea, TextInput, Toggle } from '../components/ui'
+import { Icon } from '../components/icons'
+import { MapSession, NAV_GRID } from '../components/map/mapEngine'
+import { MapPreview3D } from '../components/map/MapPreview3D'
+import { MapImport, type MapImportResult } from '../components/map/MapImport'
+import '../map.css'
+
+type Tool = 'select' | 'raise' | 'lower' | 'smooth' | 'flatten' | 'noise' | 'paint' | 'fill' | 'poi' | 'zone' | 'path' | 'river' | 'lake'
+type Sel = { type: 'poi' | 'zone' | 'path' | 'river' | 'lake'; id: string } | null
+type Tab = 'map' | 'story' | 'item' | 'check' | 'ue'
+
+const BRUSHES: Tool[] = ['raise', 'lower', 'smooth', 'flatten', 'noise']
+const DRAFT: Tool[] = ['zone', 'path', 'river']
+const VIEW = 1024
+const U = 1000
+
+const TOOLS: { id: Tool; label: string; key: string; glyph: string; group: 'edit' | 'terrain' | 'paint' | 'design' }[] = [
+  { id: 'select', label: L('Seç / taşı', 'Select / move'), key: 'V', glyph: '↖', group: 'edit' },
+  { id: 'raise', label: L('Yükselt', 'Raise'), key: 'B', glyph: '▲', group: 'terrain' },
+  { id: 'lower', label: L('Alçalt', 'Lower'), key: 'N', glyph: '▼', group: 'terrain' },
+  { id: 'smooth', label: L('Yumuşat', 'Smooth'), key: 'S', glyph: '≈', group: 'terrain' },
+  { id: 'flatten', label: L('Düzleştir (ilk tıklanan yüksekliğe)', 'Flatten (to the first clicked height)'), key: 'F', glyph: '▬', group: 'terrain' },
+  { id: 'noise', label: L('Pürüz ekle', 'Add roughness'), key: 'J', glyph: '∿', group: 'terrain' },
+  { id: 'paint', label: L('Bölge boya', 'Paint region'), key: 'P', glyph: '✎', group: 'paint' },
+  { id: 'fill', label: L('Bölge doldur', 'Fill region'), key: 'G', glyph: '◧', group: 'paint' },
+  { id: 'poi', label: L('Nokta koy', 'Place point'), key: 'O', glyph: '◉', group: 'design' },
+  { id: 'zone', label: L('Alan çiz', 'Draw area'), key: 'Z', glyph: '⬠', group: 'design' },
+  { id: 'path', label: L('Yol çiz', 'Draw road'), key: 'R', glyph: '⟋', group: 'design' },
+  { id: 'river', label: L('Nehir çiz', 'Draw river'), key: 'W', glyph: '〰', group: 'design' },
+  { id: 'lake', label: L('Göl (çukuru doldurur)', 'Lake (fills the hollow)'), key: 'L', glyph: '◍', group: 'design' }
+]
+
+const VIEW_MODES: { value: ViewMode; label: string }[] = [
+  { value: 'terrain', label: L('Arazi', 'Terrain') },
+  { value: 'regions', label: L('Bölgeler', 'Regions') },
+  { value: 'height', label: L('Yükseklik', 'Height') },
+  { value: 'slope', label: L('Eğim (yürünebilir mi)', 'Slope (walkable?)') }
+]
+
+const fmtM = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(m >= 10000 ? 0 : 1)} km` : `${Math.round(m)} m`)
+const rgb = (c: [number, number, number]) => `rgb(${c.join(',')})`
+
+export default function MapPage() {
+  const { project, update, toast, saveNow, readOnly } = useStore()
+  const maps = useMemo(() => (project?.maps ?? []).map((m) => normalizeMap(m)).filter((m): m is WorldMap => !!m), [project?.maps])
+  const [selId, setSelId] = useState(() => localStorage.getItem('forge.map.sel') ?? '')
+  const map = maps.find((m) => m.id === selId) ?? maps[0]
+  const regionList = project?.world?.regions
+  const regions: Region[] = useMemo(() => regionList ?? [], [regionList])
+
+  // tuval oturumu
+  const session = useRef<MapSession | null>(null)
+  const [loadedId, setLoadedId] = useState('')
+  const [hasHeight, setHasHeight] = useState(false)
+  const [version, setVersion] = useState(0)
+  const bump = useCallback(() => setVersion((v) => v + 1), [])
+  const [saving, setSaving] = useState<'idle' | 'dirty' | 'saving'>('idle')
+
+  // araçlar
+  const [tool, setTool] = useState<Tool>('select')
+  const [radius, setRadius] = useState(0.04)
+  const [strength, setStrength] = useState(0.5)
+  const [paintValue, setPaintValue] = useState(1)
+  const [poiKind, setPoiKind] = useState<MapPoiKind>('story')
+  const [zoneKind, setZoneKind] = useState<MapZoneKind>('story')
+  const [draft, setDraft] = useState<MapPoint[]>([])
+  const [sel, setSel] = useState<Sel>(null)
+  const [tab, setTab] = useState<Tab>('map')
+  const [mode, setMode] = useState<ViewMode>('terrain')
+  const [contour, setContour] = useState(25)
+  const [show3d, setShow3d] = useState(false)
+  const [show, setShow] = useState({ zones: true, pois: true, paths: true, water: true, story: true, reach: false, labels: true })
+  const [stage, setStage] = useState(0)
+  const [level, setLevel] = useState(0)
+  const [style, setStyle] = useState<TerrainStyle>('hills')
+  const [rough, setRough] = useState(0.5)
+  const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 9999))
+  const [importOpen, setImportOpen] = useState(false)
+  const [report, setReport] = useState<MapReport | null>(null)
+  const [hover, setHover] = useState<MapPoint | null>(null)
+  const [helper, setHelper] = useState<Awaited<ReturnType<typeof window.forge.map.helper>> | null>(null)
+  const [helperErr, setHelperErr] = useState('')
+  const [ueOpts, setUeOpts] = useState<Required<MapUeOptions>>({ landscape: true, meshFallback: true, water: true, zones: true, pois: true, paths: true, rebuild: true })
+  const [ueResult, setUeResult] = useState<Awaited<ReturnType<typeof window.forge.map.ue>> | null>(null)
+
+  // görünüm (yakınlaştır / kaydır)
+  const [zoom, setZoom] = useState(1)
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const viewport = useRef<HTMLDivElement>(null)
+  const stageEl = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const reachCanvas = useRef<HTMLCanvasElement>(null)
+  const image3d = useRef<HTMLCanvasElement | null>(null)
+  const drag = useRef<
+    | { kind: 'brush'; last: MapPoint; target: number }
+    | { kind: 'pan'; sx: number; sy: number; px: number; py: number }
+    | { kind: 'poi' | 'lake'; id: string }
+    | { kind: 'vertex'; type: 'zone' | 'path' | 'river'; id: string; idx: number }
+    | null
+  >(null)
+  const stroking = useRef(false)
+  const spaceDown = useRef(false)
+
+  useEffect(() => {
+    if (map) localStorage.setItem('forge.map.sel', map.id)
+  }, [map])
+
+  const setMap = useCallback(
+    (fn: (m: WorldMap) => WorldMap) => {
+      if (!map) return
+      const id = map.id
+      update((p) => ({ ...p, maps: (p.maps ?? []).map((m) => (m.id === id ? { ...fn(normalizeMap(m) ?? m), updatedAt: Date.now() } : m)) }))
+    },
+    [map, update]
+  )
+
+  // haritayı yükle
+  const mapId = map?.id ?? ''
+  const mapRes = map?.res ?? 0
+  useEffect(() => {
+    if (!mapId || window.forge.isWeb) return
+    let gone = false
+    setLoadedId('')
+    session.current = null
+    window.forge.map
+      .load(mapId)
+      .then((r) => {
+        if (gone) return
+        const s = r.height && r.res === mapRes ? MapSession.fromSaved(r.res, r.height, r.paint, r.paintSize) : MapSession.fromSaved(mapRes, null, r.paint, r.paintSize)
+        if (r.height && r.res !== mapRes) {
+          s.replaceHeight(
+            resample(
+              Float32Array.from(r.height, (v) => v / 65535),
+              r.res,
+              r.res,
+              mapRes
+            ),
+            mapRes
+          )
+          s.dirtyHeight = true
+        }
+        session.current = s
+        setHasHeight(!!r.height)
+        setLoadedId(mapId)
+        setSaving(s.dirtyHeight ? 'dirty' : 'idle')
+        setSel(null)
+        setDraft([])
+        setReport(null)
+        bump()
+      })
+      .catch((e) => toast((e as Error).message, 'error'))
+    return () => {
+      gone = true
+    }
+  }, [mapId, mapRes, bump, toast])
+
+  // kaydetme (fırça bittikten 2 sn sonra; harita değişmeden ve Unreal'a göndermeden önce hemen)
+  const saveRasters = useCallback(async () => {
+    const s = session.current
+    if (!s || !loadedId || readOnly || (!s.dirtyHeight && !s.dirtyPaint)) return
+    setSaving('saving')
+    const h = s.dirtyHeight ? s.height16() : null
+    const p = s.dirtyPaint ? s.paint.slice() : null
+    s.dirtyHeight = false
+    s.dirtyPaint = false
+    try {
+      await window.forge.map.save(loadedId, s.g.res, h, p, s.paintSize)
+      setHasHeight(true)
+      setSaving(s.dirtyHeight || s.dirtyPaint ? 'dirty' : 'idle')
+    } catch (e) {
+      if (h) s.dirtyHeight = true
+      if (p) s.dirtyPaint = true
+      setSaving('dirty')
+      toast((e as Error).message, 'error')
+    }
+  }, [loadedId, readOnly, toast])
+  const saveTimer = useRef(0)
+  const scheduleSave = useCallback(() => {
+    setSaving('dirty')
+    window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(() => void saveRasters(), 2000)
+  }, [saveRasters])
+  useEffect(() => () => window.clearTimeout(saveTimer.current), [])
+  useEffect(() => {
+    const flush = () => void saveRasters()
+    window.addEventListener('beforeunload', flush)
+    return () => {
+      window.removeEventListener('beforeunload', flush)
+      flush()
+    }
+  }, [saveRasters])
+
+  /** Su / nehir değişti: ekran ızgarası yeniden hesaplanır */
+  const waterChanged = useCallback(() => {
+    if (session.current) session.current.stale = true
+    bump()
+  }, [bump])
+
+  const biomeOf = useCallback((v: number) => regions.find((r) => r.id === map?.regionIds[v - 1])?.biome, [regions, map?.regionIds])
+
+  // çizim
+  const frame = useRef(0)
+  useEffect(() => {
+    const s = session.current
+    const c = canvas.current
+    if (!s || !c || !map || loadedId !== map.id) return
+    cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(() => {
+      const size = stroking.current ? 512 : VIEW
+      const px = s.render(map, size, mode, biomeOf, mode === 'terrain' || mode === 'height' ? contour : 0)
+      if (c.width !== size) {
+        c.width = size
+        c.height = size
+      }
+      c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(px.buffer as ArrayBuffer, px.byteOffset, px.length), size, size), 0, 0)
+      if (show3d) {
+        const img = image3d.current ?? (image3d.current = document.createElement('canvas'))
+        const t = mode === 'terrain' ? px : s.render(map, size, 'terrain', biomeOf, 0)
+        img.width = size
+        img.height = size
+        img.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(t.buffer as ArrayBuffer, t.byteOffset, t.length), size, size), 0, 0)
+      }
+    })
+  }, [map, loadedId, version, mode, contour, biomeOf, show3d])
+
+  // aşama önizlemesi: ulaşılamayan yerler karartılır, hikâye kilitli yumuşak alanlar sarı, seviyesi yetmeyen yerler turuncu
+  useEffect(() => {
+    const s = session.current
+    const c = reachCanvas.current
+    if (!s || !c || !map || !show.reach || loadedId !== map.id) return
+    const t = window.setTimeout(() => {
+      const { g, water } = s.navInput(map)
+      const nav = navGrid(map, g, water)
+      const open = passable(map, nav, stage)
+      const spawns = map.pois.filter((p) => p.kind === 'spawn')
+      const reach = spawns.length ? reachable(nav, open, spawns) : null
+      const n = NAV_GRID
+      c.width = n
+      c.height = n
+      const id = new ImageData(n, n)
+      for (let y = 0; y < n; y++)
+        for (let x = 0; x < n; x++) {
+          const i = y * n + x
+          const o = i * 4
+          if (reach && !reach[i]) {
+            id.data.set([8, 10, 18, 150], o)
+            continue
+          }
+          const a = accessAt(map, { x: x / (n - 1), y: y / (n - 1) }, stage, level)
+          if (a.reason === 'story') id.data.set([250, 204, 21, 70], o)
+          else if (!a.levelOk) id.data.set([249, 115, 22, 80], o)
+        }
+      c.getContext('2d')!.putImageData(id, 0, 0)
+    }, 120)
+    return () => window.clearTimeout(t)
+  }, [map, loadedId, version, show.reach, stage, level])
+
+  // denetim (gecikmeli)
+  useEffect(() => {
+    const s = session.current
+    if (!s || !map || loadedId !== map.id || (!show.story && tab !== 'check')) return
+    const t = window.setTimeout(() => {
+      const { g, water } = s.navInput(map)
+      const enemies = project?.gameData?.enemies ?? []
+      setReport(
+        analyzeMap(map, g, water, {
+          paint: s.paint,
+          paintSize: s.paintSize,
+          regionName: (v) => regions.find((r) => r.id === map.regionIds[v - 1])?.name,
+          enemyLevels: (v) => enemies.filter((e) => e.region && e.region === map.regionIds[v - 1]).map((e) => e.level)
+        })
+      )
+    }, 450)
+    return () => window.clearTimeout(t)
+  }, [map, loadedId, version, show.story, tab, project?.gameData?.enemies, regions])
+
+  // ---------------------------------------------------------------------------
+  // fare
+
+  const toMap = (e: { clientX: number; clientY: number }): MapPoint => {
+    const r = stageEl.current!.getBoundingClientRect()
+    return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }
+  }
+
+  const finishDraft = useCallback(() => {
+    if (!map) return
+    const pts = draft
+    setDraft([])
+    if (tool === 'zone' && pts.length >= 3) {
+      const z: MapZone = {
+        id: rid('zn'),
+        name: L(`${ZONE_KINDS[zoneKind].label} ${map.zones.length + 1}`, `${ZONE_KINDS[zoneKind].label} ${map.zones.length + 1}`),
+        kind: zoneKind,
+        points: pts,
+        minLevel: 0,
+        maxLevel: 0,
+        opensAt: zoneKind === 'story' ? (map.stages[Math.min(map.stages.length - 1, stage + 1)]?.id ?? '') : '',
+        hard: zoneKind === 'story',
+        note: ''
+      }
+      setMap((m) => ({ ...m, zones: [...m.zones, z] }))
+      setSel({ type: 'zone', id: z.id })
+      setTab('item')
+    } else if (tool === 'path' && pts.length >= 2) {
+      const p: MapPath = { id: rid('pa'), name: L(`Yol ${map.paths.length + 1}`, `Road ${map.paths.length + 1}`), kind: 'road', points: pts, width: 6 }
+      setMap((m) => ({ ...m, paths: [...m.paths, p] }))
+      setSel({ type: 'path', id: p.id })
+      setTab('item')
+    } else if (tool === 'river' && pts.length >= 2) {
+      const r: MapRiver = { id: rid('rv'), name: L(`Nehir ${map.rivers.length + 1}`, `River ${map.rivers.length + 1}`), points: pts, width: 14, depth: 3 }
+      setMap((m) => ({ ...m, rivers: [...m.rivers, r] }))
+      setSel({ type: 'river', id: r.id })
+      setTab('item')
+      waterChanged()
+    }
+  }, [draft, map, tool, zoneKind, stage, setMap, waterChanged])
+
+  const onDown = (e: RPointerEvent<HTMLDivElement>) => {
+    const s = session.current
+    if (!s || !map) return
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    if (e.button === 1 || e.button === 2 || spaceDown.current) {
+      drag.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y }
+      return
+    }
+    if (e.button !== 0 || readOnly) return
+    const p = toMap(e)
+    if (BRUSHES.includes(tool)) {
+      s.beginStroke('height')
+      stroking.current = true
+      const target = s.heightAt(map, p.x, p.y)
+      s.brush(p.x, p.y, radius, strength, tool as BrushMode, target)
+      drag.current = { kind: 'brush', last: p, target }
+      bump()
+    } else if (tool === 'paint') {
+      s.beginStroke('paint')
+      stroking.current = true
+      s.paintAt(p.x, p.y, radius, paintValue)
+      drag.current = { kind: 'brush', last: p, target: 0 }
+      bump()
+    } else if (tool === 'fill') {
+      s.fillAt(p.x, p.y, paintValue)
+      bump()
+      scheduleSave()
+    } else if (tool === 'poi') {
+      const poi: MapPoi = {
+        id: rid('poi'),
+        name: '',
+        kind: poiKind,
+        x: p.x,
+        y: p.y,
+        stage: poiKind === 'spawn' ? '' : (map.stages[stage]?.id ?? ''),
+        unlocks: poiKind === 'breaking' ? map.stages[stage + 1]?.id : undefined,
+        note: ''
+      }
+      setMap((m) => ({ ...m, pois: [...m.pois, poi] }))
+      setSel({ type: 'poi', id: poi.id })
+      setTab('item')
+    } else if (tool === 'lake') {
+      const lake: MapLake = { id: rid('lk'), name: L(`Göl ${map.lakes.length + 1}`, `Lake ${map.lakes.length + 1}`), x: p.x, y: p.y, level: Math.round(s.heightAt(map, p.x, p.y) * map.heightM + 4) }
+      setMap((m) => ({ ...m, lakes: [...m.lakes, lake] }))
+      setSel({ type: 'lake', id: lake.id })
+      setTab('item')
+      s.stale = true
+      bump()
+    } else if (DRAFT.includes(tool)) {
+      if (e.detail >= 2) finishDraft()
+      else setDraft((d) => [...d, p])
+    } else if (tool === 'select') {
+      setSel(null)
+    }
+  }
+
+  const onMove = (e: RPointerEvent<HTMLDivElement>) => {
+    const s = session.current
+    if (!s || !map) return
+    const p = toMap(e)
+    setHover(p)
+    const d = drag.current
+    if (!d) return
+    if (d.kind === 'pan') {
+      setPan({ x: d.px + e.clientX - d.sx, y: d.py + e.clientY - d.sy })
+      return
+    }
+    if (d.kind === 'brush') {
+      const step = Math.max(radius * 0.25, 0.001)
+      const dist = Math.hypot(p.x - d.last.x, p.y - d.last.y)
+      if (dist < step) return
+      const n = Math.ceil(dist / step)
+      for (let i = 1; i <= n; i++) {
+        const q = { x: d.last.x + ((p.x - d.last.x) * i) / n, y: d.last.y + ((p.y - d.last.y) * i) / n }
+        if (tool === 'paint') s.paintAt(q.x, q.y, radius, paintValue)
+        else s.brush(q.x, q.y, radius, strength, tool as BrushMode, d.target)
+      }
+      d.last = p
+      bump()
+      return
+    }
+    if (d.kind === 'poi') setMap((m) => ({ ...m, pois: m.pois.map((x) => (x.id === d.id ? { ...x, x: p.x, y: p.y } : x)) }))
+    else if (d.kind === 'lake') setMap((m) => ({ ...m, lakes: m.lakes.map((x) => (x.id === d.id ? { ...x, x: p.x, y: p.y } : x)) }))
+    else if (d.kind === 'vertex') {
+      const mv = (pts: MapPoint[]) => pts.map((q, i) => (i === d.idx ? p : q))
+      if (d.type === 'zone') setMap((m) => ({ ...m, zones: m.zones.map((z) => (z.id === d.id ? { ...z, points: mv(z.points) } : z)) }))
+      else if (d.type === 'path') setMap((m) => ({ ...m, paths: m.paths.map((z) => (z.id === d.id ? { ...z, points: mv(z.points) } : z)) }))
+      else setMap((m) => ({ ...m, rivers: m.rivers.map((z) => (z.id === d.id ? { ...z, points: mv(z.points) } : z)) }))
+    }
+  }
+
+  const onUp = () => {
+    const d = drag.current
+    drag.current = null
+    if (!d) return
+    if (d.kind === 'brush') {
+      session.current?.endStroke()
+      stroking.current = false
+      bump()
+      scheduleSave()
+    } else if (d.kind === 'lake' || (d.kind === 'vertex' && d.type === 'river')) {
+      if (session.current) session.current.stale = true
+      bump()
+    }
+  }
+
+  const onWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const vp = viewport.current!.getBoundingClientRect()
+    const cx = e.clientX - vp.left
+    const cy = e.clientY - vp.top
+    const nz = Math.min(16, Math.max(0.5, zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)))
+    setPan({ x: cx - ((cx - pan.x) * nz) / zoom, y: cy - ((cy - pan.y) * nz) / zoom })
+    setZoom(nz)
+  }
+
+  const startDrag = (e: RPointerEvent, d: typeof drag.current, s: Sel) => {
+    if (tool !== 'select' || e.button !== 0) return
+    e.stopPropagation()
+    stageEl.current?.parentElement?.setPointerCapture(e.pointerId)
+    setSel(s)
+    setTab('item')
+    if (!readOnly) drag.current = d
+  }
+
+  // klavye
+  const deleteSel = useCallback(() => {
+    if (!sel || !map) return
+    if (sel.type === 'poi') setMap((m) => ({ ...m, pois: m.pois.filter((x) => x.id !== sel.id) }))
+    if (sel.type === 'zone') setMap((m) => ({ ...m, zones: m.zones.filter((x) => x.id !== sel.id) }))
+    if (sel.type === 'path') setMap((m) => ({ ...m, paths: m.paths.filter((x) => x.id !== sel.id) }))
+    if (sel.type === 'river' || sel.type === 'lake') {
+      setMap((m) => ({ ...m, rivers: m.rivers.filter((x) => x.id !== sel.id), lakes: m.lakes.filter((x) => x.id !== sel.id) }))
+      if (session.current) session.current.stale = true
+      bump()
+    }
+    setSel(null)
+  }, [sel, map, setMap, bump])
+
+  const undo = useCallback(
+    (redo = false) => {
+      const s = session.current
+      if (!s) return
+      if (redo ? s.redoStep() : s.undoStep()) {
+        bump()
+        scheduleSave()
+      }
+    },
+    [bump, scheduleSave]
+  )
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+      if (e.code === 'Space') spaceDown.current = true
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        undo(e.shiftKey)
+        return
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault()
+        undo(true)
+        return
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.key === 'Enter' && draft.length) finishDraft()
+      else if (e.key === 'Escape') {
+        setDraft([])
+        setSel(null)
+      } else if (e.key === 'Backspace' && draft.length) setDraft((d) => d.slice(0, -1))
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) deleteSel()
+      else {
+        const t2 = TOOLS.find((x) => x.key.toLowerCase() === e.key.toLowerCase())
+        if (t2) {
+          setTool(t2.id)
+          setDraft([])
+        }
+      }
+    }
+    const up = (e: KeyboardEvent) => {
+      if (e.code === 'Space') spaceDown.current = false
+    }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+    }
+  }, [draft, sel, finishDraft, deleteSel, undo])
+
+  // ---------------------------------------------------------------------------
+  // harita işlemleri
+
+  const createMap = (o: Partial<Pick<WorldMap, 'sizeM' | 'heightM' | 'res'>> = {}) => {
+    const m = newMap(L(`Harita ${maps.length + 1}`, `Map ${maps.length + 1}`), o)
+    if (!m.stages.length) m.stages.push({ id: rid('st'), name: L('Başlangıç', 'Beginning') })
+    m.stages.push({ id: rid('st'), name: L('Kırılma sonrası', 'After the break') })
+    m.regionIds = regions.slice(0, 1).map((r) => r.id)
+    update((p) => ({ ...p, maps: [...(p.maps ?? []), m] }))
+    setSelId(m.id)
+    setTab('map')
+  }
+
+  const deleteMap = async () => {
+    if (!map) return
+    const ok = await confirmDialog({
+      title: L(`“${map.name}” silinsin mi?`, `Delete “${map.name}”?`),
+      message: L(
+        'Harita listeden kalkar; yükseklik ve boya dosyaları proje klasöründe maps/.trash altına taşınır.',
+        'The map leaves the list; its height and paint files move to maps/.trash in the project folder.'
+      ),
+      ok: L('Sil', 'Delete'),
+      danger: true
+    })
+    if (!ok) return
+    await window.forge.map.trash(map.id).catch(() => undefined)
+    update((p) => ({ ...p, maps: (p.maps ?? []).filter((m) => m.id !== map.id) }))
+    setSelId('')
+  }
+
+  const generate = () => {
+    const s = session.current
+    if (!s || !map) return
+    const h = generateHeight(map.res, seed, style, rough)
+    s.replaceHeight(h)
+    if (style === 'island' && map.seaM === undefined) setMap((m) => ({ ...m, seaM: Math.round(m.heightM * 0.12) }))
+    bump()
+    scheduleSave()
+  }
+
+  const changeRes = (res: number) => {
+    const s = session.current
+    if (!s || !map || res === map.res) return
+    s.replaceHeight(resample(s.g.h, s.g.res, s.g.res, res), res)
+    setMap((m) => ({ ...m, res }))
+    bump()
+    scheduleSave()
+  }
+
+  const applyImport = (r: MapImportResult) => {
+    const s = session.current
+    if (!s || !map) return
+    if (r.res !== map.res) setMap((m) => ({ ...m, res: r.res }))
+    s.replaceHeight(r.height, r.res)
+    if (r.paint) s.replacePaint(r.paint)
+    setMap((m) => ({ ...m, res: r.res, source: r.source, ...(r.regionIds ? { regionIds: r.regionIds } : {}), ...(r.seaM !== undefined ? { seaM: Math.round(r.seaM) } : {}) }))
+    bump()
+    void (async () => {
+      // res değişince load etkisi yeniden yüklemesin diye önce kaydet
+      s.dirtyHeight = true
+      await saveRasters()
+    })()
+    toast(L('Harita içe aktarıldı', 'Map imported'), 'ok')
+  }
+
+  const sendToUe = async () => {
+    if (!map) return
+    await saveRasters()
+    await saveNow()
+    const r = await window.forge.map.ue(map.id, ueOpts)
+    setUeResult(r)
+    setMap((m) => ({ ...m, ue: { at: Date.now(), folder: r.folder, landscape: r.landscape || m.ue?.landscape } }))
+    toast(
+      r.errors.length ? L(`Unreal'a gönderildi, ${r.errors.length} sorun var`, `Sent to Unreal with ${r.errors.length} problems`) : L("Harita Unreal'a kuruldu", 'Map built in Unreal'),
+      r.errors.length ? 'info' : 'ok'
+    )
+  }
+
+  const exportFiles = async () => {
+    if (!map) return
+    await saveRasters()
+    await saveNow()
+    const r = await window.forge.map.exportFiles(map.id, ueOpts)
+    toast(L(`${r.files.length} dosya yazıldı: ${r.folder}`, `${r.files.length} files written: ${r.folder}`), 'ok')
+  }
+
+  const refreshHelper = async () => {
+    setHelperErr('')
+    try {
+      setHelper(await window.forge.map.helper())
+    } catch (e) {
+      setHelper(null)
+      setHelperErr((e as Error).message)
+    }
+  }
+  useEffect(() => {
+    if (tab === 'ue' && !helper && !helperErr) void refreshHelper()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab])
+
+  // ---------------------------------------------------------------------------
+
+  if (!project) return null
+  if (window.forge.isWeb)
+    return (
+      <div className="page">
+        <Empty
+          icon={<Icon name="map" size={22} />}
+          title={L('Harita Masası masaüstünde çalışır', 'The Map Table runs on the desktop')}
+          text={L('Yükseklik haritaları büyük dosyalardır; haritayı AssetForge masaüstü uygulamasında düzenleyin.', 'Heightmaps are large files; edit the map in the AssetForge desktop app.')}
+        />
+      </div>
+    )
+
+  if (!map)
+    return (
+      <div className="page">
+        <PageHead
+          icon={<Icon name="map" size={22} />}
+          title={L('Harita Masası', 'Map Table')}
+          lead={L('Oyun haritasını tasarlayın, hikâyeyle açılan alanları kurun, Unreal’a tek tıkla gönderin', 'Design the game map, set up story-gated areas, send it to Unreal in one click')}
+        />
+        <Empty
+          icon={<Icon name="map" size={22} />}
+          title={L('Henüz harita yok', 'No map yet')}
+          text={L(
+            'Yeni bir harita açın ya da elinizdeki yükseklik haritasını / çizim haritayı içe aktarın. Yükseklik, su, biyom, seviye alanları, hikâye aşamaları ve kırılma noktaları burada tasarlanır.',
+            'Start a new map or import a heightmap / drawn map you already have. Heights, water, biomes, level areas, story stages and breaking points are designed here.'
+          )}
+        >
+          <button className="btn primary" disabled={readOnly} onClick={() => createMap()}>
+            <Icon name="plus" size={14} /> {L('Yeni harita (2 km)', 'New map (2 km)')}
+          </button>
+          <button className="btn" disabled={readOnly} onClick={() => createMap({ sizeM: 4000, heightM: 600, res: 2017 })}>
+            {L('Büyük harita (4 km)', 'Large map (4 km)')}
+          </button>
+        </Empty>
+      </div>
+    )
+
+  const loaded = loadedId === map.id && !!session.current
+  const poi = sel?.type === 'poi' ? map.pois.find((p) => p.id === sel.id) : undefined
+  const zone = sel?.type === 'zone' ? map.zones.find((p) => p.id === sel.id) : undefined
+  const path = sel?.type === 'path' ? map.paths.find((p) => p.id === sel.id) : undefined
+  const river = sel?.type === 'river' ? map.rivers.find((p) => p.id === sel.id) : undefined
+  const lake = sel?.type === 'lake' ? map.lakes.find((p) => p.id === sel.id) : undefined
+  const stageOpts = map.stages.map((s, i) => ({ value: s.id, label: `${i + 1}. ${s.name}` }))
+  const u = 1 / zoom
+  const hoverInfo = hover && loaded ? `${fmtM(hover.x * map.sizeM)}, ${fmtM(hover.y * map.sizeM)} · ${Math.round(session.current!.heightAt(map, hover.x, hover.y) * map.heightM)} m` : ''
+  const issues = report?.issues ?? []
+  const errCount = issues.filter((i) => i.level === 'error').length
+  const warnCount = issues.filter((i) => i.level === 'warn').length
+  const quests = project.gameData?.quests ?? []
+  const brushTool = BRUSHES.includes(tool) || tool === 'paint'
+
+  const setPoi = (patch: Partial<MapPoi>) => poi && setMap((m) => ({ ...m, pois: m.pois.map((x) => (x.id === poi.id ? { ...x, ...patch } : x)) }))
+  const setZone = (patch: Partial<MapZone>) => zone && setMap((m) => ({ ...m, zones: m.zones.map((x) => (x.id === zone.id ? { ...x, ...patch } : x)) }))
+  const setPath = (patch: Partial<MapPath>) => path && setMap((m) => ({ ...m, paths: m.paths.map((x) => (x.id === path.id ? { ...x, ...patch } : x)) }))
+  const setRiver = (patch: Partial<MapRiver>) => {
+    if (!river) return
+    setMap((m) => ({ ...m, rivers: m.rivers.map((x) => (x.id === river.id ? { ...x, ...patch } : x)) }))
+    waterChanged()
+  }
+  const setLake = (patch: Partial<MapLake>) => {
+    if (!lake) return
+    setMap((m) => ({ ...m, lakes: m.lakes.map((x) => (x.id === lake.id ? { ...x, ...patch } : x)) }))
+    waterChanged()
+  }
+  const focus = (p: MapPoint) => {
+    const vp = viewport.current?.getBoundingClientRect()
+    const st = stageEl.current
+    if (!vp || !st) return
+    const base = st.offsetWidth
+    const z = Math.max(zoom, 2)
+    setZoom(z)
+    setPan({ x: vp.width / 2 - p.x * base * z, y: vp.height / 2 - p.y * base * z })
+  }
+
+  const regionRows = map.regionIds.map((id, i) => ({ value: i + 1, region: regions.find((r) => r.id === id) }))
+  const unusedRegions = regions.filter((r) => !map.regionIds.includes(r.id))
+
+  return (
+    <div className="page map-page">
+      <div className="map-top">
+        <Icon name="map" size={20} />
+        <Select value={map.id} onChange={(v) => void saveRasters().then(() => setSelId(v))} options={maps.map((m) => ({ value: m.id, label: m.name }))} />
+        <button className="btn ghost small" disabled={readOnly} onClick={() => void saveRasters().then(() => createMap())} title={L('Yeni harita', 'New map')}>
+          <Icon name="plus" size={14} />
+        </button>
+        <button className="btn ghost small" disabled={readOnly} onClick={() => setImportOpen(true)}>
+          <Icon name="download" size={14} /> {L('İçe aktar', 'Import')}
+        </button>
+        <span className="map-top-sep" />
+        <button className="btn ghost small" disabled={!session.current?.canUndo()} onClick={() => undo()} title={L('Geri al (Ctrl+Z)', 'Undo (Ctrl+Z)')}>
+          <Icon name="undo" size={14} />
+        </button>
+        <button className="btn ghost small" disabled={!session.current?.canRedo()} onClick={() => undo(true)} title={L('Yinele (Ctrl+Y)', 'Redo (Ctrl+Y)')}>
+          <Icon name="redo" size={14} />
+        </button>
+        <span className={`map-save ${saving}`}>{saving === 'saving' ? L('Kaydediliyor…', 'Saving…') : saving === 'dirty' ? L('Kaydedilmedi', 'Unsaved') : L('Kaydedildi', 'Saved')}</span>
+        <span className="map-top-grow" />
+        <Select value={mode} onChange={(v) => setMode(v as ViewMode)} options={VIEW_MODES} />
+        <button className={`btn small ${show3d ? 'primary' : 'ghost'}`} onClick={() => setShow3d((v) => !v)}>
+          <Icon name="cube" size={14} /> 3B
+        </button>
+        <button className="btn ghost small" onClick={() => (setZoom(1), setPan({ x: 0, y: 0 }))} title={L('Sığdır', 'Fit')}>
+          <Icon name="shrink" size={14} />
+        </button>
+      </div>
+
+      <div className="map-body">
+        <div className="map-tools">
+          {TOOLS.map((t, i) => (
+            <span key={t.id} className="map-tool-wrap">
+              {i > 0 && TOOLS[i - 1].group !== t.group && <span className="map-tool-sep" />}
+              <button className={`map-tool ${tool === t.id ? 'on' : ''}`} title={`${t.label} (${t.key})`} disabled={readOnly && t.id !== 'select'} onClick={() => (setTool(t.id), setDraft([]))}>
+                {t.glyph}
+              </button>
+            </span>
+          ))}
+        </div>
+
+        <div className="map-center">
+          <div className="map-options">
+            {brushTool && (
+              <>
+                <label>
+                  {L('Boyut', 'Size')}
+                  <input type="range" min={0.004} max={0.2} step={0.002} value={radius} onChange={(e) => setRadius(Number(e.target.value))} />
+                  <span>{fmtM(radius * map.sizeM)}</span>
+                </label>
+                {tool !== 'paint' && (
+                  <label>
+                    {L('Güç', 'Strength')}
+                    <input type="range" min={0.05} max={1} step={0.05} value={strength} onChange={(e) => setStrength(Number(e.target.value))} />
+                  </label>
+                )}
+              </>
+            )}
+            {(tool === 'paint' || tool === 'fill') && (
+              <div className="map-paint-pick">
+                <button className={`map-chip ${paintValue === 0 ? 'on' : ''}`} onClick={() => setPaintValue(0)}>
+                  <Icon name="eraser" size={12} /> {L('Sil', 'Erase')}
+                </button>
+                {regionRows.map((r) => (
+                  <button key={r.value} className={`map-chip ${paintValue === r.value ? 'on' : ''}`} onClick={() => setPaintValue(r.value)}>
+                    <span className="map-dot" style={{ background: r.region ? rgb(BIOME_COLOR[r.region.biome]) : '#555' }} />
+                    {r.region?.name ?? '?'}
+                  </button>
+                ))}
+                {!regionRows.length && <span className="muted">{L('Önce “Harita” sekmesinden bölge ekleyin', 'Add a region in the “Map” tab first')}</span>}
+              </div>
+            )}
+            {tool === 'poi' && (
+              <div className="map-paint-pick">
+                {POI_KIND_ORDER.map((k) => (
+                  <button key={k} className={`map-chip ${poiKind === k ? 'on' : ''}`} title={POI_KINDS[k].help} onClick={() => setPoiKind(k)}>
+                    <span className="glyph" style={{ color: POI_KINDS[k].color }}>
+                      {POI_KINDS[k].glyph}
+                    </span>
+                    {POI_KINDS[k].label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {tool === 'zone' && (
+              <div className="map-paint-pick">
+                {ZONE_KIND_ORDER.map((k) => (
+                  <button key={k} className={`map-chip ${zoneKind === k ? 'on' : ''}`} title={ZONE_KINDS[k].help} onClick={() => setZoneKind(k)}>
+                    <span className="map-dot" style={{ background: ZONE_KINDS[k].color }} />
+                    {ZONE_KINDS[k].label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {DRAFT.includes(tool) && (
+              <span className="muted">
+                {draft.length
+                  ? L(`${draft.length} nokta · Enter ya da çift tık: bitir · Esc: vazgeç`, `${draft.length} points · Enter or double-click: finish · Esc: cancel`)
+                  : L('Tıklayarak noktaları koyun', 'Click to place the points')}
+              </span>
+            )}
+            {tool === 'select' && (
+              <span className="muted">{L('Boşluk + sürükle ya da sağ tık: kaydır · Tekerlek: yakınlaştır · Del: sil', 'Space + drag or right-drag: pan · Wheel: zoom · Del: delete')}</span>
+            )}
+          </div>
+
+          {show3d && loaded ? (
+            <MapPreview3D map={map} grid={session.current!.g} image={image3d.current} version={version} height={undefined} />
+          ) : (
+            <div
+              ref={viewport}
+              className={`map-viewport tool-${tool}`}
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerCancel={onUp}
+              onPointerLeave={() => setHover(null)}
+              onWheel={onWheel}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              {!loaded && <div className="map-loading">{L('Harita yükleniyor…', 'Loading the map…')}</div>}
+              <div ref={stageEl} className="map-stage" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
+                <canvas ref={canvas} className="map-canvas" />
+                {show.reach && <canvas ref={reachCanvas} className="map-reach" />}
+                <svg className="map-svg" viewBox={`0 0 ${U} ${U}`}>
+                  {show.water &&
+                    map.rivers.map((r) => (
+                      <polyline
+                        key={r.id}
+                        className={`map-river ${sel?.id === r.id ? 'sel' : ''}`}
+                        points={r.points.map((p) => `${p.x * U},${p.y * U}`).join(' ')}
+                        onPointerDown={(e) => startDrag(e, null, { type: 'river', id: r.id })}
+                      />
+                    ))}
+                  {show.zones &&
+                    map.zones.map((z) => {
+                      const open = z.kind !== 'blocked' && (!z.opensAt || stageIndex(map, z.opensAt) <= stage)
+                      const c = polygonCentroid(z.points)
+                      return (
+                        <g key={z.id} className={`map-zone ${sel?.id === z.id ? 'sel' : ''} ${open ? '' : 'locked'}`}>
+                          <polygon
+                            points={z.points.map((p) => `${p.x * U},${p.y * U}`).join(' ')}
+                            style={{ fill: ZONE_KINDS[z.kind].color, stroke: ZONE_KINDS[z.kind].color }}
+                            onPointerDown={(e) => startDrag(e, null, { type: 'zone', id: z.id })}
+                          />
+                          {show.labels && (
+                            <text x={c.x * U} y={c.y * U} style={{ fontSize: 13 * u }}>
+                              {z.name}
+                              {(z.minLevel > 0 || z.maxLevel > 0) && ` · ${L('Sv', 'Lv')} ${z.minLevel || '?'}–${z.maxLevel || '?'}`}
+                              {!open && ' 🔒'}
+                            </text>
+                          )}
+                        </g>
+                      )
+                    })}
+                  {show.paths &&
+                    map.paths.map((p) => (
+                      <polyline
+                        key={p.id}
+                        className={`map-path ${p.kind} ${sel?.id === p.id ? 'sel' : ''}`}
+                        points={p.points.map((q) => `${q.x * U},${q.y * U}`).join(' ')}
+                        onPointerDown={(e) => startDrag(e, null, { type: 'path', id: p.id })}
+                      />
+                    ))}
+                  {show.story && report?.legs.map((leg, i) => <polyline key={i} className={`map-story ${leg.ok ? '' : 'bad'}`} points={leg.points.map((q) => `${q.x * U},${q.y * U}`).join(' ')} />)}
+                  {show.water &&
+                    map.lakes.map((l) => (
+                      <g
+                        key={l.id}
+                        className={`map-lake ${sel?.id === l.id ? 'sel' : ''}`}
+                        transform={`translate(${l.x * U} ${l.y * U})`}
+                        onPointerDown={(e) => startDrag(e, { kind: 'lake', id: l.id }, { type: 'lake', id: l.id })}
+                      >
+                        <circle r={7 * u} />
+                        <text y={-11 * u} style={{ fontSize: 11 * u }}>
+                          {l.name} · {l.level} m
+                        </text>
+                      </g>
+                    ))}
+                  {show.pois &&
+                    map.pois.map((p) => {
+                      const k = POI_KINDS[p.kind]
+                      const st = p.kind === 'spawn' ? 0 : stageIndex(map, p.stage)
+                      const future = st > stage
+                      return (
+                        <g
+                          key={p.id}
+                          className={`map-poi ${p.kind} ${sel?.id === p.id ? 'sel' : ''} ${future ? 'future' : ''}`}
+                          transform={`translate(${p.x * U} ${p.y * U})`}
+                          onPointerDown={(e) => startDrag(e, { kind: 'poi', id: p.id }, { type: 'poi', id: p.id })}
+                        >
+                          <circle r={(p.kind === 'breaking' ? 11 : 9) * u} style={{ stroke: k.color }} />
+                          <text className="glyph" style={{ fontSize: 11 * u, fill: k.color }} dy={4 * u}>
+                            {k.glyph}
+                          </text>
+                          {show.labels && (p.name || p.kind === 'breaking') && (
+                            <text className="label" y={-14 * u} style={{ fontSize: 12 * u }}>
+                              {p.name || k.label}
+                            </text>
+                          )}
+                        </g>
+                      )
+                    })}
+                  {/* seçili çokgen / çizginin köşe tutamakları */}
+                  {tool === 'select' &&
+                    (zone || path || river) &&
+                    (zone ?? path ?? river)!.points.map((p, i) => (
+                      <rect
+                        key={i}
+                        className="map-handle"
+                        x={p.x * U - 5 * u}
+                        y={p.y * U - 5 * u}
+                        width={10 * u}
+                        height={10 * u}
+                        onPointerDown={(e) =>
+                          startDrag(
+                            e,
+                            { kind: 'vertex', type: zone ? 'zone' : path ? 'path' : 'river', id: (zone ?? path ?? river)!.id, idx: i },
+                            { type: zone ? 'zone' : path ? 'path' : 'river', id: (zone ?? path ?? river)!.id }
+                          )
+                        }
+                      />
+                    ))}
+                  {draft.length > 0 && (
+                    <>
+                      <polyline className={`map-draft ${tool}`} points={[...draft, ...(hover ? [hover] : [])].map((q) => `${q.x * U},${q.y * U}`).join(' ')} />
+                      {draft.map((q, i) => (
+                        <circle key={i} className="map-draft-pt" cx={q.x * U} cy={q.y * U} r={4 * u} />
+                      ))}
+                    </>
+                  )}
+                  {brushTool && hover && <circle className="map-brush" cx={hover.x * U} cy={hover.y * U} r={radius * U} />}
+                </svg>
+              </div>
+              <div className="map-hud">
+                {hoverInfo && <span>{hoverInfo}</span>}
+                <span>
+                  {map.sizeM / 1000} km × {map.sizeM / 1000} km · {map.res}² · {Math.round(zoom * 100)}%
+                </span>
+              </div>
+              <div className="map-layers">
+                {(
+                  [
+                    ['zones', L('Alanlar', 'Areas')],
+                    ['pois', L('Noktalar', 'Points')],
+                    ['paths', L('Yollar', 'Roads')],
+                    ['water', L('Su', 'Water')],
+                    ['story', L('Hikâye yolu', 'Story route')],
+                    ['reach', L('Erişim', 'Reach')],
+                    ['labels', L('Adlar', 'Labels')]
+                  ] as [keyof typeof show, string][]
+                ).map(([k, label]) => (
+                  <button key={k} className={`map-chip ${show[k] ? 'on' : ''}`} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="map-stagebar">
+            <span className="muted">{L('Hikâye aşaması', 'Story stage')}</span>
+            {map.stages.map((s, i) => (
+              <button key={s.id} className={`map-chip ${stage === i ? 'on' : ''}`} onClick={() => setStage(i)} title={s.note || s.name}>
+                {i + 1}. {s.name}
+              </button>
+            ))}
+            <label className="map-level">
+              {L('Oyuncu seviyesi', 'Player level')}
+              <input type="number" min={0} max={999} value={level} onChange={(e) => setLevel(Math.max(0, Number(e.target.value) || 0))} />
+            </label>
+            {!show.reach && (
+              <button className="btn ghost small" onClick={() => setShow((s) => ({ ...s, reach: true }))}>
+                {L('Nereye gidebilir? Göster', 'Where can they go? Show')}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <aside className="map-side">
+          <div className="map-tabs">
+            {(
+              [
+                ['map', L('Harita', 'Map')],
+                ['story', L('Hikâye', 'Story')],
+                ['item', L('Seçili', 'Selected')],
+                ['check', L('Denetim', 'Check')],
+                ['ue', 'Unreal']
+              ] as [Tab, string][]
+            ).map(([k, label]) => (
+              <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+                {label}
+                {k === 'check' && (errCount > 0 || warnCount > 0) && <span className={`count ${errCount ? 'err' : 'warn'}`}>{errCount + warnCount}</span>}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'map' && (
+            <div className="map-panel">
+              <Field label={L('Ad', 'Name')}>
+                <TextInput value={map.name} onChange={(v) => setMap((m) => ({ ...m, name: v }))} />
+              </Field>
+              <div className="grid2">
+                <Field label={L('Kenar (m)', 'Edge (m)')} help={L('Haritanın bir kenarının oyundaki uzunluğu', 'In-game length of one side of the map')}>
+                  <input
+                    className="input"
+                    type="number"
+                    min={100}
+                    max={64000}
+                    step={100}
+                    value={map.sizeM}
+                    onChange={(e) => setMap((m) => ({ ...m, sizeM: Math.max(100, Number(e.target.value) || m.sizeM) }))}
+                  />
+                </Field>
+                <Field label={L('Yükseklik farkı (m)', 'Height range (m)')} help={L('En alçak ile en yüksek nokta arası', 'From the lowest to the highest point')}>
+                  <input
+                    className="input"
+                    type="number"
+                    min={5}
+                    max={8000}
+                    step={10}
+                    value={map.heightM}
+                    onChange={(e) => setMap((m) => ({ ...m, heightM: Math.max(5, Number(e.target.value) || m.heightM) }))}
+                  />
+                </Field>
+                <Field label={L('Çözünürlük', 'Resolution')} help={L('Unreal Landscape boyutu; büyük harita için 2017 ya da 4033', 'Unreal Landscape size; 2017 or 4033 for a large map')}>
+                  <Select
+                    value={String(map.res)}
+                    onChange={(v) => changeRes(Number(v))}
+                    options={MAP_RESOLUTIONS.map((r) => ({ value: String(r), label: `${r}² · ${fmtM(map.sizeM / (r - 1))}/px` }))}
+                  />
+                </Field>
+                <Field label={L('Deniz seviyesi (m)', 'Sea level (m)')}>
+                  <div className="map-inline">
+                    <Toggle
+                      value={map.seaM !== undefined}
+                      onChange={(v) => {
+                        setMap((m) => ({ ...m, seaM: v ? Math.round(m.heightM * 0.1) : undefined }))
+                        waterChanged()
+                      }}
+                    />
+                    {map.seaM !== undefined && (
+                      <input
+                        className="input"
+                        type="number"
+                        min={0}
+                        max={map.heightM}
+                        value={map.seaM}
+                        onChange={(e) => {
+                          setMap((m) => ({ ...m, seaM: Math.max(0, Number(e.target.value) || 0) }))
+                          waterChanged()
+                        }}
+                      />
+                    )}
+                  </div>
+                </Field>
+              </div>
+              {(mode === 'terrain' || mode === 'height') && (
+                <Field label={L('Eş yükselti aralığı (m)', 'Contour interval (m)')}>
+                  <Select
+                    value={String(contour)}
+                    onChange={(v) => setContour(Number(v))}
+                    options={[0, 5, 10, 25, 50, 100].map((n) => ({ value: String(n), label: n ? `${n} m` : L('Yok', 'None') }))}
+                  />
+                </Field>
+              )}
+
+              <CardHead title={L('Arazi üret', 'Generate terrain')} info={L('Mevcut yüksekliğin yerine geçer (Ctrl+Z ile geri alınır).', 'Replaces the current heights (undo with Ctrl+Z).')} />
+              <div className="grid2">
+                <Field label={L('Biçim', 'Shape')}>
+                  <Select value={style} onChange={(v) => setStyle(v as TerrainStyle)} options={(Object.keys(TERRAIN_STYLES) as TerrainStyle[]).map((k) => ({ value: k, label: TERRAIN_STYLES[k] }))} />
+                </Field>
+                <Field label={L('Tohum', 'Seed')}>
+                  <div className="map-inline">
+                    <input className="input" type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value) || 1)} />
+                    <button className="btn ghost small" onClick={() => setSeed(1 + Math.floor(Math.random() * 99999))} title={L('Rastgele', 'Random')}>
+                      <Icon name="refresh" size={13} />
+                    </button>
+                  </div>
+                </Field>
+              </div>
+              <label className="map-range">
+                {L('Pürüzlülük', 'Roughness')}
+                <input type="range" min={0} max={1} step={0.05} value={rough} onChange={(e) => setRough(Number(e.target.value))} />
+              </label>
+              <button className="btn" disabled={!loaded || readOnly} onClick={generate}>
+                <Icon name="wand" size={14} /> {hasHeight ? L('Yeniden üret', 'Regenerate') : L('Arazi üret', 'Generate terrain')}
+              </button>
+
+              <CardHead
+                title={L('Bölgeler (biyom boyası)', 'Regions (biome paint)')}
+                info={L(
+                  'Evren’deki bölgeleri haritaya boyayın: Unreal’da zemin katmanları (çimen, kum, kar, kaya…) biyoma, eğime ve suya göre otomatik dağıtılır.',
+                  'Paint the World regions onto the map: in Unreal the ground layers (grass, sand, snow, rock…) are spread by biome, slope and water automatically.'
+                )}
+              />
+              {regionRows.map((r) => (
+                <div key={r.value} className="map-region-row">
+                  <span className="map-dot" style={{ background: r.region ? rgb(BIOME_COLOR[r.region.biome]) : '#555' }} />
+                  <span className="grow">{r.region?.name ?? L('(silinmiş bölge)', '(deleted region)')}</span>
+                  <button className="btn ghost small" onClick={() => (setTool('paint'), setPaintValue(r.value))}>
+                    {L('Boya', 'Paint')}
+                  </button>
+                </div>
+              ))}
+              {unusedRegions.length > 0 ? (
+                <Select
+                  value=""
+                  onChange={(v) => v && setMap((m) => ({ ...m, regionIds: [...m.regionIds, v] }))}
+                  options={[{ value: '', label: L('+ Bölge ekle', '+ Add region') }, ...unusedRegions.map((r) => ({ value: r.id, label: r.name }))]}
+                />
+              ) : (
+                !regions.length && <p className="muted small">{L('Evren sayfasında bölge oluşturun (biyom seçerek).', 'Create regions on the World page (pick a biome).')}</p>
+              )}
+              <button className="btn ghost danger small map-delete" disabled={readOnly} onClick={() => void deleteMap()}>
+                <Icon name="trash" size={13} /> {L('Haritayı sil', 'Delete map')}
+              </button>
+            </div>
+          )}
+
+          {tab === 'story' && (
+            <div className="map-panel">
+              <p className="muted small">
+                {L(
+                  'Hikâye aşamaları sırayla açılır. Her aşamaya bir “Kırılma noktası” geçirir: oyuncu oraya ulaşınca o aşamada açılan alanlar açılır. Alttaki çubuktan aşama seçip oyuncunun nereye gidebildiğini görün.',
+                  'Story stages open in order. A “Breaking point” leads into each stage: when the player reaches it, the areas of that stage open. Pick a stage in the bar below to see where the player can go.'
+                )}
+              </p>
+              {map.stages.map((s, i) => {
+                const br = breakersOf(map, s.id)
+                return (
+                  <div key={s.id} className={`map-stage-row ${stage === i ? 'on' : ''}`}>
+                    <span className="num">{i + 1}</span>
+                    <div className="grow">
+                      <TextInput value={s.name} onChange={(v) => setMap((m) => ({ ...m, stages: m.stages.map((x) => (x.id === s.id ? { ...x, name: v } : x)) }))} />
+                      <div className="muted small">
+                        {i === 0
+                          ? L('Oyun başında açık', 'Open from the start')
+                          : br.length
+                            ? L(`Açan: ${br.map((b) => b.name || POI_KINDS.breaking.label).join(', ')}`, `Opened by: ${br.map((b) => b.name || POI_KINDS.breaking.label).join(', ')}`)
+                            : L('⚠ Bu aşamayı açan kırılma noktası yok', '⚠ No breaking point opens this stage')}
+                        {' · '}
+                        {L(`${map.zones.filter((z) => z.opensAt === s.id).length} alan açılır`, `${map.zones.filter((z) => z.opensAt === s.id).length} areas open`)}
+                        {report && report.stageLengthM[i] > 0 && ` · ${fmtM(report.stageLengthM[i])} ≈ ${Math.round(report.stageLengthM[i] / RUN_MS / 60)} ${L('dk koşu', 'min run')}`}
+                      </div>
+                    </div>
+                    <div className="map-stage-actions">
+                      <button className="btn ghost small" onClick={() => setStage(i)} title={L('Önizle', 'Preview')}>
+                        <Icon name="search" size={12} />
+                      </button>
+                      <button
+                        className="btn ghost small"
+                        disabled={i === 0}
+                        onClick={() =>
+                          setMap((m) => {
+                            const st = [...m.stages]
+                            ;[st[i - 1], st[i]] = [st[i], st[i - 1]]
+                            return { ...m, stages: st }
+                          })
+                        }
+                        title={L('Yukarı', 'Up')}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        className="btn ghost small"
+                        disabled={map.stages.length <= 1 || readOnly}
+                        onClick={() =>
+                          setMap((m) => ({
+                            ...m,
+                            stages: m.stages.filter((x) => x.id !== s.id),
+                            zones: m.zones.map((z) => (z.opensAt === s.id ? { ...z, opensAt: '' } : z)),
+                            pois: m.pois.map((p) => ({ ...p, stage: p.stage === s.id ? '' : p.stage, unlocks: p.unlocks === s.id ? undefined : p.unlocks }))
+                          }))
+                        }
+                        title={L('Sil', 'Delete')}
+                      >
+                        <Icon name="x" size={12} />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+              <button
+                className="btn ghost small"
+                disabled={readOnly}
+                onClick={() => setMap((m) => ({ ...m, stages: [...m.stages, { id: rid('st'), name: L(`Aşama ${m.stages.length + 1}`, `Stage ${m.stages.length + 1}`) }] }))}
+              >
+                <Icon name="plus" size={13} /> {L('Aşama ekle', 'Add stage')}
+              </button>
+
+              <CardHead
+                title={L('Hikâye sırası', 'Story order')}
+                info={L('Başlangıçtan itibaren hikâye noktaları; hikâye yolu bu sırayla çizilir.', 'Story points from the spawn on; the story route is drawn in this order.')}
+              />
+              <ol className="map-story-list">
+                {storyPois(map).map((p) => (
+                  <li key={p.id} className={sel?.id === p.id ? 'on' : ''} onClick={() => (setSel({ type: 'poi', id: p.id }), setTab('item'), focus(p))}>
+                    <span className="glyph" style={{ color: POI_KINDS[p.kind].color }}>
+                      {POI_KINDS[p.kind].glyph}
+                    </span>
+                    <span className="grow">{p.name || POI_KINDS[p.kind].label}</span>
+                    <span className="muted small">{p.kind === 'spawn' ? '' : `${stageIndex(map, p.stage) + 1}`}</span>
+                  </li>
+                ))}
+                {!storyPois(map).length && <li className="muted">{L('Başlangıç ve hikâye noktası koyun (O tuşu).', 'Place a spawn and story points (O key).')}</li>}
+              </ol>
+            </div>
+          )}
+
+          {tab === 'item' && (
+            <div className="map-panel">
+              {!sel && <p className="muted">{L('Haritada bir nokta, alan, yol, nehir ya da göl seçin.', 'Select a point, area, road, river or lake on the map.')}</p>}
+              {poi && (
+                <>
+                  <CardHead
+                    title={
+                      <>
+                        {POI_KINDS[poi.kind].glyph} {L('Nokta', 'Point')}
+                      </>
+                    }
+                  />
+                  <Field label={L('Ad', 'Name')}>
+                    <TextInput value={poi.name} placeholder={POI_KINDS[poi.kind].label} onChange={(v) => setPoi({ name: v })} />
+                  </Field>
+                  <Field label={L('Tür', 'Kind')} help={POI_KINDS[poi.kind].help}>
+                    <Select value={poi.kind} onChange={(v) => setPoi({ kind: v as MapPoiKind })} options={POI_KIND_ORDER.map((k) => ({ value: k, label: POI_KINDS[k].label }))} />
+                  </Field>
+                  {poi.kind !== 'spawn' && (
+                    <Field label={L('Hikâye aşaması', 'Story stage')}>
+                      <Select value={poi.stage} onChange={(v) => setPoi({ stage: v })} options={[{ value: '', label: L('— herhangi —', '— any —') }, ...stageOpts]} />
+                    </Field>
+                  )}
+                  {poi.kind === 'breaking' && (
+                    <Field label={L('Ulaşılınca açtığı aşama', 'Stage it opens when reached')}>
+                      <Select value={poi.unlocks ?? ''} onChange={(v) => setPoi({ unlocks: v || undefined })} options={[{ value: '', label: '—' }, ...stageOpts]} />
+                    </Field>
+                  )}
+                  <div className="grid2">
+                    <Field label={L('Sıra', 'Order')}>
+                      <input className="input" type="number" min={0} value={poi.order ?? 0} onChange={(e) => setPoi({ order: Number(e.target.value) || undefined })} />
+                    </Field>
+                    <Field label={L('Seviye', 'Level')}>
+                      <input className="input" type="number" min={0} value={poi.level ?? 0} onChange={(e) => setPoi({ level: Number(e.target.value) || undefined })} />
+                    </Field>
+                  </div>
+                  {quests.length > 0 && (
+                    <Field label={L('Görev', 'Quest')}>
+                      <Select
+                        value={poi.quest ?? ''}
+                        onChange={(v) => setPoi({ quest: v || undefined })}
+                        options={[{ value: '', label: '—' }, ...quests.map((q) => ({ value: q.id, label: q.title }))]}
+                      />
+                    </Field>
+                  )}
+                  <Field label={L('Not', 'Note')}>
+                    <TextArea value={poi.note} rows={3} onChange={(v) => setPoi({ note: v })} />
+                  </Field>
+                  {loaded && (
+                    <p className="muted small">
+                      {fmtM(poi.x * map.sizeM)}, {fmtM(poi.y * map.sizeM)} · {Math.round(session.current!.heightAt(map, poi.x, poi.y) * map.heightM)} m
+                      {session.current!.waterAt(map, poi.x, poi.y) > 0.3 &&
+                        L(` · ${session.current!.waterAt(map, poi.x, poi.y).toFixed(1)} m su altında`, ` · ${session.current!.waterAt(map, poi.x, poi.y).toFixed(1)} m under water`)}
+                    </p>
+                  )}
+                </>
+              )}
+              {zone && (
+                <>
+                  <CardHead title={L('Oynanış alanı', 'Gameplay area')} sub={zoneSummary(map, zone)} />
+                  <Field label={L('Ad', 'Name')}>
+                    <TextInput value={zone.name} onChange={(v) => setZone({ name: v })} />
+                  </Field>
+                  <Field label={L('Tür', 'Kind')} help={ZONE_KINDS[zone.kind].help}>
+                    <Select value={zone.kind} onChange={(v) => setZone({ kind: v as MapZoneKind })} options={ZONE_KIND_ORDER.map((k) => ({ value: k, label: ZONE_KINDS[k].label }))} />
+                  </Field>
+                  <div className="grid2">
+                    <Field label={L('En düşük seviye', 'Min level')}>
+                      <input className="input" type="number" min={0} value={zone.minLevel} onChange={(e) => setZone({ minLevel: Math.max(0, Number(e.target.value) || 0) })} />
+                    </Field>
+                    <Field label={L('En yüksek seviye', 'Max level')}>
+                      <input className="input" type="number" min={0} value={zone.maxLevel} onChange={(e) => setZone({ maxLevel: Math.max(0, Number(e.target.value) || 0) })} />
+                    </Field>
+                  </div>
+                  {zone.kind !== 'blocked' && (
+                    <>
+                      <Field label={L('Açıldığı aşama', 'Opens at stage')}>
+                        <Select value={zone.opensAt} onChange={(v) => setZone({ opensAt: v })} options={[{ value: '', label: L('Baştan açık', 'Open from the start') }, ...stageOpts]} />
+                      </Field>
+                      {zone.opensAt && (
+                        <Toggle
+                          value={zone.hard}
+                          onChange={(v) => setZone({ hard: v })}
+                          label={L('Açılana kadar görünmez duvar (kapalıysa yalnız uyarı)', 'Invisible wall until it opens (off: just a warning)')}
+                        />
+                      )}
+                    </>
+                  )}
+                  <Field label={L('Not', 'Note')}>
+                    <TextArea value={zone.note} rows={3} onChange={(v) => setZone({ note: v })} />
+                  </Field>
+                  <p className="muted small">
+                    {L(`Alan: ${(polygonArea(zone.points) * (map.sizeM / 1000) ** 2).toFixed(2)} km²`, `Area: ${(polygonArea(zone.points) * (map.sizeM / 1000) ** 2).toFixed(2)} km²`)}
+                  </p>
+                </>
+              )}
+              {path && (
+                <>
+                  <CardHead title={L('Yol', 'Road')} sub={fmtM(polylineLengthM(path.points, map.sizeM))} />
+                  <Field label={L('Ad', 'Name')}>
+                    <TextInput value={path.name} onChange={(v) => setPath({ name: v })} />
+                  </Field>
+                  <div className="grid2">
+                    <Field label={L('Tür', 'Kind')}>
+                      <Select
+                        value={path.kind}
+                        onChange={(v) => setPath({ kind: v as MapPath['kind'] })}
+                        options={[
+                          { value: 'road', label: L('Yol', 'Road') },
+                          { value: 'trail', label: L('Patika', 'Trail') }
+                        ]}
+                      />
+                    </Field>
+                    <Field label={L('Genişlik (m)', 'Width (m)')}>
+                      <input className="input" type="number" min={1} max={60} value={path.width} onChange={(e) => setPath({ width: Math.max(1, Number(e.target.value) || 1) })} />
+                    </Field>
+                  </div>
+                </>
+              )}
+              {river && (
+                <>
+                  <CardHead title={L('Nehir', 'River')} sub={fmtM(polylineLengthM(river.points, map.sizeM))} />
+                  <Field label={L('Ad', 'Name')}>
+                    <TextInput value={river.name} onChange={(v) => setRiver({ name: v })} />
+                  </Field>
+                  <div className="grid2">
+                    <Field label={L('Genişlik (m)', 'Width (m)')}>
+                      <input className="input" type="number" min={2} max={400} value={river.width} onChange={(e) => setRiver({ width: Math.max(2, Number(e.target.value) || 2) })} />
+                    </Field>
+                    <Field label={L('Derinlik (m)', 'Depth (m)')} help={L('1,5 m üstü yürüyerek geçilemez', 'Over 1.5 m cannot be walked through')}>
+                      <input className="input" type="number" min={0.5} max={40} step={0.5} value={river.depth} onChange={(e) => setRiver({ depth: Math.max(0.5, Number(e.target.value) || 0.5) })} />
+                    </Field>
+                  </div>
+                  <p className="muted small">{L('Nehir ilk çizilen noktadan akar; yatak araziye kazılır.', 'The river flows from the first point; its bed is carved into the terrain.')}</p>
+                </>
+              )}
+              {lake && (
+                <>
+                  <CardHead title={L('Göl', 'Lake')} />
+                  <Field label={L('Ad', 'Name')}>
+                    <TextInput value={lake.name} onChange={(v) => setLake({ name: v })} />
+                  </Field>
+                  <Field
+                    label={L('Su yüzeyi (m)', 'Water surface (m)')}
+                    help={L('Bu noktadan başlayıp bu yüksekliğin altında kalan çukur dolar', 'The hollow below this height, starting from this point, fills up')}
+                  >
+                    <input className="input" type="number" min={0} max={map.heightM} value={lake.level} onChange={(e) => setLake({ level: Math.max(0, Number(e.target.value) || 0) })} />
+                  </Field>
+                  {loaded && (
+                    <p className="muted small">
+                      {L(
+                        `Buradaki zemin: ${Math.round(session.current!.heightAt(map, lake.x, lake.y) * map.heightM)} m`,
+                        `Ground here: ${Math.round(session.current!.heightAt(map, lake.x, lake.y) * map.heightM)} m`
+                      )}
+                    </p>
+                  )}
+                </>
+              )}
+              {sel && (
+                <button className="btn ghost danger small" disabled={readOnly} onClick={deleteSel}>
+                  <Icon name="trash" size={13} /> {L('Sil', 'Delete')}
+                </button>
+              )}
+            </div>
+          )}
+
+          {tab === 'check' && (
+            <div className="map-panel">
+              {!report && <p className="muted">{L('Denetleniyor…', 'Checking…')}</p>}
+              {report && !issues.length && <p className="ok-text">{L('Sorun bulunmadı: hikâye noktalarının hepsine ulaşılabiliyor.', 'No problems: every story point can be reached.')}</p>}
+              <ul className="map-issues">
+                {issues.map((i, k) => (
+                  <li
+                    key={k}
+                    className={i.level}
+                    onClick={() => {
+                      if (i.at) focus(i.at)
+                      if (i.ref) {
+                        const t = map.pois.some((p) => p.id === i.ref) ? 'poi' : map.zones.some((z) => z.id === i.ref) ? 'zone' : null
+                        if (t) setSel({ type: t, id: i.ref })
+                      }
+                    }}
+                  >
+                    <Icon name={i.level === 'error' ? 'alert' : i.level === 'warn' ? 'alert' : 'info'} size={13} />
+                    <span>{i.text}</span>
+                  </li>
+                ))}
+              </ul>
+              {report && report.legs.length > 0 && (
+                <>
+                  <CardHead title={L('Hikâye yolu', 'Story route')} info={L(`Koşu hızı ${RUN_MS} m/sn ile`, `At a run speed of ${RUN_MS} m/s`)} />
+                  <table className="map-legs">
+                    <tbody>
+                      {map.stages.map((s, i) =>
+                        report.stageLengthM[i] > 0 ? (
+                          <tr key={s.id}>
+                            <td>
+                              {i + 1}. {s.name}
+                            </td>
+                            <td>{fmtM(report.stageLengthM[i])}</td>
+                            <td>
+                              ≈ {Math.max(1, Math.round(report.stageLengthM[i] / RUN_MS / 60))} {L('dk', 'min')}
+                            </td>
+                          </tr>
+                        ) : null
+                      )}
+                    </tbody>
+                  </table>
+                </>
+              )}
+            </div>
+          )}
+
+          {tab === 'ue' && (
+            <div className="map-panel">
+              <p className="muted small">
+                {L(
+                  'Harita açık Unreal seviyesine kurulur: Landscape (16 bit yükseklik + boya katmanları), deniz, göller, nehirler, oynanış alanları (oyunda görünmez, etiketli hacimler), önemli noktalar ve hikâye yolu. Tekrar gönderince eskisi güncellenir.',
+                  'The map is built into the open Unreal level: a Landscape (16-bit heights + paint layers), sea, lakes, rivers, gameplay areas (invisible, tagged volumes in game), points of interest and the story route. Sending again updates the old one.'
+                )}
+              </p>
+              <div className={`map-helper ${helper?.loaded ? 'ok' : 'warn'}`}>
+                <b>AssetForge Editor Helper</b>
+                {helperErr ? (
+                  <span>{L('Unreal açık değil ya da yanıt vermiyor.', 'Unreal is not open or not answering.')}</span>
+                ) : !helper ? (
+                  <span>{L('Bakılıyor…', 'Checking…')}</span>
+                ) : helper.loaded ? (
+                  <span>{L(`Yüklü (sürüm ${helper.version}). Landscape doğrudan kurulur.`, `Loaded (version ${helper.version}). The Landscape is built directly.`)}</span>
+                ) : helper.inProject ? (
+                  <span>
+                    {L('Projeye kopyalandı: Unreal’ı yeniden başlatın, açılışta derlemek isterse “Evet” deyin.', 'Copied into the project: restart Unreal and answer “Yes” if it asks to build it.')}
+                  </span>
+                ) : (
+                  <span>
+                    {L(
+                      'Unreal Python’u Landscape kuramaz; bunun için küçük bir editör eklentisi gerekir. Eklenti yokken arazi Nanite mesh olarak konur.',
+                      'Unreal Python cannot create a Landscape; a small editor plugin is needed for that. Without it the terrain is placed as a Nanite mesh.'
+                    )}
+                  </span>
+                )}
+                <div className="map-inline">
+                  {helper && !helper.loaded && !helper.inProject && (
+                    <AsyncButton
+                      className="small"
+                      disabled={readOnly}
+                      onClick={async () => {
+                        const r = await window.forge.map.installHelper()
+                        toast(L(`Eklenti kopyalandı: ${r.folder}. Unreal’ı yeniden başlatın.`, `Plugin copied: ${r.folder}. Restart Unreal.`), 'ok')
+                        await refreshHelper()
+                      }}
+                    >
+                      {L('Eklentiyi projeye kur', 'Install the plugin into the project')}
+                    </AsyncButton>
+                  )}
+                  <button className="btn ghost small" onClick={() => void refreshHelper()}>
+                    <Icon name="refresh" size={12} />
+                  </button>
+                </div>
+              </div>
+              <Toggle value={ueOpts.landscape} onChange={(v) => setUeOpts((o) => ({ ...o, landscape: v }))} label={L('Landscape kur / güncelle', 'Build / update the Landscape')} />
+              <Toggle
+                value={ueOpts.meshFallback}
+                onChange={(v) => setUeOpts((o) => ({ ...o, meshFallback: v }))}
+                label={L('Eklenti yoksa arazi mesh’i koy', 'Place a terrain mesh when the plugin is missing')}
+              />
+              <Toggle value={ueOpts.water} onChange={(v) => setUeOpts((o) => ({ ...o, water: v }))} label={L('Su (deniz, göl, nehir)', 'Water (sea, lakes, rivers)')} />
+              <Toggle value={ueOpts.zones} onChange={(v) => setUeOpts((o) => ({ ...o, zones: v }))} label={L('Oynanış alanları', 'Gameplay areas')} />
+              <Toggle value={ueOpts.pois} onChange={(v) => setUeOpts((o) => ({ ...o, pois: v }))} label={L('Önemli noktalar', 'Points of interest')} />
+              <Toggle value={ueOpts.paths} onChange={(v) => setUeOpts((o) => ({ ...o, paths: v }))} label={L('Yollar ve hikâye yolu', 'Roads and the story route')} />
+              <div className="map-inline">
+                <AsyncButton className="primary" disabled={!hasHeight && saving === 'idle'} onClick={sendToUe}>
+                  <Icon name="send" size={14} /> {L("Unreal'a gönder", 'Send to Unreal')}
+                </AsyncButton>
+                <AsyncButton className="ghost" disabled={!hasHeight && saving === 'idle'} onClick={exportFiles}>
+                  <Icon name="folder" size={14} /> {L('Yalnız dosyaları yaz', 'Only write the files')}
+                </AsyncButton>
+              </div>
+              {map.ue && (
+                <p className="muted small">
+                  {L('Son gönderim', 'Last sent')}: {new Date(map.ue.at).toLocaleString()}
+                  {map.ue.landscape && ` · ${map.ue.landscape}`}
+                </p>
+              )}
+              {ueResult && (
+                <div className="map-ue-result">
+                  <div>{L(`${ueResult.actors} aktör kuruldu`, `${ueResult.actors} actors built`)}</div>
+                  {ueResult.notes.map((n, i) => (
+                    <div key={i} className="muted small">
+                      · {n}
+                    </div>
+                  ))}
+                  {ueResult.errors.map((n, i) => (
+                    <div key={i} className="error-text small">
+                      · {n}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </aside>
+      </div>
+
+      <MapImport open={importOpen} onClose={() => setImportOpen(false)} map={map} regions={regions} onApply={applyImport} />
+    </div>
+  )
+}

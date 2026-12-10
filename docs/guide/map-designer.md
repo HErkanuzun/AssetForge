@@ -1,0 +1,124 @@
+# Map Table
+
+The **Map Table** (Design & Story → Map Table) is where you design the game map itself: the land, the water,
+which region is where, which areas the player can enter at which point of the story, and where the story
+moves on. When it is ready, one click builds it in the open Unreal level.
+
+The Map Table runs in the desktop app; heightmaps are large files.
+
+## Start a map
+
+- **New map** starts a 2 km map (or **Large map**, 4 km). Change the edge length, the height range (from the
+  lowest to the highest point), the resolution and the sea level in the **Map** tab.
+- **Generate terrain** makes a starting landscape: hills, mountains, an island, a basin with a lake in the
+  middle, plains or a valley running through. The seed gives the same land again; **Roughness** adds detail.
+- **Import** takes a map you already have:
+  - a **grayscale or 16-bit heightmap** (PNG, R16 or RAW) becomes the terrain as it is. *Invert* turns dark
+    into high; *Stretch to full range* uses the whole height range;
+  - a **drawn colour map** (a sketch, a fantasy map, a map from your design document) is split into its
+    colours. For each colour you pick a terrain type (water, lowland, hills, mountain, peak, or ignore for
+    text and lines) and, if you like, a region. The heights are made from those classes with natural noise,
+    water areas sink below the sea and the regions are painted for you.
+
+The resolution is an Unreal Landscape size: 505, 1009, 2017 or 4033 points per side. The list shows how many
+metres one point covers.
+
+## Edit the land
+
+| Tool | Key | What it does |
+| --- | --- | --- |
+| Select / move | V | Select and drag points, lakes and the corners of areas, roads and rivers |
+| Raise, Lower | B, N | Push the ground up or down |
+| Smooth | S | Soften steps and spikes |
+| Flatten | F | Flatten to the height you first clicked (a plateau for a town) |
+| Add roughness | J | Add natural unevenness |
+| Paint region, Fill region | P, G | Paint a World region onto the map, or fill a closed area |
+
+Size and strength are above the map. **Ctrl+Z / Ctrl+Y** undo and redo brush strokes. The wheel zooms,
+right-drag or Space + drag pans. The map is saved two seconds after each stroke.
+
+**Views:** *Terrain* (shaded relief with contour lines), *Regions*, *Height* and *Slope*. Slope shows where
+the player can walk: anything steeper than 42° counts as a cliff.
+
+## Water
+
+- **Sea level** (Map tab): everything below it is sea.
+- **River** (W): click from the source to the mouth, then Enter or double-click. The river flows from the
+  first point; its bed is carved into the land with the width and depth you set. Water deeper than 1.5 m
+  cannot be walked through.
+- **Lake** (L): click in a hollow. The lake fills everything below its water surface that is connected to
+  that point.
+
+## Regions and biomes
+
+Add the regions from the [World](world.md) page to the map and paint them. In Unreal the ground layers
+(grass, forest floor, sand, snow, rock, mud, gravel, ash) are spread from them automatically: each biome has
+its main layer, steep slopes become rock, shores become sand, river beds become mud and roads become gravel.
+
+## Story stages and breaking points
+
+The **Story** tab lists the stages of your story in order, for example *Awakening*, *After the break*,
+*The north*. The first stage is open from the start.
+
+A **breaking point** is the moment that moves the story on: put one on the map (O, then *Breaking point*)
+and choose **the stage it opens when reached**. Every stage after the first needs one.
+
+**Areas** (Z) are drawn as polygons and have:
+
+- a **kind**: open, story-gated, level area, safe, dangerous or impassable;
+- a **level range** (minimum and maximum player level);
+- the **stage it opens at**, and whether it is **walled** until then (an invisible wall) or only warns.
+
+**Points** (O) mark the spawn, story beats, quests, settlements, camps, dungeons, bosses, landmarks, vistas,
+fast travel, resources and secrets. A point has a stage, an order within the stage, a level and, if you use
+[Game Data](game.md#game-data), a quest.
+
+### Where can the player go?
+
+Pick a stage in the bar under the map and turn on **Reach**. The map darkens what the player cannot reach
+from the spawn at that stage (because of cliffs, deep water, walled or impassable areas). Areas that are not
+open yet but not walled are yellow. Type a player level to see in orange where they are under-levelled.
+Points of later stages are faded.
+
+## The check
+
+The **Check** tab looks at the whole map and lists what will go wrong in the game; click an item to jump to
+it:
+
+- no spawn, or a point under water or on a cliff;
+- a story point the player cannot reach at its stage, and why;
+- a breaking point that opens nothing, or its own or an earlier stage; a stage that nothing opens;
+- an area that can never be reached, or level jumps between neighbouring areas;
+- enemies from [Game Data](game.md#game-data) whose level does not fit the area's range.
+
+It also draws the **story route** (from the spawn through the story points in order, around cliffs and walls)
+and gives each stage's length and running time.
+
+## Send it to Unreal
+
+The **Unreal** tab builds the map in the level that is open in the editor:
+
+- a **Landscape** with the 16-bit heights and the paint layers, a layer material made for you, and the right
+  size and height: 1 unit on the map is the size you set, the lowest point and the sea level are where you
+  put them. In a World Partition level it is split into streaming proxies;
+- a **sea** plane, **lake** planes and **river** surfaces with a water material;
+- **areas** as volumes that are invisible in the game, with tags (`AF.Zone.Kind`, `AF.Zone.MinLevel`,
+  `AF.Zone.OpensAt`, `AF.Zone.Walled`). Walled and impassable areas stop the player; the others only report
+  overlaps, so your game code can show a warning or open the wall when the stage is reached;
+- **points** as Target Points with tags (`AF.POI.Kind`, `AF.POI.Stage`, `AF.POI.Unlocks`, `AF.POI.Order`,
+  `AF.POI.Quest`), in folders per kind;
+- **roads** and the **story route** as splines;
+- a **world map texture** (`T_<Map>_WorldMap`) for your in-game map screen.
+
+Sending again updates the same Landscape (or rebuilds it if the resolution changed) and replaces the other
+actors. The level itself is not saved, so you can look first and undo.
+
+**Only write the files** puts the same files in `maps/<id>/ue/` in your project folder: the heightmap, one
+weightmap per layer, the world map, the water and area meshes and a JSON plan.
+
+### The AssetForge Editor Helper
+
+Unreal's Python cannot create a Landscape, so AssetForge brings a small editor plugin. The Unreal tab shows
+whether it is loaded. **Install the plugin into the project** copies it into the project's `Plugins` folder;
+restart Unreal once. It is built for Unreal 5.8. Without it, the terrain is placed as a Nanite mesh with the
+world map as its texture.

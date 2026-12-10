@@ -188,6 +188,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
       design: L('Oyun Tasarımı', 'Game Design'),
       story: L('Hikâye Odası', 'Story Room'),
       world: L('Evren', 'World'),
+      map: L('Harita Masası', 'Map Table'),
       gamedata: L('Oyun Verisi', 'Game Data'),
       release: L('Yayın', 'Release'),
       bible: L('Proje Kitabı', 'Project Bible'),

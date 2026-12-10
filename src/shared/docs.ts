@@ -26,6 +26,7 @@ export const DOCS_PAGE: Record<string, string> = {
   design: 'guide/game/#game-design',
   story: 'guide/story/',
   world: 'guide/world/',
+  map: 'guide/map-designer/',
   gamedata: 'guide/game/#game-data',
   release: 'guide/release/',
   bible: 'guide/workshop/#4-the-project-bible',

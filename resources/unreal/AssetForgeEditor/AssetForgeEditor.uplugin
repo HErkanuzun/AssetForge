@@ -1,0 +1,24 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "AssetForge Editor Helper",
+	"Description": "Editor-only helper for AssetForge: creates and updates Landscapes from AssetForge map designs (heightmap and paint layers). Not used by the packaged game.",
+	"Category": "Editor",
+	"CreatedBy": "AssetForge",
+	"CreatedByURL": "https://github.com/HErkanuzun/AssetForge",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"EnabledByDefault": true,
+	"Modules": [
+		{
+			"Name": "AssetForgeEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": ["Win64"]
+		}
+	]
+}

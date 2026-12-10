@@ -1,0 +1,554 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Harita Masası (ana süreç): yükseklik / bölge boyası PNG'leri (maps/<id>/), içe aktarılacak görseli çözme, Unreal için
+// dışa aktarma (16 bit yükseklik, boya katmanları, dünya haritası dokusu, su / alan / arazi mesh'leri, plan JSON) ve
+// açık Unreal editörüne gönderme (ue_map.py). Landscape'i AssetForge Editor Helper eklentisi kurar; eklenti yoksa
+// istenirse Nanite arazi mesh'i konur.
+import fs from 'node:fs'
+import path from 'node:path'
+import { nativeImage } from 'electron'
+import type { MapPoi, Project } from '../../shared/types'
+import { type MapUeOptions, GROUND_LAYERS, PAINT_RES, POI_KINDS, ZONE_KINDS, asciiName, normalizeMap, stageIndex, toUe, ueLandscapeScale } from '../../shared/worldMap'
+import { analyzeMap, carveRivers, downsample, lakeBounds, layerWeights, renderView, riverSurface, sampleHeight, waterDepth, type HeightGrid } from '../../shared/mapRaster'
+import { L } from '../../shared/i18n'
+import { readPng, writePng, encodePng } from './png'
+import { gridMesh, prismMesh, ribbonMesh, writeGlb, type GlbMaterial } from './glb'
+import { runInUe, saveDirtyIn } from '../integrations/ue'
+import { resourcePath } from '../util'
+
+const ID = /^[A-Za-z0-9_-]{1,64}$/
+
+export function mapFolder(dir: string, id: string): string {
+  if (!ID.test(id)) throw new Error(L('Geçersiz harita kimliği', 'Invalid map id'))
+  return path.join(dir, 'maps', id)
+}
+
+export interface MapRasters {
+  res: number
+  /** 16 bit yükseklik (res²) ya da yoksa null */
+  height: Uint16Array | null
+  paintSize: number
+  /** Bölge boyası (paintSize²) ya da yoksa null */
+  paint: Uint8Array | null
+}
+
+export function loadMapRasters(dir: string, id: string): MapRasters {
+  const folder = mapFolder(dir, id)
+  const hf = path.join(folder, 'height.png')
+  const pf = path.join(folder, 'regions.png')
+  let height: Uint16Array | null = null
+  let res = 0
+  if (fs.existsSync(hf)) {
+    const p = readPng(hf)
+    if (p.channels !== 1 || p.width !== p.height) throw new Error(L('height.png kare ve gri olmalı', 'height.png must be square and grayscale'))
+    res = p.width
+    height = p.bits === 16 ? (p.data as Uint16Array) : Uint16Array.from(p.data, (v) => v * 257)
+  }
+  let paint: Uint8Array | null = null
+  let paintSize = PAINT_RES
+  if (fs.existsSync(pf)) {
+    const p = readPng(pf)
+    if (p.channels === 1 && p.bits === 8 && p.width === p.height) {
+      paint = p.data as Uint8Array
+      paintSize = p.width
+    }
+  }
+  return { res, height, paintSize, paint }
+}
+
+export function saveMapRasters(dir: string, id: string, res: number, height: Uint16Array | null, paint: Uint8Array | null, paintSize = PAINT_RES): void {
+  const folder = mapFolder(dir, id)
+  fs.mkdirSync(folder, { recursive: true })
+  if (height) {
+    if (!(height instanceof Uint16Array) || height.length !== res * res) throw new Error(L('Yükseklik verisi çözünürlükle uyuşmuyor', 'Height data does not match the resolution'))
+    writePng(path.join(folder, 'height.png'), res, res, 16, 1, height)
+  }
+  if (paint) {
+    if (!(paint instanceof Uint8Array) || paint.length !== paintSize * paintSize) throw new Error(L('Boya verisi boyutla uyuşmuyor', 'Paint data does not match its size'))
+    writePng(path.join(folder, 'regions.png'), paintSize, paintSize, 8, 1, paint)
+  }
+}
+
+/** Haritanın klasörünü maps/.trash/ altına taşır (silmez) */
+export function trashMap(dir: string, id: string): void {
+  const folder = mapFolder(dir, id)
+  if (!fs.existsSync(folder)) return
+  const trash = path.join(dir, 'maps', '.trash')
+  fs.mkdirSync(trash, { recursive: true })
+  fs.renameSync(folder, path.join(trash, `${id}-${Date.now()}`))
+}
+
+export interface DecodedImage {
+  width: number
+  height: number
+  /** 1 = gri, 4 = RGBA */
+  channels: 1 | 4
+  bits: 8 | 16
+  data: Uint8Array | Uint16Array
+}
+
+/**
+ * İçe aktarılacak görseli çözer: PNG (8/16 bit, gri ya da renkli), JPG / WebP / BMP (8 bit renkli), R16 / RAW (kare,
+ * küçük sonlu 16 bit). 16 bit gri PNG ve R16 yükseklik olarak, renkliler çizim harita olarak kullanılır.
+ */
+export function decodeImage(file: string): DecodedImage {
+  const ext = path.extname(file).toLowerCase()
+  if (ext === '.r16' || ext === '.raw') {
+    const b = fs.readFileSync(file)
+    const n = Math.round(Math.sqrt(b.length / 2))
+    if (n * n * 2 !== b.length) throw new Error(L('RAW dosyası kare 16 bit bir yükseklik haritası değil', 'The RAW file is not a square 16-bit heightmap'))
+    const data = new Uint16Array(n * n)
+    for (let i = 0; i < data.length; i++) data[i] = b.readUInt16LE(i * 2)
+    return { width: n, height: n, channels: 1, bits: 16, data }
+  }
+  if (ext === '.png') {
+    try {
+      const p = readPng(file)
+      if (p.channels === 1) return { width: p.width, height: p.height, channels: 1, bits: p.bits, data: p.data }
+      if (p.bits === 8) {
+        const n = p.width * p.height
+        const out = new Uint8Array(n * 4)
+        for (let i = 0; i < n; i++) {
+          const c = p.channels
+          out[i * 4] = p.data[i * c]
+          out[i * 4 + 1] = p.data[i * c + (c >= 3 ? 1 : 0)]
+          out[i * 4 + 2] = p.data[i * c + (c >= 3 ? 2 : 0)]
+          out[i * 4 + 3] = c === 4 ? p.data[i * c + 3] : c === 2 ? p.data[i * c + 1] : 255
+        }
+        return { width: p.width, height: p.height, channels: 4, bits: 8, data: out }
+      }
+    } catch {
+      /* paletli / taramalı PNG: Electron çözer */
+    }
+  }
+  const img = nativeImage.createFromPath(file)
+  if (img.isEmpty()) throw new Error(L('Görsel açılamadı', 'Could not open the image'))
+  const { width, height } = img.getSize()
+  const bgra = img.toBitmap()
+  const out = new Uint8Array(width * height * 4)
+  for (let i = 0; i < width * height; i++) {
+    out[i * 4] = bgra[i * 4 + 2]
+    out[i * 4 + 1] = bgra[i * 4 + 1]
+    out[i * 4 + 2] = bgra[i * 4]
+    out[i * 4 + 3] = bgra[i * 4 + 3]
+  }
+  // gri görünümlü 8 bit görsel (her piksel R = G = B): yükseklik olarak da kullanılabilsin diye gri döner
+  let gray = true
+  for (let i = 0; i < width * height && gray; i += 97) if (out[i * 4] !== out[i * 4 + 1] || out[i * 4 + 1] !== out[i * 4 + 2]) gray = false
+  if (gray) return { width, height, channels: 1, bits: 8, data: Uint8Array.from({ length: width * height }, (_, i) => out[i * 4]) }
+  return { width, height, channels: 4, bits: 8, data: out }
+}
+
+// ---------------------------------------------------------------------------
+// Unreal'a dışa aktarma
+
+export type { MapUeOptions }
+
+type V3 = [number, number, number]
+
+export interface UeMapPlan {
+  map: string
+  name: string
+  label: string
+  content: string
+  landscape: { heightmap: string; center: V3; scale: V3; resolution: number; layers: { name: string; file: string; color: V3 }[]; gridSize: number }
+  terrainMesh: string
+  worldMap: string
+  sizeCm: number
+  seaZ: number | null
+  lakes: { name: string; x: number; y: number; z: number; w: number; d: number }[]
+  rivers: { name: string; glb: string }[]
+  zones: { id: string; name: string; asset: string; kind: string; kindLabel: string; color: V3; minLevel: number; maxLevel: number; opensAt: string; opensAtName: string; hard: boolean; glb: string }[]
+  pois: {
+    id: string
+    label: string
+    name: string
+    kind: string
+    kindLabel: string
+    x: number
+    y: number
+    z: number
+    stage: string
+    stageName: string
+    unlocks: string
+    unlocksName: string
+    order: number
+    level: number
+    quest: string
+  }[]
+  paths: { id: string; name: string; kind: string; width: number; points: V3[] }[]
+  story: { stage: number; stageName: string; points: V3[]; ok: boolean }[]
+  options: Required<MapUeOptions>
+}
+
+const hex = (c: string): V3 => {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c)
+  return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : [1, 1, 1]
+}
+
+function contentRoot(project: Project): string {
+  const root = (project.bible?.technical as { ueContentRoot?: string } | undefined)?.ueContentRoot?.trim() || '/Game/AssetForge'
+  return root.replace(/\/+$/, '')
+}
+
+export interface ExportedMap {
+  folder: string
+  plan: UeMapPlan
+  files: string[]
+}
+
+/** Haritanın Unreal dosyalarını maps/<id>/ue/ altına yazar ve gönderim planını döndürür */
+export function exportMap(dir: string, project: Project, id: string, o: MapUeOptions = {}): ExportedMap {
+  const raw = (project.maps ?? []).find((m) => m.id === id)
+  const map = raw ? normalizeMap(raw) : null
+  if (!map) throw new Error(L('Harita bulunamadı', 'Map not found'))
+  const r = loadMapRasters(dir, id)
+  if (!r.height || r.res !== map.res)
+    throw new Error(L('Haritanın yüksekliği yok: önce bir arazi oluşturun ya da içe aktarın, sonra kaydedin.', 'The map has no heights yet: create or import a terrain first, then save.'))
+  const options: Required<MapUeOptions> = { landscape: true, meshFallback: false, water: true, zones: true, pois: true, paths: true, rebuild: true, ...o }
+  const name = asciiName(map.name, 'Map')
+  const folder = path.join(mapFolder(dir, id), 'ue')
+  fs.mkdirSync(folder, { recursive: true })
+  const files: string[] = []
+  const res = r.res
+  const base: HeightGrid = { res, h: Float32Array.from(r.height, (v) => v / 65535) }
+  const riverDepth = new Float32Array(res * res)
+  const g = carveRivers(map, base, riverDepth)
+  const water = waterDepth(map, g, riverDepth)
+  const regions = project.world?.regions ?? []
+  const biomeOf = (v: number) => regions.find((x) => x.id === map.regionIds[v - 1])?.biome
+
+  // yükseklik (16 bit)
+  const hm = path.join(folder, `${name}_Height.png`)
+  writePng(
+    hm,
+    res,
+    res,
+    16,
+    1,
+    Uint16Array.from(g.h, (v) => Math.round(Math.min(1, Math.max(0, v)) * 65535))
+  )
+  files.push(hm)
+
+  // boya katmanları
+  const weights = layerWeights(map, g, water, r.paint, r.paintSize, biomeOf)
+  const layers = weights.layers.map((l, i) => {
+    const file = path.join(folder, `${name}_${l}.png`)
+    writePng(file, res, res, 8, 1, weights.data[i])
+    files.push(file)
+    return { name: l, file, color: GROUND_LAYERS[l].color as V3 }
+  })
+
+  // dünya haritası dokusu (arayüzdeki harita ekranı ve yedek arazi mesh'i için)
+  const view = Math.min(2048, res)
+  const work = downsample(g, Math.min(res, 1025))
+  const workWater = downsampleWater(water, res, work.res)
+  const rgba = renderView({ map, g: work, water: workWater, paint: r.paint ?? undefined, paintSize: r.paintSize, biomeOf, size: view, mode: 'terrain' })
+  const rgb = new Uint8Array(view * view * 3)
+  for (let i = 0; i < view * view; i++) {
+    rgb[i * 3] = rgba[i * 4]
+    rgb[i * 3 + 1] = rgba[i * 4 + 1]
+    rgb[i * 3 + 2] = rgba[i * 4 + 2]
+  }
+  const wm = path.join(folder, `T_${name}_WorldMap.png`)
+  writePng(wm, view, view, 8, 3, rgb)
+  files.push(wm)
+
+  const scale = ueLandscapeScale(map)
+  const zeroM = scale.zeroM
+  const hAt = (x: number, y: number) => sampleHeight(g, x, y)
+  const ue = (x: number, y: number, liftCm = 0): V3 => {
+    const p = toUe(map, x, y, hAt(x, y))
+    return [round(p[0]), round(p[1]), round(p[2] + liftCm)]
+  }
+
+  // yedek arazi mesh'i (eklenti yoksa)
+  let terrainMesh = ''
+  if (options.meshFallback) {
+    const n = Math.min(res, 1025)
+    const mesh = n === res ? g : downsample(g, n)
+    const heights = Float32Array.from(mesh.h, (v) => v * map.heightM - zeroM)
+    terrainMesh = path.join(folder, `SM_${name}_Terrain.glb`)
+    writeGlb(terrainMesh, [gridMesh(`SM_${name}_Terrain`, heights, n, map.sizeM, { name: `M_${name}_Terrain`, color: [1, 1, 1, 1], roughness: 0.92, texture: encodePng(view, view, 8, 3, rgb) })])
+    files.push(terrainMesh)
+  }
+
+  // göller ve nehirler
+  const lakeGrid = downsample(g, Math.min(res, 1025))
+  const lakes = options.water
+    ? map.lakes.flatMap((lake) => {
+        const b = lakeBounds(lakeGrid, lake, map.heightM)
+        if (!b) return []
+        const pad = 0.04 * Math.max(b.x1 - b.x0, b.y1 - b.y0) + 2 / map.sizeM
+        const x0 = Math.max(0, b.x0 - pad)
+        const x1 = Math.min(1, b.x1 + pad)
+        const y0 = Math.max(0, b.y0 - pad)
+        const y1 = Math.min(1, b.y1 + pad)
+        return [
+          {
+            name: asciiName(lake.name || 'Lake', 'Lake'),
+            x: round(((x0 + x1) / 2 - 0.5) * map.sizeM * 100),
+            y: round(((y0 + y1) / 2 - 0.5) * map.sizeM * 100),
+            z: round((lake.level - zeroM) * 100),
+            w: round((x1 - x0) * map.sizeM * 100),
+            d: round((y1 - y0) * map.sizeM * 100)
+          }
+        ]
+      })
+    : []
+  const waterMat: GlbMaterial = { name: `M_${name}_River`, color: [0.06, 0.24, 0.3, 0.75], roughness: 0.05, blend: true, doubleSided: true }
+  const rivers = options.water
+    ? map.rivers.flatMap((river, i) => {
+        const line = riverSurface(map, base, river, Math.max(4, river.width / 2))
+        if (line.length < 2) return []
+        const glb = path.join(folder, `SM_${name}_River_${i + 1}.glb`)
+        writeGlb(glb, [
+          ribbonMesh(
+            `SM_${name}_River_${i + 1}`,
+            line.map((p) => [(p.x - 0.5) * map.sizeM, p.surfaceM - zeroM, (p.y - 0.5) * map.sizeM]),
+            river.width * 1.15,
+            waterMat
+          )
+        ])
+        files.push(glb)
+        return [{ name: asciiName(river.name || `River${i + 1}`, 'River'), glb }]
+      })
+    : []
+
+  // oynanış alanları: taban çokgeni üzerinde, arazinin altından tepesinin üstüne prizma
+  const zones = options.zones
+    ? map.zones.flatMap((z, i) => {
+        if (z.points.length < 3) return []
+        let lo = Infinity
+        let hi = -Infinity
+        const probe = [...z.points]
+        const n = 24
+        let x0 = 1
+        let y0 = 1
+        let x1 = 0
+        let y1 = 0
+        for (const p of z.points) {
+          x0 = Math.min(x0, p.x)
+          y0 = Math.min(y0, p.y)
+          x1 = Math.max(x1, p.x)
+          y1 = Math.max(y1, p.y)
+        }
+        for (let yy = 0; yy <= n; yy++) for (let xx = 0; xx <= n; xx++) probe.push({ x: x0 + ((x1 - x0) * xx) / n, y: y0 + ((y1 - y0) * yy) / n })
+        for (const p of probe) {
+          const h = hAt(p.x, p.y) * map.heightM - zeroM
+          lo = Math.min(lo, h)
+          hi = Math.max(hi, h)
+        }
+        const asset = `SM_${name}_Zone_${String(i + 1).padStart(2, '0')}`
+        const glb = path.join(folder, `${asset}.glb`)
+        const c = hex(ZONE_KINDS[z.kind].color)
+        writeGlb(glb, [
+          prismMesh(
+            asset,
+            z.points.map((p) => [(p.x - 0.5) * map.sizeM, (p.y - 0.5) * map.sizeM]),
+            lo - 30,
+            hi + 120,
+            { name: `M_${name}_Zone_${z.kind}`, color: [c[0], c[1], c[2], 0.25], blend: true, doubleSided: true }
+          )
+        ])
+        files.push(glb)
+        const st = z.opensAt ? map.stages[stageIndex(map, z.opensAt)] : undefined
+        return [
+          {
+            id: z.id,
+            name: z.name || `${ZONE_KINDS[z.kind].label} ${i + 1}`,
+            asset,
+            kind: z.kind,
+            kindLabel: ZONE_KINDS[z.kind].label,
+            color: c,
+            minLevel: z.minLevel,
+            maxLevel: z.maxLevel,
+            opensAt: z.opensAt,
+            opensAtName: st?.name ?? '',
+            hard: z.hard,
+            glb
+          }
+        ]
+      })
+    : []
+
+  const stageName = (sid: string | undefined) => (sid ? (map.stages.find((s) => s.id === sid)?.name ?? '') : '')
+  const pois = options.pois
+    ? map.pois.map((p: MapPoi, i) => {
+        const [x, y, z] = ue(p.x, p.y, 50)
+        return {
+          id: p.id,
+          label: `${String(i + 1).padStart(2, '0')} ${p.name || POI_KINDS[p.kind].label}`,
+          name: p.name || POI_KINDS[p.kind].label,
+          kind: p.kind,
+          kindLabel: POI_KINDS[p.kind].label,
+          x,
+          y,
+          z,
+          stage: p.stage,
+          stageName: stageName(p.stage),
+          unlocks: p.unlocks ?? '',
+          unlocksName: stageName(p.unlocks),
+          order: p.order ?? 0,
+          level: p.level ?? 0,
+          quest: p.quest ?? ''
+        }
+      })
+    : []
+  const paths = options.paths
+    ? map.paths.filter((p) => p.points.length >= 2).map((p) => ({ id: p.id, name: p.name, kind: p.kind, width: p.width, points: p.points.map((q) => ue(q.x, q.y, 100)) }))
+    : []
+
+  // hikâye yolu: denetimin bulduğu ayaklar
+  const nav = downsample(g, 161)
+  const report = analyzeMap(map, nav, downsampleWater(water, res, nav.res))
+  const story = options.paths
+    ? report.legs.map((leg) => ({ stage: leg.stage, stageName: map.stages[leg.stage]?.name ?? '', points: densify(leg.points, 40 / map.sizeM).map((q) => ue(q.x, q.y, 150)), ok: leg.ok }))
+    : []
+
+  const content = `${contentRoot(project)}/Maps/${name}`
+  const plan: UeMapPlan = {
+    map: map.id,
+    name,
+    label: map.name,
+    content,
+    landscape: {
+      heightmap: hm,
+      center: [0, 0, round(scale.locationZCm)],
+      scale: [round(scale.scaleXyCm, 4), round(scale.scaleXyCm, 4), round(scale.scaleZ, 4)],
+      resolution: res,
+      layers,
+      gridSize: 2
+    },
+    terrainMesh,
+    worldMap: wm,
+    sizeCm: map.sizeM * 100,
+    seaZ: options.water && map.seaM !== undefined ? 0 : null,
+    lakes,
+    rivers,
+    zones,
+    pois,
+    paths,
+    story,
+    options
+  }
+  const planFile = path.join(folder, `${name}_map.json`)
+  fs.writeFileSync(planFile, JSON.stringify(plan, null, 1))
+  files.push(planFile)
+  return { folder, plan, files }
+}
+
+function round(v: number, digits = 1): number {
+  const k = 10 ** digits
+  return Math.round(v * k) / k
+}
+
+function downsampleWater(w: Float32Array, res: number, n: number): Float32Array {
+  if (n >= res) return w
+  const out = new Float32Array(n * n)
+  const s = (res - 1) / (n - 1)
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out[y * n + x] = w[Math.round(y * s) * res + Math.round(x * s)]
+  return out
+}
+
+/** Çizgiyi en çok step aralıklı noktalara böler (spline arazinin üstünde kalsın) */
+function densify(line: { x: number; y: number }[], step: number): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = []
+  for (let i = 0; i < line.length; i++) {
+    if (i === 0) {
+      out.push(line[0])
+      continue
+    }
+    const a = line[i - 1]
+    const b = line[i]
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step))
+    for (let k = 1; k <= n; k++) out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n })
+  }
+  return out
+}
+
+export interface MapUeResult {
+  notes: string[]
+  errors: string[]
+  landscape: string
+  helper: boolean
+  actors: number
+  folder: string
+  via: 'remote' | 'mcp'
+}
+
+/** Haritayı açık Unreal seviyesine kurar (seviyeyi kaydetmez; asset'ler kaydedilir) */
+export async function sendMapToUe(dir: string, project: Project, id: string, o: MapUeOptions = {}): Promise<MapUeResult> {
+  const ex = exportMap(dir, project, id, o)
+  const b64 = Buffer.from(JSON.stringify(ex.plan), 'utf8').toString('base64')
+  const script = `import base64, json\nMP = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_map.py'), 'utf8')
+  const r = await runInUe(script, 30 * 60 * 1000)
+  const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+  if (!line) throw new Error(r.result || r.output.slice(-600) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
+  const out = JSON.parse(line.slice(13)) as Omit<MapUeResult, 'folder' | 'via'>
+  await saveDirtyIn([ex.plan.content, `${ex.plan.content}/Layers`]).catch(() => [])
+  return { ...out, folder: ex.folder, via: r.via }
+}
+
+// ---------------------------------------------------------------------------
+// AssetForge Editor Helper (Unreal eklentisi)
+
+export interface HelperStatus {
+  /** Açık editörde yüklü mü */
+  loaded: boolean
+  version: number
+  /** Açık projenin .uproject yolu ('' = editör yok) */
+  project: string
+  /** Eklenti klasörü projede var mı (yeniden başlatma bekliyor olabilir) */
+  inProject: boolean
+  engine: string
+}
+
+const HELPER = 'AssetForgeEditor'
+
+export async function helperStatus(): Promise<HelperStatus> {
+  const code = [
+    'import json, unreal',
+    'v = 0',
+    'try:',
+    '    v = int(unreal.AFLandscapeLibrary.get_helper_version())',
+    'except Exception:',
+    '    v = 0',
+    'p = unreal.Paths.convert_relative_path_to_full(unreal.Paths.get_project_file_path())',
+    'print("FORGE_RESULT " + json.dumps({"version": v, "project": p, "engine": unreal.SystemLibrary.get_engine_version()}))'
+  ].join('\n')
+  const r = await runInUe(code, 60_000)
+  const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+  if (!line) throw new Error(r.result || L('Unreal yanıt vermedi', 'Unreal did not answer'))
+  const d = JSON.parse(line.slice(13)) as { version: number; project: string; engine: string }
+  const projDir = d.project ? path.dirname(d.project) : ''
+  return {
+    loaded: d.version > 0,
+    version: d.version,
+    project: d.project,
+    inProject: !!projDir && fs.existsSync(path.join(projDir, 'Plugins', HELPER, `${HELPER}.uplugin`)),
+    engine: d.engine
+  }
+}
+
+/** Eklentiyi açık projenin Plugins/ klasörüne kopyalar; editör yeniden başlatılınca yüklenir */
+export async function installHelper(): Promise<{ project: string; folder: string; prebuilt: boolean }> {
+  const st = await helperStatus()
+  if (!st.project) throw new Error(L('Açık Unreal projesi bulunamadı', 'No open Unreal project found'))
+  const src = resourcePath('unreal', HELPER)
+  if (!fs.existsSync(path.join(src, `${HELPER}.uplugin`))) throw new Error(L('Eklenti dosyaları bulunamadı', 'The plugin files are missing'))
+  const dest = path.join(path.dirname(st.project), 'Plugins', HELPER)
+  copyDir(src, dest)
+  const prebuilt = fs.existsSync(path.join(dest, 'Binaries', 'Win64', `UnrealEditor-${HELPER}.dll`))
+  return { project: st.project, folder: dest, prebuilt }
+}
+
+function copyDir(src: string, dest: string): void {
+  fs.mkdirSync(dest, { recursive: true })
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    if (e.name === 'Intermediate') continue
+    const s = path.join(src, e.name)
+    const d = path.join(dest, e.name)
+    if (e.isDirectory()) copyDir(s, d)
+    else fs.copyFileSync(s, d)
+  }
+}

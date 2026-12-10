@@ -38,6 +38,7 @@ export const NAV = [
       'guide/pixel-studio.md',
       'guide/external-tools.md',
       'guide/world.md',
+      'guide/map-designer.md',
       'guide/game.md',
       'guide/story.md',
       'guide/release.md'

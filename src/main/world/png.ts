@@ -73,3 +73,57 @@ export function readPng(file: string): PngData {
   for (let i = 0; i < out.length; i++) out[i] = px.readUInt16BE(i * 2)
   return { width, height, bits: 16, channels, data: out }
 }
+
+const CRC = (() => {
+  const t = new Uint32Array(256)
+  for (let n = 0; n < 256; n++) {
+    let c = n
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+    t[n] = c >>> 0
+  }
+  return t
+})()
+
+function crc(buf: Buffer): number {
+  let c = 0xffffffff
+  for (let i = 0; i < buf.length; i++) c = CRC[(c ^ buf[i]) & 0xff] ^ (c >>> 8)
+  return (c ^ 0xffffffff) >>> 0
+}
+
+function chunk(type: string, body: Buffer): Buffer {
+  const head = Buffer.alloc(8)
+  head.writeUInt32BE(body.length, 0)
+  head.write(type, 4, 'latin1')
+  const tail = Buffer.alloc(4)
+  tail.writeUInt32BE(crc(Buffer.concat([head.subarray(4), body])), 0)
+  return Buffer.concat([head, body, tail])
+}
+
+/** PNG kodlayıcı: gri / RGB / RGBA, 8 ya da 16 bit (16 bit değerler 0-65535) */
+export function encodePng(width: number, height: number, bits: 8 | 16, channels: 1 | 3 | 4, data: ArrayLike<number>, level = 4): Buffer {
+  const ctype = channels === 1 ? 0 : channels === 3 ? 2 : 6
+  const bpp = (channels * bits) / 8
+  const stride = width * bpp
+  if (data.length !== width * height * channels) throw new Error(L('PNG verisi boyutla uyuşmuyor', 'PNG data does not match its size'))
+  const raw = Buffer.alloc((stride + 1) * height)
+  for (let y = 0; y < height; y++) {
+    const o = y * (stride + 1)
+    raw[o] = 0
+    const row = y * width * channels
+    if (bits === 8) for (let i = 0; i < width * channels; i++) raw[o + 1 + i] = data[row + i]
+    else for (let i = 0; i < width * channels; i++) raw.writeUInt16BE(Math.max(0, Math.min(65535, data[row + i] | 0)), o + 1 + i * 2)
+  }
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(width, 0)
+  ihdr.writeUInt32BE(height, 4)
+  ihdr[8] = bits
+  ihdr[9] = ctype
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level })), chunk('IEND', Buffer.alloc(0))])
+}
+
+/** PNG'yi yarım kalmadan yazar (geçici dosya + yeniden adlandırma) */
+export function writePng(file: string, width: number, height: number, bits: 8 | 16, channels: 1 | 3 | 4, data: ArrayLike<number>): void {
+  const tmp = `${file}.forge-tmp`
+  fs.writeFileSync(tmp, encodePng(width, height, bits, channels, data))
+  fs.renameSync(tmp, file)
+}

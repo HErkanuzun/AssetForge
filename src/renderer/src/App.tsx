@@ -44,6 +44,7 @@ const PAGE_LOADERS = {
   UiStudioPage: () => import('./pages/UiStudioPage'),
   PixelPage: () => import('./pages/PixelPage'),
   WorldPage: () => import('./pages/WorldPage'),
+  MapPage: () => import('./pages/MapPage'),
   GameDataPage: () => import('./pages/GameDataPage'),
   ReleasePage: () => import('./pages/ReleasePage'),
   JobsPage: () => import('./pages/JobsPage'),
@@ -62,6 +63,7 @@ const MusicPage = lazy(PAGE_LOADERS.MusicPage)
 const UiStudioPage = lazy(PAGE_LOADERS.UiStudioPage)
 const PixelPage = lazy(PAGE_LOADERS.PixelPage)
 const WorldPage = lazy(PAGE_LOADERS.WorldPage)
+const MapPage = lazy(PAGE_LOADERS.MapPage)
 const GameDataPage = lazy(PAGE_LOADERS.GameDataPage)
 const ReleasePage = lazy(PAGE_LOADERS.ReleasePage)
 const JobsPage = lazy(PAGE_LOADERS.JobsPage)
@@ -75,7 +77,25 @@ function preloadPages() {
 const ROLE_LABEL: Record<WebRole, string> = { owner: L('Sahip', 'Owner'), editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
 
 export type Page =
-  'home' | 'library' | 'anim' | 'sound' | 'texture' | 'vfx' | 'music' | 'uistudio' | 'pixel' | 'pipeline' | 'jobs' | 'design' | 'story' | 'world' | 'gamedata' | 'release' | 'bible' | 'settings'
+  | 'home'
+  | 'library'
+  | 'anim'
+  | 'sound'
+  | 'texture'
+  | 'vfx'
+  | 'music'
+  | 'uistudio'
+  | 'pixel'
+  | 'pipeline'
+  | 'jobs'
+  | 'design'
+  | 'story'
+  | 'world'
+  | 'map'
+  | 'gamedata'
+  | 'release'
+  | 'bible'
+  | 'settings'
 
 interface Nav {
   page: Page
@@ -108,6 +128,7 @@ const TITLES: Record<Page, string> = {
   design: L('Oyun Tasarımı', 'Game Design'),
   story: L('Hikâye Odası', 'Story Room'),
   world: L('Evren', 'World'),
+  map: L('Harita Masası', 'Map Table'),
   gamedata: L('Oyun Verisi', 'Game Data'),
   release: L('Yayın', 'Release'),
   bible: L('Proje Kitabı', 'Project Bible'),
@@ -463,6 +484,8 @@ export default function App() {
           <StoryPage />
         ) : page === 'world' ? (
           <WorldPage />
+        ) : page === 'map' ? (
+          <MapPage />
         ) : page === 'gamedata' ? (
           <GameDataPage />
         ) : page === 'release' ? (

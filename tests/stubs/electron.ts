@@ -31,8 +31,11 @@ export const clipboard = {
 
 export const shell = { openExternal: async (_url: string) => undefined }
 
+/** Görsel çözme testlerde yok: boş görsel */
+export const nativeImage = { createFromPath: (_file: string) => ({ isEmpty: () => true, getSize: () => ({ width: 0, height: 0 }), toBitmap: () => Buffer.alloc(0) }) }
+
 export const Menu = {
   buildFromTemplate: (template: unknown[]) => ({ items: template, popup: (_o?: unknown) => undefined })
 }
 
-export default { app, safeStorage, clipboard, shell, Menu }
+export default { app, safeStorage, clipboard, shell, Menu, nativeImage }

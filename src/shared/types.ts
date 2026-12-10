@@ -258,6 +258,8 @@ export interface Project {
   design?: GameDesign
   /** Evren Kitabı: fraksiyonlar ve bölgeler */
   world?: World
+  /** Harita Masası: oyun haritaları (yükseklik ve bölge boyası maps/<id>/ altında PNG) */
+  maps?: WorldMap[]
   /** Oyun verisi: eşyalar, düşmanlar, görevler, diyalog */
   gameData?: GameData
   /** Yayın: Unreal projesi, sürüm, mağaza kimlikleri, mağaza görselleri */
@@ -900,6 +902,121 @@ export interface Region {
 export interface World {
   factions: Faction[]
   regions: Region[]
+}
+
+// ---------------------------------------------------------------------------
+// Harita Masası: yükseklik, su, bölge boyası, oynanış alanları, önemli noktalar, yollar
+// Konumlar 0-1 arası (x doğuya / görselin sağına, y güneye / görselin altına); Unreal'da x → +X, y → +Y.
+
+export interface MapPoint {
+  x: number
+  y: number
+}
+
+/** Hikâye aşaması: alanların açıldığı, noktaların ait olduğu sıra (ör. perdeler) */
+export interface MapStage {
+  id: string
+  name: string
+  /** Oyun Tasarımı'ndaki perde (StoryAct.id) */
+  actId?: string
+  note?: string
+}
+
+export type MapZoneKind = 'open' | 'story' | 'level' | 'safe' | 'danger' | 'blocked'
+
+/** Oynanış alanı (çokgen): seviye aralığı, hangi aşamada açıldığı, kilitliyken geçilip geçilemeyeceği */
+export interface MapZone {
+  id: string
+  name: string
+  kind: MapZoneKind
+  points: MapPoint[]
+  /** Önerilen en düşük / en yüksek oyuncu seviyesi (0 = yok) */
+  minLevel: number
+  maxLevel: number
+  /** Açıldığı aşama (MapStage.id; '' = baştan açık) */
+  opensAt: string
+  /** Açılana kadar görünmez duvar (yoksa yalnız uyarı) */
+  hard: boolean
+  note: string
+}
+
+export type MapPoiKind = 'spawn' | 'story' | 'breaking' | 'quest' | 'npc' | 'settlement' | 'camp' | 'dungeon' | 'boss' | 'landmark' | 'vista' | 'travel' | 'resource' | 'secret'
+
+export interface MapPoi {
+  id: string
+  name: string
+  kind: MapPoiKind
+  x: number
+  y: number
+  /** Hikâyede ait olduğu aşama (MapStage.id; '' = herhangi) */
+  stage: string
+  /** Kırılma noktası: ulaşılınca açtığı aşama (MapStage.id) */
+  unlocks?: string
+  /** Aşama içindeki hikâye sırası (küçük önce) */
+  order?: number
+  /** Önerilen seviye (0 = yok) */
+  level?: number
+  /** Bağlı görev (GameQuest.id) */
+  quest?: string
+  /** Bağlı hikâye bölümü (StoryChapter.id) */
+  chapter?: string
+  /** NPC: karakter (StoryCharacter.id) ya da diyalogdaki konuşmacı adı */
+  npc?: string
+  note: string
+}
+
+export interface MapPath {
+  id: string
+  name: string
+  kind: 'road' | 'trail'
+  points: MapPoint[]
+  /** Genişlik (m) */
+  width: number
+}
+
+export interface MapRiver {
+  id: string
+  name: string
+  points: MapPoint[]
+  /** Genişlik ve derinlik (m) */
+  width: number
+  depth: number
+}
+
+/** Göl: tohum noktasından su seviyesinin altında kalan çukur dolar */
+export interface MapLake {
+  id: string
+  name: string
+  x: number
+  y: number
+  /** Su yüzeyi (m, haritanın en alçak noktasına göre) */
+  level: number
+}
+
+export interface WorldMap {
+  id: string
+  name: string
+  /** Kenar uzunluğu (m) */
+  sizeM: number
+  /** Yükseklik aralığı (m): 0 en alçak, 1 en yüksek nokta */
+  heightM: number
+  /** Yükseklik haritası çözünürlüğü (Unreal Landscape: 505, 1009, 2017, 4033, 8129) */
+  res: number
+  /** Deniz seviyesi (m, en alçak noktaya göre); yoksa deniz yok */
+  seaM?: number
+  /** Bölge boyasındaki bölgeler: boya değeri i (1..n) → regionIds[i - 1] (Region.id); 0 = boyanmamış */
+  regionIds: string[]
+  stages: MapStage[]
+  zones: MapZone[]
+  pois: MapPoi[]
+  paths: MapPath[]
+  rivers: MapRiver[]
+  lakes: MapLake[]
+  /** İçe aktarılan kaynak görsel (proje klasörüne göre) */
+  source?: string
+  /** Son Unreal aktarımı */
+  ue?: { at: number; folder: string; landscape?: string }
+  updatedAt?: number
 }
 
 // ---------------------------------------------------------------------------

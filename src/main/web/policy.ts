@@ -39,7 +39,9 @@ const VIEW = new Set([
   'release:images',
   'release:trailer:running',
   'release:trailer:sounds',
-  'quality:ledger'
+  'quality:ledger',
+  'map:load',
+  'map:helper'
 ])
 
 const EDIT = new Set([
@@ -93,7 +95,10 @@ const EDIT = new Set([
   'release:shots',
   'release:trailer',
   'release:trailer:cancel',
-  'world:scatter'
+  'world:scatter',
+  'map:save',
+  'map:export',
+  'map:ue'
 ])
 
 export function allowed(role: WebRole, channel: string): boolean {
