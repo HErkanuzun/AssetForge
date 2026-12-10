@@ -427,7 +427,7 @@ function createWindow(): void {
     // Launcher görünümü: çerçevesiz, Windows pencere düğmeleri üst şeride bindirilir
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#00000000', symbolColor: '#c9cdd6', height: 40 },
-    icon: path.join(__dirname, '../../build/icon.png'),
+    icon: appIcon(),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -1165,10 +1165,15 @@ function updateTray(): void {
   tray?.setToolTip(webRunning() ? `AssetForge — web sunucusu açık (${webUrls()[0]})` : 'AssetForge')
 }
 
+/** Uygulama simgesi (PNG): kurulu uygulamada resources/icon.png (package.json extraResources), geliştirmede build/icon.png */
+function appIcon(): string {
+  return app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(app.getAppPath(), 'build', 'icon.png')
+}
+
 /** Pencere yokken uygulamanın yaşadığını gösteren bildirim alanı simgesi */
 function ensureTray(): void {
   if (tray) return updateTray()
-  const png = path.join(__dirname, '../../build/icon.png')
+  const png = appIcon()
   const make = (img: Electron.NativeImage) => {
     if (tray) return
     tray = new Tray(img.resize({ width: 16, height: 16 }))

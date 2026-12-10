@@ -159,8 +159,15 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
 
   return (
     <div className="model-viewer">
-      <div ref={host} style={{ height, borderRadius: 10, overflow: 'hidden', background: 'radial-gradient(circle at 50% 40%, #1d2130, #0b0d13)' }}>
-        {noGl && <NoWebGL height={height} compact />}
+      <div style={{ position: 'relative' }}>
+        <div ref={host} style={{ height, borderRadius: 10, overflow: 'hidden', background: 'radial-gradient(circle at 50% 40%, #1d2130, #0b0d13)' }}>
+          {noGl && <NoWebGL height={height} compact />}
+        </div>
+        {!info && !err && !noGl && (
+          <div className="mv-loading" role="status">
+            <span className="spinner" /> {L('Model yükleniyor…', 'Loading the model…')}
+          </div>
+        )}
       </div>
       <div className="row wrap small" style={{ gap: 8, marginTop: 6, alignItems: 'center' }}>
         <div className="seg">

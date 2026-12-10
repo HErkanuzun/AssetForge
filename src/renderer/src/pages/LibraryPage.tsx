@@ -27,7 +27,9 @@ const STATUS_COLOR: Record<string, string> = {
   Brief: 'var(--accent2)',
   Taslak: 'var(--accent2)',
   Üretiliyor: 'var(--accent)',
-  Hata: 'var(--err)'
+  Sırada: 'var(--muted)',
+  Hata: 'var(--err)',
+  Başarısız: 'var(--err)'
 }
 
 export default function LibraryPage() {

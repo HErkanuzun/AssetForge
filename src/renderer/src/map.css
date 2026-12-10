@@ -436,6 +436,10 @@
   flex-direction: column;
   gap: 10px;
 }
+/* sütun kayarken öğeler büzülmesin (düğmeler ince şeride dönüyordu) */
+.map-panel > * {
+  flex-shrink: 0;
+}
 .map-panel .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -157,6 +157,11 @@ export function Sidebar(props: {
       window.clearTimeout(t)
     }
   }, [closed, narrow])
+  // Açık sayfa menüde hep görünsün: kısa pencerede menü kayıyorsa seçili öğeye kaydır
+  useEffect(() => {
+    const el = navRef.current?.querySelector<HTMLElement>('.side-item.active')
+    el?.scrollIntoView({ block: 'nearest' })
+  }, [props.page, narrow])
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {

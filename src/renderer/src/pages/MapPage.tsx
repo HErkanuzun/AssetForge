@@ -127,6 +127,23 @@ export default function MapPage() {
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const viewport = useRef<HTMLDivElement>(null)
   const stageEl = useRef<HTMLDivElement>(null)
+  // Sığdırılmış görünüm: harita görüş alanının ortasında; kullanıcı kaydırıp yakınlaştırana dek pencere boyutu değişince de ortalanır
+  const fitted = useRef(true)
+  const fitView = useCallback(() => {
+    const vp = viewport.current
+    const st = stageEl.current
+    fitted.current = true
+    setZoom(1)
+    setPan({ x: vp && st ? Math.max(0, (vp.clientWidth - st.offsetWidth) / 2) : 0, y: vp && st ? Math.max(0, (vp.clientHeight - st.offsetHeight) / 2) : 0 })
+  }, [])
+  const [viewportOn, setViewportOn] = useState(false)
+  useEffect(() => {
+    const vp = viewport.current
+    if (!vp) return
+    const ro = new ResizeObserver(() => fitted.current && fitView())
+    ro.observe(vp)
+    return () => ro.disconnect()
+  }, [fitView, viewportOn])
   const canvas = useRef<HTMLCanvasElement>(null)
   const reachCanvas = useRef<HTMLCanvasElement>(null)
   const image3d = useRef<HTMLCanvasElement | null>(null)
@@ -327,6 +344,7 @@ export default function MapPage() {
     if (!vp || !st) return
     const base = st.offsetWidth
     const z = 2.4
+    fitted.current = false
     setZoom(z)
     setPan((cur) => {
       const tx = vp.width / 2 - p.x * base * z
@@ -404,6 +422,7 @@ export default function MapPage() {
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     if (e.button === 1 || e.button === 2 || spaceDown.current) {
       drag.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y }
+      fitted.current = false
       return
     }
     if (e.button !== 0 || readOnly) return
@@ -518,6 +537,7 @@ export default function MapPage() {
     const cx = e.clientX - vp.left
     const cy = e.clientY - vp.top
     const nz = Math.min(16, Math.max(0.5, zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)))
+    fitted.current = false
     setPan({ x: cx - ((cx - pan.x) * nz) / zoom, y: cy - ((cy - pan.y) * nz) / zoom })
     setZoom(nz)
   }
@@ -777,8 +797,7 @@ export default function MapPage() {
     }
     setProposal({ by, usd, note: pl.note, result: r.map, added: r.added, stages: renamed })
     setShow((x) => ({ ...x, pois: true, labels: true }))
-    setZoom(1)
-    setPan({ x: 0, y: 0 })
+    fitView()
   }
   const ghosts = proposal ? proposal.result.pois.filter((p) => !map.pois.some((q) => q.id === p.id)) : []
 
@@ -801,6 +820,7 @@ export default function MapPage() {
     if (!vp || !st) return
     const base = st.offsetWidth
     const z = Math.max(zoom, 2)
+    fitted.current = false
     setZoom(z)
     setPan({ x: vp.width / 2 - p.x * base * z, y: vp.height / 2 - p.y * base * z })
   }
@@ -830,9 +850,9 @@ export default function MapPage() {
         <span className="map-top-grow" />
         <Select value={mode} onChange={(v) => setMode(v as ViewMode)} options={VIEW_MODES} />
         <button className={`btn small ${show3d ? 'primary' : 'ghost'}`} onClick={() => setShow3d((v) => !v)}>
-          <Icon name="cube" size={14} /> 3B
+          <Icon name="cube" size={14} /> {L('3B', '3D')}
         </button>
-        <button className="btn ghost small" onClick={() => (setZoom(1), setPan({ x: 0, y: 0 }))} title={L('Sığdır', 'Fit')}>
+        <button className="btn ghost small" onClick={fitView} title={L('Sığdır', 'Fit')}>
           <Icon name="shrink" size={14} />
         </button>
       </div>
@@ -951,7 +971,10 @@ export default function MapPage() {
             <MapPreview3D map={map} grid={session.current!.g} image={image3d.current} version={version} height={undefined} />
           ) : (
             <div
-              ref={viewport}
+              ref={(el) => {
+                viewport.current = el
+                if (!!el !== viewportOn) setViewportOn(!!el)
+              }}
               className={`map-viewport tool-${tool}`}
               onPointerDown={onDown}
               onPointerMove={onMove}

@@ -287,16 +287,23 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
   const slot = scene ? CENTER_SLOTS[scene.set] : undefined
   const cpFile = (slot && models.find((m) => m.assetId === scene?.centerpiece)?.file) || ''
   const [cpErr, setCpErr] = useState('')
+  const [cpLoading, setCpLoading] = useState(false)
   useEffect(() => {
     const x = three.current
     setCpErr('')
+    setCpLoading(false)
     if (!x || !x.set || !slot || !cpFile) return
+    setCpLoading(true)
     const hero = slot.replaces ? x.set.hero : undefined
+    // setin kendi aracı model yüklenirken görünüp sonra birden değişmesin
+    showObj(hero, false)
     let dead = false
     let holder: THREE.Group | null = null
+    let raf = 0
     loadModel(forgeUrl(cpFile), cpFile.split('.').pop()!.toLowerCase())
       .then((obj) => {
         if (dead) return disposeObj(obj)
+        setCpLoading(false)
         const box = new THREE.Box3().setFromObject(obj)
         const sz = box.getSize(new THREE.Vector3())
         const c = box.getCenter(new THREE.Vector3())
@@ -312,12 +319,35 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
         holder.position.set(...slot.pos)
         holder.rotation.y = slot.yaw
         x.scene.add(holder)
-        if (hero) hero.visible = false
+        // yumuşak beliriş: malzemeler saydamdan tama, model hafifçe yükselerek yerine oturur
+        const mats: { m: THREE.Material; o: number; t: boolean }[] = []
+        obj.traverse((o) => {
+          const m = (o as THREE.Mesh).material
+          for (const mm of Array.isArray(m) ? m : m ? [m] : []) mats.push({ m: mm, o: mm.opacity, t: mm.transparent })
+        })
+        for (const q of mats) q.m.transparent = true
+        const h = holder
+        const t0 = performance.now()
+        const step = () => {
+          const k = Math.min(1, (performance.now() - t0) / 700)
+          const e = 1 - (1 - k) ** 3
+          for (const q of mats) q.m.opacity = q.o * e
+          h.position.y = slot.pos[1] - 0.3 * (1 - e)
+          if (k < 1) raf = requestAnimationFrame(step)
+          else for (const q of mats) q.m.transparent = q.t
+        }
+        step()
       })
-      .catch((e: unknown) => !dead && setCpErr(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => {
+        if (dead) return
+        setCpLoading(false)
+        showObj(hero, true)
+        setCpErr(e instanceof Error ? e.message : String(e))
+      })
     return () => {
       dead = true
-      if (hero) hero.visible = true
+      cancelAnimationFrame(raf)
+      showObj(hero, true)
       if (holder) {
         x.scene.remove(holder)
         disposeObj(holder)
@@ -515,6 +545,7 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
   const style = { ...skinVars(t, skin), '--mss-ms': `${shot?.ms ?? 600}ms` } as CSSProperties
   const side = shot?.side ?? 'left'
   const isMain = curId === first
+  const pitch = (p.design?.pitch ?? '').trim()
   return (
     <div className="mss">
       <div className="mss-main">
@@ -522,10 +553,15 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
           <div ref={host} className="mss-canvas" />
           {noGl && <NoWebGL height={360} />}
           <div ref={fadeEl} className="mss-fade" />
+          {cpLoading && (
+            <div className="mss-loading" role="status">
+              <span className="spinner" /> {L('Model yükleniyor…', 'Loading the model…')}
+            </div>
+          )}
           {!free && sp && (
             <div key={curId} className={`mss-menu side-${side}`}>
               <h2 className="uip-title">{isMain ? props.title : sp.title}</h2>
-              {isMain && <p className="uip-sub">{sp.name}</p>}
+              {isMain && pitch && <p className="uip-sub mss-pitch">{pitch}</p>}
               <div className="mss-buttons">
                 {buttons.map((w, i) => (
                   <UiBtn
@@ -766,6 +802,11 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
       </aside>
     </div>
   )
+}
+
+/** Setin kendi nesnesini gösterir / gizler (odaktaki model onun yerine geçerken) */
+function showObj(o: THREE.Object3D | undefined, v: boolean): void {
+  if (o) o.visible = v
 }
 
 /** Yüklenen modelin geometri, malzeme ve dokularını bırakır */

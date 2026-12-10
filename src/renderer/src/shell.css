@@ -71,9 +71,9 @@
 }
 .side-more {
   position: absolute;
-  left: 50%;
+  right: 14px;
   bottom: 4px;
-  transform: translateX(-50%) rotate(90deg);
+  transform: rotate(90deg);
   width: 26px;
   height: 26px;
   display: grid;
@@ -584,5 +584,52 @@
   }
   .side-group + .side-group {
     margin-top: 4px;
+  }
+}
+/* 900 px civarı (dizüstü): bütün menü kaydırmadan sığsın */
+@media (max-height: 940px) {
+  .side-head {
+    padding: 8px 12px 4px;
+  }
+  .side-item {
+    height: 29px;
+  }
+  .side-gh {
+    height: 20px;
+  }
+  .side-foot {
+    gap: 2px;
+    padding: 6px 10px 8px;
+  }
+  .side-proj {
+    padding: 6px 10px;
+  }
+  .side-collapse {
+    height: 26px;
+  }
+}
+/* 768 px (küçük dizüstü): bir kademe daha */
+@media (max-height: 800px) {
+  .side-head {
+    padding: 6px 12px 2px;
+  }
+  .side-brand small {
+    display: none;
+  }
+  .side-scroll {
+    padding-bottom: 4px;
+  }
+  .side-item {
+    height: 25px;
+    font-size: 12.5px;
+  }
+  .side-gh {
+    height: 18px;
+  }
+  .side-group + .side-group {
+    margin-top: 2px;
+  }
+  .side-collapse {
+    height: 24px;
   }
 }

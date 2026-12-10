@@ -2355,3 +2355,15 @@ ul.remote-jobs {
     padding: 28px 22px;
   }
 }
+/* 3B önizleme: büyük model yüklenirken alan boş kalmasın */
+.mv-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+  pointer-events: none;
+}

@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **Pipelines open readable:** a long pipeline used to be shrunk until its nodes' text was unreadable. It now opens at a readable size starting from its first node; the minimap and **Fit everything** show the whole of it.
+- **The Map Table centers the map** in its view, and keeps it centered when the window or the side panel changes size, until you pan or zoom.
+- **The title screen of the scene menu shows your game's pitch** under its name, from Game Design, instead of the screen's own name.
+- **3D previews show that a model is loading:** the Jobs page and the scene menu's centerpiece show a loading indicator for large models, and the set's own craft no longer appears for a moment before your model fades in.
+
+### Fixed
+- The sidebar did not fit windows under about 940 px tall: the open page could end up hidden under the bottom bar. The sidebar is now more compact in short windows, and scrolls to the open page.
+- On the Map Table, the panel's **Regenerate** button was squashed into a thin line when the panel was short.
+- Library cards showed the **Queued** and **Error** statuses in Turkish when the app was in English; the Map Table's **3D** button did the same.
+- The installed app's window and tray had no icon.
+
 ## [0.63.0] - 2026-12-10
 
 ### Added

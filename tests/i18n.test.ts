@@ -73,6 +73,8 @@ describe('metin yardımcıları', () => {
     setLang('en')
     expect(statusLabel('Üretildi')).toBe('Generated')
     expect(statusLabel('Bekliyor')).toBe('Pending')
+    expect(statusLabel('Sırada')).toBe('Queued')
+    expect(statusLabel('Hata')).toBe('Error')
     expect(statusLabel('kendi notum')).toBe('kendi notum')
   })
 })

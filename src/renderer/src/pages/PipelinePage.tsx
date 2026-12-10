@@ -36,6 +36,9 @@ import { L } from '../../../shared/i18n'
 import { ensureNeeds } from '../needs'
 import { NeedsBar } from '../components/Needs'
 const nodeTypes = { forge: ForgeNode }
+// Açılışta sığdırma okunur bir yakınlaştırmanın altına inmez (uzun hatta düğüm yazıları 6–7 px'e düşüyordu);
+// hattın tamamı "Tümünü sığdır" ve mini haritayla görülür
+const OPEN_FIT = { padding: 0.15, minZoom: 0.75, maxZoom: 1 }
 
 const portType = (nodeType: string | undefined, port: string | null | undefined, dir: 'in' | 'out') => {
   const def = nodeType ? NODE_DEF_MAP[nodeType] : undefined
@@ -146,7 +149,15 @@ function Editor({ goJobs }: { goJobs: () => void }) {
     setEdges(pipeline.edges.map((e) => toRFEdge(e, pipeline.nodes)))
     setSelId(null)
     setJobId('')
-    setTimeout(() => rf.fitView({ padding: 0.2 }), 50)
+    setTimeout(async () => {
+      await rf.fitView(OPEN_FIT)
+      // Okunur yakınlıkta sığmıyorsa ortalamak iki ucu da keser: hattın başı (girdiler) görünsün
+      const ns = rf.getNodes()
+      if (!ns.length) return
+      const b = rf.getNodesBounds(ns)
+      const v = rf.getViewport()
+      if (b.x * v.zoom + v.x < 0) await rf.setViewport({ x: 32 - b.x * v.zoom, y: v.y, zoom: v.zoom })
+    }, 50)
   }, [pipeline, rf])
 
   // Tuvaldeki değişiklikleri projeye yaz (sürükleme bitince)
@@ -448,6 +459,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
               deleteKeyCode={['Delete']}
               colorMode="dark"
               fitView
+              fitViewOptions={OPEN_FIT}
               proOptions={{ hideAttribution: true }}
             >
               <Background gap={20} size={1} />

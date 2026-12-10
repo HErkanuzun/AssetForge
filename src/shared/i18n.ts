@@ -95,7 +95,10 @@ const STATUS_EN: Record<string, string> = {
   Üretiliyor: 'Generating',
   Hazır: 'Ready',
   Tamamlandı: 'Done',
-  İptal: 'Canceled'
+  İptal: 'Canceled',
+  Sırada: 'Queued',
+  Hata: 'Error',
+  Başarısız: 'Failed'
 }
 
 export function statusLabel(s: string): string {
