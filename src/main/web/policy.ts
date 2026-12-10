@@ -98,7 +98,8 @@ const EDIT = new Set([
   'world:scatter',
   'map:save',
   'map:export',
-  'map:ue'
+  'map:ue',
+  'map:storyAi'
 ])
 
 export function allowed(role: WebRole, channel: string): boolean {

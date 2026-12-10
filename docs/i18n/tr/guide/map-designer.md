@@ -1,4 +1,4 @@
-<!-- source: 5e1910f273 (guide/map-designer.md) -->
+<!-- source: b7946fbd3b (guide/map-designer.md) -->
 # Harita Masası
 
 **Harita Masası** (Tasarım ve Hikâye → Harita Masası) oyun haritasının kendisini tasarladığınız yerdir:
@@ -69,9 +69,11 @@ dik yamaçlar kaya, kıyılar kum, nehir yatakları çamur, yollar çakıl olur.
 - **seviye aralığı** (en düşük ve en yüksek oyuncu seviyesi);
 - **açıldığı aşama** ve o zamana kadar **duvarlı** mı (görünmez duvar) yoksa yalnız uyarı mı verdiği.
 
-**Noktalar** (O) başlangıcı, hikâye anlarını, görevleri, yerleşimleri, kampları, zindanları, boss'ları, simge
-yapıları, manzaraları, hızlı seyahati, kaynakları ve gizli yerleri işaretler. Noktanın aşaması, aşama içindeki
-sırası, seviyesi ve [Oyun Verisi](game.md#game-data) kullanıyorsanız görevi olur.
+**Noktalar** (O) başlangıcı, hikâye anlarını, NPC'leri, görevleri, yerleşimleri, kampları, zindanları,
+boss'ları, simge yapıları, manzaraları, hızlı seyahati, kaynakları ve gizli yerleri işaretler. Noktanın
+aşaması, aşama içindeki sırası, seviyesi ve [Oyun Verisi](game.md#game-data) kullanıyorsanız görevi olur.
+Bir nokta [Hikâye Odası](story.md)'ndaki bir bölümün geçtiği yer olabilir; NPC noktası
+karakterlerinizden birini temsil eder.
 
 ### Oyuncu nereye gidebilir? {#where-can-the-player-go}
 
@@ -79,6 +81,37 @@ Haritanın altındaki çubuktan bir aşama seçip **Erişim**'i açın. Harita, 
 ulaşamadığı yerleri (uçurum, derin su, duvarlı ya da geçilmez alan yüzünden) karartır. Henüz açılmamış ama
 duvarsız alanlar sarıdır. Bir oyuncu seviyesi yazarsanız seviyesinin yetmediği yerler turuncu olur. Sonraki
 aşamaların noktaları soluk görünür.
+
+## Hikâyeyi haritaya yerleştirin {#lay-the-story-on-the-map}
+
+**Hikâye** sekmesinin alt yarısı başka yerde yazdığınız hikâyeyi getirir: [Oyun Tasarımı](game.md#game-design)'ndaki
+perdeler ve karakterler, [Hikâye Odası](story.md)'ndaki bölümler, [Oyun Verisi](game.md#game-data)'ndeki
+görevler, görev verenler ve diyalog konuşmacıları. Hangi bölüm, karakter ve görevin haritada olduğunu,
+hangisinin olmadığını listeler. **Koy** eksik olanı yerleştirir: geçtiği yere tıklayın.
+
+Hepsini birden yerleştirmek için:
+
+- **Yapay zekâ ile yerleştir** yapay zekâya haritanın özetini (su, uçurum ve bölgelerden kaba bir ızgara,
+  alanlar ve mevcut noktalar) ve hikâyenizi gönderir. Aşamaları (perde başına bir), her bölüm için bir hikâye
+  noktası, her perdenin sonunda bir kırılma noktası, her karakterin ilk karşılaşıldığı yerde bir NPC noktası
+  ve her görev için bir görev noktası döner. Bir isteğiniz varsa kutuya yazın, örneğin *kuzey son perdeye
+  kadar kapalı kalsın*.
+- **Otomatik yerleştir** aynısını yapay zekâsız, hemen yapar: bölümler başlangıçtan dışa doğru sırayla,
+  her perdenin son bölümünden sonra bir kırılma noktası, karakterler adlarının geçtiği ilk bölümün yanında,
+  görevler verenin yanında ya da kendi bölgesinde.
+
+Öneriyi önce haritada soluk olarak görürsünüz; **Uygula** ekler, **Vazgeç** atar. Noktalar yürünebilir
+kuru zemine çekilir; haritada zaten olan hiçbir şey ikinci kez eklenmez. **Perdeleri aşama yap** yalnız
+aşamaları perdelerinizin adıyla adlandırır.
+
+Denetim, hikâyede daha sonra gelen bir bölüm haritada daha önceki bir aşamadaysa da uyarır.
+
+### Hikâyeyi oynatın {#play-the-story}
+
+**Hikâyeyi oynat** (haritanın altında) hikâye yolunu başlangıçtan yürür: kamera yol boyunca ilerleyen bir
+işaretçiyi izler, her durakta bir kart bölümü, özetini, orada duran NPC'leri ve görevi gösterir. Kırılma
+noktasında kart kırmızıya döner, aşama değişir ve açtığı alanlar erişime girer. Boşluk duraklatır, →
+sonraki durağa geçer, Esc bitirir.
 
 ## Denetim {#the-check}
 
@@ -106,7 +139,7 @@ Ayrıca **hikâye yolunu** (başlangıçtan hikâye noktalarına sırayla, uçur
   `AF.Zone.OpensAt`, `AF.Zone.Walled`). Duvarlı ve geçilmez alanlar oyuncuyu durdurur; diğerleri yalnız
   örtüşme bildirir, böylece oyun kodunuz uyarı gösterebilir ya da aşamaya gelince duvarı açabilir;
 - türüne göre klasörlenmiş, etiketli Target Point olarak **noktalar** (`AF.POI.Kind`, `AF.POI.Stage`,
-  `AF.POI.Unlocks`, `AF.POI.Order`, `AF.POI.Quest`);
+  `AF.POI.Unlocks`, `AF.POI.Order`, `AF.POI.Quest`, `AF.POI.Chapter` ve karakterin adıyla `AF.NPC`);
 - spline olarak **yollar** ve **hikâye yolu**;
 - oyun içi harita ekranınız için **dünya haritası dokusu** (`T_<Harita>_WorldMap`).
 

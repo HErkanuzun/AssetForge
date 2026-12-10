@@ -69,9 +69,10 @@ and choose **the stage it opens when reached**. Every stage after the first need
 - a **level range** (minimum and maximum player level);
 - the **stage it opens at**, and whether it is **walled** until then (an invisible wall) or only warns.
 
-**Points** (O) mark the spawn, story beats, quests, settlements, camps, dungeons, bosses, landmarks, vistas,
-fast travel, resources and secrets. A point has a stage, an order within the stage, a level and, if you use
-[Game Data](game.md#game-data), a quest.
+**Points** (O) mark the spawn, story beats, NPCs, quests, settlements, camps, dungeons, bosses, landmarks,
+vistas, fast travel, resources and secrets. A point has a stage, an order within the stage, a level and, if
+you use [Game Data](game.md#game-data), a quest. A point can be the scene of a chapter from the
+[Story Room](story.md), and an NPC point stands for one of your characters.
 
 ### Where can the player go?
 
@@ -79,6 +80,37 @@ Pick a stage in the bar under the map and turn on **Reach**. The map darkens wha
 from the spawn at that stage (because of cliffs, deep water, walled or impassable areas). Areas that are not
 open yet but not walled are yellow. Type a player level to see in orange where they are under-levelled.
 Points of later stages are faded.
+
+## Lay the story on the map
+
+The lower half of the **Story** tab brings in the story you wrote elsewhere: the acts and characters from
+[Game Design](game.md#game-design), the chapters from the [Story Room](story.md), and the quests, quest givers and
+dialogue speakers from [Game Data](game.md#game-data). It lists which chapters, characters and quests are on
+the map and which are not. **Place** puts a missing one: click the map where it happens.
+
+To place them all at once:
+
+- **Place with AI** sends the AI a summary of the map (a coarse grid of water, cliffs and regions, the areas
+  and the points already there) and your story. It returns the stages (one per act), a story point per
+  chapter, a breaking point at the end of each act, an NPC point where each character is first met and a
+  quest point per quest. Write a wish in the box if you have one, such as *keep the north closed until the
+  last act*.
+- **Auto place** does the same without AI, instantly: chapters in order outward from the spawn, a breaking
+  point after each act's last chapter, characters next to the first chapter that names them, quests next to
+  their giver or in their region.
+
+You see the proposal on the map first, faded; **Apply** adds it, **Discard** throws it away. Points are moved
+onto walkable dry land, and nothing that is already on the map is added twice. **Turn the acts into stages**
+only renames the stages after your acts.
+
+The check also warns when a chapter comes later in the story but sits in an earlier stage on the map.
+
+### Play the story
+
+**Play the story** (under the map) walks the story route from the spawn: the camera follows a marker along
+the route, and at each stop a card shows the chapter, its summary, the NPCs standing there and the quest.
+At a breaking point the card turns red, the stage switches and the areas it opens come into reach. Space
+pauses, → skips to the next stop, Esc stops.
 
 ## The check
 
@@ -106,7 +138,7 @@ The **Unreal** tab builds the map in the level that is open in the editor:
   `AF.Zone.OpensAt`, `AF.Zone.Walled`). Walled and impassable areas stop the player; the others only report
   overlaps, so your game code can show a warning or open the wall when the stage is reached;
 - **points** as Target Points with tags (`AF.POI.Kind`, `AF.POI.Stage`, `AF.POI.Unlocks`, `AF.POI.Order`,
-  `AF.POI.Quest`), in folders per kind;
+  `AF.POI.Quest`, `AF.POI.Chapter`, and `AF.NPC` with the character's name), in folders per kind;
 - **roads** and the **story route** as splines;
 - a **world map texture** (`T_<Map>_WorldMap`) for your in-game map screen.
 

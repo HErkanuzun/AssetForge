@@ -464,6 +464,8 @@ if OPT.get("pois", True):
             "AF.POI.Order=%d" % p["order"] if p["order"] else "",
             "AF.POI.Level=%d" % p["level"] if p["level"] else "",
             "AF.POI.Quest=" + p["quest"] if p["quest"] else "",
+            "AF.POI.Chapter=" + p["chapter"] if p.get("chapter") else "",
+            "AF.NPC=" + p["npc"] if p.get("npc") else "",
         ]
         finish(a, "AF_" + p["label"], "POIs/" + p["kindLabel"], extra)
 

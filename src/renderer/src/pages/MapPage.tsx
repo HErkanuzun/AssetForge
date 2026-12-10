@@ -34,6 +34,9 @@ import { Icon } from '../components/icons'
 import { MapSession, NAV_GRID } from '../components/map/mapEngine'
 import { MapPreview3D } from '../components/map/MapPreview3D'
 import { MapImport, type MapImportResult } from '../components/map/MapImport'
+import { MapStoryPanel, type PlacePreset } from '../components/map/MapStoryPanel'
+import { useStoryPlayback } from '../components/map/useStoryPlayback'
+import { applyPlacement, autoPlace, mapDigest, npcName, regionSpots, snapper, storyCoverage, storySource, type StoryPlacement } from '../../../shared/mapStory'
 import '../map.css'
 
 type Tool = 'select' | 'raise' | 'lower' | 'smooth' | 'flatten' | 'noise' | 'paint' | 'fill' | 'poi' | 'zone' | 'path' | 'river' | 'lake'
@@ -67,6 +70,9 @@ const VIEW_MODES: { value: ViewMode; label: string }[] = [
   { value: 'height', label: L('Yükseklik', 'Height') },
   { value: 'slope', label: L('Eğim (yürünebilir mi)', 'Slope (walkable?)') }
 ]
+
+/** Harita yokken kancalara verilen boş harita */
+const PLACEHOLDER = newMap('')
 
 const fmtM = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(m >= 10000 ? 0 : 1)} km` : `${Math.round(m)} m`)
 const rgb = (c: [number, number, number]) => `rgb(${c.join(',')})`
@@ -113,6 +119,8 @@ export default function MapPage() {
   const [helperErr, setHelperErr] = useState('')
   const [ueOpts, setUeOpts] = useState<Required<MapUeOptions>>({ landscape: true, meshFallback: true, water: true, zones: true, pois: true, paths: true, rebuild: true })
   const [ueResult, setUeResult] = useState<Awaited<ReturnType<typeof window.forge.map.ue>> | null>(null)
+  const [proposal, setProposal] = useState<{ by: 'ai' | 'auto'; usd?: number; note: string; result: WorldMap; added: number; stages: string[] } | null>(null)
+  const [preset, setPreset] = useState<PlacePreset | null>(null)
 
   // görünüm (yakınlaştır / kaydır)
   const [zoom, setZoom] = useState(1)
@@ -305,6 +313,50 @@ export default function MapPage() {
     return () => window.clearTimeout(t)
   }, [map, loadedId, version, show.story, tab, project?.gameData?.enemies, regions])
 
+  // hikâye: perdeler, bölümler, karakterler, görevler ve haritadaki karşılıkları
+  const design = project?.design
+  const storyRoom = project?.storyRoom
+  const gameData = project?.gameData
+  const world = project?.world
+  const src = useMemo(() => storySource({ design, storyRoom, gameData, world }), [design, storyRoom, gameData, world])
+  const coverage = useMemo(() => (map ? storyCoverage(map, src) : null), [map, src])
+  // oynatırken kamera işaretçiyi yumuşakça izler
+  const follow = useCallback((p: MapPoint) => {
+    const vp = viewport.current?.getBoundingClientRect()
+    const st = stageEl.current
+    if (!vp || !st) return
+    const base = st.offsetWidth
+    const z = 2.4
+    setZoom(z)
+    setPan((cur) => {
+      const tx = vp.width / 2 - p.x * base * z
+      const ty = vp.height / 2 - p.y * base * z
+      return { x: cur.x + (tx - cur.x) * 0.12, y: cur.y + (ty - cur.y) * 0.12 }
+    })
+  }, [])
+  const play = useStoryPlayback({
+    map: map ?? PLACEHOLDER,
+    legs: report?.legs ?? [],
+    src,
+    onStage: setStage,
+    onFollow: follow,
+    chapterNo: (id) => src.chapters.findIndex((c) => c.id === id) + 1
+  })
+  useEffect(() => {
+    if (!play.playing) return
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') play.stop()
+      else if (e.code === 'Space') {
+        e.preventDefault()
+        play.toggle()
+      } else if (e.key === 'ArrowRight') play.next()
+      else return
+      e.stopImmediatePropagation()
+    }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  }, [play])
+
   // ---------------------------------------------------------------------------
   // fare
 
@@ -374,19 +426,28 @@ export default function MapPage() {
       bump()
       scheduleSave()
     } else if (tool === 'poi') {
+      const kind = preset?.kind ?? poiKind
+      const st = preset ? preset.stage : stage
       const poi: MapPoi = {
         id: rid('poi'),
-        name: '',
-        kind: poiKind,
+        name: preset?.name ?? '',
+        kind,
         x: p.x,
         y: p.y,
-        stage: poiKind === 'spawn' ? '' : (map.stages[stage]?.id ?? ''),
-        unlocks: poiKind === 'breaking' ? map.stages[stage + 1]?.id : undefined,
+        stage: kind === 'spawn' ? '' : (map.stages[Math.min(map.stages.length - 1, st)]?.id ?? ''),
+        unlocks: kind === 'breaking' ? map.stages[st + 1]?.id : undefined,
         note: ''
       }
+      if (preset?.chapter) poi.chapter = preset.chapter
+      if (preset?.npc) poi.npc = preset.npc
+      if (preset?.quest) poi.quest = preset.quest
       setMap((m) => ({ ...m, pois: [...m.pois, poi] }))
       setSel({ type: 'poi', id: poi.id })
-      setTab('item')
+      if (preset) {
+        setPreset(null)
+        setTool('select')
+        setTab('story')
+      } else setTab('item')
     } else if (tool === 'lake') {
       const lake: MapLake = { id: rid('lk'), name: L(`Göl ${map.lakes.length + 1}`, `Lake ${map.lakes.length + 1}`), x: p.x, y: p.y, level: Math.round(s.heightAt(map, p.x, p.y) * map.heightM + 4) }
       setMap((m) => ({ ...m, lakes: [...m.lakes, lake] }))
@@ -686,11 +747,40 @@ export default function MapPage() {
   const stageOpts = map.stages.map((s, i) => ({ value: s.id, label: `${i + 1}. ${s.name}` }))
   const u = 1 / zoom
   const hoverInfo = hover && loaded ? `${fmtM(hover.x * map.sizeM)}, ${fmtM(hover.y * map.sizeM)} · ${Math.round(session.current!.heightAt(map, hover.x, hover.y) * map.heightM)} m` : ''
-  const issues = report?.issues ?? []
+  const issues = [...(report?.issues ?? []), ...(coverage?.issues ?? [])]
   const errCount = issues.filter((i) => i.level === 'error').length
   const warnCount = issues.filter((i) => i.level === 'warn').length
   const quests = project.gameData?.quests ?? []
   const brushTool = BRUSHES.includes(tool) || tool === 'paint'
+
+  // hikâye yerleşimi: analiz ızgarası, bölge merkezleri, öneri
+  const navNow = () => {
+    const { g, water } = session.current!.navInput(map)
+    return { nav: navGrid(map, g, water), water }
+  }
+  const spotsNow = () => regionSpots(session.current!.paint, session.current!.paintSize, (v) => regions.find((r) => r.id === map.regionIds[v - 1]))
+  const digestNow = () => {
+    const { nav, water } = navNow()
+    return mapDigest(map, nav, water, spotsNow(), session.current!.paint, session.current!.paintSize)
+  }
+  const autoPlanNow = () => {
+    const { nav, water } = navNow()
+    return autoPlace({ map, src, nav, water, spots: spotsNow() })
+  }
+  const propose = (pl: StoryPlacement, by: 'ai' | 'auto', usd?: number) => {
+    const { nav, water } = navNow()
+    const r = applyPlacement(map, pl, snapper(nav, water))
+    const renamed = r.map.stages.filter((st, i) => map.stages[i]?.name !== st.name).map((st) => st.name)
+    if (!r.added && !renamed.length) {
+      toast(L('Eklenecek yeni bir şey yok: hikâye zaten haritada.', 'Nothing new to add: the story is already on the map.'), 'info')
+      return
+    }
+    setProposal({ by, usd, note: pl.note, result: r.map, added: r.added, stages: renamed })
+    setShow((x) => ({ ...x, pois: true, labels: true }))
+    setZoom(1)
+    setPan({ x: 0, y: 0 })
+  }
+  const ghosts = proposal ? proposal.result.pois.filter((p) => !map.pois.some((q) => q.id === p.id)) : []
 
   const setPoi = (patch: Partial<MapPoi>) => poi && setMap((m) => ({ ...m, pois: m.pois.map((x) => (x.id === poi.id ? { ...x, ...patch } : x)) }))
   const setZone = (patch: Partial<MapZone>) => zone && setMap((m) => ({ ...m, zones: m.zones.map((x) => (x.id === zone.id ? { ...x, ...patch } : x)) }))
@@ -790,7 +880,15 @@ export default function MapPage() {
                 {!regionRows.length && <span className="muted">{L('Önce “Harita” sekmesinden bölge ekleyin', 'Add a region in the “Map” tab first')}</span>}
               </div>
             )}
-            {tool === 'poi' && (
+            {tool === 'poi' && preset && (
+              <span className="map-preset">
+                {POI_KINDS[preset.kind].glyph} {L(`“${preset.name}” için haritaya tıklayın`, `Click the map to place “${preset.name}”`)}
+                <button className="btn ghost small" onClick={() => (setPreset(null), setTool('select'))}>
+                  {L('Vazgeç', 'Cancel')}
+                </button>
+              </span>
+            )}
+            {tool === 'poi' && !preset && (
               <div className="map-paint-pick">
                 {POI_KIND_ORDER.map((k) => (
                   <button key={k} className={`map-chip ${poiKind === k ? 'on' : ''}`} title={POI_KINDS[k].help} onClick={() => setPoiKind(k)}>
@@ -824,6 +922,31 @@ export default function MapPage() {
             )}
           </div>
 
+          {proposal && (
+            <div className="map-proposal">
+              <div className="grow">
+                <b>
+                  {proposal.by === 'ai' ? L('Yapay zekânın önerisi', 'The AI’s proposal') : L('Otomatik yerleşim', 'Auto layout')}: {L(`${proposal.added} yeni nokta`, `${proposal.added} new points`)}
+                  {proposal.stages.length > 0 && L(` · aşamalar: ${proposal.stages.join(', ')}`, ` · stages: ${proposal.stages.join(', ')}`)}
+                </b>
+                {proposal.note && <div className="muted small">{proposal.note}</div>}
+              </div>
+              <button
+                className="btn primary small"
+                onClick={() => {
+                  const r = proposal.result
+                  setMap(() => r)
+                  setProposal(null)
+                  toast(L('Hikâye haritaya yerleşti. ▶ ile oynatabilirsiniz.', 'The story is on the map. Play it with ▶.'), 'ok')
+                }}
+              >
+                {L('Uygula', 'Apply')}
+              </button>
+              <button className="btn ghost small" onClick={() => setProposal(null)}>
+                {L('Vazgeç', 'Discard')}
+              </button>
+            </div>
+          )}
           {show3d && loaded ? (
             <MapPreview3D map={map} grid={session.current!.g} image={image3d.current} version={version} height={undefined} />
           ) : (
@@ -913,9 +1036,9 @@ export default function MapPage() {
                           <text className="glyph" style={{ fontSize: 11 * u, fill: k.color }} dy={4 * u}>
                             {k.glyph}
                           </text>
-                          {show.labels && (p.name || p.kind === 'breaking') && (
+                          {show.labels && (p.name || p.kind === 'breaking' || p.kind === 'npc') && (
                             <text className="label" y={-14 * u} style={{ fontSize: 12 * u }}>
-                              {p.name || k.label}
+                              {p.name || (p.kind === 'npc' ? npcName(src, p.npc) : '') || k.label}
                             </text>
                           )}
                         </g>
@@ -949,6 +1072,26 @@ export default function MapPage() {
                       ))}
                     </>
                   )}
+                  {ghosts.map((p) => (
+                    <g key={p.id} className={`map-poi ghost ${p.kind}`} transform={`translate(${p.x * U} ${p.y * U})`}>
+                      <circle r={(p.kind === 'breaking' ? 11 : 9) * u} style={{ stroke: POI_KINDS[p.kind].color }} />
+                      <text className="glyph" style={{ fontSize: 11 * u, fill: POI_KINDS[p.kind].color }} dy={4 * u}>
+                        {POI_KINDS[p.kind].glyph}
+                      </text>
+                      <text className="label" y={-14 * u} style={{ fontSize: 12 * u }}>
+                        {p.name}
+                      </text>
+                    </g>
+                  ))}
+                  {play.trail.map((t, i) => (
+                    <polyline key={i} className={`map-trail ${t.ok ? '' : 'bad'}`} points={t.points.map((q) => `${q.x * U},${q.y * U}`).join(' ')} />
+                  ))}
+                  {play.marker && (
+                    <g className="map-marker" transform={`translate(${play.marker.x * U} ${play.marker.y * U})`}>
+                      <circle className="pulse" r={16 * u} />
+                      <circle r={6 * u} />
+                    </g>
+                  )}
                   {brushTool && hover && <circle className="map-brush" cx={hover.x * U} cy={hover.y * U} r={radius * U} />}
                 </svg>
               </div>
@@ -975,10 +1118,76 @@ export default function MapPage() {
                   </button>
                 ))}
               </div>
+              {play.playing && <div className="map-letterbox" />}
+              {play.caption && (
+                <div key={play.caption.poi.id} className={`map-caption ${play.caption.breaking ? 'breaking' : ''}`}>
+                  {play.caption.breaking && (
+                    <div className="map-caption-break">
+                      {L('KIRILMA NOKTASI', 'BREAKING POINT')} · {L(`${play.caption.breaking} açılıyor`, `${play.caption.breaking} opens`)}
+                    </div>
+                  )}
+                  <div className="map-caption-kicker">
+                    <span style={{ color: POI_KINDS[play.caption.poi.kind].color }}>{POI_KINDS[play.caption.poi.kind].glyph}</span> {play.caption.kicker}
+                    <span className="map-caption-stage">{play.caption.stageName}</span>
+                  </div>
+                  <div className="map-caption-title">{play.caption.title}</div>
+                  {play.caption.text && <p>{play.caption.text}</p>}
+                  {(play.caption.npcs.length > 0 || play.caption.quest) && (
+                    <div className="map-caption-meta">
+                      {play.caption.npcs.length > 0 && (
+                        <span>
+                          {POI_KINDS.npc.glyph} {play.caption.npcs.join(', ')}
+                        </span>
+                      )}
+                      {play.caption.quest && (
+                        <span>
+                          {POI_KINDS.quest.glyph} {play.caption.quest}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <div className="map-caption-step">
+                    {play.caption.step} / {play.caption.total}
+                  </div>
+                </div>
+              )}
+              {play.playing && (
+                <div className="map-play-controls">
+                  <button className="btn ghost small" onClick={play.toggle}>
+                    <Icon name={play.paused ? 'play' : 'pause'} size={13} />
+                  </button>
+                  <button className="btn ghost small" onClick={play.next} title={L('Sonraki (→)', 'Next (→)')}>
+                    <Icon name="chevron" size={13} />
+                  </button>
+                  <button className="btn ghost small" onClick={play.stop} title={L('Bitir (Esc)', 'Stop (Esc)')}>
+                    <Icon name="x" size={13} />
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
           <div className="map-stagebar">
+            <button
+              className={`btn small ${play.playing ? 'primary' : ''}`}
+              disabled={!loaded || (!play.playing && !(report?.legs.length ?? 0))}
+              title={
+                report?.legs.length
+                  ? L('Hikâyeyi haritada baştan oynat', 'Play the story on the map from the start')
+                  : L('Önce başlangıç ve hikâye noktaları koyun', 'Place a spawn and story points first')
+              }
+              onClick={() => {
+                if (play.playing) play.stop()
+                else {
+                  setShow3d(false)
+                  setShow((x) => ({ ...x, reach: true, story: true, pois: true }))
+                  setSel(null)
+                  play.start()
+                }
+              }}
+            >
+              <Icon name={play.playing ? 'x' : 'play'} size={13} /> {play.playing ? L('Bitir', 'Stop') : L('Hikâyeyi oynat', 'Play the story')}
+            </button>
             <span className="muted">{L('Hikâye aşaması', 'Story stage')}</span>
             {map.stages.map((s, i) => (
               <button key={s.id} className={`map-chip ${stage === i ? 'on' : ''}`} onClick={() => setStage(i)} title={s.note || s.name}>
@@ -1225,6 +1434,30 @@ export default function MapPage() {
                 ))}
                 {!storyPois(map).length && <li className="muted">{L('Başlangıç ve hikâye noktası koyun (O tuşu).', 'Place a spawn and story points (O key).')}</li>}
               </ol>
+              {coverage && (
+                <MapStoryPanel
+                  map={map}
+                  src={src}
+                  coverage={coverage}
+                  readOnly={readOnly}
+                  ready={loaded}
+                  digest={digestNow}
+                  autoPlan={autoPlanNow}
+                  onProposal={propose}
+                  onPlace={(pr) => {
+                    setPreset(pr)
+                    setTool('poi')
+                    setDraft([])
+                  }}
+                  onSelect={(id) => {
+                    const p = map.pois.find((x) => x.id === id)
+                    if (!p) return
+                    setSel({ type: 'poi', id })
+                    focus(p)
+                  }}
+                  onStagesFromActs={() => setMap((m) => applyPlacement(m, { stages: src.acts.map((a) => ({ name: a.title, actId: a.id })), pois: [], note: '' }).map)}
+                />
+              )}
             </div>
           )}
 
@@ -1270,6 +1503,24 @@ export default function MapPage() {
                         value={poi.quest ?? ''}
                         onChange={(v) => setPoi({ quest: v || undefined })}
                         options={[{ value: '', label: '—' }, ...quests.map((q) => ({ value: q.id, label: q.title }))]}
+                      />
+                    </Field>
+                  )}
+                  {src.chapters.length > 0 && (
+                    <Field label={L('Hikâye bölümü', 'Story chapter')} help={L('Bu noktada geçen bölüm (Hikâye Odası)', 'The chapter that happens here (Story Room)')}>
+                      <Select
+                        value={poi.chapter ?? ''}
+                        onChange={(v) => setPoi({ chapter: v || undefined })}
+                        options={[{ value: '', label: '—' }, ...src.chapters.map((c, i) => ({ value: c.id, label: `${i + 1}. ${c.title}` }))]}
+                      />
+                    </Field>
+                  )}
+                  {poi.kind === 'npc' && (
+                    <Field label={L('Karakter', 'Character')}>
+                      <Select
+                        value={poi.npc ?? ''}
+                        onChange={(v) => setPoi({ npc: v || undefined })}
+                        options={[{ value: '', label: '—' }, ...src.npcs.map((n) => ({ value: n.key, label: `${n.name} · ${n.role}` }))]}
                       />
                     </Field>
                   )}

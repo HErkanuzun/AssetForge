@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { UeAuditReport } from '../shared/ueAudit'
 import type { MapUeOptions } from '../shared/worldMap'
+import type { StoryPlacement } from '../shared/mapStory'
 import type { NeedsQuery, NeedsReport, NeedState } from '../shared/needs'
 import type {
   PixelDoc,
@@ -270,6 +271,8 @@ export interface ForgeApi {
     exportFiles(id: string, o?: MapUeOptions): Promise<{ folder: string; files: string[] }>
     /** Haritayı açık Unreal seviyesine kurar */
     ue(id: string, o?: MapUeOptions): Promise<{ notes: string[]; errors: string[]; landscape: string; helper: boolean; actors: number; folder: string; via: string }>
+    /** Hikâyeyi yapay zekâyla yerleştirir (öneri; kaydetmez). digest: harita özeti (mapDigest) */
+    storyAi(digest: string, engine: 'api' | 'claude-code' | 'codex', prompt?: string): Promise<StoryPlacement & { usd: number }>
     /** AssetForge Editor Helper eklentisinin durumu (açık editörde) */
     helper(): Promise<{ loaded: boolean; version: number; project: string; inProject: boolean; engine: string }>
     /** Eklentiyi açık projenin Plugins/ klasörüne kopyalar (editör yeniden başlatılınca yüklenir) */

@@ -10,6 +10,7 @@ import type { MapPoi, Project } from '../../shared/types'
 import { type MapUeOptions, GROUND_LAYERS, PAINT_RES, POI_KINDS, ZONE_KINDS, asciiName, normalizeMap, stageIndex, toUe, ueLandscapeScale } from '../../shared/worldMap'
 import { analyzeMap, carveRivers, downsample, lakeBounds, layerWeights, renderView, riverSurface, sampleHeight, waterDepth, type HeightGrid } from '../../shared/mapRaster'
 import { L } from '../../shared/i18n'
+import { npcName, storySource } from '../../shared/mapStory'
 import { readPng, writePng, encodePng } from './png'
 import { gridMesh, prismMesh, ribbonMesh, writeGlb, type GlbMaterial } from './glb'
 import { runInUe, saveDirtyIn } from '../integrations/ue'
@@ -174,6 +175,9 @@ export interface UeMapPlan {
     order: number
     level: number
     quest: string
+    /** Bağlı bölümün başlığı ve NPC'nin adı ('' = yok) */
+    chapter: string
+    npc: string
   }[]
   paths: { id: string; name: string; kind: string; width: number; points: V3[] }[]
   story: { stage: number; stageName: string; points: V3[]; ok: boolean }[]
@@ -371,6 +375,7 @@ export function exportMap(dir: string, project: Project, id: string, o: MapUeOpt
       })
     : []
 
+  const storySrc = storySource(project)
   const stageName = (sid: string | undefined) => (sid ? (map.stages.find((s) => s.id === sid)?.name ?? '') : '')
   const pois = options.pois
     ? map.pois.map((p: MapPoi, i) => {
@@ -390,7 +395,9 @@ export function exportMap(dir: string, project: Project, id: string, o: MapUeOpt
           unlocksName: stageName(p.unlocks),
           order: p.order ?? 0,
           level: p.level ?? 0,
-          quest: p.quest ?? ''
+          quest: p.quest ?? '',
+          chapter: p.chapter ? (storySrc.chapters.find((c) => c.id === p.chapter)?.title ?? '') : '',
+          npc: p.kind === 'npc' ? npcName(storySrc, p.npc) || p.name : ''
         }
       })
     : []

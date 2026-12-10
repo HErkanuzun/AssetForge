@@ -81,6 +81,7 @@ import { attachContextMenu } from './contextMenu'
 import type { KeyService } from './connect'
 import { generateDesignSection } from './providers/design'
 import { aiAsk, aiFill, type AiFillInput } from './ai/formFill'
+import type { AiEngine } from '../shared/aiFill'
 import { storyAi, type StoryAiInput } from './ai/story'
 import { loopAi, type LoopAiRequest } from './ai/loops'
 import { sfxAi, type SfxAiRequest } from './ai/sfx'
@@ -95,6 +96,7 @@ import { saveMusic, sendMusicToUe } from './music'
 import { uiAi, type UiAiRequest } from './ai/uiStudio'
 import { saveUi, sendUiToUe } from './uiStudio'
 import { exportPixel, listPixel, readImage, removePixel, savePixel, type PixelExportFile } from './pixel'
+import { aiPlaceStory } from './world/mapStoryAi'
 import { decodeImage, exportMap, helperStatus, installHelper, loadMapRasters, saveMapRasters, sendMapToUe, trashMap, type MapUeOptions } from './world/maps'
 import { paletteAi, spriteAi, spriteImage, type PaletteAiRequest, type SpriteAiRequest, type SpriteImageRequest } from './ai/pixel'
 import { storyMarkdown } from '../shared/story'
@@ -811,6 +813,9 @@ function registerIpc(): void {
   })
   handle('map:ue', (id: string, o?: MapUeOptions) => sendMapToUe(dir(), loadProject(dir()), String(id ?? ''), o ?? {}))
   handle('map:helper', () => helperStatus())
+  handle('map:storyAi', (digest: string, engine: AiEngine, prompt?: string) =>
+    aiPlaceStory({ project: loadProject(dir()), digest: String(digest ?? '').slice(0, 20000), engine, prompt: String(prompt ?? '').slice(0, 4000) })
+  )
   handle('map:installHelper', () => installHelper())
   handle('setup:status', () => ({ blender: !!getSettings().blenderPath && fs.existsSync(getSettings().blenderPath) }))
   handle('test:claude', () => testClaude())

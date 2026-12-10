@@ -21,7 +21,7 @@ export interface AiFillInput {
 
 const MAX_CONTEXT = 12000
 
-function providerOf(engine: AiEngine): LlmProvider {
+export function providerOf(engine: AiEngine): LlmProvider {
   if (engine === 'claude-code') return cliProvider('claude')
   if (engine === 'codex') return cliProvider('codex')
   return providerFor('prompts')

@@ -630,3 +630,259 @@
     grid-template-columns: 44px minmax(0, 1fr) 290px;
   }
 }
+
+/* hikâye: öneri, oynatma */
+.map-proposal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel2));
+  font-size: 13px;
+}
+.map-proposal .grow {
+  flex: 1;
+  min-width: 0;
+}
+.map-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent2);
+}
+.map-poi.ghost {
+  pointer-events: none;
+  animation: map-ghost 1.6s ease-in-out infinite;
+}
+.map-poi.ghost circle {
+  stroke-dasharray: 3 3;
+}
+@keyframes map-ghost {
+  50% {
+    opacity: 0.45;
+  }
+}
+.map-trail {
+  fill: none;
+  stroke: #ffd38a;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 4px rgba(255, 190, 90, 0.8));
+  pointer-events: none;
+}
+.map-trail.bad {
+  stroke: var(--err);
+  stroke-dasharray: 6 5;
+}
+.map-marker {
+  pointer-events: none;
+}
+.map-marker circle {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.map-marker .pulse {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2px;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: map-pulse 1.4s ease-out infinite;
+}
+@keyframes map-pulse {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.map-letterbox {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.map-letterbox::before,
+.map-letterbox::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 7%;
+  background: #000;
+  animation: map-bars 0.6s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.map-letterbox::before {
+  top: 0;
+  transform-origin: top;
+}
+.map-letterbox::after {
+  bottom: 0;
+  transform-origin: bottom;
+}
+@keyframes map-bars {
+  from {
+    transform: scaleY(0);
+  }
+}
+.map-caption {
+  position: absolute;
+  left: 22px;
+  bottom: calc(7% + 18px);
+  z-index: 4;
+  width: min(420px, 70%);
+  padding: 14px 16px 12px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(14, 16, 24, 0.92), rgba(8, 9, 14, 0.86));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(6px);
+  animation: map-caption-in 0.5s cubic-bezier(0.32, 0.72, 0, 1) both;
+  pointer-events: none;
+}
+@keyframes map-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.map-caption.breaking {
+  border-color: rgba(244, 63, 94, 0.7);
+  box-shadow:
+    0 0 0 1px rgba(244, 63, 94, 0.35),
+    0 0 40px -6px rgba(244, 63, 94, 0.55);
+}
+.map-caption-break {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #fb7185;
+  margin-bottom: 6px;
+  animation: map-flash 0.9s ease-in-out 3;
+}
+@keyframes map-flash {
+  50% {
+    opacity: 0.35;
+  }
+}
+.map-caption-kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.map-caption-stage {
+  margin-left: auto;
+  font-size: 10.5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line2);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.map-caption-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 650;
+  margin: 3px 0 4px;
+}
+.map-caption p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cfd3dc;
+}
+.map-caption-meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--accent2);
+}
+.map-caption-step {
+  margin-top: 8px;
+  font-size: 10.5px;
+  color: var(--dim);
+  text-align: right;
+}
+.map-play-controls {
+  position: absolute;
+  right: 12px;
+  bottom: calc(7% + 12px);
+  z-index: 4;
+  display: flex;
+  gap: 4px;
+  background: rgba(8, 9, 14, 0.8);
+  border-radius: 8px;
+  padding: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-caption,
+  .map-letterbox::before,
+  .map-letterbox::after,
+  .map-marker .pulse,
+  .map-poi.ghost,
+  .map-caption-break {
+    animation: none;
+  }
+}
+
+/* hikâye kapsamı */
+.map-cover {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.map-cover-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.map-cover-head .muted {
+  margin-left: auto;
+  font-weight: 400;
+}
+.map-cover-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  border-left: 2px solid var(--line2);
+}
+.map-cover-row.on {
+  border-left-color: var(--ok);
+}
+.map-cover-row .grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-cover-row .num {
+  width: 18px;
+  color: var(--muted);
+  font-size: 11px;
+}
