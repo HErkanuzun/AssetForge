@@ -229,11 +229,13 @@ export default function BiblePage() {
   const extract = async () => {
     const pdfs = await window.forge.pickFiles([{ name: 'PDF', extensions: ['pdf'] }], true)
     if (!pdfs.length) return
-    toast(L(`Claude ${pdfs.length} belgeyi okuyor… (1-3 dk sürebilir)`, `Claude is reading ${pdfs.length} documents… (may take 1-3 min)`))
+    // Belgeleri seçili yapay zekâ motoru okur (Claude, Codex, OpenAI uyumlu…): metin motor adı vermez
+    toast(L(`Yapay zekâ ${pdfs.length} belgeyi okuyor… (1-3 dk sürebilir)`, `The AI is reading ${pdfs.length} documents… (may take 1-3 min)`))
     try {
       const { data, usd } = await window.forge.extractBible(pdfs, b, usedCategories.join(', '))
       set({ ...data, technical: { ...b.technical, ...data.technical } })
-      toast(L(`Proje Kitabı güncellendi ($${usd.toFixed(3)})`, `Project Bible updated ($${usd.toFixed(3)})`), 'ok')
+      const cost = usd > 0 ? ` ($${usd.toFixed(3)})` : ''
+      toast(L(`Proje Kitabı güncellendi${cost}`, `Project Bible updated${cost}`), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -258,7 +260,7 @@ export default function BiblePage() {
       >
         {!isCloudMode() && (
           <AsyncButton className="primary" onClick={extract} title={L("Evren el kitabı / GDD PDF'lerini seç", 'Choose world handbook / GDD PDFs')}>
-            📄 {L("PDF'lerden doldur (Claude)", 'Fill from PDFs (Claude)')}
+            📄 {L("PDF'lerden doldur", 'Fill from PDFs')}
           </AsyncButton>
         )}
       </PageHead>

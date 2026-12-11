@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **Every dropdown has the same look:** the remaining plain system dropdowns (VFX Lab, Music Room, Sound Studio, Pixel and others) now use the app's own style and arrow.
+- **Texture Lab** shows the sphere and cube a little smaller and lower, so the view tabs no longer cover the top of the material.
+- **Project Bible:** the **Fill from PDFs** button no longer says "(Claude)": it uses whichever AI engine you picked. AI result messages no longer show a cost of $0.000 when the engine has no per-call price (Claude Code, Codex).
+
 ## [0.63.1] - 2026-12-10
 
 ### Changed

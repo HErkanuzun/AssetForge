@@ -8,7 +8,7 @@ AssetForge follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH
 
 ## Where we are: v0.63.1 (alpha), December 2026
 
-About **90 %** of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor; the Unreal vehicle setup and live Kimodo motion are still untested live, and releases are unsigned.
+About **90 %** of the way to 1.0. The core pipeline and every content type (sound, music, VFX, UI, 2D, materials, characters, kits, terrain, region lighting and scatter) are tested in a live Unreal editor, and so is the Unreal vehicle setup (re-run on 11 Dec 2026); live Kimodo motion is still untested live, and releases are unsigned.
 
 | Area | Status |
 |---|---|
@@ -17,7 +17,7 @@ About **90 %** of the way to 1.0. The core pipeline and every content type (soun
 | ComfyUI as the production backend (any workflow: images, 3D, audio, motion; partner nodes) | ✅ Workflow node, managed local install, several servers with automatic choice, a workflow library (API or normal saved workflows), a bundled workflow pack (FLUX.1 schnell, Hunyuan3D 2.1, TRELLIS.2, ACE-Step, Stable Audio) and independent steps running at the same time (0.9) |
 | Custom backends from a git repo (install recipe, own Python environment) and a Gradio app node | ✅ Done, live-tested with a real Gradio app; AI-written recipes next |
 | Agent task node (API, Claude Code, Codex CLI with MCP tools) | ✅ Done, live-tested with Claude Code and Codex |
-| Vehicle assembly rig and Unreal vehicle setup | 🟡 Rig live-tested in Blender; Unreal setup not yet tested in a live editor |
+| Vehicle assembly rig and Unreal vehicle setup | ✅ Rig live-tested in Blender; Unreal setup live-tested in UE 5.8 (the car sits on its wheels, drives forward on throttle and stays upright) |
 | Game design page (loops, story, UI screens, GDD, Unreal Agent Skills) | ✅ Done |
 | Story Room (chapters written with AI, cork board, story loops) | ✅ Done in 0.27 |
 | Sound Studio (multitrack mixer, generate onto a track, WAV export with loudness target) | ✅ Done in 0.28 |

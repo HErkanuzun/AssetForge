@@ -34,7 +34,7 @@ export function TexPreview3D(props: { canvases: Record<TexMap, HTMLCanvasElement
     scene.environment = env
     scene.environmentIntensity = 0.55
     const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50)
-    camera.position.set(0, 0.6, 4.2)
+    camera.position.set(0, 0.65, 4.8)
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
     controls.enablePan = false
@@ -127,8 +127,9 @@ export function TexPreview3D(props: { canvases: Record<TexMap, HTMLCanvasElement
       if (s === 'plane') mesh.position.y = -0.4
       if (s === 'cube') mesh.rotation.set(0.35, 0.6, 0)
       scene.add(mesh)
-      camera.position.set(0, s === 'plane' ? 2.4 : 0.6, s === 'plane' ? 3.4 : 4.2)
-      controls.target.set(0, s === 'plane' ? -0.4 : 0, 0)
+      // Küre / küp biraz uzakta ve kadrajın altına yakın: üstteki görünüm sekmeleri nesnenin tepesini örtmesin
+      camera.position.set(0, s === 'plane' ? 2.4 : 0.65, s === 'plane' ? 3.4 : 4.8)
+      controls.target.set(0, s === 'plane' ? -0.4 : 0.12, 0)
       invalidate()
     }
     api.current = {

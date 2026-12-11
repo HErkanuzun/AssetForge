@@ -16,6 +16,7 @@ import { getExecutor } from '../src/main/engine/executors'
 import { setSettings } from '../src/main/settings'
 import { assetBaseName, defaultBible } from '../src/shared/templates'
 import type { Artifact, AssetSpec, Job } from '../src/shared/types'
+import { uePaths } from '../src/shared/ueLayout'
 import { closeTempEditor, MIN, openTempEditor, py, sleep, waitFor, type UeSession } from './helpers/ueSession'
 
 const LIVE = process.env.AF_VEHICLE_LIVE === '1'
@@ -42,6 +43,8 @@ const asset = {
   extra: {}
 } as unknown as AssetSpec
 const BASE = assetBaseName(asset)
+// Asset'in Unreal klasörü uygulamanın kendi düzeninden (tür / kategori / asset): elle yazılmış yol düzen değişince eskiyordu
+const HOME = uePaths(bible, asset).own
 
 /** Parçaları ayrı objeler olan basit araba (metre, ön +X, sol +Y, taban z=0) */
 const CAR_PY = `import bpy, math, sys
@@ -259,7 +262,7 @@ describe.skipIf(!LIVE || !SOURCE)('canlı araç kurulumu (geçici Unreal projesi
       expect(model?.kind).toBe('model')
       const { logs, warns } = await runNode('export.ue', { auto_import: true, template: TEMPLATE, kit_wait: 0 }, { subject: model! })
       expect(warns).toEqual([])
-      const bpPath = `${ROOT}/Vehicles/${BASE}/BP_${BASE}`
+      const bpPath = `${HOME}/BP_${BASE}`
       expect(logs.join('\n')).toContain(bpPath)
       const bp = await py<Record<string, unknown>>(`import json, unreal
 bp = unreal.load_asset(${JSON.stringify(bpPath)})
@@ -370,7 +373,7 @@ print("OUT " + json.dumps({"diag": diag,"parent": gen.get_super_class().get_name
   it(
     'Play in Editor: araç tekerleklerine oturur, gaz verilince ileri gider, devrilmez',
     async () => {
-      const bpPath = `${ROOT}/Vehicles/${BASE}/BP_${BASE}`
+      const bpPath = `${HOME}/BP_${BASE}`
       // Kıyas: şablon araç da aynı zemine konur ve aynı gazı alır (şablonun kendi ayarlarının davranışı ölçüt olur)
       await py(`import json, unreal
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)

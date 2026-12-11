@@ -58,6 +58,36 @@ select option {
   background: var(--panel-solid);
   color: var(--text);
 }
+/* Sınıfsız açılır listeler de temanın görünümünde: taban görünüm sıfır özgüllükte (sayfa kuralları üstüne yazar),
+   ok ve okun yeri her listede aynı (sistem oku koyu zeminde siyah kalıyordu) */
+:where(select:not([multiple], [size])) {
+  appearance: none;
+  background-color: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 5px 10px;
+  font: inherit;
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+:where(select:not([multiple], [size])):focus-visible {
+  border-color: rgba(255, 140, 80, 0.6);
+  box-shadow: 0 0 0 3px rgba(255, 106, 43, 0.15);
+}
+select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a91a3' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 11px;
+  padding-right: 28px;
+}
+select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 /* Yapay zekâ satırlarının açıklaması satırın altında (alanın içinde olsaydı düğme onun hizasına inerdi) */
 .ai-help {
   margin: 6px 0 0;

@@ -499,7 +499,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
       const r = await window.forge.animsys.plan(sys!.id, planText)
       setLocal(r.system)
       setRationale(r.rationale)
-      toast(L(`Plan güncellendi ($${r.usd.toFixed(3)})`, `Plan updated ($${r.usd.toFixed(3)})`), 'ok')
+      toast(L('Plan güncellendi', 'Plan updated') + (r.usd ? ` ($${r.usd.toFixed(3)})` : ''), 'ok')
     })
   const produce = (keys?: string[], force?: boolean) =>
     run('produce', async () => {
