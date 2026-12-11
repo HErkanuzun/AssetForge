@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-11
+
 ### Added
 - **Rivers that find their own way:** the Map Table's river tool has a **Flow** mode. Click high ground where the river should rise: the water runs downhill on its own, the deep hollows on its way fill up into lakes, and the river ends at the sea, a lake, another river or the map edge. **Draw it myself** keeps drawing by hand, and you can now hold and drag to draw a river, a road or an area in one stroke ([guide](docs/guide/map-designer.md#water)).
 - **Rivers and lakes from the land:** **Generate terrain** can make the rivers and lakes too, where the water gathers on the new land. **Ctrl+Z** undoes a generation together with its rivers, lakes and sea level.

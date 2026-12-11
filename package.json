@@ -1,6 +1,6 @@
 {
   "name": "assetforge",
-  "version": "0.63.2",
+  "version": "0.64.0",
   "description": "AssetForge — AI-assisted game production studio: plans, generates with the AI tools you choose, quality-checks and delivers game-ready 3D models, textures, sound, music, motion, VFX and UI into Unreal Engine 5.",
   "keywords": [
     "unreal-engine",
