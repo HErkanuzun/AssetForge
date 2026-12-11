@@ -1,4 +1,4 @@
-<!-- source: 7d5413bdf1 (guide/release.md) -->
+<!-- source: b198a5b1bf (guide/release.md) -->
 # Yayın
 
 **Yayın** sayfası asset'lerinizi ve oyununuzu mağazalara hazırlar.
@@ -23,9 +23,10 @@ yazar.
 uyarlamaya hazırdır. Fab da yapay zekâyla yapılan ürünlerin etiketlenmesini ister; defter ve paketin
 `AI_DISCLOSURE.md` dosyası bunu karşılar.
 
-Üretilmiş bir asset'in işinde onu yapan araçların kaydı yoksa (hattı silinmiş eski ya da elle düzenlenmiş bir iş),
-defter onu "yapay zekâsız" değil **Bilinmiyor** olarak işaretler ve taslağın başına, göndermeden önce bu asset'leri
-kontrol etmenizi isteyen bir satır eklenir.
+Üretilmiş bir asset'in işinde onu yapan araçların kaydı yoksa (hattı silinmiş eski ya da elle düzenlenmiş bir iş)
+ya da bir asset **Üretildi** olarak işaretli olduğu hâlde hiç işi yoksa (elle işaretlenmiş ya da işi kuyruktan
+silinmiş), defter onu "yapay zekâsız" değil **Bilinmiyor** olarak işaretler ve taslağın başına, göndermeden önce
+bu asset'leri kontrol etmenizi isteyen bir satır eklenir.
 
 ## Satış paketi (Fab / mağaza) {#sales-pack-fab--store}
 

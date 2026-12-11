@@ -115,6 +115,16 @@ describe('defter', () => {
     expect(local.find((e) => e.assetId === 'A3')).toMatchObject({ ai: false, commercial: 'yes' })
     expect(local.find((e) => e.assetId === 'A3')?.untraced).toBeUndefined()
   })
+  it('“Üretildi” işaretli ama işi olmayan asset üretilmiş ve kaynağı bilinmez sayılır, beyan taslağı uyarır', () => {
+    const { p } = setup()
+    p.assets[2] = { ...p.assets[2], status: 'Üretildi' }
+    const l = buildLedger(p, [], { paidPlans: [] })
+    const a3 = l.find((e) => e.assetId === 'A3')!
+    expect(a3).toMatchObject({ produced: true, ai: false, commercial: 'unknown', untraced: true })
+    expect(a3.notes.join()).toMatch(/iş kaydı yok/)
+    expect(l.find((e) => e.assetId === 'A1')).toMatchObject({ produced: false })
+    expect(steamDisclosure(l)).toMatch(/^\[Check before submitting: 1 generated asset has no record/)
+  })
 })
 
 describe('ticari mod', () => {

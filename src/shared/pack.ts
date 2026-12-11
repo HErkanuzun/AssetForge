@@ -107,7 +107,8 @@ export function planPack(project: Project, jobs: Job[], plans: PlanInfo, assetId
     const le = ledger.get(id)
     if (!asset || !le) continue
     if (!le.produced || !le.jobId) {
-      plan.skipped.push({ name: asset.name, reason: L('henüz üretilmedi', 'not generated yet') })
+      const reason = le.produced ? L('iş kaydı yok, dosyaları bilinmiyor', 'no job record, so its files are unknown') : L('henüz üretilmedi', 'not generated yet')
+      plan.skipped.push({ name: asset.name, reason })
       continue
     }
     if (le.commercial === 'no') {

@@ -22,7 +22,8 @@ Steam publishing form. Fab asks for AI-made products to be labelled too; the led
 `AI_DISCLOSURE.md` cover that.
 
 If a generated asset's job has no record of the tools that made it (an old or hand-edited job whose pipeline
-was deleted), the ledger marks it **Unknown** rather than "not AI", and the draft starts with a line asking
+was deleted), or an asset is marked **Generated** but has no job at all (marked by hand, or its job was deleted
+from the queue), the ledger marks it **Unknown** rather than "not AI", and the draft starts with a line asking
 you to check those assets before you submit it.
 
 ## Sales pack (Fab / store)

@@ -3,6 +3,7 @@
 // Steam AI içerik beyanı taslağı. Lisanslar değişebilir: notlar yol göstericidir, yayından önce güncel metni okuyun.
 import type { AssetKind, AssetSpec, Job, ParamValue, Pipeline, Project, Provenance } from './types'
 import { L } from './i18n'
+import { PRODUCED } from './ueAudit'
 
 export type Commercial = 'yes' | 'conditional' | 'no' | 'unknown'
 
@@ -237,6 +238,9 @@ export function buildLedger(project: Project, jobs: Job[], plans: PlanInfo): Led
   for (const j of jobs) if (j.status === 'done' && (!latest.has(j.assetId) || (j.finishedAt ?? 0) > (latest.get(j.assetId)!.finishedAt ?? 0))) latest.set(j.assetId, j)
   return project.assets.map((a: AssetSpec) => {
     const job = latest.get(a.id)
+    // "Üretildi" işaretli ama başarılı işi yok (elle işaretlenmiş ya da işi kuyruktan silinmiş): üretilmiş sayılır,
+    // kaynağı bilinmez; yoksa Steam taslağı yapay zekâyla yapılmış bir asset için "yapay zekâ içermez" diyebilirdi
+    const marked = !job && a.status === PRODUCED
     const steps: LedgerStep[] = []
     let prompt: string | undefined
     // Hiçbir adımın kaynağı bilinmiyorsa (adım kaydı yok, hattı da silinmiş) "yapay zekâsız, ticari serbest" sayılmaz
@@ -257,7 +261,14 @@ export function buildLedger(project: Project, jobs: Job[], plans: PlanInfo): Led
     const content = steps.filter((s) => s.ai || s.service === SERVICES.user.label)
     const commercial = job && traced ? worst(content.map((s) => s.license.commercial)) : 'unknown'
     const notes = [...new Set(content.filter((s) => s.license.commercial !== 'yes').map((s) => `${s.service}${s.model ? ` / ${s.model}` : ''}: ${s.license.note}`))]
-    if (!job) notes.push(L('Henüz üretilmedi', 'Not generated yet'))
+    if (marked)
+      notes.push(
+        L(
+          '“Üretildi” olarak işaretli ama iş kaydı yok (elle işaretlenmiş ya da iş kuyruktan silinmiş): üreten aracı elle kontrol edin',
+          'Marked “Generated” but has no job record (marked by hand, or its job was deleted from the queue): check the tool that made it by hand'
+        )
+      )
+    else if (!job) notes.push(L('Henüz üretilmedi', 'Not generated yet'))
     else if (!traced)
       notes.push(
         L(
@@ -272,14 +283,14 @@ export function buildLedger(project: Project, jobs: Job[], plans: PlanInfo): Led
       category: a.category,
       jobId: job?.id,
       date: job?.finishedAt,
-      produced: !!job,
+      produced: !!job || marked,
       ai,
       steps,
       commercial,
       prompt,
       notes,
       usd: job?.cost.claudeUsd ?? 0,
-      ...(job && !traced ? { untraced: true } : {})
+      ...((job && !traced) || marked ? { untraced: true } : {})
     }
   })
 }

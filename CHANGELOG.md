@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Texture Lab** shows the sphere and cube a little smaller and lower, so the view tabs no longer cover the top of the material.
 - **Project Bible:** the **Fill from PDFs** button no longer says "(Claude)": it uses whichever AI engine you picked. AI result messages no longer show a cost of $0.000 when the engine has no per-call price (Claude Code, Codex).
 
+### Fixed
+- **Release → License ledger** skipped assets marked **Generated** that had no job record (marked by hand, or their job was deleted from the queue). The Steam AI disclosure draft could then say the game has no AI-generated content even when those assets were made with AI. They now count as generated with an unknown source, the ledger asks you to check them by hand, and the draft starts with a reminder to check them.
+
 ## [0.63.1] - 2026-12-10
 
 ### Changed
