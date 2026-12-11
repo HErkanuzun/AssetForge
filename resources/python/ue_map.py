@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # AssetForge — Harita Masası'ndaki haritayı açık seviyeye kurar:
-#   Landscape (AssetForge Editor Helper eklentisiyle: 16 bit yükseklik + boya katmanları + otomatik katman malzemesi),
+#   Landscape (5.8: AssetForge Editor Helper eklentisiyle; 5.9+: motorun LandscapeEditorSubsystem'i ile — 16 bit yükseklik
+#   + boya katmanları + otomatik katman malzemesi),
 #   eklenti yoksa istenirse Nanite arazi mesh'i; deniz / göl su düzlemleri, nehir şeritleri; oynanış alanları (oyunda
 #   görünmez hacimler, etiketli); önemli noktalar (Target Point, etiketli); yollar ve hikâye yolu (spline).
 # Önceki aktarımın aktörleri (AF.Map=<id> etiketli) silinip yeniden kurulur. Seviyeyi kaydetmez; asset'ler kaydedilir.
@@ -280,8 +281,100 @@ for a in tagged():
     elif OPT.get("rebuild", True):
         eas.destroy_actor(a)
 
-lib = getattr(unreal, "AFLandscapeLibrary", None)
+class NativeLandscape:
+    """Unreal 5.9+: motorun LandscapeEditorSubsystem'i ile AFLandscapeLibrary'nin aynı arayüzü (C++ yardımcı eklenti gerekmez).
+    Yükseklik dosyası 16 bit PNG (32768 + (yükseklik - Z) * 128 / ölçek.Z), boya katmanları 8 bit PNG; ikisi de çözünürlükte."""
+
+    EDIT = "Layer"  # CreateLandscape'in açtığı (ve 5.8 eklentisinin Import'unun açtığı) tek düzenleme katmanı
+
+    def __init__(self, ss):
+        self.ss = ss
+
+    @staticmethod
+    def available():
+        cls = getattr(unreal, "LandscapeEditorSubsystem", None)
+        if cls is None:
+            return None
+        ss = unreal.get_editor_subsystem(cls)
+        return NativeLandscape(ss) if ss is not None and hasattr(ss, "create_landscape") else None
+
+    def get_landscape_resolution(self, land):
+        return self.ss.get_landscape_resolution(self._actor(land))
+
+    def _actor(self, land):
+        try:
+            return land.get_landscape_actor() or land
+        except Exception:  # noqa: BLE001
+            return land
+
+    def update_landscape_heights(self, land, heightmap):
+        try:
+            self.ss.import_heightmap_from_file(self._actor(land), self.EDIT, heightmap, False, False)
+            return ""
+        except Exception as e:  # noqa: BLE001
+            return str(e)
+
+    def update_landscape_layer(self, land, name, weightmap):
+        try:
+            self.ss.import_weightmap_from_file(self._actor(land), self.EDIT, name, weightmap, False, False)
+            return ""
+        except Exception as e:  # noqa: BLE001
+            return str(e)
+
+    def delete_landscape(self, land):
+        self.ss.delete_landscape(self._actor(land))
+        return 1
+
+    def _layer_info(self, name, folder):
+        path = "%s/%s_LayerInfo" % (folder, name)
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            info = unreal.load_asset(path)
+            if info:
+                return info
+        info = self.ss.create_target_layer_info(unreal.Name(str(name)), folder)
+        unreal.EditorAssetLibrary.save_loaded_asset(info)
+        return info
+
+    def create_landscape_from_files(self, heightmap, center, scale, mat, names, files, folder, label, grid):
+        """(Landscape, hata) — eklentinin CreateLandscapeFromFiles'ı gibi. Çözünürlük 63·n+1 olmalı (AssetForge böyle yazar)."""
+        res = int(P["landscape"]["resolution"])
+        quads = res - 1
+        if quads % 63:
+            return None, "çözünürlük 63·n+1 değil (%d)" % res
+        n = quads // 63
+        try:
+            land = self.ss.create_landscape(center, unreal.Rotator(0.0, 0.0, 0.0), scale, unreal.IntPoint(n, n), 1, 63, mat, int(grid or 2))
+        except Exception as e:  # noqa: BLE001
+            return None, str(e)
+        if land is None:
+            return None, "Landscape oluşturulamadı"
+        try:
+            have = [str(x) for x in land.get_target_layer_names()]
+            for name in names:
+                info = self._layer_info(name, folder or "/Game/AssetForge/Landscape")
+                if str(name) in have:
+                    land.set_target_layer_info(name, info)
+                else:
+                    land.add_target_layer(name, info)
+            self.ss.import_heightmap_from_file(land, self.EDIT, heightmap, False, False)
+            for name, f in zip(names, files, strict=True):
+                if f:
+                    self.ss.import_weightmap_from_file(land, self.EDIT, name, f, False, False)
+        except Exception as e:  # noqa: BLE001
+            try:
+                self.ss.delete_landscape(land)
+            except Exception:  # noqa: BLE001
+                pass
+            return None, str(e)
+        if label:
+            land.set_actor_label(label)
+        return land, ""
+
+
+# 5.8: AssetForge Editor Helper eklentisi; 5.9+: motorun kendi Landscape betik desteği
+lib = getattr(unreal, "AFLandscapeLibrary", None) or NativeLandscape.available()
 result["helper"] = lib is not None
+result["native"] = isinstance(lib, NativeLandscape)
 
 
 # 1) Landscape (eklenti) ya da arazi mesh'i

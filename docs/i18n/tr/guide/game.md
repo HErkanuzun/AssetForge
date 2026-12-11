@@ -1,4 +1,4 @@
-<!-- source: 3607997292 (guide/game.md) -->
+<!-- source: f591efb08a (guide/game.md) -->
 # Oyun tasarımı ve oyun verisi
 
 ## Oyun Tasarımı {#game-design}
@@ -26,7 +26,8 @@ uygulamak bir şey eklemez.
 
 ### Unreal'da arayüz (UMG) {#ui-in-unreal-umg}
 
-**Unreal** sekmesinde **Arayüzü Unreal'da kur (UMG)**, Unreal 5.8'in UMG Toolset'i ile her ekranı
+**Unreal** sekmesinde **Arayüzü Unreal'da kur (UMG)**, Unreal'ın UMG araçlarıyla (5.8'de UMG Toolset eklentisi, 5.9'da
+motorun içinde) her ekranı
 `<içerik kökü>/UI` altında bir Widget Blueprint'e (`WBP_AF_<Ekran>`) çevirir. Düğmeler bağlanır (devam, yeniden
 başla, çık, geri, bağlı bir ekranı aç), menüler oyunu duraklatır ve imleci gösterir, her widget da Blueprint'lerden
 yönetebileceğiniz bir değişkendir. Ayrıca `BP_AF_HUD` (HUD'u ve ana menüyü açar, Esc / P ile duraklatır) ve

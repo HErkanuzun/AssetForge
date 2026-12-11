@@ -51,7 +51,10 @@ export async function buildGameplay(project: Project, o?: { only?: string[]; reb
   const r = await runInUe(withVar('GP', ueGameplayManifest(project, o), 'ue_gameplay.py'), 10 * 60 * 1000)
   const res = forgeResult<Omit<GameplayUeResult, 'via'>>(
     r,
-    L('Unreal betiği çalışmadı (Unreal 5.8 Editor Toolset eklentisi açık mı?)', 'The Unreal script did not run (is the Unreal 5.8 Editor Toolset plugin enabled?)')
+    L(
+      'Unreal betiği çalışmadı (5.8: Editor Toolset eklentisi, 5.9+: Blueprint Toolsets eklentisi açık mı?)',
+      'The Unreal script did not run (is the Editor Toolset plugin (5.8) or the Blueprint Toolsets plugin (5.9+) enabled?)'
+    )
   )
   return { ...res, via: r.via }
 }

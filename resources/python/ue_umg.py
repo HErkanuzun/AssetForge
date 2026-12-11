@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# AssetForge — Tasarım sayfasındaki ekranlardan UMG Widget Blueprint'leri (Unreal 5.8 UMG Toolset).
+# AssetForge — Tasarım sayfasındaki ekranlardan UMG Widget Blueprint'leri (Unreal 5.8: UMG Toolset + Editor Toolset'in
+# Python Blueprint DSL'i; 5.9+: motorun WidgetBlueprintEditorSubsystem'i + BlueprintDslToolset'in yeni Blueprint dili).
 # HUD ekranları köşelere yerleşir (çubuklar / metin sol üst, liste / ikon sağ üst, düğmeler alt orta); menüler tam ekran
 # karartılmış arka plan üzerinde ortada, açılır pencereler ortada bir panel. Düğmeler planlanan eylemlere bağlanır
 # (başla / devam → oyuna dön, yeniden başla → seviyeyi baştan yükle, çıkış, başka ekrana geç). Menü ve açılır pencereler açılınca oyunu duraklatır, imleci
@@ -13,7 +14,14 @@
 import json
 
 import unreal
-from editor_toolset.toolsets.blueprint import BlueprintTools as BT
+
+try:
+    from editor_toolset.toolsets.blueprint import BlueprintTools as BT
+
+    V59 = False
+except ImportError:  # Unreal 5.9+: UMG Toolset kaldırıldı, Python Blueprint araçları C++ araç setlerine taşındı
+    BT = None
+    V59 = True
 
 eal = unreal.EditorAssetLibrary
 ROOT = UM["root"].rstrip("/")  # noqa: F821 — UM üstte eklenir
@@ -24,11 +32,48 @@ MOBILE = bool(UM.get("mobile"))  # noqa: F821 — mobil hedef: ekranlar SafeZone
 K = float(UM.get("scale") or 1.0)  # noqa: F821
 TOUCH = int(UM.get("touch") or 0)  # noqa: F821
 result = {"widgets": [], "hud": None, "game_mode": None, "errors": [], "notes": []}
-TOOLS = unreal.get_default_object(unreal.UMGToolSet)
+if V59:
+    WBS = unreal.get_editor_subsystem(unreal.WidgetBlueprintEditorSubsystem)
+    _BT59 = unreal.get_default_object(unreal.BlueprintToolset)
+    _DSL59 = unreal.get_default_object(unreal.BlueprintDslToolset)
+
+    def call(name, *args):
+        """5.8 UMG Toolset çağrılarının 5.9 WidgetBlueprintEditorSubsystem karşılıkları"""
+        if name == "AddWidget":
+            return WBS.create_and_add_widget(*args)
+        if name == "CreateWidgetBlueprint":
+            return WBS.create_widget_blueprint(*args)
+        if name == "CompileWidgetBlueprint":
+            return WBS.compile_widget_blueprint(*args)
+        if name == "ToggleWidgetAsVariable":
+            return WBS.toggle_widget_as_variable(*args)
+        if name == "BindToEventProperty":
+            return WBS.bind_to_event_property(*args, False)
+        raise RuntimeError("bilinmeyen UMG çağrısı: " + name)
+
+else:
+    TOOLS = unreal.get_default_object(unreal.UMGToolSet)
+
+    def call(name, *args):
+        return TOOLS.call_method(name, args)
 
 
-def call(name, *args):
-    return TOOLS.call_method(name, args)
+def bp_create(folder, name, parent_cls):
+    if V59:
+        return _BT59.call_method("Create", (folder, name, parent_cls))
+    return BT.create(folder, name, parent_cls)
+
+
+def bp_compile(bp):
+    if V59:
+        return unreal.BlueprintEditorLibrary.compile_blueprint(bp)
+    return BT.compile_blueprint(bp)
+
+
+def bp_cdo(bp):
+    if V59:
+        return _BT59.call_method("GetDefaultObject", (bp,))
+    return BT.get_default_object(bp)
 
 
 def add(wbp, cls, name, parent=None):
@@ -301,9 +346,80 @@ def events_dsl(sc):
     return "\n".join(parts)
 
 
+# ---------------------------------------------------------------------------
+# Unreal 5.9+ Blueprint dili (davranış yukarıdaki 5.8 metinleriyle aynı)
+
+PC59 = "(`GameplayStatics.GetPlayerController` :`PlayerIndex` 0)"
+REMOVE59 = "\n  (`self.RemoveFromParent`)"
+TO_GAME59 = """
+  (bind pc %s)
+  (set `PlayerController.bShowMouseCursor` pc false)
+  (`WidgetBlueprintLibrary.SetInputMode_GameOnly` :`PlayerController` pc)
+  (`GameplayStatics.SetGamePaused` :`bPaused` false)""" % PC59
+
+
+def blend_to59(asset, pc="pc", cut=False):
+    s = SHOTS.get(asset)
+    if not s:
+        return ""
+    _seq[0] += 1
+    n = _seq[0]
+    t = 0.0 if cut else float(s["blend"])
+    return """
+  (bind cams%d (`GameplayStatics.GetAllActorsWithTag` :`Tag` "%s"))
+  (for cam%d cams%d
+    (`PlayerController.SetViewTargetWithBlend` :`self` %s :`NewViewTarget` cam%d :`BlendTime` %s :`BlendFunc` "%s" :`BlendExp` 2.0))""" % (n, s["tag"], n, n, pc, n, t, s["func"])
+
+
+def blend_to_player59(pc="pc"):
+    if not SHOTS:
+        return ""
+    return """
+  (`PlayerController.SetViewTargetWithBlend` :`self` %s :`NewViewTarget` (`GameplayStatics.GetPlayerPawn` :`PlayerIndex` 0) :`BlendTime` 0.8 :`BlendFunc` "VTBlend_EaseInOut" :`BlendExp` 2.0)""" % pc
+
+
+def events_dsl59(sc):
+    parts = []
+    if sc["layer"] != "hud":
+        parts.append(
+            """(event `self.Construct`
+  (bind pc %s)
+  (set `PlayerController.bShowMouseCursor` pc true)
+  (`WidgetBlueprintLibrary.SetInputMode_UIOnlyEx` :`PlayerController` pc)
+  (`GameplayStatics.SetGamePaused` :`bPaused` true))"""
+            % PC59
+        )
+    for w in sc["widgets"]:
+        act = w.get("action") or ""
+        if w["type"] != "button" or not act:
+            continue
+        head = "(event `self.%s.OnClicked`" % w["name"]
+        if act == "start":
+            body = TO_GAME59 + blend_to_player59() + REMOVE59
+        elif act == "restart":
+            body = TO_GAME59 + "\n  (`GameplayStatics.OpenLevel` :`LevelName` (`GameplayStatics.GetCurrentLevelName` :`bRemovePrefixString` true))"
+        elif act == "quit":
+            body = '\n  (`KismetSystemLibrary.QuitGame` :`SpecificPlayer` %s :`QuitPreference` "Quit")' % PC59
+        elif act.startswith("open:"):
+            body = """
+  (bind pc %s)
+  (bind w (`|CreateWidget` :`Class` "%s" :`OwningPlayer` pc))
+  (`UserWidget.AddToViewport` :`self` w)""" % (PC59, class_path(act[5:]))
+            body += blend_to59(act[5:])
+            if sc["layer"] != "hud":  # HUD açık kalır; menü yerini yenisine bırakır
+                body += REMOVE59
+        else:
+            continue
+        parts.append(head + body + ")")
+    return "\n".join(parts)
+
+
 def expected_events(sc):
     """Geri okunan grafikte bulunması gerekenler (küçük harf)"""
-    out = ["onclicked(%s)" % w["name"].lower() for w in sc["widgets"] if w["type"] == "button" and (w.get("action") or "")]
+    if V59:
+        out = ["self.%s.onclicked" % w["name"].lower() for w in sc["widgets"] if w["type"] == "button" and (w.get("action") or "")]
+    else:
+        out = ["onclicked(%s)" % w["name"].lower() for w in sc["widgets"] if w["type"] == "button" and (w.get("action") or "")]
     if sc["layer"] != "hud":
         out.append("setgamepaused")
     # sahneli menü: açılan ekranın kamerası varsa görüş karışımı da yazılmış olmalı
@@ -313,6 +429,14 @@ def expected_events(sc):
 
 
 def write_checked(bp, dsl, expect):
+    if V59:
+        # 5.9: hata olursa istisna fırlatır ve Blueprint'e dokunmaz; yine de geri okunup denetlenir
+        _DSL59.call_method("Write", (bp.get_path_name(), dsl, ""))
+        back = _DSL59.call_method("Read", (bp.get_path_name(), "", False)).dsl.lower()
+        missing = [e for e in expect if e not in back]
+        if missing:
+            raise RuntimeError("olay grafiği yazılamadı (eksik: %s)" % ", ".join(missing))
+        return
     g = BT.get_graph(bp, "EventGraph")
     if SHOTS and not _resolved:
         resolve(g)
@@ -367,7 +491,7 @@ for sc, wbp, entry in built:
             if w["type"] == "button" and w.get("action"):
                 if not call("BindToEventProperty", wbp, "OnClicked", w["name"], unreal.Button):
                     result["notes"].append("%s.%s tıklama olayı bağlanamadı" % (sc["asset"], w["name"]))
-        dsl = events_dsl(sc)
+        dsl = events_dsl59(sc) if V59 else events_dsl(sc)
         if dsl:
             write_checked(wbp, dsl, expected_events(sc))
         call("CompileWidgetBlueprint", wbp)
@@ -389,29 +513,48 @@ if show or menu:
         else:
             if eal.does_asset_exist(hpath) and not fresh(hpath):
                 raise RuntimeError("var olan HUD silinemedi")
-            hbp = BT.create(ROOT, hud.get("name", "BP_AF_HUD"), unreal.HUD.static_class())
-            lines = ["(event EventBeginPlay", "  (bind pc (HUD|GetOwningPlayerController))"]
-            for i, a in enumerate(show + ([menu] if menu else [])):
-                lines.append('  (bind w%d (UserInterface|CreateWidget :Class "%s" :OwningPlayer pc))' % (i, class_path(a)))
-                lines.append("  (UserInterface|Viewport|AddtoViewport :self w%d)" % i)
-            if menu and SHOTS.get(menu):
-                lines += blend_to(menu, cut=True).strip("\n").split("\n")
+            hbp = bp_create(ROOT, hud.get("name", "BP_AF_HUD"), unreal.HUD.static_class())
+            if V59:
+                lines = ["(event `self.ReceiveBeginPlay`", "  (bind pc (`self.GetOwningPlayerController`))"]
+                for i, a in enumerate(show + ([menu] if menu else [])):
+                    lines.append('  (bind w%d (`|CreateWidget` :`Class` "%s" :`OwningPlayer` pc))' % (i, class_path(a)))
+                    lines.append("  (`UserWidget.AddToViewport` :`self` w%d)" % i)
+                if menu and SHOTS.get(menu):
+                    lines += blend_to59(menu, cut=True).strip("\n").split("\n")
+                expect = ["self.receivebeginplay"]
+            else:
+                lines = ["(event EventBeginPlay", "  (bind pc (HUD|GetOwningPlayerController))"]
+                for i, a in enumerate(show + ([menu] if menu else [])):
+                    lines.append('  (bind w%d (UserInterface|CreateWidget :Class "%s" :OwningPlayer pc))' % (i, class_path(a)))
+                    lines.append("  (UserInterface|Viewport|AddtoViewport :self w%d)" % i)
+                if menu and SHOTS.get(menu):
+                    lines += blend_to(menu, cut=True).strip("\n").split("\n")
+                expect = ["eventbeginplay"]
             lines[-1] += ")"
-            expect = ["eventbeginplay"]
             pause = hud.get("pause") if hud.get("pause") and eal.does_asset_exist("%s/%s" % (ROOT, hud.get("pause"))) else None
             if pause:
                 # Esc / P: duraklatma ekranı (ekran açılınca oyunu duraklatır; duraklatılmışken tick yok, tekrar açılmaz)
-                key = '(Game|Player|WasInputKeyJustPressed :self pc :Key "%s")'
-                lines += [
-                    "(event EventTick (DeltaSeconds)",
-                    "  (bind pc (HUD|GetOwningPlayerController))",
-                    "  (if (Math|Boolean|ORBoolean %s %s)" % (key % "Escape", key % "P"),
-                    '    (bind pw (UserInterface|CreateWidget :Class "%s" :OwningPlayer pc))' % class_path(pause),
-                    "    (UserInterface|Viewport|AddtoViewport :self pw)))",
-                ]
+                if V59:
+                    key = '(`PlayerController.WasInputKeyJustPressed` :`self` pc :`Key` (struct :`KeyName` "%s"))'
+                    lines += [
+                        "(event `self.ReceiveTick` (params (DeltaSeconds))",
+                        "  (bind pc (`self.GetOwningPlayerController`))",
+                        "  (if (or %s %s)" % (key % "Escape", key % "P"),
+                        '    (bind pw (`|CreateWidget` :`Class` "%s" :`OwningPlayer` pc))' % class_path(pause),
+                        "    (`UserWidget.AddToViewport` :`self` pw)))",
+                    ]
+                else:
+                    key = '(Game|Player|WasInputKeyJustPressed :self pc :Key "%s")'
+                    lines += [
+                        "(event EventTick (DeltaSeconds)",
+                        "  (bind pc (HUD|GetOwningPlayerController))",
+                        "  (if (Math|Boolean|ORBoolean %s %s)" % (key % "Escape", key % "P"),
+                        '    (bind pw (UserInterface|CreateWidget :Class "%s" :OwningPlayer pc))' % class_path(pause),
+                        "    (UserInterface|Viewport|AddtoViewport :self pw)))",
+                    ]
                 expect.append("wasinputkeyjustpressed")
             write_checked(hbp, "\n".join(lines), expect)
-            BT.compile_blueprint(hbp)
+            bp_compile(hbp)
             eal.save_loaded_asset(hbp, False)
             result["hud"] = {"path": hpath, "status": "created", "compile": status_of(hbp), "shows": show, "menu": menu, "pause": pause}
     except Exception as e:  # noqa: BLE001
@@ -444,19 +587,19 @@ if eal.does_asset_exist(hud_asset):
             if eal.does_asset_exist(gpath) and not fresh(gpath):
                 raise RuntimeError("var olan GameMode silinemedi")
             parent, parent_path = default_game_mode()
-            gm = BT.create(ROOT, gm_name, parent)
+            gm = bp_create(ROOT, gm_name, parent)
             hud_cls = unreal.load_object(None, class_path(hud.get("name", "BP_AF_HUD")))
             if not hud_cls:
                 raise RuntimeError("BP_AF_HUD sınıfı yüklenemedi")
-            BT.get_default_object(gm).set_editor_property("hud_class", hud_cls)
-            BT.compile_blueprint(gm)
+            bp_cdo(gm).set_editor_property("hud_class", hud_cls)
+            bp_compile(gm)
             eal.save_loaded_asset(gm, False)
             result["game_mode"] = {
                 "path": gpath,
                 "status": "created",
                 "compile": status_of(gm),
                 "parent": parent_path,
-                "hud_class": str(BT.get_default_object(gm).get_editor_property("hud_class").get_path_name()),
+                "hud_class": str(bp_cdo(gm).get_editor_property("hud_class").get_path_name()),
             }
     except Exception as e:  # noqa: BLE001
         result["errors"].append("GameMode: %s" % e)

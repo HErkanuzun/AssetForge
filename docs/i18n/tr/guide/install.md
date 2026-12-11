@@ -1,4 +1,4 @@
-<!-- source: 7b70e921df (guide/install.md) -->
+<!-- source: 47110ace93 (guide/install.md) -->
 # Kurulum ve ayarlar
 
 ## Gereksinimler {#requirements}
@@ -8,7 +8,7 @@
 | Windows 10 / 11 x64 | uygulama | Diskte yaklaşık 400 MB |
 | Bir dil modeli: bu bilgisayardaki Claude Code ya da Codex (anahtarsız), bir Anthropic API anahtarı ya da OpenAI uyumlu herhangi bir uç nokta | istemler, brief sohbeti, kalite denetimleri, Yapımcı | Ollama ya da LM Studio üzerinden yerel modeller de çalışır |
 | Blender 4.x / 5.x | temizlik, LOD, çarpışma, PBR haritaları, ikonlar, arazi | `C:\Program Files\Blender Foundation` altında kendiliğinden bulunur. Blender 5.2 ile denendi |
-| Unreal Engine 5.x | projenize aktarma ve kurma | Bkz. [Unreal Engine](unreal.md). UE 5.8 ile denendi |
+| Unreal Engine 5.x | projenize aktarma ve kurma | Bkz. [Unreal Engine](unreal.md). UE 5.8 ve 5.9 ile denendi |
 | Meshy API anahtarı (isteğe bağlı) | 3D modeller, yeniden dokulama, iskelet | Ya da 3D'yi ComfyUI ile yerelde üretin |
 | ElevenLabs API anahtarı (isteğe bağlı) | ses efektleri, motor sesleri, konuşma | Ya da sesi ComfyUI ile yerelde üretin |
 | ComfyUI (isteğe bağlı) | kendi ekran kartınızda görsel, doku, 3D, müzik, hareket | AssetForge sizin için kurup çalıştırabilir |

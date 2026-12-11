@@ -1,4 +1,4 @@
-<!-- source: 787ed3e7cd (guide/map-designer.md) -->
+<!-- source: dbefe67a66 (guide/map-designer.md) -->
 # Harita Masası
 
 **Harita Masası** (Tasarım ve Hikâye → Harita Masası) oyun haritasının kendisini tasarladığınız yerdir:
@@ -167,7 +167,9 @@ katman başına bir ağırlık haritası, dünya haritası, su ve alan mesh'leri
 
 ### AssetForge Editor Helper {#the-assetforge-editor-helper}
 
-Unreal'ın Python'u Landscape oluşturamaz; bu yüzden AssetForge küçük bir editör eklentisi getirir. Unreal
-sekmesi eklentinin yüklü olup olmadığını gösterir. **Eklentiyi projeye kur** onu projenin `Plugins`
-klasörüne kopyalar; Unreal'ı bir kez yeniden başlatın. Unreal 5.8 için derlenmiştir. Eklenti yokken arazi,
-dünya haritası dokusuyla bir Nanite mesh olarak konur.
+Unreal 5.9 ve sonrasında Landscape'i Unreal kendisi kurar, eklenti gerekmez: Unreal sekmesi bunu söyler.
+
+Unreal 5.8'de Unreal'ın Python'u Landscape oluşturamaz; bu yüzden AssetForge küçük bir editör eklentisi getirir.
+Unreal sekmesi eklentinin yüklü olup olmadığını gösterir. **Eklentiyi projeye kur** onu projenin `Plugins`
+klasörüne kopyalar; Unreal'ı bir kez yeniden başlatın. Eklenti yokken arazi, dünya haritası dokusuyla bir
+Nanite mesh olarak konur.

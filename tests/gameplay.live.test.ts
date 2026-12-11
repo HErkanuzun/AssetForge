@@ -9,6 +9,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { runInUe } from '../src/main/integrations/ue'
 import { seedGameData, ueGameDataManifest, ueGameplayManifest } from '../src/shared/gamedata'
 import { defaultProject } from '../src/shared/templates'
+import { READ_GRAPH_PY } from './helpers/ueTemp'
 import type { AssetSpec } from '../src/shared/types'
 
 const live = describe.skipIf(!process.env.AF_UE_LIVE)
@@ -77,24 +78,22 @@ print("LINK", cdo.get_editor_property("EnemyData") == da, da.get_editor_property
       // Düşman durum makinesi: uyarısız derlenir, CDO ayarları tutar (AI kendiliğinden ele geçirir, harekete döner)
       const ai = await runInUe(
         `import json, unreal
-from editor_toolset.toolsets.blueprint import BlueprintTools as BT
+${READ_GRAPH_PY}
 bp = unreal.load_asset("${ROOT}/Gameplay/BP_AF_EnemyBase")
-warn = ""
-try:
-    BT.compile_blueprint(bp, True)
-except Exception as e:
-    warn = str(e)[:400]
+warn = compile_warnings(bp)
 cdo = unreal.get_default_object(unreal.BlueprintEditorLibrary.generated_class(bp))
 mv = cdo.get_editor_property("character_movement")
-dsl = BT.read_graph_dsl(BT.get_graph(bp, "EventGraph")).lower()
+dsl = read_graph(bp).lower()
+V59 = "\`self." in dsl
 print("FORGE_RESULT " + json.dumps({
     "warn": warn,
     "possess": str(cdo.get_editor_property("auto_possess_ai")),
     "yaw": cdo.get_editor_property("use_controller_rotation_yaw"),
     "orient": mv.get_editor_property("orient_rotation_to_movement"),
     "speed": mv.get_editor_property("max_walk_speed"),
-    "think": "custom|think" in dsl,
-    "nodes": [n for n in ["LineOfSightTo", "GetRandomReachablePointinRadius", "SimpleMovetoActor", "ClearTimerbyFunctionName", "PlayAnimMontage", "GetBehavior _EnemyData", "GetSpeed _EnemyData", "GetHealth _EnemyData"] if n.lower() not in dsl],
+    "think": ("(event \`think\`" if V59 else "custom|think") in dsl,
+    "nodes": [n for n in (["LineOfSightTo", "K2_GetRandomReachablePointInRadius", "SimpleMoveToActor", "K2_ClearTimer", "PlayAnimMontage", "BP_AF_EnemyData.Behavior", "BP_AF_EnemyData.Speed", "BP_AF_EnemyData.Health"] if V59 else
+        ["LineOfSightTo", "GetRandomReachablePointinRadius", "SimpleMovetoActor", "ClearTimerbyFunctionName", "PlayAnimMontage", "GetBehavior _EnemyData", "GetSpeed _EnemyData", "GetHealth _EnemyData"]) if n.lower() not in dsl],
     "sight": cdo.get_editor_property("SightAngle"),
 }))
 `,

@@ -26,7 +26,7 @@ nothing.
 ### UI in Unreal (UMG)
 
 On the **Unreal** tab, **Build the UI in Unreal (UMG)** turns every screen into a Widget Blueprint (`WBP_AF_<Screen>`) under
-`<content root>/UI` with Unreal 5.8's UMG Toolset. Buttons are wired (continue, restart, quit, back, open a
+`<content root>/UI` with Unreal's UMG tools (the UMG Toolset plugin on 5.8, built in on 5.9). Buttons are wired (continue, restart, quit, back, open a
 linked screen), menus pause the game and show the cursor, and every widget is a variable you can drive from
 Blueprints. It also creates `BP_AF_HUD` (opens the HUD and main menu, pause on Esc / P) and `BP_AF_GameMode`
 (inherits your default GameMode and uses that HUD; pick it in World Settings → GameMode Override). Existing

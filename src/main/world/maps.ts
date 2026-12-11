@@ -509,6 +509,8 @@ export interface HelperStatus {
   /** Eklenti klasörü projede var mı (yeniden başlatma bekliyor olabilir) */
   inProject: boolean
   engine: string
+  /** Motor Landscape'i Python'dan kendisi kurabiliyor (UE 5.9+ LandscapeEditorSubsystem): eklenti gerekmez */
+  native: boolean
 }
 
 const HELPER = 'AssetForgeEditor'
@@ -521,20 +523,26 @@ export async function helperStatus(): Promise<HelperStatus> {
     '    v = int(unreal.AFLandscapeLibrary.get_helper_version())',
     'except Exception:',
     '    v = 0',
+    'n = False',
+    'try:',
+    '    n = hasattr(unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem), "create_landscape")',
+    'except Exception:',
+    '    n = False',
     'p = unreal.Paths.convert_relative_path_to_full(unreal.Paths.get_project_file_path())',
-    'print("FORGE_RESULT " + json.dumps({"version": v, "project": p, "engine": unreal.SystemLibrary.get_engine_version()}))'
+    'print("FORGE_RESULT " + json.dumps({"version": v, "native": n, "project": p, "engine": unreal.SystemLibrary.get_engine_version()}))'
   ].join('\n')
   const r = await runInUe(code, 60_000)
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
   if (!line) throw new Error(r.result || L('Unreal yanıt vermedi', 'Unreal did not answer'))
-  const d = JSON.parse(line.slice(13)) as { version: number; project: string; engine: string }
+  const d = JSON.parse(line.slice(13)) as { version: number; native?: boolean; project: string; engine: string }
   const projDir = d.project ? path.dirname(d.project) : ''
   return {
     loaded: d.version > 0,
     version: d.version,
     project: d.project,
     inProject: !!projDir && fs.existsSync(path.join(projDir, 'Plugins', HELPER, `${HELPER}.uplugin`)),
-    engine: d.engine
+    engine: d.engine,
+    native: !!d.native
   }
 }
 
@@ -542,6 +550,11 @@ export async function helperStatus(): Promise<HelperStatus> {
 export async function installHelper(): Promise<{ project: string; folder: string; prebuilt: boolean }> {
   const st = await helperStatus()
   if (!st.project) throw new Error(L('Açık Unreal projesi bulunamadı', 'No open Unreal project found'))
+  // Hazır derlenmiş eklenti Unreal 5.8 içindir; 5.9+ Landscape'i kendisi kurar, eklentiyi kopyalamak açılışta derleme ister
+  if (st.native)
+    throw new Error(
+      L(`Unreal ${st.engine.split('-')[0]} Landscape’i kendisi kurabiliyor: eklenti gerekmez`, `Unreal ${st.engine.split('-')[0]} can build the Landscape itself: the plugin is not needed`)
+    )
   const src = resourcePath('unreal', HELPER)
   if (!fs.existsSync(path.join(src, `${HELPER}.uplugin`))) throw new Error(L('Eklenti dosyaları bulunamadı', 'The plugin files are missing'))
   const dest = path.join(path.dirname(st.project), 'Plugins', HELPER)

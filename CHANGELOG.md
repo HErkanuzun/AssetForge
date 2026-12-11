@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Unreal Engine 5.9 support:** AssetForge works with Unreal 5.9 as well as 5.8 ([guide](docs/guide/unreal.md)).
+  - The **Map Table** builds the Landscape with Unreal 5.9's own tools, so the AssetForge Editor Helper plugin is not needed there: the Unreal tab says so and does not offer to install it.
+  - **UI in Unreal (UMG)**, the **scene-backed menu** and the **gameplay Blueprints** (pickup, door, breakable, damage zone, enemy) work on 5.9 and behave as on 5.8. Epic removed the UMG Toolset in 5.9 and replaced the text language for Blueprint graphs, so AssetForge now writes them with 5.9's new Blueprint tools.
+  - On 5.9, enable **Editor Toolset** and **Blueprint Toolsets** in your project (Edit → Plugins).
+
 ## [0.64.0] - 2026-12-11
 
 ### Added

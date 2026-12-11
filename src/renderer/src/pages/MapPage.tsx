@@ -1974,7 +1974,7 @@ export default function MapPage() {
                   'The map is built into the open Unreal level: a Landscape (16-bit heights + paint layers), sea, lakes, rivers, gameplay areas (invisible, tagged volumes in game), points of interest and the story route. Sending again updates the old one.'
                 )}
               </p>
-              <div className={`map-helper ${helper?.loaded ? 'ok' : 'warn'}`}>
+              <div className={`map-helper ${helper?.loaded || helper?.native ? 'ok' : 'warn'}`}>
                 <b>AssetForge Editor Helper</b>
                 {helperErr ? (
                   <span>{L('Unreal açık değil ya da yanıt vermiyor.', 'Unreal is not open or not answering.')}</span>
@@ -1982,6 +1982,8 @@ export default function MapPage() {
                   <span>{L('Bakılıyor…', 'Checking…')}</span>
                 ) : helper.loaded ? (
                   <span>{L(`Yüklü (sürüm ${helper.version}). Landscape doğrudan kurulur.`, `Loaded (version ${helper.version}). The Landscape is built directly.`)}</span>
+                ) : helper.native ? (
+                  <span>{L(`Gerekmiyor: Unreal ${helper.engine.split('-')[0]} Landscape’i kendisi kuruyor.`, `Not needed: Unreal ${helper.engine.split('-')[0]} builds the Landscape itself.`)}</span>
                 ) : helper.inProject ? (
                   <span>
                     {L('Projeye kopyalandı: Unreal’ı yeniden başlatın, açılışta derlemek isterse “Evet” deyin.', 'Copied into the project: restart Unreal and answer “Yes” if it asks to build it.')}
@@ -1995,7 +1997,7 @@ export default function MapPage() {
                   </span>
                 )}
                 <div className="map-inline">
-                  {helper && !helper.loaded && !helper.inProject && (
+                  {helper && !helper.loaded && !helper.native && !helper.inProject && (
                     <AsyncButton
                       className="small"
                       disabled={readOnly}

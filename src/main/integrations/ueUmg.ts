@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Tasarım ekranları → Unreal UMG Widget Blueprint'leri + BP_AF_HUD (ue_umg.py, UMG Toolset).
+// Tasarım ekranları → Unreal UMG Widget Blueprint'leri + BP_AF_HUD (ue_umg.py; 5.8: UMG Toolset, 5.9+: WidgetBlueprintEditorSubsystem).
 // Unreal MCP, araç setinin yakaladığı betik hatalarında yazdırılan çıktıyı döndürmeyebilir: betik sonucu ayrıca
 // geçici bir JSON dosyasına yazar, çıktıda FORGE_RESULT yoksa oradan okunur.
 import fs from 'node:fs'
@@ -41,7 +41,12 @@ export async function buildUmg(project: Project, o: { rebuild?: boolean } = {}):
   if (!text)
     throw failure instanceof Error
       ? failure
-      : new Error(L('Unreal UMG betiği çalışmadı (Unreal 5.8 UMG Toolset eklentisi açık mı?)', 'The Unreal UMG script did not run (is the Unreal 5.8 UMG Toolset plugin enabled?)'))
+      : new Error(
+          L(
+            'Unreal UMG betiği çalışmadı (5.8: UMG Toolset eklentisi, 5.9+: Blueprint Toolsets eklentisi açık mı?)',
+            'The Unreal UMG script did not run (is the UMG Toolset plugin (5.8) or the Blueprint Toolsets plugin (5.9+) enabled?)'
+          )
+        )
   const res = JSON.parse(text) as Omit<UmgResult, 'root' | 'via'>
   return { ...res, root: plan.root, via }
 }

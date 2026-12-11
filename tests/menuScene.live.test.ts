@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { defaultProject } from '../src/shared/templates'
+import { READ_GRAPH_PY } from './helpers/ueTemp'
 import { CENTER_SLOTS, menuCamPlan, newMenuScene, sampleMenuScreens, toUeCm } from '../src/shared/menuScene'
 import { uePaths } from '../src/shared/ueLayout'
 import type { AssetSpec } from '../src/shared/types'
@@ -119,11 +120,11 @@ print("OUT " + json.dumps(True))`)
       expect(r.umg?.errors).toEqual([])
       expect(r.umg?.widgets.every((w) => w.status === 'created' && /UP_TO_DATE/.test(w.compile ?? ''))).toBe(true)
       const g = await py<Record<string, string>>(`import json, unreal
-from editor_toolset.toolsets.blueprint import BlueprintTools as BT
+${READ_GRAPH_PY}
 out = {}
 for a in ["WBP_AF_AnaMenu", "WBP_AF_Ayarlar", "BP_AF_HUD"]:
     bp = unreal.load_asset("${ROOT}/UI/%s" % a)
-    out[a] = BT.read_graph_dsl(BT.get_graph(bp, "EventGraph")) if bp else ""
+    out[a] = read_graph(bp) if bp else ""
 print("OUT " + json.dumps(out))`)
       const main = g.WBP_AF_AnaMenu.toLowerCase()
       // Ana menü → Ayarlar / Karakter / Emeği geçenler: üç karışım; Oyna → oyuncuya dönüş

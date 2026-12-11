@@ -16,8 +16,9 @@ Unreal** shows (for example `KirilmaProto`). Commands then go only to that edito
 them anywhere else, including over MCP.
 
 If Remote Execution cannot be reached, AssetForge can use Unreal's MCP server instead (address under
-Settings → Unreal Engine). Features built on Unreal 5.8's toolsets (UMG widgets, gameplay Blueprints) need
-those toolsets enabled in your project (Edit → Plugins).
+Settings → Unreal Engine). Features built on Unreal's toolsets (UMG widgets, gameplay Blueprints) need those
+toolsets enabled in your project (Edit → Plugins): Editor Toolset and UMG Toolset on Unreal 5.8, Editor Toolset
+and Blueprint Toolsets on Unreal 5.9.
 
 ## What gets created
 

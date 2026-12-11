@@ -280,7 +280,7 @@ export interface ForgeApi {
     /** Hikâyeyi yapay zekâyla yerleştirir (öneri; kaydetmez). digest: harita özeti (mapDigest) */
     storyAi(digest: string, engine: 'api' | 'claude-code' | 'codex', prompt?: string): Promise<StoryPlacement & { usd: number }>
     /** AssetForge Editor Helper eklentisinin durumu (açık editörde) */
-    helper(): Promise<{ loaded: boolean; version: number; project: string; inProject: boolean; engine: string }>
+    helper(): Promise<{ loaded: boolean; version: number; project: string; inProject: boolean; engine: string; native: boolean }>
     /** Eklentiyi açık projenin Plugins/ klasörüne kopyalar (editör yeniden başlatılınca yüklenir) */
     installHelper(): Promise<{ project: string; folder: string; prebuilt: boolean }>
   }

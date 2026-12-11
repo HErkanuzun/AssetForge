@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Canlı testler için geçici, boş bir Unreal 5.8 Blueprint projesi: Python Remote Execution açık, Editor Toolset ve
-// UMG Toolset eklentileri etkin, arka planda kısılmayan editör. Kullanıcının projelerine ve ayarlarına dokunmaz;
+// Canlı testler için geçici, boş bir Unreal Blueprint projesi (varsayılan 5.8; AF_UE_ENGINE=…\UE_5.9\Engine ile 5.9):
+// Python Remote Execution açık, Editor Toolset ve UMG Toolset (5.9+: Blueprint Toolsets) eklentileri etkin, arka planda
+// kısılmayan editör. Kullanıcının projelerine ve ayarlarına dokunmaz;
 // her şey verilen klasörde kalır. Editör, kendi projesinin adıyla (FORGE_UE_PROJECT) hedeflenir.
 import { spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
 export const UE_ENGINE = process.env.AF_UE_ENGINE || 'C:\\Program Files\\Epic Games\\UE_5.8\\Engine'
+/** Motor klasörünün adından sürüm (…\UE_5.9\Engine → "5.9") */
+export const UE_VERSION = /UE_(\d+\.\d+)/.exec(UE_ENGINE)?.[1] ?? '5.8'
+/** 5.9+: UMG Toolset yok, Python Blueprint araçları C++ araç setlerinde (BlueprintToolsets), Landscape eklentisiz kurulur */
+export const UE_59 = (([a, b]) => a > 5 || (a === 5 && b >= 9))(UE_VERSION.split('.').map(Number))
 
 // Yeni UE 5.8 projelerinin varsayılan görüntü ayarları. Shader anahtarları bunlara bağlıdır: aynı ayarlar, editörün
 // paylaşılan önbelleğindeki (DDC) derlenmiş shader'ları yeniden kullanır, ilk açılış dakikalarca kısalır.
@@ -44,6 +49,34 @@ const RENDERER = [
   'r.ReflectionCaptureResolution=128'
 ]
 
+/** Python: read_graph(bp) olay grafiğinin DSL metni, compile_warnings(bp) uyarılar hata sayılarak derleme ("" = temiz);
+ * 5.8'de Editor Toolset'in Python araçlarıyla, 5.9+'da BlueprintToolsets / BlueprintDslToolset ile */
+export const READ_GRAPH_PY = `import unreal
+try:
+    from editor_toolset.toolsets.blueprint import BlueprintTools as _BT
+
+    def read_graph(bp):
+        return _BT.read_graph_dsl(_BT.get_graph(bp, "EventGraph"))
+
+    def compile_warnings(bp):
+        try:
+            _BT.compile_blueprint(bp, True)
+            return ""
+        except Exception as e:
+            return str(e)[:400]
+
+except ImportError:
+
+    def read_graph(bp):
+        return unreal.get_default_object(unreal.BlueprintDslToolset).call_method("Read", (bp.get_path_name(), "EventGraph", False)).dsl
+
+    def compile_warnings(bp):
+        try:
+            return "; ".join(str(m) for m in unreal.get_default_object(unreal.BlueprintToolset).call_method("CompileBlueprint", (bp, True)))[:400]
+        except Exception as e:
+            return str(e)[:400]
+`
+
 export interface TempProjectOptions {
   /** Paketli oyunun açılış haritası, ör. /Game/Slice/Maps/L_AF_Slice */
   gameDefaultMap?: string
@@ -56,8 +89,9 @@ export function writeTempProject(dir: string, name: string, o: TempProjectOption
   const pdir = path.join(dir, name)
   for (const d of ['Config', 'Content']) fs.mkdirSync(path.join(pdir, d), { recursive: true })
   const uproject = path.join(pdir, `${name}.uproject`)
-  const plugins = [...new Set(['PythonScriptPlugin', 'EditorToolset', 'UMGToolSet', ...(o.plugins ?? [])])].map((Name) => ({ Name, Enabled: true }))
-  fs.writeFileSync(uproject, JSON.stringify({ FileVersion: 3, EngineAssociation: '5.8', Category: '', Description: 'AssetForge live test (temporary)', Plugins: plugins }, null, '\t'))
+  const base = ['PythonScriptPlugin', 'EditorToolset', UE_59 ? 'BlueprintToolsets' : 'UMGToolSet']
+  const plugins = [...new Set([...base, ...(o.plugins ?? [])])].filter((n) => !(UE_59 && n === 'UMGToolSet')).map((Name) => ({ Name, Enabled: true }))
+  fs.writeFileSync(uproject, JSON.stringify({ FileVersion: 3, EngineAssociation: UE_VERSION, Category: '', Description: 'AssetForge live test (temporary)', Plugins: plugins }, null, '\t'))
   const map = (p: string) => `${p}.${p.split('/').pop()}`
   const engine = [
     '[/Script/PythonScriptPlugin.PythonScriptPluginSettings]',

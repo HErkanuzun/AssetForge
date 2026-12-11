@@ -12,6 +12,7 @@ import { newMap, PAINT_RES, toUe } from '../src/shared/worldMap'
 import { applyBrush, carveRivers, generateHeight, sampleHeight, type HeightGrid } from '../src/shared/mapRaster'
 import { helperStatus, saveMapRasters, sendMapToUe } from '../src/main/world/maps'
 import { closeTempEditor, MIN, openTempEditor, py, type UeSession } from './helpers/ueSession'
+import { UE_59 } from './helpers/ueTemp'
 
 const LIVE = process.env.AF_MAP_LIVE === '1'
 const KEEP = process.env.AF_MAP_KEEP === '1'
@@ -49,7 +50,8 @@ print("OUT " + json.dumps(out))`)
 
 describe.skipIf(!LIVE)('Harita Masası → Unreal (canlı)', () => {
   beforeAll(async () => {
-    s = await openTempEditor(NAME, { prefix: 'AFMap-', prepare: (pdir) => copyDir(PLUGIN, path.join(pdir, 'Plugins', 'AssetForgeEditor')) })
+    // 5.9+: Landscape motorun kendi Python desteğiyle kurulur; 5.8 için derlenmiş eklenti konmaz (açılışta derleme ister)
+    s = await openTempEditor(NAME, { prefix: 'AFMap-', prepare: (pdir) => (UE_59 ? undefined : copyDir(PLUGIN, path.join(pdir, 'Plugins', 'AssetForgeEditor'))) })
     dir = path.join(s.tmp, 'forge')
     fs.mkdirSync(dir, { recursive: true })
 
@@ -156,8 +158,12 @@ print("OUT " + json.dumps({"saved": bool(ok)}))`).catch((e) => console.log(`[map
     if (KEEP && s) console.log(`[map] proje: ${s.uproject}`)
   }, 5 * MIN)
 
-  it('eklenti yüklü', async () => {
+  it('eklenti yüklü (5.9+: gerekmiyor)', async () => {
     const st = await helperStatus()
+    if (UE_59) {
+      expect(st.native).toBe(true)
+      return
+    }
     expect(st.loaded).toBe(true)
     expect(st.version).toBeGreaterThanOrEqual(1)
   })

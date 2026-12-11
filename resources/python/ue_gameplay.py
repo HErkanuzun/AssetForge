@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # AssetForge — oynanış Blueprint şablonları: toplanabilir eşya, otomatik kapı, kırılabilir obje, hasar alanı, düşman.
-# Unreal 5.8 Editor Toolset'in Blueprint DSL'iyle kurulur (bileşenler, değişkenler, olay grafikleri) ve derlenir.
+# Unreal 5.8'de Editor Toolset'in Python Blueprint DSL'iyle, 5.9+'da motorun BlueprintToolsets / BlueprintDslToolset araç
+# setleriyle (yeni Blueprint dili) kurulur (bileşenler, değişkenler, olay grafikleri) ve derlenir.
 # Var olan Blueprint'e dokunulmaz (sizin düzenlemeleriniz korunur); GP["rebuild"] ile yeniden kurulur.
 # AssetForge bu dosyanın başına GP değişkenini ekler:
 #   GP = {"root": "/Game/AssetForge/Gameplay", "data_root": "/Game/AssetForge/Data", "only": [], "rebuild": false}
@@ -8,8 +9,15 @@
 import json
 
 import unreal
-from editor_toolset.toolsets.actor import ActorTools
-from editor_toolset.toolsets.blueprint import BlueprintTools
+
+try:
+    from editor_toolset.toolsets.actor import ActorTools
+    from editor_toolset.toolsets.blueprint import BlueprintTools
+
+    V59 = False
+except ImportError:  # Unreal 5.9+: Python araçları C++ araç setlerine taşındı, Blueprint dili değişti
+    ActorTools = BlueprintTools = None
+    V59 = True
 
 eal = unreal.EditorAssetLibrary
 bel = unreal.BlueprintEditorLibrary
@@ -200,6 +208,222 @@ ENEMY = """
 _HAS_ENEMY_DATA = bool(DATA) and eal.does_asset_exist("%s/Classes/BP_AF_EnemyData" % DATA)
 ENEMY = (ENEMY_DATA_BEGIN if _HAS_ENEMY_DATA else ENEMY_PLAIN_BEGIN) + ENEMY
 
+
+# ---------------------------------------------------------------------------
+# Unreal 5.9+ Blueprint dili: düğümler sınıf.üye başvurusuyla (`Actor.K2_DestroyActor`), değişkenler `self.Ad`,
+# olaylar `self.ReceiveTick` gibi; davranış 5.8 metinleriyle aynı.
+
+PICKUP59 = """
+(event `self.ReceiveTick` (params (DeltaSeconds))
+  (`self.K2_AddActorLocalRotation` :`DeltaRotation` (`KismetMathLibrary.MakeRotator` :`Yaw` (* (`self.SpinSpeed`) DeltaSeconds))))
+(event `self.ReceiveActorBeginOverlap` (params (OtherActor))
+  (if (== OtherActor {PLAYER})
+    (`GameplayStatics.PlaySoundAtLocation` :`Sound` (`self.PickupSound`) :`Location` (`self.K2_GetActorLocation`))
+    (`KismetSystemLibrary.PrintString` :`InString` (`self.PickupMessage`) :`Duration` 2.0)
+    (`self.K2_DestroyActor`)))
+"""
+
+DOOR59 = """
+(event `self.ReceiveActorBeginOverlap` (params (OtherActor))
+  (if (== OtherActor {PLAYER})
+    (set `self.IsOpen` true)))
+(event `self.ReceiveActorEndOverlap` (params (OtherActor))
+  (if (== OtherActor {PLAYER})
+    (set `self.IsOpen` false)))
+(event `self.ReceiveTick` (params (DeltaSeconds))
+  (bind cur (.yaw (`SceneComponent.RelativeRotation` (`self.Door`))))
+  (bind target (select `bool` (`self.IsOpen`) :`true` (`self.OpenAngle`) :`false` 0.0))
+  (`SceneComponent.K2_SetRelativeRotation` :`self` (`self.Door`) :`NewRotation`
+    (`KismetMathLibrary.MakeRotator` :`Yaw` (`KismetMathLibrary.FInterpTo` :`Current` cur :`Target` target :`DeltaTime` DeltaSeconds :`InterpSpeed` (`self.OpenSpeed`)))))
+"""
+
+BREAKABLE59 = """
+(event `self.ReceiveBeginPlay`
+  (set `self.Health` (`self.MaxHealth`)))
+(event `self.ReceiveAnyDamage` (params (Damage))
+  (set `self.Health` (- (`self.Health`) Damage))
+  (if (<= (`self.Health`) 0.0)
+    (`GameplayStatics.PlaySoundAtLocation` :`Sound` (`self.BreakSound`) :`Location` (`self.K2_GetActorLocation`))
+    (`self.K2_DestroyActor`)))
+"""
+
+DAMAGE_ZONE59 = """
+(event `self.ReceiveActorBeginOverlap` (params (OtherActor))
+  (`GameplayStatics.ApplyDamage` :`DamagedActor` OtherActor :`BaseDamage` (`self.Damage`) :`DamageCauser` self))
+"""
+
+PLAYER59 = "(`GameplayStatics.GetPlayerPawn` :`PlayerIndex` 0)"
+
+ENEMY59_START = """
+      (set `self.Health` (`self.MaxHealth`))
+      (set `CharacterMovementComponent.MaxWalkSpeed` (`self.CharacterMovement`) (`self.PatrolSpeed`))"""
+
+ENEMY59_HEAD = """
+(event `self.ReceiveBeginPlay`
+  (set `self.Home` (`self.K2_GetActorLocation`))
+  (set `self.State` 0)
+  (`KismetSystemLibrary.K2_SetTimer` :`Object` self :`FunctionName` "Think" :`Time` (`self.ThinkInterval`) :`bLooping` true)"""
+
+ENEMY59_DATA_BEGIN = ENEMY59_HEAD + """
+  (bind d (`self.EnemyData`))
+  (if (`KismetSystemLibrary.IsValid` d)
+      (bind hp (`{DATA}.Health` d))
+      (bind dmg (`{DATA}.Damage` d))
+      (bind spd (`{DATA}.Speed` d))
+      (if (> hp 0.0)
+        (set `self.MaxHealth` hp))
+      (if (>= dmg 0.0)
+        (set `self.AttackDamage` dmg))
+      (if (> spd 0.0)
+        (set `self.ChaseSpeed` spd)
+        (set `self.PatrolSpeed` (* spd 0.45)))
+      (bind b (`{DATA}.Behavior` d))
+      (if (== b "ranged")
+        (set `self.AttackRange` 900.0)
+        (elif (== b "caster")
+          (set `self.AttackRange` 1100.0)
+          (set `self.AttackCooldown` 2.0)
+          (elif (== b "boss")
+            (set `self.SightAngle` 180.0)
+            (set `self.LoseSightTime` 15.0)
+            (elif (== b "swarm")
+              (set `self.HearingRange` 700.0)
+              (set `self.LoseSightTime` 8.0)
+              (elif (== b "passive")
+                (set `self.AggroRange` 0.0)
+                (set `self.HearingRange` 0.0))))))""" + ENEMY59_START + """
+    (else""" + ENEMY59_START + """)))
+"""
+
+ENEMY59_PLAIN_BEGIN = ENEMY59_HEAD + ENEMY59_START + """)
+"""
+
+ENEMY59 = """
+(event `Think`
+  (bind pawn {PLAYER})
+  (bind ctrl (`self.GetController`))
+  (if (and (`KismetSystemLibrary.IsValid` pawn) (`KismetSystemLibrary.IsValid` ctrl))
+    (bind now (`KismetSystemLibrary.GetGameTimeInSeconds`))
+    (bind me (`self.K2_GetActorLocation`))
+    (bind there (`Actor.K2_GetActorLocation` :`self` pawn))
+    (bind dist (`KismetMathLibrary.Vector_Distance` me there))
+    (bind facing (`KismetMathLibrary.Dot_VectorVector` (`self.GetActorForwardVector`) (`KismetMathLibrary.GetDirectionUnitVector` :`From` me :`To` there)))
+    (bind inCone (and (< dist (`self.AggroRange`)) (> facing (`KismetMathLibrary.DegCos` (`self.SightAngle`)))))
+    (bind sees (and (or (< dist (`self.HearingRange`)) inCone) (`Controller.LineOfSightTo` :`self` ctrl :`Other` pawn)))
+    (bind move (`self.CharacterMovement`))
+    (if sees
+      (set `self.LastSeen` now)
+      (set `self.LastSeenLocation` there))
+    (switch int (`self.State`)
+      (:`0`
+        (if sees
+          (set `self.State` 1)
+          (set `CharacterMovementComponent.MaxWalkSpeed` move (`self.ChaseSpeed`))
+          (`GameplayStatics.PlaySoundAtLocation` :`Sound` (`self.AlertSound`) :`Location` me)
+          (elif (> now (`self.NextPatrol`))
+            (set `self.NextPatrol` (+ now (`KismetMathLibrary.RandomFloatInRange` :`Min` 2.5 :`Max` 6.0)))
+            (bind (point ok) (`NavigationSystemV1.K2_GetRandomReachablePointInRadius` :`Origin` (`self.Home`) :`Radius` (`self.PatrolRadius`)))
+            (if ok
+              (`AIBlueprintHelperLibrary.SimpleMoveToLocation` :`Controller` ctrl :`Goal` point)))))
+      (:`1`
+        (if (< (- now (`self.LastSeen`)) (`self.LoseSightTime`))
+          (if (and sees (<= dist (`self.AttackRange`)))
+            (set `self.State` 2)
+            (`Controller.StopMovement` :`self` ctrl)
+            (elif sees
+              (`AIBlueprintHelperLibrary.SimpleMoveToActor` :`Controller` ctrl :`Goal` pawn)
+              (else
+                (`AIBlueprintHelperLibrary.SimpleMoveToLocation` :`Controller` ctrl :`Goal` (`self.LastSeenLocation`)))))
+          (else
+            (set `self.State` 3)
+            (set `self.NextPatrol` now))))
+      (:`2`
+        (if (or (not sees) (> dist (* (`self.AttackRange`) 1.25)))
+          (set `self.State` 1)
+          (else
+            (`self.K2_SetActorRotation` :`NewRotation` (`KismetMathLibrary.MakeRotator` :`Yaw` (.yaw (`KismetMathLibrary.FindLookAtRotation` :`Start` me :`Target` there))))
+            (if (> (- now (`self.LastAttack`)) (`self.AttackCooldown`))
+              (set `self.LastAttack` now)
+              (`self.PlayAnimMontage` :`AnimMontage` (`self.AttackMontage`))
+              (`GameplayStatics.PlaySoundAtLocation` :`Sound` (`self.AttackSound`) :`Location` me)
+              (`GameplayStatics.ApplyDamage` :`DamagedActor` pawn :`BaseDamage` (`self.AttackDamage`) :`DamageCauser` self)))))
+      (:`3`
+        (if sees
+          (set `self.State` 1)
+          (set `CharacterMovementComponent.MaxWalkSpeed` move (`self.ChaseSpeed`))
+          (elif (> (- now (`self.LastSeen`)) (+ (`self.LoseSightTime`) (`self.SearchTime`)))
+            (set `self.State` 0)
+            (set `CharacterMovementComponent.MaxWalkSpeed` move (`self.PatrolSpeed`))
+            (set `self.NextPatrol` (+ now 4.0))
+            (`AIBlueprintHelperLibrary.SimpleMoveToLocation` :`Controller` ctrl :`Goal` (`self.Home`))
+            (elif (> now (`self.NextPatrol`))
+              (set `self.NextPatrol` (+ now 2.0))
+              (bind (spot ok2) (`NavigationSystemV1.K2_GetRandomReachablePointInRadius` :`Origin` (`self.LastSeenLocation`) :`Radius` 500.0))
+              (if ok2
+                (`AIBlueprintHelperLibrary.SimpleMoveToLocation` :`Controller` ctrl :`Goal` spot)))))))))
+(event `self.ReceiveAnyDamage` (params (Damage))
+  (if (!= (`self.State`) 4)
+    (set `self.Health` (- (`self.Health`) Damage))
+    (if (<= (`self.Health`) 0.0)
+      (set `self.State` 4)
+      (`KismetSystemLibrary.K2_ClearTimer` :`Object` self :`FunctionName` "Think")
+      (`MovementComponent.StopMovementImmediately` :`self` (`self.CharacterMovement`))
+      (`GameplayStatics.PlaySoundAtLocation` :`Sound` (`self.DeathSound`) :`Location` (`self.K2_GetActorLocation`))
+      (bind len (`self.PlayAnimMontage` :`AnimMontage` (`self.DeathMontage`)))
+      (`self.SetLifeSpan` :`InLifespan` (select `bool` (> len 0.0) :`true` (+ len 0.3) :`false` 0.1))
+      (elif (and (> (`self.AttackDamage`) 0.0) (or (== (`self.State`) 0) (== (`self.State`) 3)))
+        (set `self.State` 1)
+        (set `self.LastSeen` (`KismetSystemLibrary.GetGameTimeInSeconds`))
+        (set `self.LastSeenLocation` (`Actor.K2_GetActorLocation` :`self` {PLAYER}))
+        (set `CharacterMovementComponent.MaxWalkSpeed` (`self.CharacterMovement`) (`self.ChaseSpeed`))))))
+""".replace("{PLAYER}", PLAYER59)
+
+ENEMY59_BEGIN = ENEMY59_DATA_BEGIN.replace("{DATA}", "%s/Classes/BP_AF_EnemyData" % DATA) if _HAS_ENEMY_DATA else ENEMY59_PLAIN_BEGIN
+
+DSL59 = {
+    "BP_AF_Pickup": PICKUP59.replace("{PLAYER}", PLAYER59),
+    "BP_AF_Door": DOOR59.replace("{PLAYER}", PLAYER59),
+    "BP_AF_Breakable": BREAKABLE59,
+    "BP_AF_DamageZone": DAMAGE_ZONE59,
+    "BP_AF_EnemyBase": ENEMY59_BEGIN + ENEMY59,
+}
+
+if V59:
+    _BT59 = unreal.get_default_object(unreal.BlueprintToolset)
+    _DSL59 = unreal.get_default_object(unreal.BlueprintDslToolset)
+
+
+def bp_create(folder, name, parent):
+    if V59:
+        return _BT59.call_method("Create", (folder, name, parent.static_class()))
+    return BlueprintTools.create(folder, name, parent.static_class())
+
+
+def bp_add_component(bp, cls, name):
+    if not V59:
+        return ActorTools.add_component(bp, cls.static_class(), name)
+    sds = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
+    root = sds.k2_gather_subobject_data_for_blueprint(bp)[0]
+    handle, fail = sds.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=root, new_class=cls.static_class(), blueprint_context=bp))
+    if not fail.is_empty():
+        raise RuntimeError("%s eklenemedi: %s" % (name, fail))
+    sds.rename_subobject(handle, unreal.Text(name))
+    return unreal.SubobjectDataBlueprintFunctionLibrary.get_associated_object(unreal.SubobjectDataBlueprintFunctionLibrary.get_data(handle))
+
+
+def bp_write(bp, name, dsl):
+    if V59:
+        # hata olursa (bilinmeyen düğüm, bağlanamayan uç) istisna fırlatır ve Blueprint'e dokunmaz
+        _DSL59.call_method("Write", (bp.get_path_name(), DSL59[name], ""))
+        return
+    BlueprintTools.write_graph_dsl(BlueprintTools.get_graph(bp, "EventGraph"), dsl)
+
+
+def bp_cdo(bp):
+    if V59:
+        return _BT59.call_method("GetDefaultObject", (bp,))
+    return BlueprintTools.get_default_object(bp)
+
 # ad: (ebeveyn, bileşenler [(ad, sınıf, özellikler)], değişkenler [(ad, tür, varsayılan)], DSL, açıklama)
 TEMPLATES = {
     "BP_AF_Pickup": (
@@ -296,9 +520,9 @@ def build(name, spec):
             result["blueprints"].append({"name": name, "path": path, "status": "exists"})
             return
         eal.delete_asset(path)
-    bp = BlueprintTools.create(ROOT, name, parent.static_class())
+    bp = bp_create(ROOT, name, parent)
     for cname, ccls, props in comps:
-        comp = ActorTools.add_component(bp, ccls.static_class(), cname)
+        comp = bp_add_component(bp, ccls, cname)
         for k, v in props.items():
             try:
                 if k == "collision":
@@ -315,9 +539,8 @@ def build(name, spec):
         # 4. alan False: iç durum değişkeni (ayrıntılar panelinde düzenlenmez)
         bel.set_blueprint_variable_instance_editable(bp, vname, v[3] if len(v) > 3 else True)
     bel.compile_blueprint(bp)
-    graph = BlueprintTools.get_graph(bp, "EventGraph")
-    BlueprintTools.write_graph_dsl(graph, dsl)
-    cdo = BlueprintTools.get_default_object(bp)
+    bp_write(bp, name, dsl)
+    cdo = bp_cdo(bp)
     for k, v in extra.get("cdo", {}).items():
         try:
             if k == "auto_possess_ai":

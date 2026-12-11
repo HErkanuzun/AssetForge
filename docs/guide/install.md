@@ -7,7 +7,7 @@
 | Windows 10 / 11 x64 | the app | About 400 MB on disk |
 | An LLM: Claude Code or Codex on this computer (no key), an Anthropic API key, or any OpenAI-compatible endpoint | prompts, brief chat, quality checks, the Producer | Local models through Ollama or LM Studio work too |
 | Blender 4.x / 5.x | cleanup, LODs, collision, PBR maps, icons, terrain | Found automatically in `C:\Program Files\Blender Foundation`. Tested with Blender 5.2 |
-| Unreal Engine 5.x | importing and building in your project | See [Unreal Engine](unreal.md). Tested with UE 5.8 |
+| Unreal Engine 5.x | importing and building in your project | See [Unreal Engine](unreal.md). Tested with UE 5.8 and 5.9 |
 | Meshy API key (optional) | 3D models, retexturing, rigging | Or generate 3D locally with ComfyUI |
 | ElevenLabs API key (optional) | sound effects, engine sounds, speech | Or generate audio locally with ComfyUI |
 | ComfyUI (optional) | images, textures, 3D, music, motion on your own GPU | AssetForge can install and run it for you |

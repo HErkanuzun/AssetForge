@@ -166,7 +166,9 @@ weightmap per layer, the world map, the water and area meshes and a JSON plan.
 
 ### The AssetForge Editor Helper
 
-Unreal's Python cannot create a Landscape, so AssetForge brings a small editor plugin. The Unreal tab shows
-whether it is loaded. **Install the plugin into the project** copies it into the project's `Plugins` folder;
-restart Unreal once. It is built for Unreal 5.8. Without it, the terrain is placed as a Nanite mesh with the
-world map as its texture.
+On Unreal 5.9 and later, Unreal creates the Landscape itself and no plugin is needed: the Unreal tab says so.
+
+On Unreal 5.8, Unreal's Python cannot create a Landscape, so AssetForge brings a small editor plugin. The Unreal
+tab shows whether it is loaded. **Install the plugin into the project** copies it into the project's `Plugins`
+folder; restart Unreal once. Without it, the terrain is placed as a Nanite mesh with the world map as its
+texture.
