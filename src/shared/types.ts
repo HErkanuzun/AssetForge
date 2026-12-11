@@ -980,9 +980,11 @@ export interface MapRiver {
   id: string
   name: string
   points: MapPoint[]
-  /** Genişlik ve derinlik (m) */
+  /** Ağızdaki genişlik ve derinlik (m); kaynakta daha dar başlar */
   width: number
   depth: number
+  /** Doğal kıvrım (0 düz, 1 çok kıvrımlı); yoksa 0 */
+  meander?: number
 }
 
 /** Göl: tohum noktasından su seviyesinin altında kalan çukur dolar */

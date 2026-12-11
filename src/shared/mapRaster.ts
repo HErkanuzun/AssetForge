@@ -13,6 +13,8 @@ import {
   breakersOf,
   pointInPolygon,
   polylineLengthM,
+  riverLine,
+  smoothLine,
   stageIndex,
   storyPois,
   zoneOpen,
@@ -96,15 +98,126 @@ export function fbm(noise: (x: number, y: number) => number, x: number, y: numbe
 // ---------------------------------------------------------------------------
 // Üretim ve yeniden örnekleme
 
-export type TerrainStyle = 'hills' | 'mountains' | 'island' | 'basin' | 'plains' | 'valley'
+export type TerrainStyle = 'hills' | 'mountains' | 'island' | 'coast' | 'archipelago' | 'basin' | 'plains' | 'valley' | 'canyon'
 
 export const TERRAIN_STYLES: Record<TerrainStyle, string> = {
   hills: L('Tepeler', 'Hills'),
   mountains: L('Dağlar', 'Mountains'),
   island: L('Ada', 'Island'),
+  coast: L('Kıyı (bir yanı deniz)', 'Coast (sea on one side)'),
+  archipelago: L('Takımada', 'Archipelago'),
   basin: L('Havza (ortada göl)', 'Basin (lake in the middle)'),
   plains: L('Ova', 'Plains'),
-  valley: L('Vadi (ortadan geçen)', 'Valley (running through)')
+  valley: L('Vadi (ortadan geçen)', 'Valley (running through)'),
+  canyon: L('Kanyon ve plato', 'Canyon and plateau')
+}
+
+/** Biçimin denizi: haritanın bu oranı deniz olur (yoksa biçim denizsiz) */
+export const STYLE_SEA: Partial<Record<TerrainStyle, number>> = { island: 0.4, coast: 0.3, archipelago: 0.62 }
+
+/** Yükseklik dağılımında q oranındaki değer (0-1); deniz seviyesini alan oranından seçmek için */
+export function heightQuantile(h: ArrayLike<number>, q: number): number {
+  const n = h.length
+  if (!n) return 0
+  const step = Math.max(1, Math.floor(n / 20000))
+  const s: number[] = []
+  for (let i = 0; i < n; i += step) s.push(h[i])
+  s.sort((a, b) => a - b)
+  return s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))]
+}
+
+/**
+ * Hidrolik erozyon (yerinde): yağmur damlaları yokuş aşağı akar, hızlı akan su toprağı söküp taşır, yavaşlayınca
+ * bırakır. Sonuç: dere yatakları, sırtlar, vadilerin dibinde düzlükler. Değerler 0-1, ızgara n×n.
+ */
+export function erode(h: Float32Array, n: number, droplets: number, seed = 1, p: { radius?: number; inertia?: number; life?: number } = {}): void {
+  const rnd = mulberry(seed * 7919 + 13)
+  const inertia = p.inertia ?? 0.05
+  const capF = 4
+  const minCap = 0.01
+  const erodeS = 0.3
+  const depositS = 0.3
+  const evap = 0.015
+  const gravity = 4
+  const life = p.life ?? 40
+  const rad = Math.max(1, Math.round(((p.radius ?? 3) * n) / 257))
+  // fırça: yarıçap içindeki hücreler, merkeze yakın olan daha çok aşınır
+  const bx: number[] = []
+  const by: number[] = []
+  const bw: number[] = []
+  let wsum = 0
+  for (let y = -rad; y <= rad; y++)
+    for (let x = -rad; x <= rad; x++) {
+      const d = Math.hypot(x, y)
+      if (d > rad) continue
+      const w = 1 - d / (rad + 1e-6)
+      bx.push(x)
+      by.push(y)
+      bw.push(w)
+      wsum += w
+    }
+  for (let i = 0; i < bw.length; i++) bw[i] /= wsum
+  const hg = (x: number, y: number): [number, number, number] => {
+    const ix = Math.floor(x)
+    const iy = Math.floor(y)
+    const u = x - ix
+    const v = y - iy
+    const i = iy * n + ix
+    const a = h[i]
+    const b = h[i + 1]
+    const c = h[i + n]
+    const d = h[i + n + 1]
+    return [a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v, (b - a) * (1 - v) + (d - c) * v, (c - a) * (1 - u) + (d - b) * u]
+  }
+  for (let k = 0; k < droplets; k++) {
+    let x = rnd() * (n - 2)
+    let y = rnd() * (n - 2)
+    let dx = 0
+    let dy = 0
+    let speed = 1
+    let water = 1
+    let sed = 0
+    for (let step = 0; step < life; step++) {
+      const ix = Math.floor(x)
+      const iy = Math.floor(y)
+      const u = x - ix
+      const v = y - iy
+      const [hOld, gx, gy] = hg(x, y)
+      dx = dx * inertia - gx * (1 - inertia)
+      dy = dy * inertia - gy * (1 - inertia)
+      const len = Math.hypot(dx, dy)
+      if (len < 1e-9) break
+      dx /= len
+      dy /= len
+      x += dx
+      y += dy
+      if (x < 0 || y < 0 || x >= n - 1 || y >= n - 1) break
+      const dh = hg(x, y)[0] - hOld
+      const cap = Math.max(-dh * speed * water * capF, minCap)
+      const i = iy * n + ix
+      if (sed > cap || dh > 0) {
+        const amt = dh > 0 ? Math.min(dh, sed) : (sed - cap) * depositS
+        sed -= amt
+        h[i] += amt * (1 - u) * (1 - v)
+        h[i + 1] += amt * u * (1 - v)
+        h[i + n] += amt * (1 - u) * v
+        h[i + n + 1] += amt * u * v
+      } else {
+        const amt = Math.min((cap - sed) * erodeS, -dh)
+        for (let b = 0; b < bw.length; b++) {
+          const xx = ix + bx[b]
+          const yy = iy + by[b]
+          if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue
+          const j = yy * n + xx
+          const de = Math.min(h[j], amt * bw[b])
+          h[j] -= de
+          sed += de
+        }
+      }
+      speed = Math.sqrt(Math.max(0, speed * speed - dh * gravity))
+      water *= 1 - evap
+    }
+  }
 }
 
 /** Değerleri 0-1 aralığına yayar; eski en düşük / en yüksek */
@@ -124,13 +237,16 @@ export function normalizeHeights(h: Float32Array): { min: number; max: number } 
 /**
  * Yükseklik üretir (0-1). Büyük çözünürlükte önce kaba ızgarada şekil, sonra büyütüp ince ayrıntı eklenir (hızlı).
  */
-export function generateHeight(res: number, seed: number, style: TerrainStyle, roughness = 0.5): Float32Array {
+export function generateHeight(res: number, seed: number, style: TerrainStyle, roughness = 0.5, erosion = 0): Float32Array {
   const base = Math.min(res, 513)
   const n1 = makeNoise(seed)
   const n2 = makeNoise(seed + 101)
   const n3 = makeNoise(seed + 202)
   const g = new Float32Array(base * base)
   const gain = 0.38 + roughness * 0.24
+  const ang = mulberry(seed + 404)() * Math.PI * 2
+  const cosA = Math.cos(ang)
+  const sinA = Math.sin(ang)
   for (let y = 0; y < base; y++)
     for (let x = 0; x < base; x++) {
       const u = x / (base - 1)
@@ -161,13 +277,35 @@ export function generateHeight(res: number, seed: number, style: TerrainStyle, r
           h = 0.3 * f + 0.2 * ridge + 0.55 * Math.min(1, Math.pow(d / 0.35, 1.4))
           break
         }
+        case 'coast': {
+          // kıyı yönü tohuma bağlı; kara içeri doğru yükselir, kıyı çizgisi girintili
+          const t = (dx * cosA + dy * sinA) * 1.4 + 0.22 * fbm(n3, u * 2.5 + 3, v * 2.5 + 3, 4)
+          const land = Math.min(1, Math.max(0, (t + 0.18) / 0.75))
+          h = (0.12 + 0.55 * f + 0.33 * ridge * f) * (0.15 + 0.85 * land * land * (3 - 2 * land)) + 0.04 * f
+          break
+        }
+        case 'archipelago': {
+          const fi = fbm(n1, u * 2.4 + 9, v * 2.4 + 9, 5, gain) * 0.5 + 0.5
+          const fall = Math.max(0, 1 - Math.pow(r / 1.25, 6))
+          h = 0.3 * fi + 0.7 * Math.max(0, fi - 0.5) * 2 * (0.55 + 0.45 * ridge) * fall
+          break
+        }
+        case 'canyon': {
+          const d = Math.abs(v - 0.5 - 0.22 * fbm(n3, u * 1.6, 3.3, 4) - 0.08 * Math.sin(u * 9 + seed))
+          const c = Math.min(1, Math.max(0, (d - 0.015) / 0.2))
+          const k = c * 3
+          const terr = (Math.floor(k) + Math.pow(Math.min(1, Math.max(0, (k - Math.floor(k) - 0.55) / 0.45)), 2)) / 3
+          h = (0.12 + 0.88 * Math.min(1, terr)) * (0.86 + 0.14 * f) + 0.04 * ridge
+          break
+        }
         default:
           h = 0.7 * f + 0.3 * ridge * f
       }
       g[y * base + x] = h
     }
   normalizeHeights(g)
-  if (base === res) return g
+  if (erosion > 0) erodeAt(g, base, seed, erosion)
+  if (base === res) return styleRange(g, style)
   const out = resample(g, base, base, res)
   // ince ayrıntı: kaba ızgaranın taşıyamadığı küçük tümsekler
   const n4 = makeNoise(seed + 303)
@@ -179,7 +317,22 @@ export function generateHeight(res: number, seed: number, style: TerrainStyle, r
       out[i] += amp * fbm(n4, x / k, y / k, 3) * (0.3 + out[i])
     }
   normalizeHeights(out)
-  return out
+  return styleRange(out, style)
+}
+
+/** Ova yükseklik aralığının yalnız alt kısmını kullanır: aynı yükseklik farkında tepe değil, hafif dalgalı düzlük olur */
+function styleRange(h: Float32Array, style: TerrainStyle): Float32Array {
+  if (style === 'plains') for (let i = 0; i < h.length; i++) h[i] = 0.05 + 0.3 * Math.pow(h[i], 1.3)
+  return h
+}
+
+/** Erozyonu üretim ızgarasında (≤513²) yapar; çok hafif yumuşatma tek hücrelik pürüzü alır, dere yatakları kalır */
+function erodeAt(g: Float32Array, n: number, seed: number, amount: number): void {
+  erode(g, n, Math.round(n * n * 0.45 * Math.min(1, amount)), seed)
+  const b = g.slice()
+  blur(b, n, 1, 1)
+  for (let i = 0; i < g.length; i++) g[i] = g[i] * 0.75 + b[i] * 0.25
+  normalizeHeights(g)
 }
 
 /** İki doğrusal örnekleme ile sw×sh → dst×dst (kare olmayan kaynak gerilir) */
@@ -352,40 +505,48 @@ interface RiverSample {
   /** Su yüzeyi ve yatak tabanı (0-1) */
   surface: number
   bed: number
+  /** Bu noktadaki genişlik (m) */
+  widthM: number
 }
 
-/** Nehir boyunca örnekler: yüzey çizim yönünde hiç yükselmez (su yokuş çıkmaz) */
-function riverSamples(g: HeightGrid, points: MapPoint[], heightM: number, depthM: number): RiverSample[] {
+type RiverInput = { id?: string; points: MapPoint[]; width: number; depth: number; meander?: number }
+
+/** Nehir boyunca örnekler (yumuşak, kıvrımlı çizgi): yüzey akış yönünde hiç yükselmez (su yokuş çıkmaz) */
+function riverSamples(g: HeightGrid, river: RiverInput, sizeM: number, heightM: number): RiverSample[] {
+  const line = riverLine(river, sizeM)
   const out: RiverSample[] = []
   const step = 0.5 / (g.res - 1)
   let surface = Infinity
   const drop = 0.3 / heightM
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1]
-    const b = points[i]
+  const { pts, widthM } = line
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]
+    const b = pts[i]
     const len = Math.hypot(b.x - a.x, b.y - a.y)
     const n = Math.max(1, Math.ceil(len / step))
     for (let k = i === 1 ? 0 : 1; k <= n; k++) {
       const t = k / n
       const x = a.x + (b.x - a.x) * t
       const y = a.y + (b.y - a.y) * t
+      const wm = widthM[i - 1] + (widthM[i] - widthM[i - 1]) * t
       surface = Math.min(surface, sampleHeight(g, x, y) - drop)
-      out.push({ x, y, surface, bed: surface - depthM / heightM })
+      const dep = river.depth * (0.55 + 0.45 * (wm / Math.max(1e-6, river.width)))
+      out.push({ x, y, surface, bed: surface - dep / heightM, widthM: wm })
     }
   }
   return out
 }
 
-/** Nehir yüzeyinin çizgisi (Unreal'da su şeridi): 0-1 konum ve yüzey yüksekliği (m, en alçak noktaya göre), ~stepM aralıkla */
-export function riverSurface(m: Pick<WorldMap, 'heightM' | 'sizeM'>, g: HeightGrid, river: { points: MapPoint[]; depth: number }, stepM = 8): { x: number; y: number; surfaceM: number }[] {
+/** Nehir yüzeyinin çizgisi (Unreal'da su şeridi): 0-1 konum, yüzey yüksekliği (m, en alçak noktaya göre) ve genişlik (m), ~stepM aralıkla */
+export function riverSurface(m: Pick<WorldMap, 'heightM' | 'sizeM'>, g: HeightGrid, river: RiverInput, stepM = 8): { x: number; y: number; surfaceM: number; widthM: number }[] {
   if (river.points.length < 2) return []
-  const s = riverSamples(g, river.points, m.heightM, river.depth)
-  const out: { x: number; y: number; surfaceM: number }[] = []
+  const s = riverSamples(g, river, m.sizeM, m.heightM)
+  const out: { x: number; y: number; surfaceM: number; widthM: number }[] = []
   let last: RiverSample | null = null
   for (let i = 0; i < s.length; i++) {
     const p = s[i]
     if (last && i < s.length - 1 && Math.hypot(p.x - last.x, p.y - last.y) * m.sizeM < stepM) continue
-    out.push({ x: p.x, y: p.y, surfaceM: p.surface * m.heightM })
+    out.push({ x: p.x, y: p.y, surfaceM: p.surface * m.heightM, widthM: p.widthM })
     last = p
   }
   return out
@@ -393,7 +554,7 @@ export function riverSurface(m: Pick<WorldMap, 'heightM' | 'sizeM'>, g: HeightGr
 
 /**
  * Nehir yataklarını kazar (yeni ızgara; kaynak değişmez) ve su derinliği (m) ızgarasına ekler.
- * Kanal kesiti parabol, kıyıda yumuşak geçiş.
+ * Kanal kesiti parabol, kıyıda yumuşak geçiş; kaynakta dar ve sığ, ağza doğru geniş ve derin.
  */
 export function carveRivers(m: Pick<WorldMap, 'rivers' | 'sizeM' | 'heightM'>, g: HeightGrid, depth?: Float32Array): HeightGrid {
   if (!m.rivers.length) return g
@@ -401,11 +562,11 @@ export function carveRivers(m: Pick<WorldMap, 'rivers' | 'sizeM' | 'heightM'>, g
   const r = g.res
   for (const river of m.rivers) {
     if (river.points.length < 2) continue
-    const samples = riverSamples(g, river.points, m.heightM, river.depth)
-    const half = river.width / 2 / m.sizeM
-    const bank = half * 1.6 + 1.5 / (r - 1)
-    const R = (half + bank) * (r - 1)
+    const samples = riverSamples(g, river, m.sizeM, m.heightM)
     for (const s of samples) {
+      const half = s.widthM / 2 / m.sizeM
+      const bank = half * 1.6 + 1.5 / (r - 1)
+      const R = (half + bank) * (r - 1)
       const px = s.x * (r - 1)
       const py = s.y * (r - 1)
       const x0 = Math.max(0, Math.floor(px - R))
@@ -463,15 +624,19 @@ export function lakeCells(g: HeightGrid, x: number, y: number, levelM: number, h
   return Uint32Array.from(out)
 }
 
-/** Su derinliği ızgarası (m): deniz, göller ve (verilirse) nehirler */
-export function waterDepth(m: Pick<WorldMap, 'seaM' | 'lakes' | 'heightM'>, g: HeightGrid, rivers?: Float32Array): Float32Array {
+/**
+ * Su derinliği ızgarası (m): deniz, göller ve (verilirse) nehirler. flood verilirse göllerin yayıldığı yer ona göre
+ * bulunur (nehirler kazılmadan önceki zemin): göl, kendisinden çıkan nehrin yatağından aşağı akmaz.
+ */
+export function waterDepth(m: Pick<WorldMap, 'seaM' | 'lakes' | 'heightM'>, g: HeightGrid, rivers?: Float32Array, flood?: HeightGrid): Float32Array {
   const d = rivers ? rivers.slice() : new Float32Array(g.res * g.res)
   if (m.seaM !== undefined) {
     const s = m.seaM / m.heightM
     for (let i = 0; i < d.length; i++) if (g.h[i] < s) d[i] = Math.max(d[i], (s - g.h[i]) * m.heightM)
   }
+  const fg = flood && flood.res === g.res ? flood : g
   for (const lake of m.lakes) {
-    const cells = lakeCells(g, lake.x, lake.y, lake.level, m.heightM)
+    const cells = lakeCells(fg, lake.x, lake.y, lake.level, m.heightM)
     const lv = lake.level / m.heightM
     for (const i of cells) d[i] = Math.max(d[i], (lv - g.h[i]) * m.heightM)
   }
@@ -507,8 +672,10 @@ export interface ViewInput {
   map: Pick<WorldMap, 'sizeM' | 'heightM' | 'seaM'>
   /** Çalışma ızgarası (nehirler kazılmış) */
   g: HeightGrid
-  /** Su derinliği (m), g ile aynı ızgara */
+  /** Su derinliği (m), g ile aynı ızgara. Deniz her pikselde yeniden hesaplanır: kıyının keskin kalması için burada yalnız göl ve nehir olması yeter */
   water?: Float32Array
+  /** Ayrıntı alanları (g ile aynı ızgara; viewDetail): vadi / sırt gölgesi ve suya yakınlık */
+  detail?: ViewDetail
   /** Bölge boyası (PAINT_RES²) ve boya değeri → biyom */
   paint?: Uint8Array
   paintSize?: number
@@ -520,13 +687,47 @@ export interface ViewInput {
   contourM?: number
 }
 
+export interface ViewDetail {
+  /** Zemin ile çevresinin ortalaması arasındaki fark (m): eksi vadi, artı sırt */
+  cavity: Float32Array
+  /** Suya yakınlık (0-1): kıyı ve dere kenarı yeşilliği */
+  wet: Float32Array
+}
+
+/** Görüntünün ayrıntı alanları; yükseklik ya da su değişince yeniden hesaplanır */
+export function viewDetail(m: Pick<WorldMap, 'sizeM' | 'heightM'>, g: HeightGrid, water?: Float32Array): ViewDetail {
+  const n = g.res
+  const cell = m.sizeM / (n - 1)
+  const avg = g.h.slice()
+  blur(avg, n, Math.max(2, Math.min(24, Math.round(40 / cell))), 2)
+  const cavity = new Float32Array(n * n)
+  for (let i = 0; i < cavity.length; i++) cavity[i] = (g.h[i] - avg[i]) * m.heightM
+  const wet = new Float32Array(n * n)
+  if (water) {
+    for (let i = 0; i < wet.length; i++) wet[i] = water[i] > 0.05 ? 1 : 0
+    blur(wet, n, Math.max(1, Math.min(16, Math.round(14 / cell))), 2)
+  }
+  return { cavity, wet }
+}
+
+/** Yükseklik renkleri: deniz kıyısından zirveye (deniz yoksa en alçaktan) */
 const HYPSO: [number, [number, number, number]][] = [
-  [0, [70, 98, 58]],
-  [0.25, [112, 134, 76]],
-  [0.5, [160, 148, 104]],
-  [0.75, [138, 118, 100]],
-  [0.9, [196, 190, 184]],
-  [1, [242, 244, 246]]
+  [0, [88, 124, 70]],
+  [0.16, [112, 140, 80]],
+  [0.36, [148, 150, 98]],
+  [0.56, [146, 128, 100]],
+  [0.76, [132, 118, 104]],
+  [0.9, [146, 134, 120]],
+  [1, [162, 152, 140]]
+]
+
+/** Su rengi derinliğe göre (m) */
+const WATER: [number, [number, number, number]][] = [
+  [0, [104, 184, 190]],
+  [1.5, [72, 160, 182]],
+  [4, [50, 128, 168]],
+  [12, [34, 94, 146]],
+  [40, [20, 56, 106]]
 ]
 
 function ramp(stops: [number, [number, number, number]][], t: number): [number, number, number] {
@@ -541,73 +742,192 @@ function ramp(stops: [number, [number, number, number]][], t: number): [number, 
   return stops[stops.length - 1][1]
 }
 
-/** Haritanın görüntüsü (RGBA, size×size): gölgeli kabartma + kip rengi + su + eş yükselti eğrileri */
+/** Renk tablosu: count adımda 0..max aralığı (r, g, b sırayla) */
+function lut(stops: [number, [number, number, number]][], max: number, count: number): Float32Array {
+  const out = new Float32Array(count * 3)
+  for (let i = 0; i < count; i++) out.set(ramp(stops, (i / (count - 1)) * max), i * 3)
+  return out
+}
+const HYPSO_LUT = lut(HYPSO, 1, 256)
+const WATER_LUT = lut(WATER, 40, 161)
+
+const sstep = (e0: number, e1: number, x: number) => {
+  const t = x <= e0 ? 0 : x >= e1 ? 1 : (x - e0) / (e1 - e0)
+  return t * t * (3 - 2 * t)
+}
+
+/**
+ * Haritanın görüntüsü (RGBA, size×size). Izgara iki doğrusal örneklenir (kıyılar ve dere kenarları yumuşak);
+ * çok yönlü gölgeli kabartma, vadi / sırt gölgesi, dik yamaçta kaya, yüksek haritada zirve karı, deniz kıyısında kum,
+ * suya yakın yerde yeşillik; su derinliğe göre turkuazdan laciverte, sığda dip görünür, kıyıda köpük çizgisi.
+ */
 export function renderView(v: ViewInput): Uint8ClampedArray {
   const { g, size, map } = v
   const out = new Uint8ClampedArray(size * size * 4)
-  const k = (g.res - 1) / (size - 1)
-  const cell = map.sizeM / (g.res - 1)
-  // ışık kuzeybatıdan, 45° yükseklikten
-  const lx = -0.5
-  const ly = -0.5
-  const lz = Math.SQRT1_2
+  const n = g.res
+  const H = g.h
+  const k = (n - 1) / Math.max(1, size - 1)
+  const cell = map.sizeM / (n - 1)
   const zs = map.heightM / cell
   const pSize = v.paintSize ?? PAINT_RES
-  for (let y = 0; y < size; y++)
+  const sea01 = map.seaM !== undefined ? map.seaM / map.heightM : undefined
+  const W = v.water
+  const cav = v.detail?.cavity
+  const wet = v.detail?.wet
+  const step = v.contourM && v.contourM > 0 ? v.contourM / map.heightM : 0
+  const snowK = sstep(350, 1400, map.heightM)
+  const terrain = v.mode === 'terrain'
+  const tinted = v.mode === 'terrain' || v.mode === 'regions'
+  const regionMix = v.mode === 'regions' ? 0.85 : 0.55
+  // eğim ızgarası (hücre başına yükseklik farkı)
+  const GX = new Float32Array(n * n)
+  const GY = new Float32Array(n * n)
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const i = y * n + x
+      GX[i] = (H[y * n + Math.min(n - 1, x + 1)] - H[y * n + Math.max(0, x - 1)]) * 0.5
+      GY[i] = (H[Math.min(n - 1, y + 1) * n + x] - H[Math.max(0, y - 1) * n + x]) * 0.5
+    }
+  // ışık: kuzeybatı (ana), batı ve kuzey (dolgu)
+  const l1x = -0.5
+  const l1y = -0.5
+  const l1z = Math.SQRT1_2
+  const l2x = -0.8
+  const l2y = 0.1
+  const l2z = 0.59
+  const l3x = 0.1
+  const l3y = -0.8
+  const l3z = 0.59
+  const kk = Math.max(0.5, k)
+  for (let y = 0; y < size; y++) {
+    const fy = y * k
+    const y0 = Math.min(n - 1, Math.floor(fy))
+    const ty = fy - y0
+    const dy1 = y0 < n - 1 ? n : 0
+    const py = v.paint && tinted ? Math.min(pSize - 1, Math.round((y / Math.max(1, size - 1)) * (pSize - 1))) * pSize : 0
     for (let x = 0; x < size; x++) {
-      const gx = Math.min(g.res - 1, Math.round(x * k))
-      const gy = Math.min(g.res - 1, Math.round(y * k))
-      const i = gy * g.res + gx
-      const h = g.h[i]
-      const hl = g.h[gy * g.res + Math.max(0, gx - 1)]
-      const hr = g.h[gy * g.res + Math.min(g.res - 1, gx + 1)]
-      const hu = g.h[Math.max(0, gy - 1) * g.res + gx]
-      const hd = g.h[Math.min(g.res - 1, gy + 1) * g.res + gx]
-      const nx = (hl - hr) * zs * 0.5
-      const ny = (hu - hd) * zs * 0.5
-      const nl = Math.hypot(nx, ny, 1)
-      const shade = Math.max(0, (nx * lx + ny * ly + lz) / nl)
-      let c: [number, number, number]
+      const fx = x * k
+      const x0 = Math.min(n - 1, Math.floor(fx))
+      const tx = fx - x0
+      const dx1 = x0 < n - 1 ? 1 : 0
+      const i00 = y0 * n + x0
+      const i10 = i00 + dx1
+      const i01 = i00 + dy1
+      const i11 = i01 + dx1
+      const w00 = (1 - tx) * (1 - ty)
+      const w10 = tx * (1 - ty)
+      const w01 = (1 - tx) * ty
+      const w11 = tx * ty
+      const h = H[i00] * w00 + H[i10] * w10 + H[i01] * w01 + H[i11] * w11
+      const dhx = GX[i00] * w00 + GX[i10] * w10 + GX[i01] * w01 + GX[i11] * w11
+      const dhy = GY[i00] * w00 + GY[i10] * w10 + GY[i01] * w01 + GY[i11] * w11
+      const nx = -dhx * zs
+      const ny = -dhy * zs
+      const nl = Math.sqrt(nx * nx + ny * ny + 1)
+      const d1 = (nx * l1x + ny * l1y + l1z) / nl
+      const d2 = (nx * l2x + ny * l2y + l2z) / nl
+      const d3 = (nx * l3x + ny * l3y + l3z) / nl
+      const shade = 0.62 * (d1 > 0 ? d1 : 0) + 0.19 * (d2 > 0 ? d2 : 0) + 0.19 * (d3 > 0 ? d3 : 0)
+      let wd = W ? W[i00] * w00 + W[i10] * w10 + W[i01] * w01 + W[i11] * w11 : 0
+      if (sea01 !== undefined && h < sea01) {
+        const sd = (sea01 - h) * map.heightM
+        if (sd > wd) wd = sd
+      }
+      let r: number
+      let gg: number
+      let b: number
       if (v.mode === 'height') {
-        const t = h
-        c = [30 + 225 * t, 30 + 225 * t, 30 + 225 * t]
+        r = gg = b = 30 + 225 * h
       } else if (v.mode === 'slope') {
-        const s = (Math.atan(Math.hypot(nx, ny)) * 180) / Math.PI
-        c = s < 15 ? [96, 160, 96] : s < 30 ? [214, 196, 92] : s < 42 ? [224, 128, 64] : [200, 64, 64]
+        const slope = (Math.atan(Math.sqrt(nx * nx + ny * ny)) * 180) / Math.PI
+        if (slope < 15) [r, gg, b] = [96, 160, 96]
+        else if (slope < 30) [r, gg, b] = [214, 196, 92]
+        else if (slope < 42) [r, gg, b] = [224, 128, 64]
+        else [r, gg, b] = [200, 64, 64]
       } else {
-        c = ramp(HYPSO, h)
-        if (v.mode === 'regions' || v.paint) {
-          const px = Math.min(pSize - 1, Math.round((x / (size - 1)) * (pSize - 1)))
-          const py = Math.min(pSize - 1, Math.round((y / (size - 1)) * (pSize - 1)))
-          const val = v.paint ? v.paint[py * pSize + px] : 0
-          const b = val && v.biomeOf ? v.biomeOf(val) : undefined
-          if (b) {
-            const bc = BIOME_COLOR[b]
-            const mix = v.mode === 'regions' ? 0.85 : 0.55
-            c = [c[0] + (bc[0] - c[0]) * mix, c[1] + (bc[1] - c[1]) * mix, c[2] + (bc[2] - c[2]) * mix]
+        const t = sea01 !== undefined ? Math.max(0, (h - sea01) / Math.max(1e-6, 1 - sea01)) : h
+        const li = Math.min(255, Math.max(0, Math.round(t * 255))) * 3
+        r = HYPSO_LUT[li]
+        gg = HYPSO_LUT[li + 1]
+        b = HYPSO_LUT[li + 2]
+        if (v.paint && v.biomeOf) {
+          const val = v.paint[py + Math.min(pSize - 1, Math.round((x / Math.max(1, size - 1)) * (pSize - 1)))]
+          const bio = val ? v.biomeOf(val) : undefined
+          if (bio) {
+            const bc = BIOME_COLOR[bio]
+            r += (bc[0] - r) * regionMix
+            gg += (bc[1] - gg) * regionMix
+            b += (bc[2] - b) * regionMix
+          }
+        }
+        if (terrain) {
+          const slope = (Math.atan(Math.sqrt(nx * nx + ny * ny)) * 180) / Math.PI
+          if (wet && wd <= 0.05) {
+            const m = (wet[i00] * w00 + wet[i10] * w10 + wet[i01] * w01 + wet[i11] * w11) * 0.45 * (1 - sstep(0.4, 0.8, t))
+            r += (66 - r) * m
+            gg += (112 - gg) * m
+            b += (58 - b) * m
+          }
+          const rk = sstep(30, 46, slope) * 0.85
+          if (rk > 0) {
+            r += (122 - r) * rk
+            gg += (114 - gg) * rk
+            b += (106 - b) * rk
+          }
+          if (snowK > 0) {
+            const sn = snowK * sstep(0.84, 0.95, t) * (1 - sstep(36, 50, slope))
+            r += (240 - r) * sn
+            gg += (243 - gg) * sn
+            b += (247 - b) * sn
+          }
+          if (sea01 !== undefined && wd <= 0.05) {
+            const sa = (1 - sstep(0.6, 3, (h - sea01) * map.heightM)) * (1 - sstep(14, 26, slope))
+            r += (214 - r) * sa
+            gg += (198 - gg) * sa
+            b += (152 - b) * sa
           }
         }
       }
-      const lit = v.mode === 'height' ? 1 : 0.45 + 0.75 * shade
-      let r = c[0] * lit
-      let gg = c[1] * lit
-      let b = c[2] * lit
-      const wd = v.water ? v.water[i] : 0
-      if (wd > 0.05) {
-        const t = Math.min(1, wd / 25)
-        const wc: [number, number, number] = [56 - 30 * t, 132 - 60 * t, 168 - 40 * t]
-        const a = 0.55 + 0.4 * Math.min(1, wd / 3)
-        r = r * (1 - a) + wc[0] * a
-        gg = gg * (1 - a) + wc[1] * a
-        b = b * (1 - a) + wc[2] * a
+      if (v.mode !== 'height') {
+        let lit = 0.42 + 0.78 * shade
+        if (cav) {
+          const cv = (cav[i00] * w00 + cav[i10] * w10 + cav[i01] * w01 + cav[i11] * w11) / 30
+          lit *= 1 + (cv < -0.22 ? -0.22 : cv > 0.12 ? 0.12 : cv)
+        }
+        r *= lit
+        gg *= lit
+        b *= lit
       }
-      if (v.contourM && v.contourM > 0) {
-        const step = v.contourM / map.heightM
+      if (wd > 0.05) {
+        if (v.mode === 'height') {
+          r = r * 0.5 + 40
+          gg = gg * 0.5 + 80
+          b = b * 0.5 + 120
+        } else {
+          const wi = Math.min(160, Math.round(wd * 4)) * 3
+          // sığ suda dip görünür; derinleştikçe su rengi
+          const a = 0.5 + 0.5 * sstep(0, 5, wd)
+          const sun = (0.9 + 0.1 * shade) * a
+          r = r * (1 - a) + WATER_LUT[wi] * sun
+          gg = gg * (1 - a) + WATER_LUT[wi + 1] * sun
+          b = b * (1 - a) + WATER_LUT[wi + 2] * sun
+          // kıyı köpüğü
+          const foam = (1 - sstep(0.06, 0.45, wd)) * 0.55
+          if (foam > 0) {
+            r += (236 - r) * foam
+            gg += (244 - gg) * foam
+            b += (244 - b) * foam
+          }
+        }
+      } else if (step) {
         const band = Math.floor(h / step)
+        const hr = h + dhx * kk
+        const hd = h + dhy * kk
         if (band !== Math.floor(hr / step) || band !== Math.floor(hd / step)) {
-          r *= 0.78
-          gg *= 0.78
-          b *= 0.78
+          const f = Math.floor(Math.max(h, hr, hd) / step) % 5 === 0 ? 0.7 : 0.84
+          r *= f
+          gg *= f
+          b *= f
         }
       }
       const o = (y * size + x) * 4
@@ -616,6 +936,7 @@ export function renderView(v: ViewInput): Uint8ClampedArray {
       out[o + 2] = b
       out[o + 3] = 255
     }
+  }
   return out
 }
 
@@ -658,9 +979,10 @@ export function layerWeights(
   const roadCells = new Uint8Array(r * r)
   for (const p of m.paths) {
     const half = Math.max(0.5, p.width / 2) / cell
-    for (let s = 1; s < p.points.length; s++) {
-      const a = p.points[s - 1]
-      const b = p.points[s]
+    const line = smoothLine(p.points, 1 / (r - 1))
+    for (let s = 1; s < line.length; s++) {
+      const a = line[s - 1]
+      const b = line[s]
       const len = Math.hypot(b.x - a.x, b.y - a.y) * (r - 1)
       const n = Math.max(1, Math.ceil(len))
       for (let k = 0; k <= n; k++) {

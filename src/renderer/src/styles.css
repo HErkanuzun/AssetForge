@@ -424,6 +424,7 @@ select.input {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  text-align: left;
   background: none;
   border: 0;
   color: var(--text);

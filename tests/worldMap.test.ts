@@ -410,4 +410,19 @@ describe('glTF', () => {
     )
     for (let t = 0; t < r.indices.length / 3; t++) expect(tri(r.positions, r.indices, t).n[1]).toBeGreaterThan(0)
   })
+
+  it('nehir şeridi noktaya göre genişler (kaynakta dar, ağızda geniş)', () => {
+    const r = ribbonMesh(
+      'R',
+      [
+        [0, 0, 0],
+        [10, 0, 0],
+        [20, 0, 0]
+      ],
+      [2, 4, 8]
+    )
+    const halfAt = (i: number) => Math.abs(r.positions[i * 6 + 2] - r.positions[i * 6 + 5]) / 2
+    expect(halfAt(0)).toBeCloseTo(1, 5)
+    expect(halfAt(2)).toBeCloseTo(4, 5)
+  })
 })

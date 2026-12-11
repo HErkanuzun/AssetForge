@@ -10,8 +10,14 @@ The Map Table runs in the desktop app; heightmaps are large files.
 
 - **New map** starts a 2 km map (or **Large map**, 4 km). Change the edge length, the height range (from the
   lowest to the highest point), the resolution and the sea level in the **Map** tab.
-- **Generate terrain** makes a starting landscape: hills, mountains, an island, a basin with a lake in the
-  middle, plains or a valley running through. The seed gives the same land again; **Roughness** adds detail.
+- **Generate terrain** makes a starting landscape: hills, mountains, an island, a coast with the sea on one
+  side, an archipelago, a basin with a lake in the middle, plains, a valley running through, or a canyon cut
+  into a plateau. The seed gives the same land again; **Roughness** adds detail and **Erosion** lets rain
+  carve the valleys and sharpen the ridges. With **Also make rivers and lakes** on, the rivers are found
+  where the water gathers on the new land and the deep hollows on their way become lakes; this replaces the
+  rivers and lakes the map had. The island, coast and archipelago shapes also set the sea level.
+  **4 ideas** shows four small previews of the shape; click one to make the full map from it. **Ctrl+Z**
+  undoes a generation together with its rivers, lakes and sea level.
 - **Import** takes a map you already have:
   - a **grayscale or 16-bit heightmap** (PNG, R16 or RAW) becomes the terrain as it is. *Invert* turns dark
     into high; *Stretch to full range* uses the whole height range;
@@ -43,11 +49,21 @@ the player can walk: anything steeper than 42° counts as a cliff.
 ## Water
 
 - **Sea level** (Map tab): everything below it is sea.
-- **River** (W): click from the source to the mouth, then Enter or double-click. The river flows from the
-  first point; its bed is carved into the land with the width and depth you set. Water deeper than 1.5 m
-  cannot be walked through.
+- **River** (W) has two ways:
+  - **Flow**: click high ground where the river should rise. The water runs downhill on its own, the
+    deep hollows on its way fill up into lakes, and the river ends at the sea, a lake, another river or the
+    map edge.
+  - **Draw it myself**: click from the source to the mouth (Enter or double-click to finish), or hold and
+    drag to draw it in one stroke.
+
+  A river is drawn as a smooth curve through your points, with natural bends (**Meander** in the Selected
+  tab; the source and the mouth stay put). It starts narrow and shallow at the source and widens towards
+  the mouth: the width and depth you set are the values at the mouth. Its bed is carved into the land.
+  Water deeper than 1.5 m cannot be walked through. **Reverse the flow** swaps the source and the mouth.
 - **Lake** (L): click in a hollow. The lake fills everything below its water surface that is connected to
   that point.
+
+**Roads** (R) are drawn the same way, by clicking or by dragging, and become smooth curves.
 
 ## Regions and biomes
 

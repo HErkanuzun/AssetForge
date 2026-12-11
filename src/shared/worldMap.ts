@@ -196,7 +196,14 @@ export function normalizeMap(raw: unknown): WorldMap | null {
     rivers: (Array.isArray(m.rivers) ? m.rivers : [])
       .filter((r) => r && typeof r.id === 'string')
       .slice(0, 200)
-      .map((r) => ({ id: r.id, name: str(r.name, 120), points: pts(r.points), width: clampNum(r.width, 1, 500, 12), depth: clampNum(r.depth, 0.2, 60, 2) })),
+      .map((r) => ({
+        id: r.id,
+        name: str(r.name, 120),
+        points: pts(r.points),
+        width: clampNum(r.width, 1, 500, 12),
+        depth: clampNum(r.depth, 0.2, 60, 2),
+        ...(Number(r.meander) > 0 ? { meander: clampNum(r.meander, 0, 1, 0) } : {})
+      })),
     lakes: (Array.isArray(m.lakes) ? m.lakes : [])
       .filter((l) => l && typeof l.id === 'string' && pt(l))
       .slice(0, 200)
@@ -282,6 +289,150 @@ export function selfIntersects(poly: MapPoint[]): boolean {
       if (hit(poly[i], poly[(i + 1) % n], poly[j], poly[(j + 1) % n])) return true
     }
   return false
+}
+
+// ---------------------------------------------------------------------------
+// Yumuşak çizgiler ve doğal nehirler
+
+/**
+ * Merkezcil Catmull-Rom eğrisi: tıklanan her noktadan geçer, köşe yapmaz, kendi üstüne kıvrılmaz. Örnekler ~step
+ * aralıkla (0-1 birimi). İki noktalı çizgi düz kalır.
+ */
+export function smoothLine(points: MapPoint[], step = 0.002): MapPoint[] {
+  const n = points.length
+  if (n < 3) return points.slice()
+  const P = (i: number): MapPoint => {
+    if (i < 0) return { x: 2 * points[0].x - points[1].x, y: 2 * points[0].y - points[1].y }
+    if (i >= n) return { x: 2 * points[n - 1].x - points[n - 2].x, y: 2 * points[n - 1].y - points[n - 2].y }
+    return points[i]
+  }
+  const knot = (a: MapPoint, b: MapPoint) => Math.max(1e-9, Math.sqrt(Math.hypot(b.x - a.x, b.y - a.y)))
+  const lerp = (a: MapPoint, b: MapPoint, ta: number, tb: number, t: number): MapPoint => {
+    const d = tb - ta || 1e-12
+    return { x: ((tb - t) / d) * a.x + ((t - ta) / d) * b.x, y: ((tb - t) / d) * a.y + ((t - ta) / d) * b.y }
+  }
+  const out: MapPoint[] = [points[0]]
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = P(i - 1)
+    const p1 = P(i)
+    const p2 = P(i + 1)
+    const p3 = P(i + 2)
+    const t0 = 0
+    const t1 = t0 + knot(p0, p1)
+    const t2 = t1 + knot(p1, p2)
+    const t3 = t2 + knot(p2, p3)
+    const k = Math.max(1, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / step))
+    for (let j = 1; j <= k; j++) {
+      const t = t1 + ((t2 - t1) * j) / k
+      const a1 = lerp(p0, p1, t0, t1, t)
+      const a2 = lerp(p1, p2, t1, t2, t)
+      const a3 = lerp(p2, p3, t2, t3, t)
+      const b1 = lerp(a1, a2, t0, t2, t)
+      const b2 = lerp(a2, a3, t1, t3, t)
+      const c = lerp(b1, b2, t1, t2, t)
+      out.push({ x: Math.min(1, Math.max(0, c.x)), y: Math.min(1, Math.max(0, c.y)) })
+    }
+  }
+  return out
+}
+
+/** Dizgiden kararlı tohum */
+export function hashSeed(s: string): number {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
+  return h >>> 0
+}
+
+/** 1B gradyan gürültü (yaklaşık -1..1) */
+function noise1(seed: number): (x: number) => number {
+  const g = (i: number) => {
+    let h = Math.imul(i ^ seed, 0x27d4eb2d) ^ 0x165667b1
+    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+    return (((h ^ (h >>> 16)) >>> 0) / 4294967296) * 2 - 1
+  }
+  return (x: number) => {
+    const i = Math.floor(x)
+    const f = x - i
+    const u = f * f * (3 - 2 * f)
+    const a = g(i) * f
+    const b = g(i + 1) * (f - 1)
+    return (a + (b - a) * u) * 2
+  }
+}
+
+const smooth01 = (e0: number, e1: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0 || 1e-9)))
+  return t * t * (3 - 2 * t)
+}
+
+export interface RiverLine {
+  /** Kaynaktan ağza sık örnekler (0-1) */
+  pts: MapPoint[]
+  /** Her örnekte genişlik (m): kaynakta dar, ağza doğru açılır */
+  widthM: number[]
+}
+
+/**
+ * Nehrin gerçek çizgisi: tıklanan noktalardan geçen yumuşak eğri, üstüne doğal kıvrım (dalga boyu genişliğin ~11 ve
+ * ~38 katı; kaynak ve ağız yerinde kalır) ve kaynaktan ağza açılan genişlik. Kazıma, ekran ve Unreal aynı çizgiyi kullanır.
+ */
+export function riverLine(r: { id?: string; points: MapPoint[]; width: number; meander?: number }, sizeM: number): RiverLine {
+  if (r.points.length < 2) return { pts: r.points.slice(), widthM: r.points.map(() => r.width) }
+  const stepM = Math.min(8, Math.max(1.5, r.width / 3))
+  let base = smoothLine(r.points, stepM / sizeM)
+  if (base.length === 2) {
+    // düz iki nokta: kıvrım uygulanabilsin diye böl
+    const [a, b] = base
+    const k = Math.max(1, Math.ceil((Math.hypot(b.x - a.x, b.y - a.y) * sizeM) / stepM))
+    base = Array.from({ length: k + 1 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / k, y: a.y + ((b.y - a.y) * i) / k }))
+  }
+  const n = base.length
+  const s = new Float64Array(n)
+  for (let i = 1; i < n; i++) s[i] = s[i - 1] + Math.hypot(base[i].x - base[i - 1].x, base[i].y - base[i - 1].y) * sizeM
+  const L = s[n - 1] || 1
+  const mea = Math.min(1, Math.max(0, r.meander ?? 0))
+  const w = Math.max(4, r.width)
+  const pts: MapPoint[] = []
+  const widthM: number[] = []
+  const nA = noise1(hashSeed(r.id ?? 'river'))
+  const nB = noise1(hashSeed(r.id ?? 'river') ^ 0x9e3779b9)
+  const edge = Math.min(L * 0.15, 30 * w)
+  for (let i = 0; i < n; i++) {
+    const a = base[Math.max(0, i - 1)]
+    const b = base[Math.min(n - 1, i + 1)]
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const l = Math.hypot(dx, dy) || 1
+    let off = 0
+    if (mea > 0) {
+      const env = smooth01(0, edge, s[i]) * smooth01(0, edge, L - s[i])
+      off = (mea * w * (2.2 * nA(s[i] / (11 * w)) + 4.5 * nB(s[i] / (38 * w) + 50)) * env) / sizeM
+    }
+    pts.push({ x: Math.min(1, Math.max(0, base[i].x - (dy / l) * off)), y: Math.min(1, Math.max(0, base[i].y + (dx / l) * off)) })
+    widthM.push(Math.max(Math.min(r.width, 2.5), r.width * (0.4 + 0.6 * smooth01(0, 0.7, s[i] / L))))
+  }
+  return { pts, widthM }
+}
+
+/** Şeridin dış çizgisi (sol kenar ileri, sağ kenar geri); genişlikler m, k = genişlik çarpanı */
+export function ribbonOutline(line: RiverLine, sizeM: number, k = 1): MapPoint[] {
+  const n = line.pts.length
+  if (n < 2) return []
+  const left: MapPoint[] = []
+  const right: MapPoint[] = []
+  for (let i = 0; i < n; i++) {
+    const a = line.pts[Math.max(0, i - 1)]
+    const b = line.pts[Math.min(n - 1, i + 1)]
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const l = Math.hypot(dx, dy) || 1
+    const h = (line.widthM[i] * k) / 2 / sizeM
+    const p = line.pts[i]
+    left.push({ x: p.x - (dy / l) * h, y: p.y + (dx / l) * h })
+    right.push({ x: p.x + (dy / l) * h, y: p.y - (dx / l) * h })
+  }
+  return [...left, ...right.reverse()]
 }
 
 // ---------------------------------------------------------------------------

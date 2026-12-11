@@ -11,10 +11,12 @@ import {
   makeNoise,
   paintRegion,
   renderView,
+  viewDetail,
   waterDepth,
   type BrushMode,
   type DirtyRect,
   type HeightGrid,
+  type ViewDetail,
   type ViewMode
 } from '../../../../shared/mapRaster'
 
@@ -28,6 +30,8 @@ interface UndoEntry {
   rect: DirtyRect
   before: Float32Array | Uint8Array
   after?: Float32Array | Uint8Array
+  /** Değişiklikle birlikte geri alınacak başka bilgi (ör. üretimle gelen nehirler, göller, deniz) */
+  meta?: unknown
 }
 
 export class MapSession {
@@ -39,7 +43,7 @@ export class MapSession {
   dirtyPaint = false
   /** Görüntü yeniden hesaplanmalı */
   stale = true
-  private view: { g: HeightGrid; water: Float32Array } | null = null
+  private view: { g: HeightGrid; water: Float32Array; inland: Float32Array; detail: ViewDetail } | null = null
   private undo: UndoEntry[] = []
   private redo: UndoEntry[] = []
   private stroke: { layer: 'height' | 'paint'; base: Float32Array | Uint8Array; rect: DirtyRect | null } | null = null
@@ -59,9 +63,9 @@ export class MapSession {
     return Uint16Array.from(this.g.h, (v) => Math.round(Math.min(1, Math.max(0, v)) * 65535))
   }
 
-  /** Yeni yükseklik (üret / içe aktar): geri alınabilir */
-  replaceHeight(h: Float32Array, res = this.g.res): void {
-    if (res === this.g.res) this.pushUndo({ layer: 'height', rect: { x0: 0, y0: 0, x1: res - 1, y1: res - 1 }, before: this.g.h.slice(), after: h.slice() })
+  /** Yeni yükseklik (üret / içe aktar): geri alınabilir; meta geri al / yinele ile geri döner */
+  replaceHeight(h: Float32Array, res = this.g.res, meta?: unknown): void {
+    if (res === this.g.res) this.pushUndo({ layer: 'height', rect: { x0: 0, y0: 0, x1: res - 1, y1: res - 1 }, before: this.g.h.slice(), after: h.slice(), meta })
     else {
       this.undo = []
       this.redo = []
@@ -133,20 +137,21 @@ export class MapSession {
     return this.redo.length > 0
   }
 
-  undoStep(): boolean {
+  /** Son değişikliği geri alır; yoksa null, varsa değişikliğin meta bilgisi */
+  undoStep(): { meta?: unknown } | null {
     const e = this.undo.pop()
-    if (!e) return false
+    if (!e) return null
     this.apply(e, 'before')
     this.redo.push(e)
-    return true
+    return { meta: e.meta }
   }
 
-  redoStep(): boolean {
+  redoStep(): { meta?: unknown } | null {
     const e = this.redo.pop()
-    if (!e) return false
+    if (!e) return null
     this.apply(e, 'after')
     this.undo.push(e)
-    return true
+    return { meta: e.meta }
   }
 
   private apply(e: UndoEntry, which: 'before' | 'after'): void {
@@ -162,14 +167,19 @@ export class MapSession {
     this.stale = true
   }
 
-  /** Ekran ızgarası (nehirler kazılmış) ve su derinliği; gerekiyorsa yeniden hesaplar */
-  viewGrid(map: WorldMap): { g: HeightGrid; water: Float32Array } {
+  /** Ekran ızgarası (nehirler kazılmış), su derinliği (deniz dahil / yalnız göl ve nehir) ve görüntü ayrıntısı; gerekiyorsa yeniden hesaplar */
+  viewGrid(map: WorldMap): { g: HeightGrid; water: Float32Array; inland: Float32Array; detail: ViewDetail } {
     if (this.view && !this.stale) return this.view
     const base = this.g.res > VIEW_GRID ? downsample(this.g, VIEW_GRID) : this.g
     const river = new Float32Array(base.res * base.res)
     const g = carveRivers(map, base, river)
-    const water = waterDepth(map, g, river)
-    this.view = { g, water }
+    const inland = waterDepth({ ...map, seaM: undefined }, g, river, base)
+    const water = inland.slice()
+    if (map.seaM !== undefined) {
+      const s = map.seaM / map.heightM
+      for (let i = 0; i < water.length; i++) if (g.h[i] < s) water[i] = Math.max(water[i], (s - g.h[i]) * map.heightM)
+    }
+    this.view = { g, water, inland, detail: viewDetail(map, g, water) }
     this.stale = false
     return this.view
   }
@@ -177,7 +187,7 @@ export class MapSession {
   /** Haritayı RGBA olarak çizer */
   render(map: WorldMap, size: number, mode: ViewMode, biomeOf: (v: number) => BiomeType | undefined, contourM: number): Uint8ClampedArray {
     const v = this.viewGrid(map)
-    return renderView({ map, g: v.g, water: v.water, paint: this.paint, paintSize: this.paintSize, biomeOf, size, mode, contourM })
+    return renderView({ map, g: v.g, water: v.inland, detail: v.detail, paint: this.paint, paintSize: this.paintSize, biomeOf, size, mode, contourM })
   }
 
   /** Denetim ızgarası (≈161²) */

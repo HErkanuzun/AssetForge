@@ -217,7 +217,7 @@ export function exportMap(dir: string, project: Project, id: string, o: MapUeOpt
   const base: HeightGrid = { res, h: Float32Array.from(r.height, (v) => v / 65535) }
   const riverDepth = new Float32Array(res * res)
   const g = carveRivers(map, base, riverDepth)
-  const water = waterDepth(map, g, riverDepth)
+  const water = waterDepth(map, g, riverDepth, base)
   const regions = project.world?.regions ?? []
   const biomeOf = (v: number) => regions.find((x) => x.id === map.regionIds[v - 1])?.biome
 
@@ -277,7 +277,8 @@ export function exportMap(dir: string, project: Project, id: string, o: MapUeOpt
   }
 
   // göller ve nehirler
-  const lakeGrid = downsample(g, Math.min(res, 1025))
+  // göl sınırı nehirler kazılmadan önceki zeminde (göl, çıkan nehrin yatağından aşağı yayılmaz)
+  const lakeGrid = downsample(base, Math.min(res, 1025))
   const lakes = options.water
     ? map.lakes.flatMap((lake) => {
         const b = lakeBounds(lakeGrid, lake, map.heightM)
@@ -309,7 +310,7 @@ export function exportMap(dir: string, project: Project, id: string, o: MapUeOpt
           ribbonMesh(
             `SM_${name}_River_${i + 1}`,
             line.map((p) => [(p.x - 0.5) * map.sizeM, p.surfaceM - zeroM, (p.y - 0.5) * map.sizeM]),
-            river.width * 1.15,
+            line.map((p) => p.widthM * 1.15),
             waterMat
           )
         ])

@@ -255,7 +255,7 @@ export function prismMesh(name: string, poly: [number, number][], y0: number, y1
 }
 
 /** Şerit (nehir yüzeyi): merkez çizgisi [x, y, z] noktaları, genişlik (m) */
-export function ribbonMesh(name: string, line: [number, number, number][], width: number, material?: GlbMaterial): GlbMesh {
+export function ribbonMesh(name: string, line: [number, number, number][], width: number | number[], material?: GlbMaterial): GlbMesh {
   const n = line.length
   const positions = new Float32Array(n * 2 * 3)
   const normals = new Float32Array(n * 2 * 3)
@@ -268,13 +268,14 @@ export function ribbonMesh(name: string, line: [number, number, number][], width
     const dx = b[0] - a[0]
     const dz = b[2] - a[2]
     const l = Math.hypot(dx, dz) || 1
+    const w = typeof width === 'number' ? width : (width[i] ?? width[width.length - 1] ?? 1)
     // sol dik (x sağ, z aşağı düzleminde)
-    const px = (dz / l) * (width / 2)
-    const pz = (-dx / l) * (width / 2)
+    const px = (dz / l) * (w / 2)
+    const pz = (-dx / l) * (w / 2)
     if (i > 0) along += Math.hypot(p[0] - line[i - 1][0], p[2] - line[i - 1][2])
     positions.set([p[0] + px, p[1], p[2] + pz, p[0] - px, p[1], p[2] - pz], i * 6)
     normals.set([0, 1, 0, 0, 1, 0], i * 6)
-    uvs.set([0, along / width, 1, along / width], i * 4)
+    uvs.set([0, along / w, 1, along / w], i * 4)
   }
   const indices = new Uint32Array((n - 1) * 6)
   for (let i = 0; i < n - 1; i++) {

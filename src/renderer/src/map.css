@@ -220,8 +220,8 @@
   stroke-width: 3px;
   fill-opacity: 0.2;
 }
-.map-path,
-.map-river,
+.map-path path,
+.map-river path,
 .map-story,
 .map-draft {
   fill: none;
@@ -230,23 +230,62 @@
   stroke-linejoin: round;
 }
 .map-path {
-  stroke: #e7c27a;
-  stroke-width: 3px;
   cursor: pointer;
 }
-.map-path.trail {
-  stroke-dasharray: 5 4;
-  stroke-width: 2px;
-}
-.map-path.sel,
-.map-river.sel {
+.map-path .casing {
+  stroke: rgba(30, 22, 14, 0.55);
   stroke-width: 5px;
 }
+.map-path .line {
+  stroke: #ead19a;
+  stroke-width: 2.6px;
+}
+.map-path.trail .casing {
+  stroke-width: 3.5px;
+  stroke: rgba(30, 22, 14, 0.4);
+}
+.map-path.trail .line {
+  stroke: #d9c08a;
+  stroke-dasharray: 5 4;
+  stroke-width: 1.8px;
+}
+.map-path.sel .casing {
+  stroke: var(--accent);
+  stroke-width: 7px;
+}
+/* nehir: şerit (kaynakta dar, ağza doğru geniş); seçiliyken orta çizgi ve akış yönünü gösteren oklar */
 .map-river {
-  stroke: #4aa3d8;
-  stroke-width: 3px;
-  stroke-opacity: 0.85;
   cursor: pointer;
+}
+.map-river path.water {
+  fill: #4b9fc6;
+  fill-opacity: 0.94;
+  stroke: rgba(28, 84, 120, 0.75);
+  stroke-width: 0.8px;
+}
+.map-river path.flow {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 1px;
+  stroke-dasharray: 4 6;
+  pointer-events: none;
+}
+.map-river path.arrow {
+  stroke: #fff;
+  stroke-width: 1.6px;
+  pointer-events: none;
+}
+.map-river path.hit {
+  stroke: transparent;
+  stroke-width: 14px;
+  pointer-events: stroke;
+}
+.map-river:hover path.water {
+  stroke: #fff;
+  stroke-width: 1.4px;
+}
+.map-river.sel path.water {
+  stroke: var(--accent);
+  stroke-width: 2px;
 }
 .map-story {
   stroke: #7cc4ff;
@@ -436,9 +475,9 @@
   flex-direction: column;
   gap: 10px;
 }
-/* sütun kayarken öğeler büzülmesin (düğmeler ince şeride dönüyordu) */
+/* sütunda öğeler ne büzülsün (düğmeler ince şeride dönüyordu) ne de boş yeri doldurmak için uzasın */
 .map-panel > * {
-  flex-shrink: 0;
+  flex: 0 0 auto;
 }
 .map-panel .grid2 {
   display: grid;
@@ -889,4 +928,38 @@
   width: 18px;
   color: var(--muted);
   font-size: 11px;
+}
+
+/* arazi üret: düğmeler ve dört öneri */
+.map-gen-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.map-variants {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.map-variant {
+  padding: 0;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  overflow: hidden;
+  background: none;
+  cursor: pointer;
+  aspect-ratio: 1;
+  transition:
+    transform 0.12s,
+    border-color 0.12s;
+}
+.map-variant img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: auto;
+}
+.map-variant:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-1px);
 }

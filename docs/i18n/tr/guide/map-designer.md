@@ -1,4 +1,4 @@
-<!-- source: b7946fbd3b (guide/map-designer.md) -->
+<!-- source: 787ed3e7cd (guide/map-designer.md) -->
 # Harita Masası
 
 **Harita Masası** (Tasarım ve Hikâye → Harita Masası) oyun haritasının kendisini tasarladığınız yerdir:
@@ -11,8 +11,14 @@ Harita Masası masaüstü uygulamasında çalışır; yükseklik haritaları bü
 
 - **Yeni harita** 2 km'lik bir harita açar (**Büyük harita** 4 km). Kenar uzunluğunu, yükseklik farkını (en
   alçak noktadan en yükseğe), çözünürlüğü ve deniz seviyesini **Harita** sekmesinden değiştirin.
-- **Arazi üret** bir başlangıç arazisi yapar: tepeler, dağlar, ada, ortasında göl olan havza, ova ya da
-  ortadan geçen vadi. Aynı tohum aynı araziyi verir; **Pürüzlülük** ayrıntı ekler.
+- **Arazi üret** bir başlangıç arazisi yapar: tepeler, dağlar, ada, bir yanı deniz olan kıyı, takımada,
+  ortasında göl olan havza, ova, ortadan geçen vadi ya da platoya oyulmuş kanyon. Aynı tohum aynı araziyi
+  verir; **Pürüzlülük** ayrıntı ekler, **Erozyon** yağmur suyunun vadileri oymasını ve sırtları
+  keskinleştirmesini sağlar. **Nehirleri ve gölleri de oluştur** açıksa nehirler yeni arazide suyun
+  toplandığı yerlerden çıkar, yollarındaki derin çukurlar göl olur; haritadaki eski nehir ve göllerin yerine
+  geçer. Ada, kıyı ve takımada biçimleri deniz seviyesini de ayarlar. **4 öneri** biçimin dört küçük
+  önizlemesini gösterir; birine tıklayınca tam harita ondan üretilir. **Ctrl+Z** üretimi nehirleri, gölleri
+  ve deniz seviyesiyle birlikte geri alır.
 - **İçe aktar** elinizdeki haritayı alır:
   - **gri ya da 16 bit yükseklik haritası** (PNG, R16, RAW) olduğu gibi arazi olur. *Ters çevir* koyuyu
     yüksek yapar; *Tüm aralığa yay* yükseklik aralığının tamamını kullanır;
@@ -45,9 +51,19 @@ oyuncunun nerede yürüyebildiğini gösterir: 42°'den dik her yer uçurum say�
 ## Su {#water}
 
 - **Deniz seviyesi** (Harita sekmesi): altında kalan her yer denizdir.
-- **Nehir** (W): kaynaktan ağza doğru tıklayın, sonra Enter ya da çift tık. Nehir ilk noktadan akar; yatağı
-  verdiğiniz genişlik ve derinlikte araziye kazılır. 1,5 m'den derin su yürüyerek geçilemez.
+- **Nehir** (W) iki yolla çizilir:
+  - **Akıt**: nehrin doğacağı yüksek bir yere tıklayın. Su kendiliğinden yokuş aşağı akar, yolundaki derin
+    çukurlar dolup göl olur; nehir denize, bir göle, başka bir nehre ya da harita kenarına varınca biter.
+  - **Kendim çizeyim**: kaynaktan ağza doğru tıklayın (bitirmek için Enter ya da çift tık) ya da basılı
+    tutup sürükleyerek tek hamlede çizin.
+
+  Nehir noktalarınızdan geçen yumuşak bir eğri olarak, doğal kıvrımlarla çizilir (**Kıvrım**, Seçili
+  sekmesinde; kaynak ve ağız yerinde kalır). Kaynakta dar ve sığ başlar, ağza doğru genişler: verdiğiniz
+  genişlik ve derinlik ağızdaki değerdir. Yatağı araziye kazılır. 1,5 m'den derin su yürüyerek geçilemez.
+  **Akış yönünü çevir** kaynakla ağzın yerini değiştirir.
 - **Göl** (L): bir çukura tıklayın. Göl, su yüzeyinin altında kalan ve o noktaya bağlı her yeri doldurur.
+
+**Yollar** (R) da aynı şekilde, tıklayarak ya da sürükleyerek çizilir ve yumuşak eğriye dönüşür.
 
 ## Bölgeler ve biyomlar {#regions-and-biomes}
 

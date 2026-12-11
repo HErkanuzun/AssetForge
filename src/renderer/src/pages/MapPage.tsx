@@ -19,19 +19,42 @@ import {
   polygonArea,
   polygonCentroid,
   polylineLengthM,
+  ribbonOutline,
   rid,
+  riverLine,
+  smoothLine,
   stageIndex,
   storyPois,
   zoneSummary,
   type MapUeOptions
 } from '../../../shared/worldMap'
-import { RUN_MS, TERRAIN_STYLES, analyzeMap, generateHeight, navGrid, passable, reachable, resample, type BrushMode, type MapReport, type TerrainStyle, type ViewMode } from '../../../shared/mapRaster'
+import {
+  RUN_MS,
+  STYLE_SEA,
+  TERRAIN_STYLES,
+  analyzeMap,
+  downsample,
+  generateHeight,
+  heightQuantile,
+  navGrid,
+  passable,
+  reachable,
+  renderView,
+  resample,
+  simplify,
+  viewDetail,
+  type BrushMode,
+  type MapReport,
+  type TerrainStyle,
+  type ViewMode
+} from '../../../shared/mapRaster'
+import { autoRivers, traceRiver } from '../../../shared/mapNature'
 import { L } from '../../../shared/i18n'
 import { useStore } from '../store'
 import { CardHead, Empty, PageHead, confirmDialog } from '../components/overlay'
 import { AsyncButton, Field, Select, TextArea, TextInput, Toggle } from '../components/ui'
 import { Icon } from '../components/icons'
-import { MapSession, NAV_GRID } from '../components/map/mapEngine'
+import { MapSession, NAV_GRID, VIEW_GRID } from '../components/map/mapEngine'
 import { MapPreview3D } from '../components/map/MapPreview3D'
 import { MapImport, type MapImportResult } from '../components/map/MapImport'
 import { MapStoryPanel, type PlacePreset } from '../components/map/MapStoryPanel'
@@ -76,6 +99,13 @@ const PLACEHOLDER = newMap('')
 
 const fmtM = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(m >= 10000 ? 0 : 1)} km` : `${Math.round(m)} m`)
 const rgb = (c: [number, number, number]) => `rgb(${c.join(',')})`
+/** 0-1 noktalardan SVG yolu (U birimi) */
+const svgPath = (pts: MapPoint[], close = false) => (pts.length ? `M${pts.map((p) => `${(p.x * U).toFixed(1)},${(p.y * U).toFixed(1)}`).join('L')}${close ? 'Z' : ''}` : '')
+/** Arazi üretimini geri alırken birlikte dönen su */
+type GenUndo = Record<'before' | 'after', Pick<WorldMap, 'rivers' | 'lakes' | 'seaM'>>
+/** Çizim aracının kendi başına yeterli nokta sayısı */
+const minDraft = (t: Tool) => (t === 'zone' ? 3 : 2)
+const tick = () => new Promise((r) => setTimeout(r, 30))
 
 export default function MapPage() {
   const { project, update, toast, saveNow, readOnly } = useStore()
@@ -111,6 +141,10 @@ export default function MapPage() {
   const [level, setLevel] = useState(0)
   const [style, setStyle] = useState<TerrainStyle>('hills')
   const [rough, setRough] = useState(0.5)
+  const [erosion, setErosion] = useState(0.5)
+  const [autoWater, setAutoWater] = useState(true)
+  const [variants, setVariants] = useState<{ seed: number; url: string }[]>([])
+  const [riverMode, setRiverMode] = useState<'flow' | 'draw'>('flow')
   const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 9999))
   const [importOpen, setImportOpen] = useState(false)
   const [report, setReport] = useState<MapReport | null>(null)
@@ -152,8 +186,12 @@ export default function MapPage() {
     | { kind: 'pan'; sx: number; sy: number; px: number; py: number }
     | { kind: 'poi' | 'lake'; id: string }
     | { kind: 'vertex'; type: 'zone' | 'path' | 'river'; id: string; idx: number }
+    | { kind: 'draw'; last: MapPoint; added: number }
     | null
   >(null)
+  /** Taslak noktaların anlık kopyası (serbest çizim bitince durum güncellemesini beklemeden okunur) */
+  const draftRef = useRef<MapPoint[]>([])
+  draftRef.current = draft
   const stroking = useRef(false)
   const spaceDown = useRef(false)
 
@@ -254,11 +292,19 @@ export default function MapPage() {
 
   const biomeOf = useCallback((v: number) => regions.find((r) => r.id === map?.regionIds[v - 1])?.biome, [regions, map?.regionIds])
 
-  // çizim
+  // çizim: yalnız görüntüyü değiştiren şeylerde (nokta / alan sürüklemek haritayı yeniden boyamaz)
+  const mapRef = useRef(map)
+  mapRef.current = map
+  const viewSig = map ? `${map.id}|${map.sizeM}|${map.heightM}|${map.seaM ?? ''}` : ''
+  useEffect(() => {
+    if (session.current) session.current.stale = true
+    bump()
+  }, [viewSig, bump])
   const frame = useRef(0)
   useEffect(() => {
     const s = session.current
     const c = canvas.current
+    const map = mapRef.current
     if (!s || !c || !map || loadedId !== map.id) return
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
@@ -277,7 +323,7 @@ export default function MapPage() {
         img.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(t.buffer as ArrayBuffer, t.byteOffset, t.length), size, size), 0, 0)
       }
     })
-  }, [map, loadedId, version, mode, contour, biomeOf, show3d])
+  }, [viewSig, loadedId, version, mode, contour, biomeOf, show3d])
 
   // aşama önizlemesi: ulaşılamayan yerler karartılır, hikâye kilitli yumuşak alanlar sarı, seviyesi yetmeyen yerler turuncu
   useEffect(() => {
@@ -383,38 +429,72 @@ export default function MapPage() {
     return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }
   }
 
-  const finishDraft = useCallback(() => {
-    if (!map) return
-    const pts = draft
-    setDraft([])
-    if (tool === 'zone' && pts.length >= 3) {
-      const z: MapZone = {
-        id: rid('zn'),
-        name: L(`${ZONE_KINDS[zoneKind].label} ${map.zones.length + 1}`, `${ZONE_KINDS[zoneKind].label} ${map.zones.length + 1}`),
-        kind: zoneKind,
-        points: pts,
-        minLevel: 0,
-        maxLevel: 0,
-        opensAt: zoneKind === 'story' ? (map.stages[Math.min(map.stages.length - 1, stage + 1)]?.id ?? '') : '',
-        hard: zoneKind === 'story',
-        note: ''
+  const finishDraft = useCallback(
+    (given?: MapPoint[]) => {
+      if (!map) return
+      const pts = given ?? draft
+      setDraft([])
+      if (tool === 'zone' && pts.length >= 3) {
+        const z: MapZone = {
+          id: rid('zn'),
+          name: L(`${ZONE_KINDS[zoneKind].label} ${map.zones.length + 1}`, `${ZONE_KINDS[zoneKind].label} ${map.zones.length + 1}`),
+          kind: zoneKind,
+          points: pts,
+          minLevel: 0,
+          maxLevel: 0,
+          opensAt: zoneKind === 'story' ? (map.stages[Math.min(map.stages.length - 1, stage + 1)]?.id ?? '') : '',
+          hard: zoneKind === 'story',
+          note: ''
+        }
+        setMap((m) => ({ ...m, zones: [...m.zones, z] }))
+        setSel({ type: 'zone', id: z.id })
+        setTab('item')
+      } else if (tool === 'path' && pts.length >= 2) {
+        const p: MapPath = { id: rid('pa'), name: L(`Yol ${map.paths.length + 1}`, `Road ${map.paths.length + 1}`), kind: 'road', points: pts, width: 6 }
+        setMap((m) => ({ ...m, paths: [...m.paths, p] }))
+        setSel({ type: 'path', id: p.id })
+        setTab('item')
+      } else if (tool === 'river' && pts.length >= 2) {
+        const r: MapRiver = { id: rid('rv'), name: L(`Nehir ${map.rivers.length + 1}`, `River ${map.rivers.length + 1}`), points: pts, width: 14, depth: 3, meander: 0.4 }
+        setMap((m) => ({ ...m, rivers: [...m.rivers, r] }))
+        setSel({ type: 'river', id: r.id })
+        setTab('item')
+        waterChanged()
       }
-      setMap((m) => ({ ...m, zones: [...m.zones, z] }))
-      setSel({ type: 'zone', id: z.id })
-      setTab('item')
-    } else if (tool === 'path' && pts.length >= 2) {
-      const p: MapPath = { id: rid('pa'), name: L(`Yol ${map.paths.length + 1}`, `Road ${map.paths.length + 1}`), kind: 'road', points: pts, width: 6 }
-      setMap((m) => ({ ...m, paths: [...m.paths, p] }))
-      setSel({ type: 'path', id: p.id })
-      setTab('item')
-    } else if (tool === 'river' && pts.length >= 2) {
-      const r: MapRiver = { id: rid('rv'), name: L(`Nehir ${map.rivers.length + 1}`, `River ${map.rivers.length + 1}`), points: pts, width: 14, depth: 3 }
-      setMap((m) => ({ ...m, rivers: [...m.rivers, r] }))
-      setSel({ type: 'river', id: r.id })
-      setTab('item')
-      waterChanged()
+    },
+    [draft, map, tool, zoneKind, stage, setMap, waterChanged]
+  )
+
+  /** Kaynaktan yokuş aşağı nehir: su en dik inişi izler, çukurlar göl olur */
+  const flowRiver = (p: MapPoint) => {
+    const s = session.current
+    if (!s || !map) return
+    const v = s.viewGrid(map)
+    const r = traceRiver(v.g, p, { heightM: map.heightM, seaM: map.seaM, water: v.water, width: 10, depth: 2 })
+    if (!r || !r.rivers.length) {
+      toast(
+        L(
+          'Buradan su hemen denize, göle ya da harita kenarına iniyor. Daha yüksek bir yere, nehrin doğacağı yere tıklayın.',
+          'Water from here reaches the sea, a lake or the map edge at once. Click higher up, where the river should rise.'
+        ),
+        'info'
+      )
+      return
     }
-  }, [draft, map, tool, zoneKind, stage, setMap, waterChanged])
+    const no = map.rivers.length + 1
+    const rivers: MapRiver[] = r.rivers.map((x, i) => ({
+      id: rid('rv'),
+      name: i ? L(`Nehir ${no} (${i + 1})`, `River ${no} (${i + 1})`) : L(`Nehir ${no}`, `River ${no}`),
+      ...x,
+      meander: 0.4
+    }))
+    const lakes: MapLake[] = r.lakes.map((l, i) => ({ id: rid('lk'), name: L(`Göl ${map.lakes.length + i + 1}`, `Lake ${map.lakes.length + i + 1}`), ...l }))
+    setMap((m) => ({ ...m, rivers: [...m.rivers, ...rivers], lakes: [...m.lakes, ...lakes] }))
+    setSel({ type: 'river', id: rivers[0].id })
+    setTab('item')
+    if (lakes.length) toast(L(`Nehir ${lakes.length} çukuru doldurup göl yaptı`, `The river filled ${lakes.length} hollow(s) into lakes`), 'ok')
+    waterChanged()
+  }
 
   const onDown = (e: RPointerEvent<HTMLDivElement>) => {
     const s = session.current
@@ -474,9 +554,15 @@ export default function MapPage() {
       setTab('item')
       s.stale = true
       bump()
+    } else if (tool === 'river' && riverMode === 'flow') {
+      flowRiver(p)
     } else if (DRAFT.includes(tool)) {
       if (e.detail >= 2) finishDraft()
-      else setDraft((d) => [...d, p])
+      else {
+        draftRef.current = [...draftRef.current, p]
+        setDraft(draftRef.current)
+        drag.current = { kind: 'draw', last: p, added: 0 }
+      }
     } else if (tool === 'select') {
       setSel(null)
     }
@@ -491,6 +577,16 @@ export default function MapPage() {
     if (!d) return
     if (d.kind === 'pan') {
       setPan({ x: d.px + e.clientX - d.sx, y: d.py + e.clientY - d.sy })
+      return
+    }
+    if (d.kind === 'draw') {
+      // basılı tutup sürükleyince serbest çizim: ekranda ~7 piksel aralıkla nokta
+      const px = (stageEl.current?.getBoundingClientRect().width ?? 800) || 800
+      if (Math.hypot(p.x - d.last.x, p.y - d.last.y) * px < 7) return
+      draftRef.current = [...draftRef.current, p]
+      setDraft(draftRef.current)
+      d.last = p
+      d.added++
       return
     }
     if (d.kind === 'brush') {
@@ -521,6 +617,15 @@ export default function MapPage() {
     const d = drag.current
     drag.current = null
     if (!d) return
+    if (d.kind === 'draw') {
+      // serbest çizim bitti: titremeyi alıp sadeleştir, aracı kapat
+      if (d.added >= 3) {
+        const px = (stageEl.current?.getBoundingClientRect().width ?? 800) || 800
+        const pts = simplify(draftRef.current, 2.5 / px)
+        if (pts.length >= minDraft(tool)) finishDraft(pts)
+      }
+      return
+    }
     if (d.kind === 'brush') {
       session.current?.endStroke()
       stroking.current = false
@@ -569,12 +674,17 @@ export default function MapPage() {
     (redo = false) => {
       const s = session.current
       if (!s) return
-      if (redo ? s.redoStep() : s.undoStep()) {
+      const r = redo ? s.redoStep() : s.undoStep()
+      if (r) {
+        // arazi üretimi nehirleri, gölleri ve denizi de değiştirdiyse onlar da geri gelir
+        const m = r.meta as GenUndo | undefined
+        if (m) setMap((x) => ({ ...x, ...(redo ? m.after : m.before) }))
+        s.stale = true
         bump()
         scheduleSave()
       }
     },
-    [bump, scheduleSave]
+    [bump, scheduleSave, setMap]
   )
 
   useEffect(() => {
@@ -648,14 +758,56 @@ export default function MapPage() {
     setSelId('')
   }
 
-  const generate = () => {
+  /** Arazi üretir; istenirse nehirleri ve gölleri de araziden çıkarır (suyun toplandığı yerler) */
+  const generate = async (useSeed = seed) => {
     const s = session.current
     if (!s || !map) return
-    const h = generateHeight(map.res, seed, style, rough)
-    s.replaceHeight(h)
-    if (style === 'island' && map.seaM === undefined) setMap((m) => ({ ...m, seaM: Math.round(m.heightM * 0.12) }))
+    await tick()
+    const h = generateHeight(map.res, useSeed, style, rough, erosion)
+    const share = STYLE_SEA[style]
+    const seaM = share !== undefined ? Math.round(heightQuantile(h, share) * map.heightM) : map.seaM
+    let water: Pick<WorldMap, 'rivers' | 'lakes'> | null = null
+    if (autoWater) {
+      const grid = map.res > VIEW_GRID ? downsample({ res: map.res, h }, VIEW_GRID) : { res: map.res, h }
+      const basin = style === 'basin'
+      const ar = autoRivers(grid, { sizeM: map.sizeM, heightM: map.heightM, seaM, lakeShare: basin ? 0.15 : undefined, maxLakeM: basin ? map.heightM * 0.2 : undefined })
+      water = {
+        rivers: ar.rivers.map((r, i) => ({ id: rid('rv'), name: L(`Nehir ${i + 1}`, `River ${i + 1}`), ...r, meander: 0.45 })),
+        lakes: ar.lakes.map((l, i) => ({ id: rid('lk'), name: L(`Göl ${i + 1}`, `Lake ${i + 1}`), ...l }))
+      }
+    }
+    const undoMeta: GenUndo = {
+      before: { rivers: map.rivers, lakes: map.lakes, seaM: map.seaM },
+      after: { rivers: water?.rivers ?? map.rivers, lakes: water?.lakes ?? map.lakes, seaM }
+    }
+    s.replaceHeight(h, map.res, undoMeta)
+    setMap((m) => ({ ...m, ...undoMeta.after }))
+    setVariants([])
+    s.stale = true
     bump()
     scheduleSave()
+  }
+
+  /** Aynı biçimden dört küçük öneri: birini seçince o tohumla tam harita üretilir */
+  const makeVariants = async () => {
+    if (!map) return
+    await tick()
+    const list: { seed: number; url: string }[] = []
+    const c = document.createElement('canvas')
+    c.width = 128
+    c.height = 128
+    const ctx = c.getContext('2d')!
+    for (let k = 0; k < 4; k++) {
+      const sd = 1 + Math.floor(Math.random() * 99999)
+      const h = generateHeight(129, sd, style, rough, erosion)
+      const share = STYLE_SEA[style]
+      const vm = { sizeM: map.sizeM, heightM: map.heightM, seaM: share !== undefined ? heightQuantile(h, share) * map.heightM : map.seaM }
+      const g = { res: 129, h }
+      const px = renderView({ map: vm, g, detail: viewDetail(vm, g), size: 128, mode: 'terrain' })
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(px.buffer as ArrayBuffer, px.byteOffset, px.length), 128, 128), 0, 0)
+      list.push({ seed: sd, url: c.toDataURL('image/png') })
+    }
+    setVariants(list)
   }
 
   const changeRes = (res: number) => {
@@ -772,6 +924,32 @@ export default function MapPage() {
   const warnCount = issues.filter((i) => i.level === 'warn').length
   const quests = project.gameData?.quests ?? []
   const brushTool = BRUSHES.includes(tool) || tool === 'paint'
+  // nehirler şerit olarak (kaynakta dar, ağza doğru geniş, kıvrımlı); yollar yumuşak eğri
+  const riverShapes = show.water
+    ? map.rivers
+        .filter((r) => r.points.length >= 2)
+        .map((r) => {
+          const line = riverLine(r, map.sizeM)
+          const step = Math.max(1, Math.floor(line.pts.length / 400))
+          const on = sel?.id === r.id
+          // seçili nehirde akış yönü: ekranda ~70 piksel arayla ok
+          const arrows: { x: number; y: number; a: number }[] = []
+          if (on) {
+            const gap = 0.1 / zoom
+            let acc = gap / 2
+            for (let i = 1; i < line.pts.length; i++) {
+              const a = line.pts[i - 1]
+              const b = line.pts[i]
+              acc -= Math.hypot(b.x - a.x, b.y - a.y)
+              if (acc > 0) continue
+              acc = gap
+              arrows.push({ x: b.x, y: b.y, a: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI })
+            }
+          }
+          return { r, on, arrows, water: svgPath(ribbonOutline(line, map.sizeM), true), center: svgPath(line.pts.filter((_, i) => i % step === 0 || i === line.pts.length - 1)) }
+        })
+    : []
+  const drawingRiver = tool === 'river' && riverMode === 'draw'
 
   // hikâye yerleşimi: analiz ızgarası, bölge merkezleri, öneri
   const navNow = () => {
@@ -930,11 +1108,32 @@ export default function MapPage() {
                 ))}
               </div>
             )}
-            {DRAFT.includes(tool) && (
+            {tool === 'river' && (
+              <div className="map-paint-pick">
+                <button
+                  className={`map-chip ${riverMode === 'flow' ? 'on' : ''}`}
+                  onClick={() => (setRiverMode('flow'), setDraft([]))}
+                  title={L('Kaynağa tıklayın: su yokuş aşağı kendi yolunu bulur, çukurlar göl olur', 'Click the source: the water finds its own way downhill, hollows become lakes')}
+                >
+                  {L('Akıt', 'Flow')}
+                </button>
+                <button
+                  className={`map-chip ${riverMode === 'draw' ? 'on' : ''}`}
+                  onClick={() => setRiverMode('draw')}
+                  title={L('Kaynaktan ağza tıklayarak ya da basılı tutup sürükleyerek çizin', 'Draw from the source to the mouth by clicking, or hold and drag')}
+                >
+                  {L('Kendim çizeyim', 'Draw it myself')}
+                </button>
+              </div>
+            )}
+            {tool === 'river' && riverMode === 'flow' && (
+              <span className="muted">{L('Nehrin doğacağı yüksek bir yere tıklayın: su yokuş aşağı akar', 'Click high ground where the river should rise: the water runs downhill')}</span>
+            )}
+            {DRAFT.includes(tool) && (tool !== 'river' || drawingRiver) && (
               <span className="muted">
                 {draft.length
                   ? L(`${draft.length} nokta · Enter ya da çift tık: bitir · Esc: vazgeç`, `${draft.length} points · Enter or double-click: finish · Esc: cancel`)
-                  : L('Tıklayarak noktaları koyun', 'Click to place the points')}
+                  : L('Tıklayarak noktaları koyun ya da basılı tutup sürükleyerek çizin', 'Click to place the points, or hold and drag to draw')}
               </span>
             )}
             {tool === 'select' && (
@@ -989,15 +1188,21 @@ export default function MapPage() {
                 <canvas ref={canvas} className="map-canvas" />
                 {show.reach && <canvas ref={reachCanvas} className="map-reach" />}
                 <svg className="map-svg" viewBox={`0 0 ${U} ${U}`}>
-                  {show.water &&
-                    map.rivers.map((r) => (
-                      <polyline
-                        key={r.id}
-                        className={`map-river ${sel?.id === r.id ? 'sel' : ''}`}
-                        points={r.points.map((p) => `${p.x * U},${p.y * U}`).join(' ')}
-                        onPointerDown={(e) => startDrag(e, null, { type: 'river', id: r.id })}
-                      />
-                    ))}
+                  {riverShapes.map(({ r, on, arrows, water, center }) => (
+                    <g key={r.id} className={`map-river ${on ? 'sel' : ''}`} onPointerDown={(e) => startDrag(e, null, { type: 'river', id: r.id })}>
+                      <path className="water" d={water} />
+                      {on && <path className="flow" d={center} />}
+                      {arrows.map((a, i) => (
+                        <path
+                          key={i}
+                          className="arrow"
+                          d="M-4,-3.5L1,0L-4,3.5"
+                          transform={`translate(${(a.x * U).toFixed(1)} ${(a.y * U).toFixed(1)}) rotate(${a.a.toFixed(0)}) scale(${(u * 1.6).toFixed(3)})`}
+                        />
+                      ))}
+                      <path className="hit" d={center} />
+                    </g>
+                  ))}
                   {show.zones &&
                     map.zones.map((z) => {
                       const open = z.kind !== 'blocked' && (!z.opensAt || stageIndex(map, z.opensAt) <= stage)
@@ -1020,14 +1225,15 @@ export default function MapPage() {
                       )
                     })}
                   {show.paths &&
-                    map.paths.map((p) => (
-                      <polyline
-                        key={p.id}
-                        className={`map-path ${p.kind} ${sel?.id === p.id ? 'sel' : ''}`}
-                        points={p.points.map((q) => `${q.x * U},${q.y * U}`).join(' ')}
-                        onPointerDown={(e) => startDrag(e, null, { type: 'path', id: p.id })}
-                      />
-                    ))}
+                    map.paths.map((p) => {
+                      const d = svgPath(smoothLine(p.points, 0.003))
+                      return (
+                        <g key={p.id} className={`map-path ${p.kind} ${sel?.id === p.id ? 'sel' : ''}`} onPointerDown={(e) => startDrag(e, null, { type: 'path', id: p.id })}>
+                          <path className="casing" d={d} />
+                          <path className="line" d={d} />
+                        </g>
+                      )
+                    })}
                   {show.story && report?.legs.map((leg, i) => <polyline key={i} className={`map-story ${leg.ok ? '' : 'bad'}`} points={leg.points.map((q) => `${q.x * U},${q.y * U}`).join(' ')} />)}
                   {show.water &&
                     map.lakes.map((l) => (
@@ -1089,7 +1295,11 @@ export default function MapPage() {
                     ))}
                   {draft.length > 0 && (
                     <>
-                      <polyline className={`map-draft ${tool}`} points={[...draft, ...(hover ? [hover] : [])].map((q) => `${q.x * U},${q.y * U}`).join(' ')} />
+                      {tool === 'zone' ? (
+                        <polyline className={`map-draft ${tool}`} points={[...draft, ...(hover ? [hover] : [])].map((q) => `${q.x * U},${q.y * U}`).join(' ')} />
+                      ) : (
+                        <path className={`map-draft ${tool}`} d={svgPath(smoothLine([...draft, ...(hover ? [hover] : [])], 0.003))} />
+                      )}
                       {draft.map((q, i) => (
                         <circle key={i} className="map-draft-pt" cx={q.x * U} cy={q.y * U} r={4 * u} />
                       ))}
@@ -1335,9 +1545,38 @@ export default function MapPage() {
                 {L('Pürüzlülük', 'Roughness')}
                 <input type="range" min={0} max={1} step={0.05} value={rough} onChange={(e) => setRough(Number(e.target.value))} />
               </label>
-              <button className="btn" disabled={!loaded || readOnly} onClick={generate}>
-                <Icon name="wand" size={14} /> {hasHeight ? L('Yeniden üret', 'Regenerate') : L('Arazi üret', 'Generate terrain')}
-              </button>
+              <label className="map-range" title={L('Yağmur suyu vadileri oyar, sırtları keskinleştirir', 'Rainwater carves the valleys and sharpens the ridges')}>
+                {L('Erozyon', 'Erosion')}
+                <input type="range" min={0} max={1} step={0.05} value={erosion} onChange={(e) => setErosion(Number(e.target.value))} />
+              </label>
+              <Toggle value={autoWater} onChange={setAutoWater} label={L('Nehirleri ve gölleri de oluştur (eskilerin yerine)', 'Also make rivers and lakes (replaces the old ones)')} />
+              {STYLE_SEA[style] !== undefined && <p className="muted small">{L('Bu biçim deniz seviyesini de ayarlar.', 'This shape also sets the sea level.')}</p>}
+              <div className="map-gen-actions">
+                <AsyncButton className="primary" disabled={!loaded || readOnly} onClick={() => generate()}>
+                  <Icon name="wand" size={14} /> {hasHeight ? L('Yeniden üret', 'Regenerate') : L('Arazi üret', 'Generate terrain')}
+                </AsyncButton>
+                <AsyncButton disabled={!loaded || readOnly} onClick={makeVariants} title={L('Bu biçimden dört farklı arazi önerir', 'Suggests four different lands in this shape')}>
+                  <Icon name="grid" size={14} /> {L('4 öneri', '4 ideas')}
+                </AsyncButton>
+              </div>
+              {variants.length > 0 && (
+                <div className="map-variants">
+                  {variants.map((v) => (
+                    <button
+                      key={v.seed}
+                      className="map-variant"
+                      disabled={readOnly}
+                      title={L(`Tohum ${v.seed}: bununla üret`, `Seed ${v.seed}: generate this one`)}
+                      onClick={() => {
+                        setSeed(v.seed)
+                        void generate(v.seed)
+                      }}
+                    >
+                      <img src={v.url} alt="" />
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <CardHead
                 title={L('Bölgeler (biyom boyası)', 'Regions (biome paint)')}
@@ -1635,7 +1874,19 @@ export default function MapPage() {
                       <input className="input" type="number" min={0.5} max={40} step={0.5} value={river.depth} onChange={(e) => setRiver({ depth: Math.max(0.5, Number(e.target.value) || 0.5) })} />
                     </Field>
                   </div>
-                  <p className="muted small">{L('Nehir ilk çizilen noktadan akar; yatak araziye kazılır.', 'The river flows from the first point; its bed is carved into the terrain.')}</p>
+                  <label className="map-range" title={L('Nehrin doğal kıvrımları; kaynak ve ağız yerinde kalır', 'The river’s natural bends; the source and the mouth stay put')}>
+                    {L('Kıvrım', 'Meander')}
+                    <input type="range" min={0} max={1} step={0.05} value={river.meander ?? 0} onChange={(e) => setRiver({ meander: Number(e.target.value) })} />
+                  </label>
+                  <p className="muted small">
+                    {L(
+                      'Nehir ilk noktadan akar: kaynakta dar ve sığ başlar, ağza doğru genişler. Genişlik ve derinlik ağızdaki değerdir; yatak araziye kazılır.',
+                      'The river flows from the first point: narrow and shallow at the source, wider towards the mouth. Width and depth are the values at the mouth; the bed is carved into the land.'
+                    )}
+                  </p>
+                  <button className="btn ghost small" disabled={readOnly} onClick={() => setRiver({ points: [...river.points].reverse() })}>
+                    <Icon name="refresh" size={13} /> {L('Akış yönünü çevir', 'Reverse the flow')}
+                  </button>
                 </>
               )}
               {lake && (

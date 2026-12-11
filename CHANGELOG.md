@@ -5,6 +5,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Rivers that find their own way:** the Map Table's river tool has a **Flow** mode. Click high ground where the river should rise: the water runs downhill on its own, the deep hollows on its way fill up into lakes, and the river ends at the sea, a lake, another river or the map edge. **Draw it myself** keeps drawing by hand, and you can now hold and drag to draw a river, a road or an area in one stroke ([guide](docs/guide/map-designer.md#water)).
+- **Rivers and lakes from the land:** **Generate terrain** can make the rivers and lakes too, where the water gathers on the new land. **Ctrl+Z** undoes a generation together with its rivers, lakes and sea level.
+- **Erosion** when generating terrain: rain carves branching valleys and sharpens the ridges, so the land looks weathered instead of noisy.
+- **Three new terrain shapes:** a coast with the sea on one side, an archipelago, and a canyon cut into a terraced plateau. The island, coast and archipelago shapes set the sea level themselves.
+- **4 ideas** shows four small previews of the chosen shape; click one to make the full map from it.
+
+### Changed
+- **Rivers look like rivers:** a river is a smooth curve through your points with natural bends (**Meander**, with the source and the mouth kept in place), narrow and shallow at its source and wider towards its mouth. It is drawn as a water ribbon with a slow flow along it, instead of a straight blue line, and the same curve is carved into the land and sent to Unreal. **Reverse the flow** swaps the source and the mouth.
+- **A more natural map view:** smooth coastlines instead of pixel steps, water that goes from turquoise shallows to deep blue with a light surf line, sandy beaches, rock on steep slopes, greener ground along rivers and lakes, soft shading in the valleys, and every fifth contour line stronger. Snow appears only on maps that are high enough for it. The view also draws about three times faster.
+- **Roads are smooth curves** with a dark edge; Unreal's ground layers follow the same curve.
+- **Plains are flat:** the Plains shape used to come out as hills, because every shape was stretched to the full height range. It now uses the lower part of the range.
+
+### Fixed
+- A lake could spread down the bed of the river flowing out of it; lakes now stay in their hollow.
+- On the Map Table, a short panel stretched its fields apart to fill the column, and wrapped switch labels were centred.
+
 ## [0.63.2] - 2026-12-11
 
 ### Changed
