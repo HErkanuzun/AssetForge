@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.63.2] - 2026-12-11
+
 ### Changed
 - **Every dropdown has the same look:** the remaining plain system dropdowns (VFX Lab, Music Room, Sound Studio, Pixel and others) now use the app's own style and arrow.
 - **Texture Lab** shows the sphere and cube a little smaller and lower, so the view tabs no longer cover the top of the material.
