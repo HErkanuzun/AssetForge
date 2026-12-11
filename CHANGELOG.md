@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-11
+
 ### Added
 - **Unreal Engine 5.9 support:** AssetForge works with Unreal 5.9 as well as 5.8 ([guide](docs/guide/unreal.md)).
   - The **Map Table** builds the Landscape with Unreal 5.9's own tools, so the AssetForge Editor Helper plugin is not needed there: the Unreal tab says so and does not offer to install it.

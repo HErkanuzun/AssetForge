@@ -11,7 +11,7 @@
 ![Unreal Engine](https://img.shields.io/badge/Unreal%20Engine-5.x-313131?logo=unrealengine)
 ![Electron](https://img.shields.io/badge/Electron-React%20%2B%20TypeScript-47848f?logo=electron)
 ![MCP](https://img.shields.io/badge/MCP-sunucu%20%2B%20istemci-8a2be2)
-![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.64.0%20alpha-orange)
+![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.65.0%20alpha-orange)
 ![1.0 yolu](https://img.shields.io/badge/1.0%20yolunda-%2589-2ea44f)
 
 [English](README.md) · **Türkçe** · [Español](README.es.md) · [简体中文](README.zh-CN.md)
@@ -179,7 +179,7 @@ Bütün geçmiş: [CHANGELOG.md](CHANGELOG.md)
 
 ## Neredeyiz
 
-Şu anki sürüm: **0.64.0 (alpha)**; 1.0 yolunun yaklaşık %89'u tamam. Çekirdek hat ve bütün içerik türleri (ses, müzik, VFX, arayüz, 2D, materyaller, karakterler, kitler, arazi, bölge ışığı ve yerleştirme) canlı bir Unreal editöründe test edildi.
+Şu anki sürüm: **0.65.0 (alpha)**; 1.0 yolunun yaklaşık %89'u tamam. Çekirdek hat ve bütün içerik türleri (ses, müzik, VFX, arayüz, 2D, materyaller, karakterler, kitler, arazi, bölge ışığı ve yerleştirme) canlı bir Unreal editöründe test edildi.
 
 | ✅ Tamam | 🟡 Sürüyor | ⏭️ Sırada |
 |---|---|---|
