@@ -181,6 +181,8 @@ export default function MapPage() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const reachCanvas = useRef<HTMLCanvasElement>(null)
   const image3d = useRef<HTMLCanvasElement | null>(null)
+  /** 3B dokusu her yenilendiğinde artar: önizleme dokuyu yeniden yükler */
+  const [image3dV, setImage3dV] = useState(0)
   const drag = useRef<
     | { kind: 'brush'; last: MapPoint; target: number }
     | { kind: 'pan'; sx: number; sy: number; px: number; py: number }
@@ -305,22 +307,26 @@ export default function MapPage() {
     const s = session.current
     const c = canvas.current
     const map = mapRef.current
-    if (!s || !c || !map || loadedId !== map.id) return
+    // 3B açıkken 2B tuval sayfada yoktur; doku yine de çizilir
+    if (!s || (!c && !show3d) || !map || loadedId !== map.id) return
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
       const size = stroking.current ? 512 : VIEW
       const px = s.render(map, size, mode, biomeOf, mode === 'terrain' || mode === 'height' ? contour : 0)
-      if (c.width !== size) {
-        c.width = size
-        c.height = size
+      if (c) {
+        if (c.width !== size) {
+          c.width = size
+          c.height = size
+        }
+        c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(px.buffer as ArrayBuffer, px.byteOffset, px.length), size, size), 0, 0)
       }
-      c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(px.buffer as ArrayBuffer, px.byteOffset, px.length), size, size), 0, 0)
       if (show3d) {
         const img = image3d.current ?? (image3d.current = document.createElement('canvas'))
         const t = mode === 'terrain' ? px : s.render(map, size, 'terrain', biomeOf, 0)
         img.width = size
         img.height = size
         img.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(t.buffer as ArrayBuffer, t.byteOffset, t.length), size, size), 0, 0)
+        setImage3dV((v) => v + 1)
       }
     })
   }, [viewSig, loadedId, version, mode, contour, biomeOf, show3d])
@@ -1167,7 +1173,7 @@ export default function MapPage() {
             </div>
           )}
           {show3d && loaded ? (
-            <MapPreview3D map={map} grid={session.current!.g} image={image3d.current} version={version} height={undefined} />
+            <MapPreview3D map={map} grid={session.current!.g} image={image3d.current} version={version + image3dV} height={undefined} />
           ) : (
             <div
               ref={(el) => {

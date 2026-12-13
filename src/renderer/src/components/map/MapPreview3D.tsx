@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { WorldMap } from '../../../../shared/types'
 import { POI_KINDS } from '../../../../shared/worldMap'
-import { downsample, sampleHeight, type HeightGrid } from '../../../../shared/mapRaster'
+import { downsample, lakeCells, sampleHeight, type HeightGrid } from '../../../../shared/mapRaster'
 import { makeRenderer, NoWebGL } from '../webgl'
 
 const MESH = 257
@@ -30,7 +30,7 @@ export function MapPreview3D(props: { map: WorldMap; grid: HeightGrid; image: HT
     scene.background = new THREE.Color(0x0e1116)
     scene.fog = new THREE.Fog(0x0e1116, 3, 9)
     const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 50)
-    camera.position.set(0, 1.5, 2.2)
+    camera.position.set(0, 1, 1.45)
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
     controls.maxPolarAngle = Math.PI * 0.49
@@ -56,7 +56,9 @@ export function MapPreview3D(props: { map: WorldMap; grid: HeightGrid; image: HT
 
     api.current = {
       update(map, g, image) {
-        const mesh = g.res > MESH ? downsample(g, MESH) : g.res === MESH ? g : null
+        const mesh = g.res > MESH ? downsample(g, MESH) : g.res === MESH ? { res: g.res, h: g.h.slice() } : null
+        // göller: su altındaki köşeler su yüzeyine çekilir; rengi doku zaten veriyor
+        if (mesh) for (const l of map.lakes) for (const i of lakeCells(mesh, l.x, l.y, l.level, map.heightM)) mesh.h[i] = l.level / map.heightM
         const vScale = map.heightM / map.sizeM
         const pos = geo.attributes.position as THREE.BufferAttribute
         for (let i = 0; i < pos.count; i++) {
@@ -68,6 +70,8 @@ export function MapPreview3D(props: { map: WorldMap; grid: HeightGrid; image: HT
         pos.needsUpdate = true
         geo.computeVertexNormals()
         if (image) {
+          // boyutu değişen doku aynı GPU belleğine yazılamaz (siyah kalır): eskisi bırakılır, yeniden yüklenir
+          if (tex.image !== image) tex.dispose()
           tex.image = image
           tex.needsUpdate = true
         }

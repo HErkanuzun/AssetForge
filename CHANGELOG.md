@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- **Map Table, 3D view:** the land was black because its colours were never drawn while 3D was open. It now shows the painted map, lakes have a flat water surface, and the camera starts closer.
+
 ## [0.65.0] - 2026-12-11
 
 ### Added
