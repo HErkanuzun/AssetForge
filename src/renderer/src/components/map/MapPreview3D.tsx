@@ -43,7 +43,12 @@ export function MapPreview3D(props: { map: WorldMap; grid: HeightGrid; image: HT
 
     const geo = new THREE.PlaneGeometry(1, 1, MESH - 1, MESH - 1)
     geo.rotateX(-Math.PI / 2)
-    const tex = new THREE.CanvasTexture(document.createElement('canvas'))
+    // harita boyanana kadar arazi siyah değil, gri görünür
+    const blank = document.createElement('canvas')
+    const bx = blank.getContext('2d')!
+    bx.fillStyle = '#7d8078'
+    bx.fillRect(0, 0, blank.width, blank.height)
+    const tex = new THREE.CanvasTexture(blank)
     tex.colorSpace = THREE.SRGBColorSpace
     tex.anisotropy = 4
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0 })

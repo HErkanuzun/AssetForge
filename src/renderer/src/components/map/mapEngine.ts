@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Harita Masası çizim motoru: tam çözünürlüklü yükseklik ızgarası + bölge boyası, fırça darbeleri, geri al / yinele,
 // ekran görüntüsü (≤1025² çalışma ızgarasında nehir + su + kabartma) ve denetim ızgarası (≈161²).
-import type { BiomeType, WorldMap } from '../../../../shared/types'
+import type { Region, WorldMap } from '../../../../shared/types'
+import { planetSnow } from '../../../../shared/planetModel'
 import { PAINT_RES } from '../../../../shared/worldMap'
 import {
   applyBrush,
@@ -185,9 +186,22 @@ export class MapSession {
   }
 
   /** Haritayı RGBA olarak çizer */
-  render(map: WorldMap, size: number, mode: ViewMode, biomeOf: (v: number) => BiomeType | undefined, contourM: number): Uint8ClampedArray {
+  render(map: WorldMap, size: number, mode: ViewMode, regionOf: (v: number) => Region | undefined, contourM: number): Uint8ClampedArray {
     const v = this.viewGrid(map)
-    return renderView({ map, g: v.g, water: v.inland, detail: v.detail, paint: this.paint, paintSize: this.paintSize, biomeOf, size, mode, contourM })
+    return renderView({
+      map,
+      g: v.g,
+      water: v.inland,
+      detail: v.detail,
+      paint: this.paint,
+      paintSize: this.paintSize,
+      biomeOf: (i) => regionOf(i)?.biome,
+      tintOf: (i) => regionOf(i)?.color,
+      snowcaps: planetSnow(map.planet),
+      size,
+      mode,
+      contourM
+    })
   }
 
   /** Denetim ızgarası (≈161²) */

@@ -8,6 +8,7 @@ import path from 'node:path'
 import { nativeImage } from 'electron'
 import type { MapPoi, Project } from '../../shared/types'
 import { type MapUeOptions, GROUND_LAYERS, PAINT_RES, POI_KINDS, ZONE_KINDS, asciiName, normalizeMap, stageIndex, toUe, ueLandscapeScale } from '../../shared/worldMap'
+import { planetSnow } from '../../shared/planetModel'
 import { analyzeMap, carveRivers, downsample, lakeBounds, layerWeights, renderView, riverSurface, sampleHeight, waterDepth, type HeightGrid } from '../../shared/mapRaster'
 import { L } from '../../shared/i18n'
 import { npcName, storySource } from '../../shared/mapStory'
@@ -181,6 +182,8 @@ export interface UeMapPlan {
   }[]
   paths: { id: string; name: string; kind: string; width: number; points: V3[] }[]
   story: { stage: number; stageName: string; points: V3[]; ok: boolean }[]
+  /** Üretilen gezegenin oyun bilgisi (çekim g, gün uzunluğu dk) */
+  planet?: { type: string; seed: number; sun: string; gravity: number; dayMin: number; hazard: string }
   options: Required<MapUeOptions>
 }
 
@@ -219,7 +222,9 @@ export function exportMap(dir: string, project: Project, id: string, o: MapUeOpt
   const g = carveRivers(map, base, riverDepth)
   const water = waterDepth(map, g, riverDepth, base)
   const regions = project.world?.regions ?? []
-  const biomeOf = (v: number) => regions.find((x) => x.id === map.regionIds[v - 1])?.biome
+  const regionOf = (v: number) => regions.find((x) => x.id === map.regionIds[v - 1])
+  const biomeOf = (v: number) => regionOf(v)?.biome
+  const tintOf = (v: number) => regionOf(v)?.color
 
   // yükseklik (16 bit)
   const hm = path.join(folder, `${name}_Height.png`)
@@ -246,7 +251,7 @@ export function exportMap(dir: string, project: Project, id: string, o: MapUeOpt
   const view = Math.min(2048, res)
   const work = downsample(g, Math.min(res, 1025))
   const workWater = downsampleWater(water, res, work.res)
-  const rgba = renderView({ map, g: work, water: workWater, paint: r.paint ?? undefined, paintSize: r.paintSize, biomeOf, size: view, mode: 'terrain' })
+  const rgba = renderView({ map, g: work, water: workWater, paint: r.paint ?? undefined, paintSize: r.paintSize, biomeOf, tintOf, snowcaps: planetSnow(map.planet), size: view, mode: 'terrain' })
   const rgb = new Uint8Array(view * view * 3)
   for (let i = 0; i < view * view; i++) {
     rgb[i * 3] = rgba[i * 4]
@@ -437,6 +442,7 @@ export function exportMap(dir: string, project: Project, id: string, o: MapUeOpt
     pois,
     paths,
     story,
+    ...(map.planet ? { planet: { type: map.planet.type, seed: map.planet.seed, sun: map.planet.sun, gravity: map.planet.gravity, dayMin: map.planet.dayMin, hazard: map.planet.hazard } } : {}),
     options
   }
   const planFile = path.join(folder, `${name}_map.json`)

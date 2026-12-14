@@ -899,6 +899,8 @@ export interface Region {
   density: 'sparse' | 'normal' | 'dense'
   /** Boş = biyomun tipik mimarisi */
   architecture?: string
+  /** Haritadaki rengi (sRGB 0-255); yoksa biyomun rengi */
+  color?: [number, number, number]
 }
 
 export interface World {
@@ -1020,7 +1022,80 @@ export interface WorldMap {
   source?: string
   /** Son Unreal aktarımı */
   ue?: { at: number; folder: string; landscape?: string }
+  /** Gezegen üreticisinden geldiyse tarifi: aynı tarif aynı dünyayı verir */
+  planet?: PlanetRecipe
   updatedAt?: number
+}
+
+export type PlanetType = 'living' | 'ocean' | 'desert' | 'ice' | 'crystal' | 'volcanic' | 'barren' | 'heavy'
+
+/** Arazi kalıbı: biyomun yeryüzü biçimi (shared/planetModel.ts → PLANET_FORMS) */
+export type PlanetForm =
+  | 'meadow'
+  | 'swamp'
+  | 'forest'
+  | 'giantForest'
+  | 'terraces'
+  | 'canyons'
+  | 'badlands'
+  | 'crystal'
+  | 'dunes'
+  | 'saltFlats'
+  | 'pillars'
+  | 'plates'
+  | 'peaks'
+  | 'snowPeaks'
+  | 'iceField'
+  | 'iceShell'
+  | 'volcano'
+  | 'lava'
+  | 'craters'
+  | 'reef'
+  | 'abyss'
+
+export interface PlanetBiome {
+  form: PlanetForm
+  name: string
+  /** İklimdeki yeri: 0 karanın en soğuk, 1 en sıcak yeri */
+  temp: number
+  /** 0 karanın en kuru, 1 en nemli yeri */
+  wet: number
+  /** Haritadaki rengi; yoksa kalıbın rengi */
+  color?: [number, number, number]
+}
+
+export interface PlanetRecipe {
+  type: PlanetType
+  name: string
+  seed: number
+  /** Kenar uzunluğu (m) */
+  sizeM: number
+  /** En yüksek dağ (deniz seviyesinden m) */
+  peakM: number
+  /** Denizin en derin yeri (m) */
+  depthM: number
+  /** Denizin payı (0-0.9) */
+  water: number
+  /** fixed: güneş göğün bir yerinde durur, sıcaklık ona uzaklığa göre; turning: sıcaklık kuzeyden güneye */
+  sun: 'fixed' | 'turning'
+  /** Sabit güneşin altındaki nokta (0-1) */
+  sunX: number
+  sunY: number
+  /** -1 soğuk biyomlar yayılır, 1 sıcak biyomlar yayılır */
+  warmth: number
+  /** En fazla nehir sayısı */
+  rivers: number
+  /** Yağmurun oyması (0-1) */
+  erosion: number
+  /** En fazla mağara sayısı */
+  caves: number
+  /** Oyun için bilgi: yer çekimi (g), bir günün süresi (dk; 0 = gece yok), tehlike */
+  gravity: number
+  dayMin: number
+  hazard: string
+  /** Karadaki biyomlar; ilki başlangıç biyomudur */
+  biomes: PlanetBiome[]
+  sea?: { form: PlanetForm; name: string }
 }
 
 // ---------------------------------------------------------------------------

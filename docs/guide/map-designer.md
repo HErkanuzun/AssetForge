@@ -29,6 +29,38 @@ The Map Table runs in the desktop app; heightmaps are large files.
 The resolution is an Unreal Landscape size: 505, 1009, 2017 or 4033 points per side. The list shows how many
 metres one point covers.
 
+## Generate a planet
+
+**Generate a planet** makes a whole world in one go: a map several kilometres wide with its own climate,
+biomes, mountains, sea, rivers, lakes and caves. Use it for a large open world, or make one map per planet
+in a space game.
+
+1. Pick a **type**: living world, ocean world, desert world, ice world, crystal world, volcanic world,
+   airless moon or heavy world (high gravity). The preview shows the world you are about to make.
+2. Change the **seed** for another world of the same type. The same recipe always gives the same world.
+3. Set the edge length (up to 24 km), the highest mountain, how much of it is sea, the warmth, the erosion
+   and how many rivers, lakes and caves you want.
+4. Choose the **sun**. *Rises and sets* makes the north cold and the south warm. *Always in the same place*
+   is for worlds that never turn: click the preview to place the sun; it gets colder as you walk away from it.
+5. Arrange the **biomes** on the climate table: right is hot, up is wet. Drag a dot to give a biome a
+   different climate; a larger patch on the table takes more of the land. Rename, remove or add biomes
+   (up to 12). The first biome is the starting area.
+6. **Create as a new map**. Your other maps are not touched.
+
+Every biome has its own landform, not only its own colour: meadows roll gently, canyons cut a high plateau,
+stone pillars stand in hundreds, dunes line up with the wind, volcanoes have craters, glaciers have
+crevasses. The new map comes with:
+
+- the biomes painted on the map and added to **World** as regions, each with its own colour;
+- a landing site in the first biome, a landmark spot and two resource spots in every biome, and the highest
+  peak as a lookout;
+- **cave entrances** where a mountain is thick enough to hold a hall. The note on the point gives the size
+  of the hall, the rock above it and the tunnel to the next cave. A Landscape cannot have holes under a
+  roof, so build the cave itself as a separate mesh or level and put its entrance there.
+
+The **Map** tab shows the planet's gravity, day length and danger. They are notes for your game and are
+written into the exported map data. **Open its recipe** brings the settings back, to make a variation.
+
 ## Edit the land
 
 | Tool | Key | What it does |

@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Generate a planet:** the Map Table can now make a whole world in a few seconds: up to 24 km wide, with its own climate, biomes, mountains, sea, rivers, lakes and cave entrances ([guide](docs/guide/map-designer.md#generate-a-planet)).
+  - Eight types: living, ocean, desert, ice, crystal, volcanic, airless moon and heavy world. The same recipe and seed always give the same world.
+  - Every biome has its own landform, such as canyons, stone pillars, tilted plates, dunes, volcanoes, craters, crystal valleys, snowy peaks and glacier fields.
+  - Arrange the biomes on a climate table, and choose a sun that rises and sets or one that never moves, with a live preview.
+  - The biomes become regions in World with their own colours. Landing site, landmarks, resources, the highest peak and the caves are placed as points.
+  - Gravity, day length and danger are kept with the map and exported with it.
+
+### Changed
+- A region can have its own colour on the map.
+
+### Fixed
+- **Map Table, 3D view:** the land is grey instead of black for the moment before its colours are ready.
+
 ## [0.65.1] - 2026-12-13
 
 ### Fixed

@@ -680,6 +680,10 @@ export interface ViewInput {
   paint?: Uint8Array
   paintSize?: number
   biomeOf?: (value: number) => BiomeType | undefined
+  /** Boya değerinin kendi rengi (Region.color); varsa biyom renginin yerine ve daha baskın */
+  tintOf?: (value: number) => [number, number, number] | undefined
+  /** Yüksek zirvelere kendiliğinden kar (varsayılan açık; karsız gezegenlerde kapalı) */
+  snowcaps?: boolean
   /** Çıktı kenarı (piksel) */
   size: number
   mode: ViewMode
@@ -775,10 +779,18 @@ export function renderView(v: ViewInput): Uint8ClampedArray {
   const cav = v.detail?.cavity
   const wet = v.detail?.wet
   const step = v.contourM && v.contourM > 0 ? v.contourM / map.heightM : 0
-  const snowK = sstep(350, 1400, map.heightM)
+  const snowK = v.snowcaps === false ? 0 : sstep(350, 1400, map.heightM)
   const terrain = v.mode === 'terrain'
   const tinted = v.mode === 'terrain' || v.mode === 'regions'
   const regionMix = v.mode === 'regions' ? 0.85 : 0.55
+  // boya değeri → renk ve karışım payı
+  const tints: ([number, number, number, number] | null)[] = Array.from({ length: 256 }, (_, i) => {
+    if (!i || !v.paint) return null
+    const own = v.tintOf?.(i)
+    if (own) return [...own, Math.max(regionMix, 0.82)]
+    const bio = v.biomeOf?.(i)
+    return bio ? [...BIOME_COLOR[bio], regionMix] : null
+  })
   // eğim ızgarası (hücre başına yükseklik farkı)
   const GX = new Float32Array(n * n)
   const GY = new Float32Array(n * n)
@@ -850,14 +862,12 @@ export function renderView(v: ViewInput): Uint8ClampedArray {
         r = HYPSO_LUT[li]
         gg = HYPSO_LUT[li + 1]
         b = HYPSO_LUT[li + 2]
-        if (v.paint && v.biomeOf) {
-          const val = v.paint[py + Math.min(pSize - 1, Math.round((x / Math.max(1, size - 1)) * (pSize - 1)))]
-          const bio = val ? v.biomeOf(val) : undefined
-          if (bio) {
-            const bc = BIOME_COLOR[bio]
-            r += (bc[0] - r) * regionMix
-            gg += (bc[1] - gg) * regionMix
-            b += (bc[2] - b) * regionMix
+        if (v.paint) {
+          const bc = tints[v.paint[py + Math.min(pSize - 1, Math.round((x / Math.max(1, size - 1)) * (pSize - 1)))]]
+          if (bc) {
+            r += (bc[0] - r) * bc[3]
+            gg += (bc[1] - gg) * bc[3]
+            b += (bc[2] - b) * bc[3]
           }
         }
         if (terrain) {

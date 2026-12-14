@@ -59,6 +59,8 @@ import { MapPreview3D } from '../components/map/MapPreview3D'
 import { MapImport, type MapImportResult } from '../components/map/MapImport'
 import { MapStoryPanel, type PlacePreset } from '../components/map/MapStoryPanel'
 import { useStoryPlayback } from '../components/map/useStoryPlayback'
+import { PlanetDialog, type NewPlanet } from '../components/map/PlanetDialog'
+import { PLANET_TYPES } from '../../../shared/planetModel'
 import { applyPlacement, autoPlace, mapDigest, npcName, regionSpots, snapper, storyCoverage, storySource, type StoryPlacement } from '../../../shared/mapStory'
 import '../map.css'
 
@@ -147,6 +149,7 @@ export default function MapPage() {
   const [riverMode, setRiverMode] = useState<'flow' | 'draw'>('flow')
   const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 9999))
   const [importOpen, setImportOpen] = useState(false)
+  const [planetOpen, setPlanetOpen] = useState<'' | 'new' | 'again'>('')
   const [report, setReport] = useState<MapReport | null>(null)
   const [hover, setHover] = useState<MapPoint | null>(null)
   const [helper, setHelper] = useState<Awaited<ReturnType<typeof window.forge.map.helper>> | null>(null)
@@ -292,7 +295,7 @@ export default function MapPage() {
     bump()
   }, [bump])
 
-  const biomeOf = useCallback((v: number) => regions.find((r) => r.id === map?.regionIds[v - 1])?.biome, [regions, map?.regionIds])
+  const regionOf = useCallback((v: number) => regions.find((r) => r.id === map?.regionIds[v - 1]), [regions, map?.regionIds])
 
   // çizim: yalnız görüntüyü değiştiren şeylerde (nokta / alan sürüklemek haritayı yeniden boyamaz)
   const mapRef = useRef(map)
@@ -312,7 +315,7 @@ export default function MapPage() {
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
       const size = stroking.current ? 512 : VIEW
-      const px = s.render(map, size, mode, biomeOf, mode === 'terrain' || mode === 'height' ? contour : 0)
+      const px = s.render(map, size, mode, regionOf, mode === 'terrain' || mode === 'height' ? contour : 0)
       if (c) {
         if (c.width !== size) {
           c.width = size
@@ -322,14 +325,14 @@ export default function MapPage() {
       }
       if (show3d) {
         const img = image3d.current ?? (image3d.current = document.createElement('canvas'))
-        const t = mode === 'terrain' ? px : s.render(map, size, 'terrain', biomeOf, 0)
+        const t = mode === 'terrain' ? px : s.render(map, size, 'terrain', regionOf, 0)
         img.width = size
         img.height = size
         img.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(t.buffer as ArrayBuffer, t.byteOffset, t.length), size, size), 0, 0)
         setImage3dV((v) => v + 1)
       }
     })
-  }, [viewSig, loadedId, version, mode, contour, biomeOf, show3d])
+  }, [viewSig, loadedId, version, mode, contour, regionOf, show3d])
 
   // aşama önizlemesi: ulaşılamayan yerler karartılır, hikâye kilitli yumuşak alanlar sarı, seviyesi yetmeyen yerler turuncu
   useEffect(() => {
@@ -747,6 +750,23 @@ export default function MapPage() {
     setTab('map')
   }
 
+  /** Üretilen gezegen: dosyaları yazılır, bölgeleri Evren'e, kendisi haritalara eklenir */
+  const addPlanet = async (p: NewPlanet) => {
+    await saveRasters()
+    await window.forge.map.save(p.map.id, p.map.res, p.height, p.paint, p.paintSize)
+    update((x) => ({
+      ...x,
+      world: { ...(x.world ?? { factions: [], regions: [] }), regions: [...(x.world?.regions ?? []), ...p.regions] },
+      maps: [...(x.maps ?? []), p.map]
+    }))
+    setSelId(p.map.id)
+    setTab('map')
+    setMode('terrain')
+    fitView()
+    toast(L(`${p.map.name} kuruldu: ${p.regions.length} bölge, ${p.map.pois.length} nokta`, `${p.map.name} is ready: ${p.regions.length} regions, ${p.map.pois.length} points`), 'ok')
+  }
+  const planetDialog = <PlanetDialog open={!!planetOpen} onClose={() => setPlanetOpen('')} from={planetOpen === 'again' ? map?.planet : undefined} onCreate={addPlanet} />
+
   const deleteMap = async () => {
     if (!map) return
     const ok = await confirmDialog({
@@ -912,7 +932,11 @@ export default function MapPage() {
           <button className="btn" disabled={readOnly} onClick={() => createMap({ sizeM: 4000, heightM: 600, res: 2017 })}>
             {L('Büyük harita (4 km)', 'Large map (4 km)')}
           </button>
+          <button className="btn" disabled={readOnly} onClick={() => setPlanetOpen('new')}>
+            <Icon name="globe" size={14} /> {L('Gezegen üret', 'Generate a planet')}
+          </button>
         </Empty>
+        {planetDialog}
       </div>
     )
 
@@ -1023,6 +1047,14 @@ export default function MapPage() {
         <button className="btn ghost small" disabled={readOnly} onClick={() => setImportOpen(true)}>
           <Icon name="download" size={14} /> {L('İçe aktar', 'Import')}
         </button>
+        <button
+          className="btn ghost small"
+          disabled={readOnly}
+          onClick={() => setPlanetOpen('new')}
+          title={L('Biyomları, dağları, mağaraları ve suyuyla yeni bir dünya', 'A new world with its biomes, mountains, caves and water')}
+        >
+          <Icon name="globe" size={14} /> {L('Gezegen üret', 'Generate a planet')}
+        </button>
         <span className="map-top-sep" />
         <button className="btn ghost small" disabled={!session.current?.canUndo()} onClick={() => undo()} title={L('Geri al (Ctrl+Z)', 'Undo (Ctrl+Z)')}>
           <Icon name="undo" size={14} />
@@ -1077,7 +1109,7 @@ export default function MapPage() {
                 </button>
                 {regionRows.map((r) => (
                   <button key={r.value} className={`map-chip ${paintValue === r.value ? 'on' : ''}`} onClick={() => setPaintValue(r.value)}>
-                    <span className="map-dot" style={{ background: r.region ? rgb(BIOME_COLOR[r.region.biome]) : '#555' }} />
+                    <span className="map-dot" style={{ background: r.region ? rgb(r.region.color ?? BIOME_COLOR[r.region.biome]) : '#555' }} />
                     {r.region?.name ?? '?'}
                   </button>
                 ))}
@@ -1533,6 +1565,27 @@ export default function MapPage() {
                 </Field>
               )}
 
+              {map.planet && (
+                <div className="planet-card">
+                  <b>
+                    <Icon name="globe" size={13} /> {PLANET_TYPES[map.planet.type].label}
+                  </b>
+                  <span className="muted small">
+                    {[
+                      L(`çekim ${map.planet.gravity} g`, `gravity ${map.planet.gravity} g`),
+                      map.planet.sun === 'fixed' ? L('güneş sabit, gece yok', 'fixed sun, no night') : L(`bir gün ${map.planet.dayMin} dk`, `a day is ${map.planet.dayMin} min`),
+                      map.planet.hazard,
+                      L(`tohum ${map.planet.seed}`, `seed ${map.planet.seed}`)
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                  <button className="btn ghost small" disabled={readOnly} onClick={() => setPlanetOpen('again')}>
+                    {L('Tarifini aç', 'Open its recipe')}
+                  </button>
+                </div>
+              )}
+
               <CardHead title={L('Arazi üret', 'Generate terrain')} info={L('Mevcut yüksekliğin yerine geçer (Ctrl+Z ile geri alınır).', 'Replaces the current heights (undo with Ctrl+Z).')} />
               <div className="grid2">
                 <Field label={L('Biçim', 'Shape')}>
@@ -1593,7 +1646,7 @@ export default function MapPage() {
               />
               {regionRows.map((r) => (
                 <div key={r.value} className="map-region-row">
-                  <span className="map-dot" style={{ background: r.region ? rgb(BIOME_COLOR[r.region.biome]) : '#555' }} />
+                  <span className="map-dot" style={{ background: r.region ? rgb(r.region.color ?? BIOME_COLOR[r.region.biome]) : '#555' }} />
                   <span className="grow">{r.region?.name ?? L('(silinmiş bölge)', '(deleted region)')}</span>
                   <button className="btn ghost small" onClick={() => (setTool('paint'), setPaintValue(r.value))}>
                     {L('Boya', 'Paint')}
@@ -2065,6 +2118,7 @@ export default function MapPage() {
         </aside>
       </div>
 
+      {planetDialog}
       <MapImport open={importOpen} onClose={() => setImportOpen(false)} map={map} regions={regions} onApply={applyImport} />
     </div>
   )

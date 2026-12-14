@@ -187,6 +187,19 @@ function poolArea(src: HeightGrid, seed: number, level01: number, limit: number)
   return count
 }
 
+/** Göl seviyesi (m): alan sınırı aşılıyorsa sığacağı en yüksek seviyeye iner */
+function poolLevel(src: HeightGrid, seed: number, want: number, heightM: number, maxCells: number): number {
+  if (poolArea(src, seed, want / heightM, maxCells) <= maxCells) return want
+  let lo = src.h[seed] * heightM
+  let hi = want
+  for (let k = 0; k < 12; k++) {
+    const mid = (lo + hi) / 2
+    if (poolArea(src, seed, mid / heightM, maxCells) > maxCells) hi = mid
+    else lo = mid
+  }
+  return lo
+}
+
 /**
  * Hücre yolunu nehir parçalarına ve göllere ayırır. Sığ çukurları nehir oyup geçer; derin çukur (≥ minLakeM) göl
  * olur: nehir göle girer, gölün taştığı yerden devam eder. Göl haritanın %2.5'inden büyük ya da maxLakeM'den derin
@@ -235,17 +248,7 @@ function splitAtPools(ff: FlowField, cells: number[], heightM: number, o: { maxL
     const r = ff.src.res
     const spill = f[best] * heightM - 0.15
     const bottom = ff.src.h[seed] * heightM
-    let level = Math.min(spill, bottom + o.maxLakeM)
-    if (poolArea(ff.src, seed, level / heightM, maxCells) > maxCells) {
-      let lo = bottom
-      let hi = level
-      for (let k = 0; k < 12; k++) {
-        const mid = (lo + hi) / 2
-        if (poolArea(ff.src, seed, mid / heightM, maxCells) > maxCells) hi = mid
-        else lo = mid
-      }
-      level = lo
-    }
+    const level = poolLevel(ff.src, seed, Math.min(spill, bottom + o.maxLakeM), heightM, maxCells)
     if (level - bottom >= 1) out.lakes.push({ x: (seed % r) / (r - 1), y: ((seed / r) | 0) / (r - 1), level: Math.floor(level * 10) / 10 })
     // göl taşmıyorsa nehir burada biter
     if (level < spill - 0.5) return out
@@ -258,11 +261,12 @@ function splitAtPools(ff: FlowField, cells: number[], heightM: number, o: { maxL
 /** Göl sınırları: en derin (m), göl sayılacak en sığ çukur (m) ve haritanın en fazla ne kadarını kaplayabileceği */
 export interface LakeLimits {
   maxLakeM?: number
+  minLakeM?: number
   lakeShare?: number
 }
 const lakeLimits = (heightM: number, o: LakeLimits) => ({
   maxLakeM: o.maxLakeM ?? Math.max(4, heightM * 0.06),
-  minLakeM: Math.max(3, heightM * 0.025),
+  minLakeM: o.minLakeM ?? Math.max(3, heightM * 0.025),
   lakeShare: Math.min(0.4, Math.max(0.002, o.lakeShare ?? 0.025))
 })
 
@@ -348,6 +352,58 @@ export function autoRivers(g: HeightGrid, o: { sizeM: number; heightM: number; s
     out.rivers.push(...r.rivers)
     out.lakes.push(...r.lakes)
     rivers++
+  }
+  return out
+}
+
+/**
+ * Nehre bağlı olmayan göller: arazinin kapalı çukurları taşma seviyesine dek dolar, en genişleri kalır. Var olan göllere
+ * (except) ve birbirine yakın olanlar atlanır.
+ */
+export function autoLakes(g: HeightGrid, o: { heightM: number; seaM?: number; count: number; except?: MapPoint[] } & LakeLimits): FlowRivers['lakes'] {
+  const ff = flowField(g, o.seaM !== undefined ? o.seaM / o.heightM : undefined)
+  const { n, h, f } = ff
+  const lim = lakeLimits(o.heightM, o)
+  const maxCells = Math.round(g.res * g.res * lim.lakeShare)
+  const deep = (i: number) => (f[i] - h[i]) * o.heightM
+  const seen = new Uint8Array(n * n)
+  const pools: { cell: number; size: number }[] = []
+  for (let s = 0; s < n * n; s++) {
+    if (seen[s] || deep(s) < 1) continue
+    const stack = [s]
+    seen[s] = 1
+    let best = s
+    let size = 0
+    while (stack.length) {
+      const i = stack.pop()!
+      size++
+      if (deep(i) > deep(best)) best = i
+      const x = i % n
+      const y = (i / n) | 0
+      for (let d = 0; d < 4; d++) {
+        const xx = x + DX[d]
+        const yy = y + DY[d]
+        if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue
+        const j = yy * n + xx
+        if (seen[j] || deep(j) < 1) continue
+        seen[j] = 1
+        stack.push(j)
+      }
+    }
+    if (deep(best) >= lim.minLakeM) pools.push({ cell: best, size })
+  }
+  pools.sort((a, b) => b.size - a.size)
+  const out: FlowRivers['lakes'] = []
+  const near = (p: MapPoint) => [...(o.except ?? []), ...out].some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 0.05)
+  const r = g.res
+  for (const p of pools) {
+    if (out.length >= o.count) break
+    const seed = srcCell(ff, p.cell)
+    const at = { x: (seed % r) / (r - 1), y: ((seed / r) | 0) / (r - 1) }
+    if (near(at)) continue
+    const bottom = g.h[seed] * o.heightM
+    const level = poolLevel(g, seed, Math.min(f[p.cell] * o.heightM - 0.15, bottom + lim.maxLakeM), o.heightM, maxCells)
+    if (level - bottom >= 1) out.push({ ...at, level: Math.floor(level * 10) / 10 })
   }
   return out
 }

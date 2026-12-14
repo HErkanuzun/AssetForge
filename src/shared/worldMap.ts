@@ -3,6 +3,7 @@
 // kilitleri. Raster işlemleri (yükseklik, su, boya, analiz ızgarası) shared/mapRaster.ts'te.
 import type { BiomeType, MapPoi, MapPoiKind, MapPoint, MapStage, MapZone, MapZoneKind, WorldMap } from './types'
 import { L } from './i18n'
+import { normalizePlanet } from './planetModel'
 
 /** Unreal Landscape'in önerdiği yükseklik haritası çözünürlükleri (bileşen düzenine tam oturur) */
 export const MAP_RESOLUTIONS = [505, 1009, 2017, 4033] as const
@@ -144,6 +145,7 @@ export function newMap(name: string, o: Partial<Pick<WorldMap, 'sizeM' | 'height
 export function normalizeMap(raw: unknown): WorldMap | null {
   const m = raw as Partial<WorldMap> | null
   if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !m.id) return null
+  const planet = normalizePlanet(m.planet)
   const stages: MapStage[] = (Array.isArray(m.stages) ? m.stages : [])
     .filter((s) => s && typeof s.id === 'string')
     .slice(0, 64)
@@ -210,6 +212,7 @@ export function normalizeMap(raw: unknown): WorldMap | null {
       .map((l) => ({ id: l.id, name: str(l.name, 120), x: pt(l)!.x, y: pt(l)!.y, level: clampNum(l.level, 0, 9000, 0) })),
     ...(m.source ? { source: str(m.source, 400) } : {}),
     ...(m.ue && typeof m.ue === 'object' ? { ue: { at: Number(m.ue.at) || 0, folder: str(m.ue.folder, 300), ...(m.ue.landscape ? { landscape: str(m.ue.landscape, 300) } : {}) } } : {}),
+    ...(planet ? { planet } : {}),
     ...(m.updatedAt ? { updatedAt: Number(m.updatedAt) || undefined } : {})
   }
 }

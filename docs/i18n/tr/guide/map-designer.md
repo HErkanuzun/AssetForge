@@ -1,4 +1,4 @@
-<!-- source: dbefe67a66 (guide/map-designer.md) -->
+<!-- source: bf0964b231 (guide/map-designer.md) -->
 # Harita Masası
 
 **Harita Masası** (Tasarım ve Hikâye → Harita Masası) oyun haritasının kendisini tasarladığınız yerdir:
@@ -29,6 +29,38 @@ Harita Masası masaüstü uygulamasında çalışır; yükseklik haritaları bü
 
 Çözünürlük bir Unreal Landscape boyutudur: kenar başına 505, 1009, 2017 ya da 4033 nokta. Liste bir
 noktanın kaç metre tuttuğunu gösterir.
+
+## Gezegen üretin {#generate-a-planet}
+
+**Gezegen üret** tek seferde koca bir dünya kurar: kilometrelerce genişlikte, kendi iklimi, biyomları,
+dağları, denizi, nehirleri, gölleri ve mağaralarıyla bir harita. Geniş bir açık dünya için ya da uzay
+oyununda her gezegene ayrı bir harita yapmak için kullanın.
+
+1. Bir **tür** seçin: canlı dünya, okyanus dünyası, çöl dünyası, buz dünyası, kristal dünya, volkanik dünya,
+   havasız ay ya da ağır dünya (yüksek çekim). Önizleme kuracağınız dünyayı gösterir.
+2. Aynı türden başka bir dünya için **tohumu** değiştirin. Aynı tarif hep aynı dünyayı verir.
+3. Kenar uzunluğunu (en çok 24 km), en yüksek dağı, denizin payını, sıcaklığı, erozyonu ve kaç nehir, göl,
+   mağara istediğinizi ayarlayın.
+4. **Güneşi** seçin. *Doğup batar* kuzeyi soğuk, güneyi sıcak yapar. *Hep aynı yerde durur* kendi etrafında
+   dönmeyen dünyalar içindir: güneşi yerleştirmek için önizlemeye tıklayın; ondan uzaklaştıkça hava soğur.
+5. **Biyomları** iklim tablosunda dizin: sağ sıcak, yukarı nemli. Bir biyomun iklimini değiştirmek için
+   noktasını sürükleyin; tabloda büyük yer tutan biyom karada da çok yer tutar. Biyomları yeniden
+   adlandırın, çıkarın ya da ekleyin (en çok 12). İlk biyom başlangıç bölgesidir.
+6. **Yeni harita olarak oluştur**. Öteki haritalarınıza dokunulmaz.
+
+Her biyomun yalnız rengi değil, yeryüzü biçimi de farklıdır: çayırlar yumuşak dalgalanır, kanyonlar yüksek
+bir düzlüğü keser, taş sütunlar yüzlercesiyle dikilir, kumullar rüzgâra göre dizilir, volkanların tepesi
+çukurdur, buzullarda çatlaklar vardır. Yeni haritayla birlikte şunlar gelir:
+
+- haritaya boyanmış biyomlar; **Evren**'e kendi renkleriyle bölge olarak eklenir;
+- ilk biyomda bir iniş yeri, her biyomda bir simge yapı yeri ve iki kaynak alanı, seyir noktası olarak en
+  yüksek zirve;
+- dağın bir salonu taşıyacak kadar kalın olduğu yerlerde **mağara girişleri**. Noktanın notu salonun
+  boyutunu, üstündeki kayayı ve sonraki mağaraya giden tüneli yazar. Landscape'te çatısı olan bir boşluk
+  olamaz; mağaranın kendisini ayrı bir mesh ya da seviye olarak yapıp girişini oraya koyun.
+
+**Harita** sekmesi gezegenin çekimini, gün uzunluğunu ve tehlikesini gösterir. Bunlar oyununuz için bilgidir
+ve dışa aktarılan harita verisine yazılır. **Tarifini aç** ayarları geri getirir: bir çeşidini yapmak için.
 
 ## Araziyi düzenleyin {#edit-the-land}
 
