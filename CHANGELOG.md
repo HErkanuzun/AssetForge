@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.66.2] - 2026-12-14
+
 ### Changed
 - **Map Table → Unreal: a map now goes into its own level.** AssetForge creates `L_<Map>` with light and sky, builds the map there and saves it; the level you were working in is not touched. If that level has unsaved changes, AssetForge stops and asks you to save it first.
 - You can still build inside the level that is open in the editor. The Unreal tab shows its name and asks before it builds.
