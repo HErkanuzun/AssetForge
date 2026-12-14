@@ -1,4 +1,4 @@
-<!-- source: 68cce8b1d6 (guide/map-designer.md) -->
+<!-- source: 8f769142ce (guide/map-designer.md) -->
 # Harita Masası
 
 **Harita Masası** (Tasarım ve Hikâye → Harita Masası) oyun haritasının kendisini tasarladığınız yerdir:
@@ -181,7 +181,17 @@ Ayrıca **hikâye yolunu** (başlangıçtan hikâye noktalarına sırayla, uçur
 
 ## Unreal'a gönderin {#send-it-to-unreal}
 
-**Unreal** sekmesi haritayı editörde açık olan seviyeye kurar:
+Önce **nereye kurulacağını** seçin:
+
+- **Kendi seviyesi** (varsayılan): AssetForge haritanın asset'lerinin yanında, ışığı ve gökyüzüyle `L_<Harita>`
+  seviyesini oluşturur, haritayı oraya kurar ve kaydeder. Sonraki gönderimde o seviyeyi açıp günceller.
+  Çalıştığınız seviyeye dokunulmaz. O seviyede kaydedilmemiş değişiklik varsa AssetForge durur ve önce
+  kaydetmenizi ister, çünkü başka bir seviye açmak onları silerdi;
+- **Açık seviye**: harita, editörde açık olan seviyenin içine kurulur. Sekme seviyenin adını gösterir ve kurmadan
+  önce sorar. Başka bir seviye istiyorsanız önce onu editörde açın. Seviye kaydedilmez. Ctrl+Z haritayı geri
+  almaz; **Seviyeden kaldır** haritayı çıkarır, seviyenin geri kalanı olduğu gibi kalır.
+
+Kurulanlar:
 
 - 16 bit yükseklik ve boya katmanlarıyla bir **Landscape**, sizin için hazırlanan katman malzemesi, doğru
   boyut ve yükseklik: en alçak nokta ve deniz seviyesi verdiğiniz yerdedir. World Partition seviyesinde
@@ -195,11 +205,10 @@ Ayrıca **hikâye yolunu** (başlangıçtan hikâye noktalarına sırayla, uçur
 - spline olarak **yollar** ve **hikâye yolu**;
 - oyun içi harita ekranınız için **dünya haritası dokusu** (`T_<Harita>_WorldMap`).
 
-Her harita için ayrı bir seviye kullanın. Haritalar seviyenin ortasına kurulur; bu yüzden AssetForge başka bir
-haritanın durduğu yere harita kurmaz. Yeni bir seviye açın (File → New Level → Empty Open World).
+Haritalar seviyenin ortasına kurulur; bu yüzden AssetForge başka bir haritanın durduğu yere harita kurmaz.
 
 Tekrar gönderince aynı Landscape güncellenir (çözünürlük değiştiyse yeniden kurulur), diğer aktörler
-yenilenir. Seviyenin kendisi kaydedilmez; önce bakıp geri alabilirsiniz.
+yenilenir.
 
 **Yalnız dosyaları yaz** aynı dosyaları proje klasörünüzde `maps/<id>/ue/` altına koyar: yükseklik haritası,
 katman başına bir ağırlık haritası, dünya haritası, su ve alan mesh'leri ve bir JSON planı.

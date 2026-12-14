@@ -71,6 +71,8 @@ describe('Unreal 5.9 MCP', () => {
     const a = mcp.args[0] as { toolset_name: string; tool_name: string; arguments: { script: { content: string; language: string } } }
     expect([a.toolset_name, a.tool_name, a.arguments.script.language]).toEqual([PY, 'execute_python', 'Python'])
     expect(a.arguments.script.content).toContain('print("FORGE_RESULT {}")')
+    // geri alma adımı kaydedilmez: Ctrl+Z kaydedilmiş mesh'lerin içini boşaltıp editörü çökertiyordu
+    expect(a.arguments.script.content).toContain('SystemLibrary.cancel_transaction(0)')
   })
 
   it('betik hatası başarısız sonuç olur', async () => {

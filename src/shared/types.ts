@@ -1021,7 +1021,7 @@ export interface WorldMap {
   /** İçe aktarılan kaynak görsel (proje klasörüne göre) */
   source?: string
   /** Son Unreal aktarımı */
-  ue?: { at: number; folder: string; landscape?: string }
+  ue?: { at: number; folder: string; landscape?: string; level?: string }
   /** Gezegen üreticisinden geldiyse tarifi: aynı tarif aynı dünyayı verir */
   planet?: PlanetRecipe
   updatedAt?: number

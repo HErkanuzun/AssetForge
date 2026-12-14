@@ -275,10 +275,17 @@ export interface ForgeApi {
     readImage(file: string): Promise<{ width: number; height: number; channels: 1 | 4; bits: 8 | 16; data: Uint8Array | Uint16Array }>
     /** Unreal dosyalarını maps/<id>/ue/ altına yazar */
     exportFiles(id: string, o?: MapUeOptions): Promise<{ folder: string; files: string[] }>
-    /** Haritayı açık Unreal seviyesine kurar */
-    ue(id: string, o?: MapUeOptions): Promise<{ notes: string[]; errors: string[]; landscape: string; helper: boolean; actors: number; folder: string; via: string }>
+    /** Haritayı kendi Unreal seviyesine (varsayılan) ya da açık seviyeye kurar */
+    ue(
+      id: string,
+      o?: MapUeOptions
+    ): Promise<{ notes: string[]; errors: string[]; landscape: string; helper: boolean; actors: number; folder: string; via: string; level: string; created: boolean; saved: boolean }>
     /** Hikâyeyi yapay zekâyla yerleştirir (öneri; kaydetmez). digest: harita özeti (mapDigest) */
     storyAi(digest: string, engine: 'api' | 'claude-code' | 'codex', prompt?: string): Promise<StoryPlacement & { usd: number }>
+    /** Unreal'da açık olan seviye (değiştirmez) ve haritanın kendi seviyesinin yolu */
+    level(id: string): Promise<{ level: string; name: string; actors: number; unsaved: boolean; playing: boolean; maps: string[]; overlap: string[]; ownExists: boolean; own: string }>
+    /** Haritayı açık seviyeden kaldırır (seviyeyi kaydetmez) */
+    ueRemove(id: string): Promise<{ level: string; removed: number }>
     /** AssetForge Editor Helper eklentisinin durumu (açık editörde) */
     helper(): Promise<{ loaded: boolean; version: number; project: string; inProject: boolean; engine: string; native: boolean }>
     /** Eklentiyi açık projenin Plugins/ klasörüne kopyalar (editör yeniden başlatılınca yüklenir) */

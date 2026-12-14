@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **Map Table → Unreal: a map now goes into its own level.** AssetForge creates `L_<Map>` with light and sky, builds the map there and saves it; the level you were working in is not touched. If that level has unsaved changes, AssetForge stops and asks you to save it first.
+- You can still build inside the level that is open in the editor. The Unreal tab shows its name and asks before it builds.
+
+### Added
+- **Remove from the level** takes a map out of the open level and leaves the rest as it was.
+
+### Fixed
+- **Crash after Ctrl+Z (Unreal through MCP):** undoing something AssetForge had built also emptied the new meshes, and opening one of them closed Unreal. AssetForge's work is no longer recorded as an undo step.
+
 ## [0.66.1] - 2026-12-14
 
 ### Fixed

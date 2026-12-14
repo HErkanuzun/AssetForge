@@ -612,6 +612,22 @@
 .map-helper.warn {
   border-color: color-mix(in srgb, var(--warn) 45%, transparent);
 }
+.map-target {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.map-target .seg {
+  align-self: flex-start;
+}
+.map-target code {
+  overflow-wrap: anywhere;
+}
+.map-target-warn {
+  color: var(--warn);
+}
 .map-ue-result {
   font-size: 12.5px;
   display: flex;

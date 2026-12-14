@@ -211,7 +211,9 @@ export function normalizeMap(raw: unknown): WorldMap | null {
       .slice(0, 200)
       .map((l) => ({ id: l.id, name: str(l.name, 120), x: pt(l)!.x, y: pt(l)!.y, level: clampNum(l.level, 0, 9000, 0) })),
     ...(m.source ? { source: str(m.source, 400) } : {}),
-    ...(m.ue && typeof m.ue === 'object' ? { ue: { at: Number(m.ue.at) || 0, folder: str(m.ue.folder, 300), ...(m.ue.landscape ? { landscape: str(m.ue.landscape, 300) } : {}) } } : {}),
+    ...(m.ue && typeof m.ue === 'object'
+      ? { ue: { at: Number(m.ue.at) || 0, folder: str(m.ue.folder, 300), ...(m.ue.landscape ? { landscape: str(m.ue.landscape, 300) } : {}), ...(m.ue.level ? { level: str(m.ue.level, 300) } : {}) } }
+      : {}),
     ...(planet ? { planet } : {}),
     ...(m.updatedAt ? { updatedAt: Number(m.updatedAt) || undefined } : {})
   }
@@ -567,4 +569,8 @@ export interface MapUeOptions {
   paths?: boolean
   /** Önceki aktarımın aktörlerini sil (varsayılan) */
   rebuild?: boolean
+  /** 'own' (varsayılan): haritanın kendi seviyesi, yoksa oluşturulur; 'open': Unreal'da açık olan seviyenin içine */
+  target?: 'own' | 'open'
+  /** target 'open': kullanıcının onayladığı seviye; başka bir seviye açıksa gönderilmez */
+  openLevel?: string
 }

@@ -154,7 +154,8 @@ export default function MapPage() {
   const [hover, setHover] = useState<MapPoint | null>(null)
   const [helper, setHelper] = useState<Awaited<ReturnType<typeof window.forge.map.helper>> | null>(null)
   const [helperErr, setHelperErr] = useState('')
-  const [ueOpts, setUeOpts] = useState<Required<MapUeOptions>>({ landscape: true, meshFallback: true, water: true, zones: true, pois: true, paths: true, rebuild: true })
+  const [ueLevel, setUeLevel] = useState<Awaited<ReturnType<typeof window.forge.map.level>> | null>(null)
+  const [ueOpts, setUeOpts] = useState<Required<MapUeOptions>>({ landscape: true, meshFallback: true, water: true, zones: true, pois: true, paths: true, rebuild: true, target: 'own', openLevel: '' })
   const [ueResult, setUeResult] = useState<Awaited<ReturnType<typeof window.forge.map.ue>> | null>(null)
   const [proposal, setProposal] = useState<{ by: 'ai' | 'auto'; usd?: number; note: string; result: WorldMap; added: number; stages: string[] } | null>(null)
   const [preset, setPreset] = useState<PlacePreset | null>(null)
@@ -863,11 +864,30 @@ export default function MapPage() {
 
   const sendToUe = async () => {
     if (!map) return
+    const opts = { ...ueOpts, openLevel: '' }
+    if (opts.target === 'open') {
+      // Unreal'da bu arada başka bir seviye açılmış olabilir: adı gönderirken sorulur
+      const now = await window.forge.map.level(map.id)
+      setUeLevel(now)
+      if (
+        !(await confirmDialog({
+          title: L(`"${map.name}" ${now.name} seviyesinin içine kurulsun mu?`, `Build "${map.name}" inside the level ${now.name}?`),
+          message: L(
+            `Harita, Unreal'da şu an açık olan bu seviyeye (${now.actors} aktör) eklenir; Ctrl+Z ile geri alınamaz, "Seviyeden kaldır" ile kaldırılır. Başka bir seviye istiyorsanız önce onu editörde açın.`,
+            `The map is added to this level, which is open in Unreal now (${now.actors} actors). Ctrl+Z does not undo it; "Remove from the level" does. If you want another level, open it in the editor first.`
+          ),
+          ok: L('Bu seviyeye kur', 'Build in this level')
+        }))
+      )
+        return
+      opts.openLevel = now.level
+    }
     await saveRasters()
     await saveNow()
-    const r = await window.forge.map.ue(map.id, ueOpts)
+    const r = await window.forge.map.ue(map.id, opts)
     setUeResult(r)
-    setMap((m) => ({ ...m, ue: { at: Date.now(), folder: r.folder, landscape: r.landscape || m.ue?.landscape } }))
+    setMap((m) => ({ ...m, ue: { at: Date.now(), folder: r.folder, landscape: r.landscape || m.ue?.landscape, level: r.level } }))
+    void refreshLevel()
     toast(
       r.errors.length ? L(`Unreal'a gönderildi, ${r.errors.length} sorun var`, `Sent to Unreal with ${r.errors.length} problems`) : L("Harita Unreal'a kuruldu", 'Map built in Unreal'),
       r.errors.length ? 'info' : 'ok'
@@ -886,15 +906,25 @@ export default function MapPage() {
     setHelperErr('')
     try {
       setHelper(await window.forge.map.helper())
+      await refreshLevel()
     } catch (e) {
       setHelper(null)
+      setUeLevel(null)
       setHelperErr((e as Error).message)
     }
   }
+  const refreshLevel = async () => {
+    if (map) setUeLevel(await window.forge.map.level(map.id).catch(() => null))
+  }
   useEffect(() => {
-    if (tab === 'ue' && !helper && !helperErr) void refreshHelper()
+    if (tab !== 'ue') return
+    void refreshHelper()
+    // Unreal'da seviye değiştirip dönünce doğru ad görünsün
+    const onFocus = () => void refreshLevel()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab])
+  }, [tab, map?.id])
 
   // ---------------------------------------------------------------------------
 
@@ -2029,8 +2059,8 @@ export default function MapPage() {
             <div className="map-panel">
               <p className="muted small">
                 {L(
-                  'Harita açık Unreal seviyesine kurulur: Landscape (16 bit yükseklik + boya katmanları), deniz, göller, nehirler, oynanış alanları (oyunda görünmez, etiketli hacimler), önemli noktalar ve hikâye yolu. Tekrar gönderince eskisi güncellenir.',
-                  'The map is built into the open Unreal level: a Landscape (16-bit heights + paint layers), sea, lakes, rivers, gameplay areas (invisible, tagged volumes in game), points of interest and the story route. Sending again updates the old one.'
+                  'Unreal’da kurulanlar: Landscape (16 bit yükseklik + boya katmanları), deniz, göller, nehirler, oynanış alanları (oyunda görünmez, etiketli hacimler), önemli noktalar ve hikâye yolu. Tekrar gönderince eskisi güncellenir.',
+                  'Built in Unreal: a Landscape (16-bit heights + paint layers), sea, lakes, rivers, gameplay areas (invisible, tagged volumes in game), points of interest and the story route. Sending again updates the old one.'
                 )}
               </p>
               <div className={`map-helper ${helper?.loaded || helper?.native ? 'ok' : 'warn'}`}>
@@ -2074,6 +2104,75 @@ export default function MapPage() {
                   </button>
                 </div>
               </div>
+              <div className="map-target">
+                <b>{L('Nereye kurulsun?', 'Where should it go?')}</b>
+                <div className="seg small" role="radiogroup" aria-label={L('Nereye kurulsun?', 'Where should it go?')}>
+                  {(['own', 'open'] as const).map((t) => (
+                    <button key={t} type="button" role="radio" aria-checked={ueOpts.target === t} className={ueOpts.target === t ? 'on' : ''} onClick={() => setUeOpts((o) => ({ ...o, target: t }))}>
+                      {t === 'own' ? L('Kendi seviyesi', 'Its own level') : L('Açık seviye', 'The open level')}
+                    </button>
+                  ))}
+                </div>
+                {ueLevel &&
+                  (ueOpts.target === 'own' ? (
+                    <>
+                      <span>
+                        {ueLevel.level === ueLevel.own
+                          ? L('Bu haritanın seviyesi açık, güncellenir: ', 'This map’s level is open and will be updated: ')
+                          : ueLevel.ownExists
+                            ? L('Bu haritanın seviyesi açılıp güncellenir: ', 'This map’s level will be opened and updated: ')
+                            : L('Yeni bir seviye oluşturulur: ', 'A new level will be created: ')}
+                        <code>{ueLevel.own}</code>
+                      </span>
+                      {ueLevel.level !== ueLevel.own &&
+                        (ueLevel.unsaved ? (
+                          <span className="map-target-warn">
+                            {L(
+                              `Şu an açık olan ${ueLevel.name} seviyesinde kaydedilmemiş değişiklikler var. Önce Unreal’da kaydedin, yoksa gönderilmez.`,
+                              `${ueLevel.name}, the level open now, has unsaved changes. Save it in Unreal first, or the map will not be sent.`
+                            )}
+                          </span>
+                        ) : (
+                          <span className="muted">{L(`Şu an açık olan ${ueLevel.name} seviyesine dokunulmaz.`, `${ueLevel.name}, the level open now, is not touched.`)}</span>
+                        ))}
+                    </>
+                  ) : (
+                    <span className="map-target-warn">
+                      {L(
+                        `Harita, Unreal’da şu an açık olan ${ueLevel.name} seviyesinin içine kurulur (${ueLevel.actors} aktör). Başka bir seviye istiyorsanız önce onu editörde açın.`,
+                        `The map is built inside ${ueLevel.name}, the level open in Unreal now (${ueLevel.actors} actors). If you want another level, open it in the editor first.`
+                      )}
+                    </span>
+                  ))}
+                {ueLevel && ueLevel.level !== ueLevel.own && ueLevel.maps.includes(map.id) && (
+                  <div className="map-inline">
+                    <span>{L(`Bu harita ${ueLevel.name} seviyesinin içinde duruyor.`, `This map is inside the level ${ueLevel.name}.`)}</span>
+                    <AsyncButton
+                      className="small"
+                      disabled={readOnly}
+                      onClick={async () => {
+                        if (
+                          !(await confirmDialog({
+                            title: L(`"${map.name}" ${ueLevel.name} seviyesinden kaldırılsın mı?`, `Remove "${map.name}" from the level ${ueLevel.name}?`),
+                            message: L(
+                              'Yalnız AssetForge’un bu harita için koyduğu arazi, su, alan ve noktalar silinir. Seviye kaydedilmez.',
+                              'Only the terrain, water, areas and points AssetForge placed for this map are deleted. The level is not saved.'
+                            ),
+                            danger: true,
+                            ok: L('Seviyeden kaldır', 'Remove from the level')
+                          }))
+                        )
+                          return
+                        const r = await window.forge.map.ueRemove(map.id)
+                        toast(L(`${r.level} seviyesinden ${r.removed} aktör kaldırıldı`, `${r.removed} actors removed from ${r.level}`), 'ok')
+                        await refreshLevel()
+                      }}
+                    >
+                      {L('Seviyeden kaldır', 'Remove from the level')}
+                    </AsyncButton>
+                  </div>
+                )}
+              </div>
               <Toggle value={ueOpts.landscape} onChange={(v) => setUeOpts((o) => ({ ...o, landscape: v }))} label={L('Landscape kur / güncelle', 'Build / update the Landscape')} />
               <Toggle
                 value={ueOpts.meshFallback}
@@ -2095,12 +2194,17 @@ export default function MapPage() {
               {map.ue && (
                 <p className="muted small">
                   {L('Son gönderim', 'Last sent')}: {new Date(map.ue.at).toLocaleString()}
+                  {map.ue.level && ` · ${map.ue.level.split('/').pop()}`}
                   {map.ue.landscape && ` · ${map.ue.landscape}`}
                 </p>
               )}
               {ueResult && (
                 <div className="map-ue-result">
-                  <div>{L(`${ueResult.actors} aktör kuruldu`, `${ueResult.actors} actors built`)}</div>
+                  <div>
+                    {L(`${ueResult.actors} aktör kuruldu: ${ueResult.level}`, `${ueResult.actors} actors built: ${ueResult.level}`)}
+                    {' · '}
+                    {ueResult.saved ? L('seviye kaydedildi', 'level saved') : L('seviye kaydedilmedi', 'level not saved')}
+                  </div>
                   {ueResult.notes.map((n, i) => (
                     <div key={i} className="muted small">
                       · {n}

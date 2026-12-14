@@ -11,14 +11,17 @@ import { defaultBible, defaultProject } from '../src/shared/templates'
 import type { Project, Region, WorldMap } from '../src/shared/types'
 import { newMap, PAINT_RES, toUe } from '../src/shared/worldMap'
 import { applyBrush, carveRivers, generateHeight, sampleHeight, type HeightGrid } from '../src/shared/mapRaster'
-import { helperStatus, saveMapRasters, sendMapToUe } from '../src/main/world/maps'
-import { closeTempEditor, MCP_ONLY, MIN, openTempEditor, py, type UeSession } from './helpers/ueSession'
+import { helperStatus, mapLevelStatus, removeMapFromUe, saveMapRasters, sendMapToUe } from '../src/main/world/maps'
+import { closeTempEditor, MCP_ONLY, MIN, openTempEditor, py, sleep, type UeSession } from './helpers/ueSession'
 import { UE_59 } from './helpers/ueTemp'
 
 const LIVE = process.env.AF_MAP_LIVE === '1'
 const KEEP = process.env.AF_MAP_KEEP === '1'
 const NAME = 'AFMapTest'
 const ROOT = '/Game/AFMap'
+// Kullanıcının o anda açık olan seviyesi ve haritanın kendi seviyesi
+const USER_LEVEL = '/Game/Maps/L_AFMapTest'
+const OWN = `${ROOT}/Maps/KirikVadi/L_KirikVadi`
 const PLUGIN = path.join(import.meta.dirname, '..', 'resources', 'unreal', 'AssetForgeEditor')
 
 let s: UeSession | undefined
@@ -26,6 +29,11 @@ let dir = ''
 let project: Project
 let map: WorldMap
 let grid: HeightGrid
+
+const level = () => mapLevelStatus(project, map.id)
+const openLevel = (p: string) =>
+  py(`import unreal
+print("OUT 1" if unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level("${p}") else "OUT 0")`)
 
 function copyDir(src: string, dest: string): void {
   fs.mkdirSync(dest, { recursive: true })
@@ -173,9 +181,24 @@ print("OUT " + json.dumps({"saved": bool(ok)}))`).catch((e) => console.log(`[map
   })
 
   it(
+    'açık seviyede kaydedilmemiş değişiklik varsa hiçbir şey yapmaz',
+    async () => {
+      const was = await level()
+      expect([was.level, was.unsaved, was.ownExists]).toEqual([USER_LEVEL, true, false])
+      await expect(sendMapToUe(dir, project, map.id)).rejects.toThrow(/L_AFMapTest.*kaydedilmemiş/)
+      expect(await level()).toEqual(was)
+      await py(`import unreal\nunreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, False)\nprint("OUT 1")`)
+      expect((await level()).unsaved).toBe(false)
+    },
+    5 * MIN
+  )
+
+  it(
     'harita Landscape, su, alan, nokta ve yol olarak kurulur',
     async () => {
       const r = await sendMapToUe(dir, project, map.id)
+      expect([r.level, r.created, r.saved]).toEqual([OWN, true, true])
+      expect((await level()).unsaved).toBe(false)
       console.log('[map] notlar:', r.notes, 'hatalar:', r.errors)
       expect(r.errors).toEqual([])
       expect(r.helper).toBe(true)
@@ -255,6 +278,9 @@ print("OUT " + json.dumps(out))`)
       const g: HeightGrid = { res: grid.res, h: grid.h.slice() }
       applyBrush(g, 0.7, 0.75, 0.05, 1, 'raise')
       applyBrush(g, 0.7, 0.75, 0.05, 1, 'raise')
+      const first = (await level()).actors
+      await openLevel(USER_LEVEL)
+      expect((await level()).maps).toEqual([])
       saveMapRasters(
         dir,
         map.id,
@@ -266,6 +292,8 @@ print("OUT " + json.dumps(out))`)
       console.log('[map] 2. gönderim:', r.notes, r.errors)
       expect(r.errors).toEqual([])
       expect(r.notes.join(' ')).toMatch(/güncellendi|updated/)
+      expect([r.level, r.created, r.saved]).toEqual([OWN, false, true])
+      expect((await level()).actors).toBe(first)
       const carved = carveRivers(map, g)
       const want = toUe(map, 0.7, 0.75, sampleHeight(carved, 0.7, 0.75))
       const [got] = await traceZ([[want[0], want[1]]])
@@ -279,15 +307,60 @@ print("OUT " + json.dumps(n))`)
     20 * MIN
   )
 
-  it('aynı seviyeye ikinci bir harita kurulmaz: üst üste binerdi', async () => {
-    const other = { ...map, id: 'map_other', name: 'Öteki' }
-    saveMapRasters(
-      dir,
-      other.id,
-      other.res,
-      Uint16Array.from(grid.h, (v) => Math.round(v * 65535)),
-      new Uint8Array(PAINT_RES * PAINT_RES)
-    )
-    await expect(sendMapToUe(dir, { ...project, maps: [map, other] }, other.id)).rejects.toThrow(/Kırık Vadi/)
-  })
+  it(
+    'başka bir harita kendi seviyesine gider; dolu seviyeye kurulmaz',
+    async () => {
+      const other = { ...map, id: 'map_other', name: 'Öteki' }
+      const both = { ...project, maps: [map, other] }
+      saveMapRasters(
+        dir,
+        other.id,
+        other.res,
+        Uint16Array.from(grid.h, (v) => Math.round(v * 65535)),
+        new Uint8Array(PAINT_RES * PAINT_RES)
+      )
+      // kendi seviyesi açık: 'open' ile öteki harita aynı yere binerdi
+      await expect(sendMapToUe(dir, both, other.id, { target: 'open' })).rejects.toThrow(/Kırık Vadi/)
+      const r = await sendMapToUe(dir, both, other.id)
+      expect([r.errors, r.level, r.created, r.saved]).toEqual([[], `${ROOT}/Maps/Oteki/L_Oteki`, true, true])
+      expect((await level()).maps).toEqual(['map_other'])
+    },
+    20 * MIN
+  )
+
+  it(
+    'açık seviyeye: yalnız onaylanan seviyeye kurulur, geri al mesh’leri bozmaz, kaldırınca seviye eski hâline döner',
+    async () => {
+      await openLevel(USER_LEVEL)
+      const was = await level()
+      expect(was.maps).toEqual([])
+      await expect(sendMapToUe(dir, project, map.id, { target: 'open', openLevel: OWN })).rejects.toThrow(/değişti/)
+      const r = await sendMapToUe(dir, project, map.id, { target: 'open', openLevel: USER_LEVEL })
+      expect([r.errors, r.level, r.saved]).toEqual([[], USER_LEVEL, false])
+      const sent = await level()
+      expect([sent.unsaved, sent.maps]).toEqual([true, [map.id]])
+
+      // Ctrl+Z (betiğin dışında, sonraki karede)
+      await py(`import json, unreal
+h = []
+def tick(dt):
+    unreal.unregister_slate_post_tick_callback(h[0])
+    unreal.SystemLibrary.execute_console_command(None, "TRANSACTION UNDO")
+h.append(unreal.register_slate_post_tick_callback(tick))
+print("OUT 1")`)
+      await sleep(5000)
+      const mesh = await py<Record<string, boolean>>(`import json, unreal
+ms = [p.split(".")[0] for p in unreal.EditorAssetLibrary.list_assets("${ROOT}", True) if "/SM_" in p]
+print("OUT " + json.dumps({p: unreal.load_asset(p).get_static_mesh_description(0) is not None for p in ms}))`)
+      console.log('[map] geri aldıktan sonra:', JSON.stringify(mesh))
+      expect(Object.values(mesh).length).toBeGreaterThan(0)
+      expect(Object.values(mesh)).not.toContain(false)
+
+      const gone = await removeMapFromUe(project, map.id)
+      const now = await level()
+      console.log('[map] kaldırıldı:', JSON.stringify(gone), was.actors, '→', sent.actors, '→', now.actors)
+      expect([now.level, now.maps, now.actors]).toEqual([USER_LEVEL, [], was.actors])
+    },
+    20 * MIN
+  )
 })

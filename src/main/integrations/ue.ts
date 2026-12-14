@@ -378,7 +378,15 @@ export function mcpReturnCode(code: string): string {
   return ['_af_out = []', 'def print(*a, sep=" ", end="\\n", **_):', '    _af_out.append(sep.join(str(x) for x in a) + end)', '', code, '', '"".join(_af_out)'].join('\n')
 }
 
-function pythonArgs(py: PythonTool, code: string): Record<string, unknown> {
+/**
+ * Unreal'ın MCP aracı betiği bir geri alma adımına sarar. Ctrl+Z o zaman yalnız aktörleri değil, diske kaydedilmiş yeni
+ * mesh'lerin içeriğini de bellekte boşaltır ve mesh açılınca editör çöker (StaticMeshDescriptionBulkData). Adım, Remote
+ * Execution'daki gibi, hiç kaydedilmez; yapılanlar geri alınmaz, yalnız kayıt bırakılır.
+ */
+const NO_UNDO = 'import unreal as _af_ue\n_af_ue.SystemLibrary.cancel_transaction(0)\n'
+
+function pythonArgs(py: PythonTool, raw: string): Record<string, unknown> {
+  const code = NO_UNDO + raw
   return py.block ? { [py.arg]: { content: mcpReturnCode(code), language: 'Python' } } : { [py.arg]: mcpSafeCode(code) }
 }
 

@@ -125,6 +125,8 @@ export function createApi(b: ForgeBridge): ForgeApi {
       exportFiles: (id, o) => call('map:export', id, o),
       ue: (id, o) => call('map:ue', id, o),
       helper: () => call('map:helper'),
+      level: (id) => call('map:level', id),
+      ueRemove: (id) => call('map:ueRemove', id),
       storyAi: (digest, engine, prompt) => call('map:storyAi', digest, engine, prompt),
       installHelper: () => call('map:installHelper')
     },

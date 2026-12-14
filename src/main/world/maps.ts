@@ -6,7 +6,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { nativeImage } from 'electron'
-import type { MapPoi, Project } from '../../shared/types'
+import type { MapPoi, Project, WorldMap } from '../../shared/types'
 import { type MapUeOptions, GROUND_LAYERS, PAINT_RES, POI_KINDS, ZONE_KINDS, asciiName, normalizeMap, stageIndex, toUe, ueLandscapeScale } from '../../shared/worldMap'
 import { planetLiquid, planetSnow } from '../../shared/planetModel'
 import { analyzeMap, carveRivers, downsample, lakeBounds, layerWeights, renderView, riverSurface, sampleHeight, waterDepth, type HeightGrid } from '../../shared/mapRaster'
@@ -211,7 +211,7 @@ export function exportMap(dir: string, project: Project, id: string, o: MapUeOpt
   const r = loadMapRasters(dir, id)
   if (!r.height || r.res !== map.res)
     throw new Error(L('Haritanın yüksekliği yok: önce bir arazi oluşturun ya da içe aktarın, sonra kaydedin.', 'The map has no heights yet: create or import a terrain first, then save.'))
-  const options: Required<MapUeOptions> = { landscape: true, meshFallback: false, water: true, zones: true, pois: true, paths: true, rebuild: true, ...o }
+  const options: Required<MapUeOptions> = { landscape: true, meshFallback: false, water: true, zones: true, pois: true, paths: true, rebuild: true, target: 'own', openLevel: '', ...o }
   const name = asciiName(map.name, 'Map')
   const folder = path.join(mapFolder(dir, id), 'ue')
   fs.mkdirSync(folder, { recursive: true })
@@ -512,56 +512,113 @@ export interface MapUeResult {
   actors: number
   folder: string
   via: 'remote' | 'mcp'
+  /** Haritanın kurulduğu seviye */
+  level: string
+  created: boolean
+  saved: boolean
+}
+
+/** Unreal'da açık olan seviye */
+export interface MapLevelState {
+  /** Tam yol (/Game/…); kaydedilmemiş yeni seviyede /Temp/Untitled_1 gibi */
+  level: string
+  name: string
+  actors: number
+  /** Kaydedilmemiş değişiklik var */
+  unsaved: boolean
+  /** Oyun (Play) çalışıyor */
+  playing: boolean
+  /** İçindeki AssetForge haritalarının kimlikleri */
+  maps: string[]
+  /** Bunlardan bu haritanın kurulacağı yerde duranlar (kenara taşınmış harita sayılmaz) */
+  overlap: string[]
+  /** Haritanın kendi seviyesi projede var */
+  ownExists: boolean
+}
+
+type LevelAction = 'status' | 'own' | 'here' | 'save' | 'remove'
+
+/** Haritanın kendi seviyesi: asset'lerinin yanında L_<Ad> */
+export function mapLevelPath(project: Project, map: Pick<WorldMap, 'name'>): string {
+  const name = asciiName(map.name, 'Map')
+  return `${contentRoot(project)}/Maps/${name}/L_${name}`
+}
+
+async function mapLevel(project: Project, map: WorldMap, action: LevelAction): Promise<MapLevelState & { result?: string; saved?: boolean; removed?: number }> {
+  const lv = { action, map: map.id, own: mapLevelPath(project, map), sizeCm: map.sizeM * 100, heightCm: map.heightM * 100 }
+  const b64 = Buffer.from(JSON.stringify(lv), 'utf8').toString('base64')
+  const script = `import base64, json\nLV = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_map_level.py'), 'utf8')
+  const r = await runInUe(script, action === 'status' ? 60_000 : 10 * 60 * 1000)
+  const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+  if (!line) throw new Error(r.result || r.output.slice(-600) || L('Unreal yanıt vermedi', 'Unreal did not answer'))
+  return JSON.parse(line.slice(13))
+}
+
+function findMap(project: Project, id: string): WorldMap {
+  const raw = (project.maps ?? []).find((m) => m.id === id)
+  const map = raw ? normalizeMap(raw) : null
+  if (!map) throw new Error(L('Harita bulunamadı', 'Map not found'))
+  return map
+}
+
+const playingError = () => new Error(L("Unreal'da oyun çalışıyor (Play). Önce durdurun, sonra yeniden deneyin.", 'The game is running in Unreal (Play). Stop it first, then try again.'))
+
+/** Açık seviyeyi anlatır (hiçbir şeyi değiştirmez) ve haritanın kendi seviyesinin yolunu verir */
+export async function mapLevelStatus(project: Project, id: string): Promise<MapLevelState & { own: string }> {
+  const map = findMap(project, id)
+  return { ...(await mapLevel(project, map, 'status')), own: mapLevelPath(project, map) }
+}
+
+/** Haritayı açık seviyeden kaldırır; asset'leri ve seviyenin geri kalanı durur, seviye kaydedilmez */
+export async function removeMapFromUe(project: Project, id: string): Promise<{ level: string; removed: number }> {
+  const r = await mapLevel(project, findMap(project, id), 'remove')
+  if (r.result === 'playing') throw playingError()
+  return { level: r.name, removed: r.removed ?? 0 }
 }
 
 /**
- * Açık seviyede bu haritanın yerine kurulmuş başka haritalar (AF.Map=<id>). Haritalar sıfır noktasına kurulur: ikisi aynı
- * seviyede üst üste biner. Kenara taşınmış bir harita sayılmaz.
+ * Haritayı Unreal'a kurar.
+ *  - target 'own' (varsayılan): haritanın kendi seviyesine. Yoksa oluşturulur, varsa açılıp güncellenir. Açık seviyeye
+ *    dokunulmaz. Seviye AssetForge'un olduğu için sonunda kaydedilir (kullanıcının kaydedilmemiş değişikliği yoksa).
+ *  - target 'open': açık seviyenin içine. Seviye kaydedilmez. openLevel verilirse açık seviye o olmalı.
  */
-async function otherMapsInLevel(id: string, sizeCm: number): Promise<{ level: string; ids: string[] }> {
-  const r = await runInUe(
-    [
-      'import json, unreal',
-      `half = ${Math.round(sizeCm / 2)}`,
-      'ids = set()',
-      'for a in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():',
-      '    t = [str(x)[7:] for x in a.tags if str(x).startswith("AF.Map=")]',
-      '    if t:',
-      '        p = a.get_actor_location()',
-      '        if abs(p.x) <= half and abs(p.y) <= half:',
-      '            ids.add(t[0])',
-      'w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()',
-      'print("FORGE_RESULT " + json.dumps({"level": w.get_name() if w else "", "ids": sorted(ids)}))'
-    ].join('\n'),
-    2 * 60 * 1000
-  )
-  const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(r.result || L('Unreal yanıt vermedi', 'Unreal did not answer'))
-  const d = JSON.parse(line.slice(13)) as { level: string; ids: string[] }
-  return { level: d.level, ids: d.ids.filter((x) => x !== id) }
-}
-
-/** Haritayı açık Unreal seviyesine kurar (seviyeyi kaydetmez; asset'ler kaydedilir) */
 export async function sendMapToUe(dir: string, project: Project, id: string, o: MapUeOptions = {}): Promise<MapUeResult> {
+  const map = findMap(project, id)
+  const own = o.target !== 'open'
+  const before = own ? null : await mapLevel(project, map, 'status')
+  if (before && o.openLevel && before.level !== o.openLevel)
+    throw new Error(L(`Unreal'da açık seviye değişti: şimdi ${before.name} açık. Hiçbir şey kurulmadı.`, `The open level in Unreal has changed: ${before.name} is open now. Nothing was built.`))
   const ex = exportMap(dir, project, id, o)
-  const other = await otherMapsInLevel(id, ex.plan.sizeCm)
-  if (other.ids.length) {
-    const names = other.ids.map((x) => project.maps?.find((m) => m.id === x)?.name ?? x).join(', ')
+  const lv = await mapLevel(project, map, own ? 'own' : 'here')
+  if (lv.result === 'playing') throw playingError()
+  if (lv.result === 'unsaved')
     throw new Error(
       L(
-        `Açık seviyede (${other.level}) zaten başka bir harita var: ${names}. Haritalar aynı yere kurulur ve üst üste biner; hiçbir şey değiştirilmedi. Bu harita için Unreal'da yeni bir seviye açın (File → New Level → Empty Open World), sonra yeniden gönderin.`,
-        `The open level (${other.level}) already holds another map: ${names}. Maps are built in the same place and would overlap; nothing was changed. Open a new level for this map in Unreal (File → New Level → Empty Open World), then send again.`
+        `Unreal'da açık olan ${lv.name} seviyesinde kaydedilmemiş değişiklikler var. Haritanın kendi seviyesini açmak onları silerdi; hiçbir şey yapılmadı. Önce o seviyeyi kaydedin, sonra yeniden gönderin.`,
+        `The level open in Unreal, ${lv.name}, has unsaved changes. Opening the map's own level would lose them; nothing was done. Save that level first, then send again.`
+      )
+    )
+  const other = lv.overlap.filter((x) => x !== id)
+  if (other.length) {
+    const names = other.map((x) => project.maps?.find((m) => m.id === x)?.name ?? x).join(', ')
+    throw new Error(
+      L(
+        `${lv.name} seviyesinde zaten başka bir harita var: ${names}. Haritalar aynı yere kurulur ve üst üste biner; hiçbir şey kurulmadı. Bu haritayı kendi seviyesine gönderin.`,
+        `The level ${lv.name} already holds another map: ${names}. Maps are built in the same place and would overlap; nothing was built. Send this map to its own level.`
       )
     )
   }
+  // Yeni seviye de kaydedilmiş sayılır: ışıklarını AssetForge koydu
+  const keepUnsaved = !own || (lv.unsaved && lv.result !== 'created')
   const b64 = Buffer.from(JSON.stringify(ex.plan), 'utf8').toString('base64')
   const script = `import base64, json\nMP = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_map.py'), 'utf8')
   const r = await runInUe(script, 30 * 60 * 1000)
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
   if (!line) throw new Error(r.result || r.output.slice(-600) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
-  const out = JSON.parse(line.slice(13)) as Omit<MapUeResult, 'folder' | 'via'>
+  const out = JSON.parse(line.slice(13)) as Pick<MapUeResult, 'notes' | 'errors' | 'landscape' | 'helper' | 'actors'>
   await saveDirtyIn([ex.plan.content, `${ex.plan.content}/Layers`]).catch(() => [])
-  return { ...out, folder: ex.folder, via: r.via }
+  const saved = !keepUnsaved && (await mapLevel(project, map, 'save').catch(() => null))?.saved === true
+  return { ...out, folder: ex.folder, via: r.via, level: lv.level, created: lv.result === 'created', saved }
 }
 
 // ---------------------------------------------------------------------------

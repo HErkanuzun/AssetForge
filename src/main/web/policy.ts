@@ -41,7 +41,8 @@ const VIEW = new Set([
   'release:trailer:sounds',
   'quality:ledger',
   'map:load',
-  'map:helper'
+  'map:helper',
+  'map:level'
 ])
 
 const EDIT = new Set([
@@ -99,6 +100,7 @@ const EDIT = new Set([
   'map:save',
   'map:export',
   'map:ue',
+  'map:ueRemove',
   'map:storyAi',
   'menuScene:ue'
 ])
