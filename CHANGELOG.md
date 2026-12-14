@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-12-14
+
 ### Added
 - **Generate a planet:** the Map Table can now make a whole world in a few seconds: up to 24 km wide, with its own climate, biomes, mountains, sea, rivers, lakes and cave entrances ([guide](docs/guide/map-designer.md#generate-a-planet)).
   - Eight types: living, ocean, desert, ice, crystal, volcanic, airless moon and heavy world. The same recipe and seed always give the same world.
