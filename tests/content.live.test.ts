@@ -9,13 +9,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { getExecutor } from '../src/main/engine/executors'
+import { ueTool } from '../src/main/integrations/ue'
 import { applyEnvironment } from '../src/main/world/env'
 import { runScatter } from '../src/main/world/scatter'
 import { assetBaseName, defaultBible, defaultProject } from '../src/shared/templates'
 import type { Artifact, AssetSpec, Job, Region, TerrainMeta } from '../src/shared/types'
 import { writeBoxGlb, writeSkinnedGlb } from './helpers/glb'
 import { atlasPx, buttonPx, writeGrayPng16, writePng, writeWav } from './helpers/media'
-import { closeTempEditor, dirtyUnder, MIN, openTempEditor, py, type UeSession } from './helpers/ueSession'
+import { closeTempEditor, dirtyUnder, MCP_ONLY, MIN, openTempEditor, py, type UeSession } from './helpers/ueSession'
+import { UE_59 } from './helpers/ueTemp'
 
 const LIVE = process.env.AF_CONTENT_LIVE === '1'
 const NAME = 'AFContentTest'
@@ -27,6 +29,7 @@ let files = ''
 let afDir = ''
 const bible = defaultBible()
 bible.technical.ueContentRoot = ROOT
+bible.technical.ueLayout = 'classic' // aşağıdaki yollar tür klasörlerine göre; düzenli düzen: ueLayout.live.test.ts
 
 type Info = Record<string, unknown> & { class: string }
 
@@ -234,6 +237,11 @@ describe.skipIf(!LIVE)('canlı içerik turu (geçici Unreal projesi)', () => {
       expect(inf[`${dest}/NS_${b}`]?.class).toBe('NiagaraSystem')
       // emitter MCP araç setiyle eklendi (aksi halde "Niagara emitter’ı kurulamadı" uyarısı)
       expect(r.logs.some((l) => /✓/.test(l) && /emitter|Emitter|renderer|Renderer/.test(l))).toBe(true)
+      if (UE_59) {
+        const ns = `${dest}/NS_${b}`
+        const d = await ueTool('NiagaraToolsets.NiagaraToolset_System', 'GetRendererData', { rendererRef: { system: { refPath: `${ns}.NS_${b}` }, emitterName: b, rendererIndex: 0 } })
+        expect(JSON.stringify(d)).toContain(`MI_${b}`)
+      }
     },
     10 * MIN
   )
@@ -381,7 +389,7 @@ print("OUT " + json.dumps({"ok": bool(ok), "level": w.get_path_name()}))`)
       const r = await applyEnvironment(region)
       console.log(`[env] ${JSON.stringify(r)}`)
       expect(r.errors).toEqual([])
-      expect(r.via).toBe('remote')
+      expect(r.via).toBe(MCP_ONLY ? 'mcp' : 'remote')
       const env = await py<Record<string, number>>(`import json, unreal
 out = {}
 for a in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():

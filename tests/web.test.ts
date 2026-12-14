@@ -13,7 +13,8 @@ import { currentCaller } from '../src/main/web/caller'
 import { emit } from '../src/main/web/hub'
 import { syncWebServer, webRunning, type Handler } from '../src/main/web/server'
 
-const tmp = path.join(os.tmpdir(), 'assetforge-test')
+// stubs/electron.ts ile aynı klasör
+const tmp = path.join(os.tmpdir(), `assetforge-test-${process.env.VITEST_POOL_ID ?? 0}`)
 const accessFile = path.join(tmp, 'web-access.json')
 
 function freshAccess(): void {

@@ -1,4 +1,4 @@
-<!-- source: a4ddd9a877 (guide/map-designer.md) -->
+<!-- source: 68cce8b1d6 (guide/map-designer.md) -->
 # Harita Masası
 
 **Harita Masası** (Tasarım ve Hikâye → Harita Masası) oyun haritasının kendisini tasarladığınız yerdir:
@@ -194,6 +194,9 @@ Ayrıca **hikâye yolunu** (başlangıçtan hikâye noktalarına sırayla, uçur
   `AF.POI.Unlocks`, `AF.POI.Order`, `AF.POI.Quest`, `AF.POI.Chapter` ve karakterin adıyla `AF.NPC`);
 - spline olarak **yollar** ve **hikâye yolu**;
 - oyun içi harita ekranınız için **dünya haritası dokusu** (`T_<Harita>_WorldMap`).
+
+Her harita için ayrı bir seviye kullanın. Haritalar seviyenin ortasına kurulur; bu yüzden AssetForge başka bir
+haritanın durduğu yere harita kurmaz. Yeni bir seviye açın (File → New Level → Empty Open World).
 
 Tekrar gönderince aynı Landscape güncellenir (çözünürlük değiştiyse yeniden kurulur), diğer aktörler
 yenilenir. Seviyenin kendisi kaydedilmez; önce bakıp geri alabilirsiniz.

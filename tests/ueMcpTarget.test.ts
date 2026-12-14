@@ -8,6 +8,10 @@ vi.mock('@modelcontextprotocol/sdk/client/index.js', () => ({
   Client: class {
     async connect(): Promise<void> {}
     async close(): Promise<void> {}
+    async ping(): Promise<void> {}
+    async listTools() {
+      return { tools: [{ name: 'call_tool' }, { name: 'describe_toolset' }, { name: 'list_toolsets' }] }
+    }
     async callTool(req: { name: string; arguments: Record<string, unknown> }) {
       const text = (t: string) => ({ content: [{ type: 'text', text: t }] })
       if (req.name === 'list_toolsets') return text('- PythonToolset: editor python\n- NiagaraToolset_System: niagara systems')

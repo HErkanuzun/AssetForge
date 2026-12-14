@@ -185,24 +185,52 @@ export async function execInUe(code: string, target?: string, timeoutMs = 10 * 6
 interface McpConn {
   url: string
   client: Client
-  python?: { toolset: string; tool: string; arg: string } | null
+  /** 5.9+: describe_toolset yerine describe_toolsets, Python çıktısı print yerine son ifadeden döner */
+  v59: boolean
+  python?: PythonTool | null
   /** MCP sunucusunun bağlı olduğu editörün projesi (hedef proje denetimi için, bir kez sorulur) */
   project?: string
-  /** describe_toolset çıktıları (araç arama için) */
-  described?: { name: string; text: string }[]
+  /** Araç seti açıklamaları (araç arama için) */
+  described?: Toolset[]
 }
+
+/** block: kod düz metin değil, 5.9'un { content, language } nesnesi olarak verilir */
+interface PythonTool {
+  toolset: string
+  tool: string
+  arg: string
+  block?: boolean
+}
+
+interface Toolset {
+  name: string
+  text: string
+  /** 5.9+: araçların kısa adları */
+  tools?: string[]
+}
+
 let mcpConn: McpConn | null = null
 
 async function ueMcp(): Promise<McpConn> {
   const url = getSettings().ueMcpUrl
   if (!url) throw new Error(L('Unreal MCP adresi ayarlı değil (Ayarlar → Unreal Engine)', 'The Unreal MCP address is not set (Settings → Unreal Engine)'))
-  if (mcpConn && mcpConn.url === url) return mcpConn
+  // Editör kapanıp açıldıysa eski oturum geçersizdir: yanıt yoksa yeniden bağlan
+  if (
+    mcpConn &&
+    mcpConn.url === url &&
+    (await mcpConn.client.ping({ timeout: 5000 }).then(
+      () => true,
+      () => false
+    ))
+  )
+    return mcpConn
   await mcpConn?.client.close().catch(() => undefined)
   mcpConn = null
   const client = new Client({ name: 'assetforge', version: '0.5.0' })
   const timer = new Promise<never>((_, rej) => setTimeout(() => rej(new Error(L('Unreal MCP sunucusu yanıt vermedi', 'The Unreal MCP server did not respond'))), 5000))
   await Promise.race([client.connect(new StreamableHTTPClientTransport(new URL(url))), timer])
-  mcpConn = { url, client }
+  const tools = (await client.listTools(undefined, { timeout: 15_000 })).tools.map((t) => t.name)
+  mcpConn = { url, client, v59: tools.includes('describe_toolsets') }
   return mcpConn
 }
 
@@ -260,10 +288,34 @@ export function findPythonTool(describe: string): { tool: string; arg: string } 
   return { tool: m[1], arg }
 }
 
+/** describe_toolsets (5.9+) çıktısı: { toolsets: { "<Ad>": { tools: [{ name: "<Ad>.<Araç>", description, inputSchema }] } } } */
+export function parseToolsets59(text: string): Toolset[] {
+  const d = JSON.parse(text) as { toolsets?: Record<string, { tools?: { name: string }[] }> }
+  return Object.entries(d.toolsets ?? {}).map(([name, s]) => ({ name, text: JSON.stringify(s), tools: (s.tools ?? []).map((t) => t.name.split('.').pop() ?? t.name) }))
+}
+
+/** 5.9+ Python aracı: execute_python, script: { content, language } */
+export function findPythonTool59(sets: Toolset[]): PythonTool | null {
+  for (const s of sets) {
+    const tool = s.tools?.find((t) => /^(execute|run|exec)_?python(_?(code|script))?$/i.test(t))
+    if (!tool) continue
+    const def = (JSON.parse(s.text) as { tools: { name: string; inputSchema?: { properties?: Record<string, { type?: string }> } }[] }).tools.find((t) => t.name.split('.').pop() === tool)
+    const [arg, schema] = Object.entries(def?.inputSchema?.properties ?? {}).find(([k]) => /^(script|code|python_code|command|source)$/.test(k)) ?? ['script', { type: 'object' }]
+    return { toolset: s.name, tool, arg, block: schema.type === 'object' }
+  }
+  return null
+}
+
 /** Tüm araç setlerinin açıklamalarını bir kez okur (Python/editör/araç geçenler önce) */
-async function describeAll(c: McpConn, stopWhen?: (text: string) => boolean): Promise<{ name: string; text: string }[]> {
+async function describeAll(c: McpConn, stopWhen?: (text: string) => boolean): Promise<Toolset[]> {
   if (c.described) return c.described
   const list = mcpText(await c.client.callTool({ name: 'list_toolsets', arguments: {} })).text
+  if (c.v59) {
+    const names = parseToolsets(list).map((s) => s.name)
+    const r = mcpText(await c.client.callTool({ name: 'describe_toolsets', arguments: { toolset_names: names, include_schemas: true } }, undefined, { timeout: 60_000 }))
+    if (r.isError) throw new Error(`describe_toolsets: ${r.text.slice(0, 600)}`)
+    return (c.described = parseToolsets59(r.text))
+  }
   const rank = (s: { name: string; desc: string }) => (/python|script|vehicle|editor/i.test(`${s.name} ${s.desc}`) ? 0 : 1)
   const out: { name: string; text: string }[] = []
   for (const s of parseToolsets(list).sort((a, b) => rank(a) - rank(b))) {
@@ -277,10 +329,14 @@ async function describeAll(c: McpConn, stopWhen?: (text: string) => boolean): Pr
 
 async function mcpPythonTool(c: McpConn): Promise<NonNullable<McpConn['python']>> {
   if (c.python) return c.python
-  for (const d of await describeAll(c, (t) => !!findPythonTool(t))) {
-    const f = findPythonTool(d.text)
-    if (f) return (c.python = { toolset: d.name, ...f })
-  }
+  if (c.v59) {
+    const f = findPythonTool59(await describeAll(c))
+    if (f) return (c.python = f)
+  } else
+    for (const d of await describeAll(c, (t) => !!findPythonTool(t))) {
+      const f = findPythonTool(d.text)
+      if (f) return (c.python = { toolset: d.name, ...f })
+    }
   c.python = null
   throw new Error(L('Unreal MCP sunucusunda Python çalıştıran bir araç yok (ör. ExecutePython)', 'The Unreal MCP server has no tool that runs Python (e.g. ExecutePython)'))
 }
@@ -289,7 +345,7 @@ async function mcpPythonTool(c: McpConn): Promise<NonNullable<McpConn['python']>
 export async function ueFindToolset(tool: string): Promise<string | null> {
   const c = await ueMcp()
   const re = new RegExp(`\\b${tool}\\b`)
-  for (const d of await describeAll(c)) if (re.test(d.text)) return d.name
+  for (const d of await describeAll(c)) if (d.tools ? d.tools.includes(tool) : re.test(d.text)) return d.name
   return null
 }
 
@@ -313,10 +369,23 @@ export function mcpSafeCode(code: string): string {
   ].join('\n')
 }
 
+/**
+ * 5.9+: print çıktısı araca dönmez (yalnız Output Log), betiğin son ifadesi döner. Betiğin kendi ad alanındaki print bir
+ * listeye yazar, liste son ifade olarak döner. Kod düz gider: Unreal onu çalıştırmadan önce denetler (import'lar yalnız
+ * en üstte, time.sleep yok) ve hatada satır numarası verir.
+ */
+export function mcpReturnCode(code: string): string {
+  return ['_af_out = []', 'def print(*a, sep=" ", end="\\n", **_):', '    _af_out.append(sep.join(str(x) for x in a) + end)', '', code, '', '"".join(_af_out)'].join('\n')
+}
+
+function pythonArgs(py: PythonTool, code: string): Record<string, unknown> {
+  return py.block ? { [py.arg]: { content: mcpReturnCode(code), language: 'Python' } } : { [py.arg]: mcpSafeCode(code) }
+}
+
 /** MCP sunucusunun editöründeki proje adı (bağlantı başına bir kez) */
 async function mcpProject(c: McpConn, py: NonNullable<McpConn['python']>): Promise<string> {
   if (c.project !== undefined) return c.project
-  const r = await callMcpTool(c, py.toolset, py.tool, { [py.arg]: mcpSafeCode('import unreal\nprint("AF_PROJECT=" + unreal.SystemLibrary.get_game_name())') }, 60_000)
+  const r = await callMcpTool(c, py.toolset, py.tool, pythonArgs(py, 'import unreal\nprint("AF_PROJECT=" + unreal.SystemLibrary.get_game_name())'), 60_000)
   const text = typeof r === 'string' ? r : JSON.stringify(r)
   c.project = /AF_PROJECT=([^\s"\\]+)/.exec(text)?.[1] ?? ''
   return c.project
@@ -332,7 +401,7 @@ export async function execInUeMcp(code: string, timeoutMs = 10 * 60 * 1000): Pro
     if (project.toLowerCase() !== want.toLowerCase()) throw notTarget(want, [project ? `${project} (MCP)` : 'MCP'])
   }
   try {
-    const r = await callMcpTool(c, py.toolset, py.tool, { [py.arg]: mcpSafeCode(code) }, timeoutMs)
+    const r = await callMcpTool(c, py.toolset, py.tool, pythonArgs(py, code), timeoutMs)
     const out = typeof r === 'string' ? r : String((r as { returnValue?: unknown }).returnValue ?? JSON.stringify(r))
     return { success: !/^Traceback|\nTraceback \(most recent/m.test(out), result: '', output: out.replace(/\r\n?/g, '\n').replace(/\n\n/g, '\n') }
   } catch (e) {
@@ -347,9 +416,14 @@ export async function runInUe(code: string, timeoutMs = 10 * 60 * 1000): Promise
   if (node) return { ...(await execInUe(code, node.nodeId, timeoutMs)), via: 'remote' }
   // Başka projelerin editörleri açık: MCP de muhtemelen onlardan birine bağlı, yine de proje adı denetlenir
   const want = ueTargetProject()
+  let connected = false
   try {
+    await ueMcp()
+    connected = true
     return { ...(await execInUeMcp(code, timeoutMs)), via: 'mcp' }
   } catch (e) {
+    // Editör yanıt verdiyse "açık değil" demek yanıltır: asıl nedeni söyle
+    if (connected) throw new Error(L(`Unreal açık, ama komut çalıştırılamadı: ${(e as Error).message}`, `Unreal is open, but the command could not run: ${(e as Error).message}`), { cause: e })
     if (want && nodes.length)
       throw notTarget(
         want,

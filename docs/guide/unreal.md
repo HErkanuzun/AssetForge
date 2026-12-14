@@ -15,8 +15,8 @@ With several editors open, set **Settings → Unreal Engine → Target project**
 Unreal** shows (for example `KirilmaProto`). Commands then go only to that editor, and AssetForge refuses to run
 them anywhere else, including over MCP.
 
-If Remote Execution cannot be reached, AssetForge can use Unreal's MCP server instead (address under
-Settings → Unreal Engine). Features built on Unreal's toolsets (UMG widgets, gameplay Blueprints) need those
+If Remote Execution cannot be reached, AssetForge uses Unreal's MCP server instead (address under
+Settings → Unreal Engine), on Unreal 5.8 and 5.9. If neither works, the message names the real cause. Features built on Unreal's toolsets (UMG widgets, gameplay Blueprints) need those
 toolsets enabled in your project (Edit → Plugins): Editor Toolset and UMG Toolset on Unreal 5.8, Editor Toolset
 and Blueprint Toolsets on Unreal 5.9.
 

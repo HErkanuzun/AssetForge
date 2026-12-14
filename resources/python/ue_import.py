@@ -14,9 +14,14 @@
 #             } ]
 # }
 
+# Import'lar yalnız en üstte: Unreal 5.9+ MCP'si işlev içinde import olan betiği çalıştırmaz
 import json
 import math
 import os
+import struct
+import tempfile
+import time
+import zlib
 
 import unreal
 
@@ -113,9 +118,6 @@ MEL = unreal.MaterialEditingLibrary
 
 def _png_bytes(rgb, size=4):
     """Küçük düz renkli PNG (yalnız standart kütüphane)"""
-    import struct
-    import zlib
-
     raw = b"".join(b"\x00" + bytes(rgb) * size for _ in range(size))
 
     def chunk(tag, data):
@@ -130,8 +132,6 @@ def forge_texture(name, rgb, role):
     path = dest + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.load_asset(path)
-    import tempfile
-
     f = os.path.join(tempfile.gettempdir(), name + ".png")
     with open(f, "wb") as fh:
         fh.write(_png_bytes(rgb))
@@ -561,7 +561,6 @@ def build_engine_metasound(dest, name, waves, bases, max_rpm=None):
     path = dest + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         # Kayıtlı MetaSound üzerine yazılamıyor: eskisini kenara al, yenisini aynı adla kur
-        import time
         old = "%s/_Old/%s_%d" % (dest, name, int(time.time()))
         if not unreal.EditorAssetLibrary.rename_asset(path, old):
             raise RuntimeError("eski MetaSound taşınamadı: " + path)
@@ -683,8 +682,6 @@ class _MsGraph:
     def save(self, dest, name):
         path = dest + "/" + name
         if unreal.EditorAssetLibrary.does_asset_exist(path):
-            import time
-
             old = "%s/_Old/%s_%d" % (dest, name, int(time.time()))
             if not unreal.EditorAssetLibrary.rename_asset(path, old):
                 raise RuntimeError("eski MetaSound taşınamadı: " + path)

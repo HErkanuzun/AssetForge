@@ -60,16 +60,21 @@ export async function buildNiagara(o: NiagaraSpec): Promise<string[]> {
   const ts = await ueFindToolset('AddEmitter')
   if (!ts) throw new Error(L('Unreal’da Niagara araç seti açık değil (Edit → Plugins → “Niagara Toolsets”)', 'The Niagara toolset is not enabled in Unreal (Edit → Plugins → “Niagara Toolsets”)'))
   const template = NIAGARA_TEMPLATE[o.behavior]
-  const topo = await callVariants(ts, 'AddEmitter', [
+  const added = await callVariants(ts, 'AddEmitter', [
     { system: { refPath: o.system }, templateEmitter: { refPath: template }, emitterName: o.emitterName },
     { system: o.system, templateEmitter: template, emitterName: o.emitterName }
   ])
+  const topo = field(added, 'returnValue') ?? added
   const emitterName = String(field(topo, 'emitterName') ?? o.emitterName)
   const rendererIndex = spriteRendererIndex(topo)
   const propertyValues = JSON.stringify({ Material: o.material })
+  const ref59 = { system: { refPath: o.system }, emitterName, rendererIndex }
   await callVariants(ts, 'SetRendererData', [
     { renderer: { system: o.system, emitterName, rendererIndex }, rendererData: { propertyValues } },
-    { renderer: { system: { refPath: o.system }, emitterName, rendererIndex }, rendererData: { propertyValues } }
+    { renderer: { system: { refPath: o.system }, emitterName, rendererIndex }, rendererData: { propertyValues } },
+    // Unreal 5.9: renderer → rendererRef
+    { rendererRef: ref59, rendererData: { propertyValues: JSON.stringify({ Material: { refPath: o.material } }) } },
+    { rendererRef: ref59, rendererData: { propertyValues } }
   ])
   const save = await runInUe(`import unreal\nunreal.EditorAssetLibrary.save_asset(${JSON.stringify(o.system.split('.')[0])}, only_if_is_dirty=False)\n`)
   const name = o.system.split('/').pop()?.split('.')[0] ?? o.system

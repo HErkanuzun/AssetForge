@@ -6,13 +6,15 @@
 # AssetForge bu dosyanın başına GP değişkenini ekler:
 #   GP = {"root": "/Game/AssetForge/Gameplay", "data_root": "/Game/AssetForge/Data", "only": [], "rebuild": false}
 
+import importlib
 import json
 
 import unreal
 
+# importlib: Unreal 5.9+ MCP'si en üst düzey dışındaki import satırlarını kabul etmez
 try:
-    from editor_toolset.toolsets.actor import ActorTools
-    from editor_toolset.toolsets.blueprint import BlueprintTools
+    ActorTools = importlib.import_module("editor_toolset.toolsets.actor").ActorTools
+    BlueprintTools = importlib.import_module("editor_toolset.toolsets.blueprint").BlueprintTools
 
     V59 = False
 except ImportError:  # Unreal 5.9+: Python araçları C++ araç setlerine taşındı, Blueprint dili değişti

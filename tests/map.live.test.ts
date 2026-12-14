@@ -3,6 +3,7 @@
 // Partition seviyesi açılır, Harita Masası'nda hazırlanmış bir harita gönderilir. Denetlenen: Landscape (16 bit yükseklik
 // ve boya katmanları, eksen yönü ve yükseklik ölçeği: noktaların altına ışın atılır), su, oynanış alanları, noktalar,
 // yollar, ikinci gönderimde aynı Landscape'in güncellenmesi. AF_MAP_KEEP=1: proje ve seviye kaydedilip bırakılır.
+// AF_UE_MCP_ONLY=1: yalnız Unreal MCP sunucusu üzerinden (helpers/ueSession.ts).
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -11,7 +12,7 @@ import type { Project, Region, WorldMap } from '../src/shared/types'
 import { newMap, PAINT_RES, toUe } from '../src/shared/worldMap'
 import { applyBrush, carveRivers, generateHeight, sampleHeight, type HeightGrid } from '../src/shared/mapRaster'
 import { helperStatus, saveMapRasters, sendMapToUe } from '../src/main/world/maps'
-import { closeTempEditor, MIN, openTempEditor, py, type UeSession } from './helpers/ueSession'
+import { closeTempEditor, MCP_ONLY, MIN, openTempEditor, py, type UeSession } from './helpers/ueSession'
 import { UE_59 } from './helpers/ueTemp'
 
 const LIVE = process.env.AF_MAP_LIVE === '1'
@@ -51,7 +52,10 @@ print("OUT " + json.dumps(out))`)
 describe.skipIf(!LIVE)('Harita Masası → Unreal (canlı)', () => {
   beforeAll(async () => {
     // 5.9+: Landscape motorun kendi Python desteğiyle kurulur; 5.8 için derlenmiş eklenti konmaz (açılışta derleme ister)
-    s = await openTempEditor(NAME, { prefix: 'AFMap-', prepare: (pdir) => (UE_59 ? undefined : copyDir(PLUGIN, path.join(pdir, 'Plugins', 'AssetForgeEditor'))) })
+    s = await openTempEditor(NAME, {
+      prefix: 'AFMap-',
+      prepare: (pdir) => (UE_59 ? undefined : copyDir(PLUGIN, path.join(pdir, 'Plugins', 'AssetForgeEditor')))
+    })
     dir = path.join(s.tmp, 'forge')
     fs.mkdirSync(dir, { recursive: true })
 
@@ -175,6 +179,7 @@ print("OUT " + json.dumps({"saved": bool(ok)}))`).catch((e) => console.log(`[map
       console.log('[map] notlar:', r.notes, 'hatalar:', r.errors)
       expect(r.errors).toEqual([])
       expect(r.helper).toBe(true)
+      expect(r.via).toBe(MCP_ONLY ? 'mcp' : 'remote')
       expect(r.landscape).toMatch(/Landscape/)
       expect(r.actors).toBeGreaterThan(5)
 
@@ -273,4 +278,16 @@ print("OUT " + json.dumps(n))`)
     },
     20 * MIN
   )
+
+  it('aynı seviyeye ikinci bir harita kurulmaz: üst üste binerdi', async () => {
+    const other = { ...map, id: 'map_other', name: 'Öteki' }
+    saveMapRasters(
+      dir,
+      other.id,
+      other.res,
+      Uint16Array.from(grid.h, (v) => Math.round(v * 65535)),
+      new Uint8Array(PAINT_RES * PAINT_RES)
+    )
+    await expect(sendMapToUe(dir, { ...project, maps: [map, other] }, other.id)).rejects.toThrow(/Kırık Vadi/)
+  })
 })

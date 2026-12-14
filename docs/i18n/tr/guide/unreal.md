@@ -1,4 +1,4 @@
-<!-- source: 2c0d66684e (guide/unreal.md) -->
+<!-- source: 55f1203a97 (guide/unreal.md) -->
 # Unreal Engine
 
 AssetForge **açık Unreal Editor**'ü Python ile yönetir. Projenize hiçbir eklenti kurulmaz ve `.uproject`
@@ -16,8 +16,8 @@ Birden çok editör açıksa **Ayarlar → Unreal Engine → Hedef proje**'yi **
 adına (örneğin `KirilmaProto`) ayarlayın. Komutlar o zaman yalnızca o editöre gider ve AssetForge, MCP üzerinden
 de dahil, onları başka bir yerde çalıştırmayı reddeder.
 
-Remote Execution'a ulaşılamazsa AssetForge bunun yerine Unreal'ın MCP sunucusunu kullanabilir (adresi Ayarlar →
-Unreal Engine altında). Unreal'ın araç setleri üzerine kurulu özellikler (UMG widget'ları, oynanış
+Remote Execution'a ulaşılamazsa AssetForge bunun yerine Unreal 5.8 ve 5.9'da Unreal'ın MCP sunucusunu kullanır
+(adresi Ayarlar → Unreal Engine altında). İkisi de çalışmazsa mesaj gerçek nedeni söyler. Unreal'ın araç setleri üzerine kurulu özellikler (UMG widget'ları, oynanış
 Blueprint'leri) bu araç setlerinin projenizde etkin olmasını gerektirir (Edit → Plugins): Unreal 5.8'de Editor
 Toolset ve UMG Toolset, Unreal 5.9'da Editor Toolset ve Blueprint Toolsets.
 

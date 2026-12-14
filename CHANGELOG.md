@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- **Unreal 5.9 through MCP:** AssetForge said "Unreal is not open" while it was open, and sent nothing. Unreal 5.9 changed how its MCP server lists tools, takes Python code and returns the output; AssetForge now speaks both the 5.8 and the 5.9 form. This affected projects where Python Remote Execution is off, which is the default.
+- **Map Table, large maps on Unreal 5.9:** maps of 2017 points and more could not be built in a World Partition level, because Unreal allows at most 16 components per side there. The Landscape now uses larger components. A 4033 map becomes 4065 points in such a level, at the same size in metres.
+- **Map Table:** on Unreal 5.9, a map sent after another one in the same session could come out flat.
+- **Map Table:** sending a map into a level that already holds another map is refused with an explanation, because both would be built in the same place.
+- **VFX on Unreal 5.9:** the Niagara effect gets its material again.
+- When Unreal answers but a command fails, the message says what went wrong instead of "not open".
+- AssetForge reconnects by itself after the editor is closed and opened again.
+
 ## [0.66.0] - 2026-12-14
 
 ### Added

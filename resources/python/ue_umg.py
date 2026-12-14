@@ -11,12 +11,14 @@
 # Var olan widget'a dokunulmaz (sizin düzenlemeleriniz korunur); UM["rebuild"] ile baştan kurulur.
 # AssetForge bu dosyanın başına UM değişkenini ekler (src/shared/umg.ts → umgPlan), "out": sonuç JSON dosyası.
 
+import importlib
 import json
 
 import unreal
 
+# importlib: Unreal 5.9+ MCP'si en üst düzey dışındaki import satırlarını kabul etmez
 try:
-    from editor_toolset.toolsets.blueprint import BlueprintTools as BT
+    BT = importlib.import_module("editor_toolset.toolsets.blueprint").BlueprintTools
 
     V59 = False
 except ImportError:  # Unreal 5.9+: UMG Toolset kaldırıldı, Python Blueprint araçları C++ araç setlerine taşındı

@@ -194,6 +194,9 @@ The **Unreal** tab builds the map in the level that is open in the editor:
 - **roads** and the **story route** as splines;
 - a **world map texture** (`T_<Map>_WorldMap`) for your in-game map screen.
 
+Use one level per map. Maps are built around the centre of the level, so AssetForge refuses to build a map where
+another one already is: open a new level for it (File → New Level → Empty Open World).
+
 Sending again updates the same Landscape (or rebuilds it if the resolution changed) and replaces the other
 actors. The level itself is not saved, so you can look first and undo.
 

@@ -514,9 +514,46 @@ export interface MapUeResult {
   via: 'remote' | 'mcp'
 }
 
+/**
+ * Açık seviyede bu haritanın yerine kurulmuş başka haritalar (AF.Map=<id>). Haritalar sıfır noktasına kurulur: ikisi aynı
+ * seviyede üst üste biner. Kenara taşınmış bir harita sayılmaz.
+ */
+async function otherMapsInLevel(id: string, sizeCm: number): Promise<{ level: string; ids: string[] }> {
+  const r = await runInUe(
+    [
+      'import json, unreal',
+      `half = ${Math.round(sizeCm / 2)}`,
+      'ids = set()',
+      'for a in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():',
+      '    t = [str(x)[7:] for x in a.tags if str(x).startswith("AF.Map=")]',
+      '    if t:',
+      '        p = a.get_actor_location()',
+      '        if abs(p.x) <= half and abs(p.y) <= half:',
+      '            ids.add(t[0])',
+      'w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()',
+      'print("FORGE_RESULT " + json.dumps({"level": w.get_name() if w else "", "ids": sorted(ids)}))'
+    ].join('\n'),
+    2 * 60 * 1000
+  )
+  const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
+  if (!line) throw new Error(r.result || L('Unreal yanıt vermedi', 'Unreal did not answer'))
+  const d = JSON.parse(line.slice(13)) as { level: string; ids: string[] }
+  return { level: d.level, ids: d.ids.filter((x) => x !== id) }
+}
+
 /** Haritayı açık Unreal seviyesine kurar (seviyeyi kaydetmez; asset'ler kaydedilir) */
 export async function sendMapToUe(dir: string, project: Project, id: string, o: MapUeOptions = {}): Promise<MapUeResult> {
   const ex = exportMap(dir, project, id, o)
+  const other = await otherMapsInLevel(id, ex.plan.sizeCm)
+  if (other.ids.length) {
+    const names = other.ids.map((x) => project.maps?.find((m) => m.id === x)?.name ?? x).join(', ')
+    throw new Error(
+      L(
+        `Açık seviyede (${other.level}) zaten başka bir harita var: ${names}. Haritalar aynı yere kurulur ve üst üste biner; hiçbir şey değiştirilmedi. Bu harita için Unreal'da yeni bir seviye açın (File → New Level → Empty Open World), sonra yeniden gönderin.`,
+        `The open level (${other.level}) already holds another map: ${names}. Maps are built in the same place and would overlap; nothing was changed. Open a new level for this map in Unreal (File → New Level → Empty Open World), then send again.`
+      )
+    )
+  }
   const b64 = Buffer.from(JSON.stringify(ex.plan), 'utf8').toString('base64')
   const script = `import base64, json\nMP = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_map.py'), 'utf8')
   const r = await runInUe(script, 30 * 60 * 1000)

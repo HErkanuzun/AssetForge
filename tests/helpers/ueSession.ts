@@ -60,8 +60,12 @@ export interface SessionOptions extends TempProjectOptions {
   prepare?: (projectDir: string) => void
 }
 
+/** AF_UE_MCP_ONLY=1: Remote Execution kapalı, her şey Unreal MCP sunucusu üzerinden gider (yeni projelerdeki durum) */
+export const MCP_ONLY = process.env.AF_UE_MCP_ONLY === '1'
+
 /** Geçici projeyi kurar, editörü açar ve hazır olmasını bekler */
-export async function openTempEditor(name: string, o: SessionOptions): Promise<UeSession> {
+export async function openTempEditor(name: string, opts: SessionOptions): Promise<UeSession> {
+  const o: SessionOptions = MCP_ONLY ? { ...opts, remote: false, mcpPort: opts.mcpPort ?? 8132 } : opts
   const plugins = [...(o.plugins ?? []), ...(o.mcpPort ? ['ModelContextProtocol'] : [])]
   const mcpUrl = o.mcpPort ? `http://127.0.0.1:${o.mcpPort}/mcp` : ''
   // test ayarları geçici klasörde; MCP yalnız bu editörün portuna gider (yoksa hiç kullanılmaz)
@@ -75,10 +79,11 @@ export async function openTempEditor(name: string, o: SessionOptions): Promise<U
   console.log(`[ue] editör açılıyor: ${uproject} (pid ${proc.pid})`)
   const s: UeSession = { name, tmp, uproject, proc, log: logReader(editorLog(uproject)), mcpUrl }
   await waitFor(
-    'editör Remote Execution',
+    o.remote === false ? 'editör MCP' : 'editör Remote Execution',
     25 * MIN,
     async () => {
       if (proc.exitCode !== null) throw new StopWait(`editör kapandı (kod ${proc.exitCode})`)
+      if (o.remote === false) return (await runInUe('print("AF_READY")', 30_000)).output.includes('AF_READY')
       return (await discoverUe(1200)).some((n) => n.projectName === name)
     },
     3000

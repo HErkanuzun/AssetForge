@@ -82,6 +82,8 @@ export interface TempProjectOptions {
   gameDefaultMap?: string
   /** Ek eklentiler (ör. ModelContextProtocol, NiagaraToolsets) */
   plugins?: string[]
+  /** false: Python Remote Execution kapalı (yeni projelerin varsayılanı); Unreal'a yalnız MCP ile ulaşılır */
+  remote?: boolean
 }
 
 /** dir/<name>/<name>.uproject yazar ve yolunu döndürür */
@@ -95,7 +97,7 @@ export function writeTempProject(dir: string, name: string, o: TempProjectOption
   const map = (p: string) => `${p}.${p.split('/').pop()}`
   const engine = [
     '[/Script/PythonScriptPlugin.PythonScriptPluginSettings]',
-    'bRemoteExecution=True',
+    `bRemoteExecution=${o.remote === false ? 'False' : 'True'}`,
     '',
     '[/Script/EngineSettings.GameMapsSettings]',
     // Hafif bir şablon harita: açılışta kaydedilmemiş "Untitled" seviye olmasın

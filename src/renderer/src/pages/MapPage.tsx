@@ -2036,7 +2036,7 @@ export default function MapPage() {
               <div className={`map-helper ${helper?.loaded || helper?.native ? 'ok' : 'warn'}`}>
                 <b>AssetForge Editor Helper</b>
                 {helperErr ? (
-                  <span>{L('Unreal açık değil ya da yanıt vermiyor.', 'Unreal is not open or not answering.')}</span>
+                  <span>{helperErr}</span>
                 ) : !helper ? (
                   <span>{L('Bakılıyor…', 'Checking…')}</span>
                 ) : helper.loaded ? (

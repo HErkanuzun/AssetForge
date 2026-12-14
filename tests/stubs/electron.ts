@@ -3,7 +3,8 @@
 import os from 'node:os'
 import path from 'node:path'
 
-const tmp = path.join(os.tmpdir(), 'assetforge-test')
+// paralel çalışan test dosyaları aynı settings.json dosyasına yazmasın: her işçinin kendi klasörü
+const tmp = path.join(os.tmpdir(), `assetforge-test-${process.env.VITEST_POOL_ID ?? 0}`)
 
 export const app = {
   getPath: (_name: string) => tmp,

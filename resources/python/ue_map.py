@@ -307,16 +307,45 @@ class NativeLandscape:
         except Exception:  # noqa: BLE001
             return land
 
+    @staticmethod
+    def layouts(res):
+        """Denenecek (bileşen, bölüm, kare) düzenleri. World Partition'da motor eksen başına en çok 16 bileşen kurar
+        (daha büyüğü Landscape bölgeleri ister, betik API'si desteklemez): 2017 için 16 x 2 x 63 tam oturur; 4033 tam
+        oturmaz, 16 x 2 x 127 = 4065'e yeniden örneklenir. World Partition olmayan seviyede 4033 de tam kurulur."""
+        n = (res - 1) // 63
+        if n <= 16 or n % 2:
+            return [(n, 1, 63)]
+        return [(n // 2, 2, 63)] + ([(16, 2, 127)] if n > 32 else [])
+
+    @staticmethod
+    def layout_res(layout):
+        return layout[0] * layout[1] * layout[2] + 1
+
+    def same_resolution(self, land, res):
+        r = self.get_landscape_resolution(land)
+        return int(r.x) == int(r.y) and int(r.x) in [self.layout_res(x) for x in self.layouts(res)]
+
+    def refresh(self, land):
+        """Birleşik yüzeyi ve çarpışmayı hemen, baştan hesaplar. Motor bunu yoksa sonraki karelerde parça parça yapar;
+        aynı oturumda ikinci bir büyük arazi kurulunca bazı bileşenler eski (düz) yüksekliğinde kalabiliyor."""
+        try:
+            self._actor(land).force_layers_full_update()
+        except Exception as e:  # noqa: BLE001
+            note("Landscape yenilenemedi: %s" % e)
+
+    def _resample(self, land):
+        return int(self.get_landscape_resolution(land).x) != int(P["landscape"]["resolution"])
+
     def update_landscape_heights(self, land, heightmap):
         try:
-            self.ss.import_heightmap_from_file(self._actor(land), self.EDIT, heightmap, False, False)
+            self.ss.import_heightmap_from_file(self._actor(land), self.EDIT, heightmap, self._resample(land), False)
             return ""
         except Exception as e:  # noqa: BLE001
             return str(e)
 
     def update_landscape_layer(self, land, name, weightmap):
         try:
-            self.ss.import_weightmap_from_file(self._actor(land), self.EDIT, name, weightmap, False, False)
+            self.ss.import_weightmap_from_file(self._actor(land), self.EDIT, name, weightmap, self._resample(land), False)
             return ""
         except Exception as e:  # noqa: BLE001
             return str(e)
@@ -338,16 +367,26 @@ class NativeLandscape:
     def create_landscape_from_files(self, heightmap, center, scale, mat, names, files, folder, label, grid):
         """(Landscape, hata) — eklentinin CreateLandscapeFromFiles'ı gibi. Çözünürlük 63·n+1 olmalı (AssetForge böyle yazar)."""
         res = int(P["landscape"]["resolution"])
-        quads = res - 1
-        if quads % 63:
+        if (res - 1) % 63:
             return None, "çözünürlük 63·n+1 değil (%d)" % res
-        n = quads // 63
-        try:
-            land = self.ss.create_landscape(center, unreal.Rotator(0.0, 0.0, 0.0), scale, unreal.IntPoint(n, n), 1, 63, mat, int(grid or 2))
-        except Exception as e:  # noqa: BLE001
-            return None, str(e)
+        land, err = None, ""
+        for layout in self.layouts(res):
+            n, sections, quads = layout
+            # kare boyu: arazinin kenarı aynı kalsın
+            k = float(res - 1) / (self.layout_res(layout) - 1)
+            s = unreal.Vector(scale.x * k, scale.y * k, scale.z)
+            try:
+                land = self.ss.create_landscape(center, unreal.Rotator(0.0, 0.0, 0.0), s, unreal.IntPoint(n, n), sections, quads, mat, max(1, int(grid or 2) // sections))
+            except Exception as e:  # noqa: BLE001
+                err = str(e)
+                continue
+            if land is not None:
+                break
         if land is None:
-            return None, "Landscape oluşturulamadı"
+            return None, err or "Landscape oluşturulamadı"
+        resample = self._resample(land)
+        if resample:
+            note("World Partition sınırı: Landscape %d² kuruldu, harita yeniden örneklendi" % int(self.get_landscape_resolution(land).x))
         try:
             have = [str(x) for x in land.get_target_layer_names()]
             for name in names:
@@ -356,10 +395,11 @@ class NativeLandscape:
                     land.set_target_layer_info(name, info)
                 else:
                     land.add_target_layer(name, info)
-            self.ss.import_heightmap_from_file(land, self.EDIT, heightmap, False, False)
+            self.ss.import_heightmap_from_file(land, self.EDIT, heightmap, resample, False)
             for name, f in zip(names, files, strict=True):
                 if f:
-                    self.ss.import_weightmap_from_file(land, self.EDIT, name, f, False, False)
+                    self.ss.import_weightmap_from_file(land, self.EDIT, name, f, resample, False)
+            self.refresh(land)
         except Exception as e:  # noqa: BLE001
             try:
                 self.ss.delete_landscape(land)
@@ -385,8 +425,11 @@ def do_landscape():
     names = [unreal.Name(x["name"]) for x in L["layers"]]
     files = [x["file"] for x in L["layers"]]
     if old_landscape is not None:
-        res = lib.get_landscape_resolution(old_landscape)
-        same = int(res.x) == int(L["resolution"]) and int(res.y) == int(L["resolution"])
+        if isinstance(lib, NativeLandscape):
+            same = lib.same_resolution(old_landscape, int(L["resolution"]))
+        else:
+            res = lib.get_landscape_resolution(old_landscape)
+            same = int(res.x) == int(L["resolution"]) and int(res.y) == int(L["resolution"])
         ok = False
         if same:
             # eklenti işlevleri hata metni döndürür ("" = başarılı)
@@ -406,6 +449,8 @@ def do_landscape():
                 old_landscape.editor_set_landscape_material(mat)
             except Exception:  # noqa: BLE001
                 old_landscape.set_editor_property("landscape_material", mat)
+            if isinstance(lib, NativeLandscape):
+                lib.refresh(old_landscape)
             result["landscape"] = old_landscape.get_actor_label()
             note("Landscape güncellendi")
             return
