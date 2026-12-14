@@ -45,7 +45,9 @@ in a space game.
 5. Arrange the **biomes** on the climate table: right is hot, up is wet. Drag a dot to give a biome a
    different climate; a larger patch on the table takes more of the land. Rename, remove or add biomes
    (up to 12). The first biome is the starting area.
-6. **Create as a new map**. Your other maps are not touched.
+6. Choose **what fills the sea**: water, ice, lava, acid, liquid metal or cloud. It colours the sea, the lakes
+   and the rivers on the map.
+7. **Create as a new map**. Your other maps are not touched.
 
 Every biome has its own landform, not only its own colour: meadows roll gently, canyons cut a high plateau,
 stone pillars stand in hundreds, dunes line up with the wind, volcanoes have craters, glaciers have
@@ -135,6 +137,8 @@ The lower half of the **Story** tab brings in the story you wrote elsewhere: the
 [Game Design](game.md#game-design), the chapters from the [Story Room](story.md), and the quests, quest givers and
 dialogue speakers from [Game Data](game.md#game-data). It lists which chapters, characters and quests are on
 the map and which are not. **Place** puts a missing one: click the map where it happens.
+If your project has several maps, something already placed on another map shows that map's name and does not
+count as missing.
 
 To place them all at once:
 

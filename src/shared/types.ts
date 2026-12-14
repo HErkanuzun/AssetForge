@@ -1029,6 +1029,9 @@ export interface WorldMap {
 
 export type PlanetType = 'living' | 'ocean' | 'desert' | 'ice' | 'crystal' | 'volcanic' | 'barren' | 'heavy'
 
+/** Denizini dolduran şey (shared/planetModel.ts → PLANET_LIQUIDS) */
+export type PlanetLiquid = 'water' | 'ice' | 'lava' | 'acid' | 'metal' | 'cloud'
+
 /** Arazi kalıbı: biyomun yeryüzü biçimi (shared/planetModel.ts → PLANET_FORMS) */
 export type PlanetForm =
   | 'meadow'
@@ -1096,6 +1099,8 @@ export interface PlanetRecipe {
   /** Karadaki biyomlar; ilki başlangıç biyomudur */
   biomes: PlanetBiome[]
   sea?: { form: PlanetForm; name: string }
+  /** Deniz, göl ve nehirdeki sıvı; yoksa su */
+  liquid?: PlanetLiquid
 }
 
 // ---------------------------------------------------------------------------

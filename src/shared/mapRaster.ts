@@ -684,11 +684,21 @@ export interface ViewInput {
   tintOf?: (value: number) => [number, number, number] | undefined
   /** Yüksek zirvelere kendiliğinden kar (varsayılan açık; karsız gezegenlerde kapalı) */
   snowcaps?: boolean
+  /** Su yerine başka bir sıvı (gezegenin denizi): sığ, derin, kıyı çizgisi ve kıyı zemini renkleri */
+  liquid?: LiquidLook
   /** Çıktı kenarı (piksel) */
   size: number
   mode: ViewMode
   /** Eş yükselti eğrisi aralığı (m; 0 = yok) */
   contourM?: number
+}
+
+type Rgb = [number, number, number]
+export interface LiquidLook {
+  shallow: Rgb
+  deep: Rgb
+  edge: Rgb
+  shore: Rgb
 }
 
 export interface ViewDetail {
@@ -781,6 +791,20 @@ export function renderView(v: ViewInput): Uint8ClampedArray {
   const step = v.contourM && v.contourM > 0 ? v.contourM / map.heightM : 0
   const snowK = v.snowcaps === false ? 0 : sstep(350, 1400, map.heightM)
   const terrain = v.mode === 'terrain'
+  const liq = v.liquid
+  const waterLut = liq
+    ? lut(
+        [
+          [0, liq.shallow],
+          [14, liq.deep],
+          [40, liq.deep.map((c) => c * 0.82) as Rgb]
+        ],
+        40,
+        161
+      )
+    : WATER_LUT
+  const edge = liq?.edge ?? [236, 244, 244]
+  const shore = liq?.shore ?? [214, 198, 152]
   const tinted = v.mode === 'terrain' || v.mode === 'regions'
   const regionMix = v.mode === 'regions' ? 0.85 : 0.55
   // boya değeri → renk ve karışım payı
@@ -872,7 +896,7 @@ export function renderView(v: ViewInput): Uint8ClampedArray {
         }
         if (terrain) {
           const slope = (Math.atan(Math.sqrt(nx * nx + ny * ny)) * 180) / Math.PI
-          if (wet && wd <= 0.05) {
+          if (wet && !liq && wd <= 0.05) {
             const m = (wet[i00] * w00 + wet[i10] * w10 + wet[i01] * w01 + wet[i11] * w11) * 0.45 * (1 - sstep(0.4, 0.8, t))
             r += (66 - r) * m
             gg += (112 - gg) * m
@@ -892,9 +916,9 @@ export function renderView(v: ViewInput): Uint8ClampedArray {
           }
           if (sea01 !== undefined && wd <= 0.05) {
             const sa = (1 - sstep(0.6, 3, (h - sea01) * map.heightM)) * (1 - sstep(14, 26, slope))
-            r += (214 - r) * sa
-            gg += (198 - gg) * sa
-            b += (152 - b) * sa
+            r += (shore[0] - r) * sa
+            gg += (shore[1] - gg) * sa
+            b += (shore[2] - b) * sa
           }
         }
       }
@@ -918,15 +942,15 @@ export function renderView(v: ViewInput): Uint8ClampedArray {
           // sığ suda dip görünür; derinleştikçe su rengi
           const a = 0.5 + 0.5 * sstep(0, 5, wd)
           const sun = (0.9 + 0.1 * shade) * a
-          r = r * (1 - a) + WATER_LUT[wi] * sun
-          gg = gg * (1 - a) + WATER_LUT[wi + 1] * sun
-          b = b * (1 - a) + WATER_LUT[wi + 2] * sun
+          r = r * (1 - a) + waterLut[wi] * sun
+          gg = gg * (1 - a) + waterLut[wi + 1] * sun
+          b = b * (1 - a) + waterLut[wi + 2] * sun
           // kıyı köpüğü
           const foam = (1 - sstep(0.06, 0.45, wd)) * 0.55
           if (foam > 0) {
-            r += (236 - r) * foam
-            gg += (244 - gg) * foam
-            b += (244 - b) * foam
+            r += (edge[0] - r) * foam
+            gg += (edge[1] - gg) * foam
+            b += (edge[2] - b) * foam
           }
         }
       } else if (step) {
@@ -1533,12 +1557,14 @@ export function analyzeMap(m: WorldMap, g: HeightGrid, water: Float32Array | nul
     const wd = water ? water[i] : 0
     if (wd > DEEP_WATER_M)
       issues.push({
-        level: 'warn',
+        // deniz bölgesi olan gezegende batık ya da dip yeri olağandır
+        level: m.planet?.sea ? 'info' : 'warn',
         text: L(`“${p.name || POI_KINDS[p.kind].label}” ${wd.toFixed(1)} m su altında.`, `“${p.name || POI_KINDS[p.kind].label}” is ${wd.toFixed(1)} m under water.`),
         at: p,
         ref: p.id
       })
-    else if (!nav.walk[i])
+    // mağara ağzı yamaçta, seyir noktası doruktadır: onlar dik olabilir (hikâye yeri iseler yolları aşağıda denetlenir)
+    else if (!nav.walk[i] && p.kind !== 'dungeon' && p.kind !== 'vista')
       issues.push({ level: 'warn', text: L(`“${p.name || POI_KINDS[p.kind].label}” çok dik bir yamaçta.`, `“${p.name || POI_KINDS[p.kind].label}” is on a very steep slope.`), at: p, ref: p.id })
     if (p.kind === 'breaking' && !p.unlocks)
       issues.push({ level: 'warn', text: L(`Kırılma noktası “${p.name || '?'}” hiçbir aşamayı açmıyor.`, `Breaking point “${p.name || '?'}” opens no stage.`), at: p, ref: p.id })

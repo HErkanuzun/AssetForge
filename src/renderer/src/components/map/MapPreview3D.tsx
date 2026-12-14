@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { WorldMap } from '../../../../shared/types'
+import { planetLiquid } from '../../../../shared/planetModel'
 import { POI_KINDS } from '../../../../shared/worldMap'
 import { downsample, lakeCells, sampleHeight, type HeightGrid } from '../../../../shared/mapRaster'
 import { makeRenderer, NoWebGL } from '../webgl'
@@ -81,6 +82,9 @@ export function MapPreview3D(props: { map: WorldMap; grid: HeightGrid; image: HT
           tex.needsUpdate = true
         }
         sea.visible = map.seaM !== undefined
+        const liquid = planetLiquid(map.planet)?.deep
+        sea.material.color.setStyle(liquid ? `rgb(${liquid.join(',')})` : '#1c4a5c')
+        sea.material.opacity = liquid ? 0.9 : 0.72
         sea.position.y = ((map.seaM ?? 0) / map.sizeM) * 1
         pins.clear()
         for (const p of map.pois) {

@@ -1,4 +1,4 @@
-<!-- source: bf0964b231 (guide/map-designer.md) -->
+<!-- source: a4ddd9a877 (guide/map-designer.md) -->
 # Harita Masası
 
 **Harita Masası** (Tasarım ve Hikâye → Harita Masası) oyun haritasının kendisini tasarladığınız yerdir:
@@ -46,7 +46,9 @@ oyununda her gezegene ayrı bir harita yapmak için kullanın.
 5. **Biyomları** iklim tablosunda dizin: sağ sıcak, yukarı nemli. Bir biyomun iklimini değiştirmek için
    noktasını sürükleyin; tabloda büyük yer tutan biyom karada da çok yer tutar. Biyomları yeniden
    adlandırın, çıkarın ya da ekleyin (en çok 12). İlk biyom başlangıç bölgesidir.
-6. **Yeni harita olarak oluştur**. Öteki haritalarınıza dokunulmaz.
+6. **Denizi ne dolduruyor?** seçin: su, buz, lav, asit, sıvı metal ya da bulut. Haritada denizin, göllerin ve
+   nehirlerin rengi buna göre çizilir.
+7. **Yeni harita olarak oluştur**. Öteki haritalarınıza dokunulmaz.
 
 Her biyomun yalnız rengi değil, yeryüzü biçimi de farklıdır: çayırlar yumuşak dalgalanır, kanyonlar yüksek
 bir düzlüğü keser, taş sütunlar yüzlercesiyle dikilir, kumullar rüzgâra göre dizilir, volkanların tepesi
@@ -136,6 +138,8 @@ aşamaların noktaları soluk görünür.
 perdeler ve karakterler, [Hikâye Odası](story.md)'ndaki bölümler, [Oyun Verisi](game.md#game-data)'ndeki
 görevler, görev verenler ve diyalog konuşmacıları. Hangi bölüm, karakter ve görevin haritada olduğunu,
 hangisinin olmadığını listeler. **Koy** eksik olanı yerleştirir: geçtiği yere tıklayın.
+Projenizde birden çok harita varsa başka bir haritaya yerleştirilmiş olan, o haritanın adını gösterir ve
+eksik sayılmaz.
 
 Hepsini birden yerleştirmek için:
 

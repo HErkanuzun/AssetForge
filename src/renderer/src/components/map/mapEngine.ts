@@ -2,7 +2,7 @@
 // Harita Masası çizim motoru: tam çözünürlüklü yükseklik ızgarası + bölge boyası, fırça darbeleri, geri al / yinele,
 // ekran görüntüsü (≤1025² çalışma ızgarasında nehir + su + kabartma) ve denetim ızgarası (≈161²).
 import type { Region, WorldMap } from '../../../../shared/types'
-import { planetSnow } from '../../../../shared/planetModel'
+import { planetLiquid, planetSnow } from '../../../../shared/planetModel'
 import { PAINT_RES } from '../../../../shared/worldMap'
 import {
   applyBrush,
@@ -198,6 +198,7 @@ export class MapSession {
       biomeOf: (i) => regionOf(i)?.biome,
       tintOf: (i) => regionOf(i)?.color,
       snowcaps: planetSnow(map.planet),
+      liquid: planetLiquid(map.planet),
       size,
       mode,
       contourM

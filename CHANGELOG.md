@@ -10,11 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Eight types: living, ocean, desert, ice, crystal, volcanic, airless moon and heavy world. The same recipe and seed always give the same world.
   - Every biome has its own landform, such as canyons, stone pillars, tilted plates, dunes, volcanoes, craters, crystal valleys, snowy peaks and glacier fields.
   - Arrange the biomes on a climate table, and choose a sun that rises and sets or one that never moves, with a live preview.
+  - The sea can be water, ice, lava, acid, liquid metal or a cloud sea.
   - The biomes become regions in World with their own colours. Landing site, landmarks, resources, the highest peak and the caves are placed as points.
   - Gravity, day length and danger are kept with the map and exported with it.
 
 ### Changed
 - A region can have its own colour on the map.
+- **Map Table, story:** in a project with several maps, a chapter, character or quest placed on another map no longer counts as missing; the list shows which map it is on.
+- Cave entrances and lookouts may stand on steep ground without a warning.
 
 ### Fixed
 - **Map Table, 3D view:** the land is grey instead of black for the moment before its colours are ready.

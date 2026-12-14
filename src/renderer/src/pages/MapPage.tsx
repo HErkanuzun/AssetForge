@@ -391,7 +391,7 @@ export default function MapPage() {
   const gameData = project?.gameData
   const world = project?.world
   const src = useMemo(() => storySource({ design, storyRoom, gameData, world }), [design, storyRoom, gameData, world])
-  const coverage = useMemo(() => (map ? storyCoverage(map, src) : null), [map, src])
+  const coverage = useMemo(() => (map ? storyCoverage(map, src, maps) : null), [map, src, maps])
   // oynatırken kamera işaretçiyi yumuşakça izler
   const follow = useCallback((p: MapPoint) => {
     const vp = viewport.current?.getBoundingClientRect()

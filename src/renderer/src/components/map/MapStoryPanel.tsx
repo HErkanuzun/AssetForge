@@ -41,9 +41,9 @@ export function MapStoryPanel(props: {
   const [open, setOpen] = useState({ chapters: true, npcs: true, quests: false })
   const empty = !src.acts.length && !src.chapters.length && !src.npcs.length && !src.quests.length
   const unlinkedActs = src.acts.length > 0 && src.acts.some((a) => !map.stages.some((s) => s.actId === a.id))
-  const placedCh = coverage.chapters.filter((c) => c.poi).length
-  const placedNpc = coverage.npcs.filter((c) => c.poi).length
-  const placedQ = coverage.quests.filter((c) => c.poi).length
+  const placedCh = coverage.chapters.filter((c) => c.poi || c.on !== undefined).length
+  const placedNpc = coverage.npcs.filter((c) => c.poi || c.on !== undefined).length
+  const placedQ = coverage.quests.filter((c) => c.poi || c.on !== undefined).length
   // bölümün aşaması: perdelere eşit bölünür (yerleştirirken öneri)
   const chapterStage = (i: number) => Math.min(map.stages.length - 1, Math.floor((i * map.stages.length) / Math.max(1, src.chapters.length)))
 
@@ -130,6 +130,11 @@ export function MapStoryPanel(props: {
                 <span className="grow" title={c.chapter.summary}>
                   {c.chapter.title}
                 </span>
+                {c.on !== undefined && (
+                  <span className="muted small" title={L('Projenin başka bir haritasında yeri var', 'Already placed on another map of this project')}>
+                    {c.on}
+                  </span>
+                )}
                 {c.poi ? (
                   <button className="btn ghost small" onClick={() => props.onSelect(c.poi!.id)} title={L('Haritada göster', 'Show on the map')}>
                     {map.stages[stageIndex(map, c.poi.stage)]?.name ?? ''} <Icon name="search" size={11} />
@@ -165,6 +170,11 @@ export function MapStoryPanel(props: {
                 <span className="grow" title={c.npc.role}>
                   {c.npc.name} <span className="muted small">{c.npc.role}</span>
                 </span>
+                {c.on !== undefined && (
+                  <span className="muted small" title={L('Projenin başka bir haritasında yeri var', 'Already placed on another map of this project')}>
+                    {c.on}
+                  </span>
+                )}
                 {c.poi ? (
                   <button className="btn ghost small" onClick={() => props.onSelect(c.poi!.id)}>
                     <Icon name="search" size={11} />
@@ -197,6 +207,11 @@ export function MapStoryPanel(props: {
                   {c.quest.title}
                   {c.quest.giver && <span className="muted small"> · {c.quest.giver}</span>}
                 </span>
+                {c.on !== undefined && (
+                  <span className="muted small" title={L('Projenin başka bir haritasında yeri var', 'Already placed on another map of this project')}>
+                    {c.on}
+                  </span>
+                )}
                 {c.poi ? (
                   <button className="btn ghost small" onClick={() => props.onSelect(c.poi!.id)}>
                     <Icon name="search" size={11} />

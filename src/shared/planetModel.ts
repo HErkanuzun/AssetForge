@@ -2,7 +2,8 @@
 // Gezegen üretici — model: arazi kalıpları, gezegen türleri (hazır tarifler), tarif doğrulama. Üretimin kendisi shared/planet.ts'te.
 // Biyomun iklimdeki yeri 0-1 arasıdır ve karadaki sıralamaya göredir: temp 0 = karanın en soğuk yeri, 1 = en sıcak yeri;
 // wet 0 = en kuru, 1 = en nemli. Böylece her tohumda her biyoma yer kalır.
-import type { BiomeType, PlanetBiome, PlanetForm, PlanetRecipe, PlanetType } from './types'
+import type { LiquidLook } from './mapRaster'
+import type { BiomeType, PlanetBiome, PlanetForm, PlanetLiquid, PlanetRecipe, PlanetType } from './types'
 import { L } from './i18n'
 
 export interface PlanetFormInfo {
@@ -51,6 +52,21 @@ export const PLANET_FORMS: Record<PlanetForm, PlanetFormInfo> = {
 }
 
 export const PLANET_FORM_ORDER = Object.keys(PLANET_FORMS) as PlanetForm[]
+
+/** Denizi, gölü ve nehri dolduran sıvılar; su, haritanın kendi renklerini kullanır */
+export const PLANET_LIQUIDS: Record<PlanetLiquid, { label: string; look?: LiquidLook }> = {
+  water: { label: L('Su', 'Water') },
+  ice: { label: L('Donmuş deniz', 'Frozen sea'), look: { shallow: [196, 222, 232], deep: [112, 156, 186], edge: [240, 248, 252], shore: [214, 226, 234] } },
+  lava: { label: L('Lav', 'Lava'), look: { shallow: [255, 176, 64], deep: [206, 62, 22], edge: [86, 40, 34], shore: [74, 54, 50] } },
+  acid: { label: L('Asit', 'Acid'), look: { shallow: [196, 214, 96], deep: [104, 140, 44], edge: [232, 238, 168], shore: [170, 164, 112] } },
+  metal: { label: L('Sıvı metal', 'Liquid metal'), look: { shallow: [186, 190, 200], deep: [104, 108, 124], edge: [226, 228, 236], shore: [112, 104, 108] } },
+  cloud: { label: L('Bulut denizi', 'Cloud sea'), look: { shallow: [216, 212, 226], deep: [158, 154, 188], edge: [238, 236, 244], shore: [150, 146, 152] } }
+}
+
+export const PLANET_LIQUID_ORDER = Object.keys(PLANET_LIQUIDS) as PlanetLiquid[]
+
+/** Haritadaki sıvı rengi; su ise boş (haritanın kendi suyu) */
+export const planetLiquid = (r: PlanetRecipe | undefined): LiquidLook | undefined => PLANET_LIQUIDS[r?.liquid ?? 'water'].look
 
 type Preset = Omit<PlanetRecipe, 'type' | 'name' | 'seed' | 'biomes' | 'sea'> & {
   label: string
@@ -146,6 +162,7 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     peakM: 980,
     depthM: 220,
     water: 0.24,
+    liquid: 'ice',
     sun: 'fixed',
     sunX: 0.85,
     sunY: 0.5,
@@ -197,6 +214,7 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     peakM: 1200,
     depthM: 60,
     water: 0.1,
+    liquid: 'lava',
     sun: 'turning',
     sunX: 0.5,
     sunY: 0.5,
@@ -334,7 +352,8 @@ export function normalizePlanet(raw: unknown): PlanetRecipe | null {
     dayMin: num(r.dayMin, lim.dayMin, d.dayMin),
     hazard: text(r.hazard, 300),
     biomes: biomes.length ? biomes : d.biomes,
-    ...(sea ? { sea } : {})
+    ...(sea ? { sea } : {}),
+    ...(r.liquid && r.liquid !== 'water' && r.liquid in PLANET_LIQUIDS ? { liquid: r.liquid } : {})
   }
 }
 

@@ -81,6 +81,14 @@ describe('coverage', () => {
     expect(c.issues.some((i) => i.ref === 'p3')).toBe(true)
     expect(c.issues.some((i) => i.text.includes('Kayıp kuzu'))).toBe(true)
   })
+
+  it('what is placed on another map of the project is not missing here', () => {
+    const src = storySource(project)
+    const far = testMap({ id: 'far', name: 'Uzak', pois: src.chapters.map((c, i) => ({ id: `f${i}`, name: c.title, kind: 'story', x: 0.5, y: 0.5, stage: 's1', chapter: c.id, note: '' })) })
+    const c = storyCoverage(testMap(), src, [far])
+    expect(c.chapters.every((x) => !x.poi && x.on === 'Uzak')).toBe(true)
+    expect(c.issues.some((i) => i.text.includes('hikâye bölümü haritada yok'))).toBe(false)
+  })
 })
 
 describe('placement', () => {

@@ -55,22 +55,28 @@ export function storySource(p: Partial<Pick<Project, 'design' | 'storyRoom' | 'g
 export const npcName = (src: StorySource, key: string | undefined): string => (key ? (src.npcs.find((n) => n.key === key)?.name ?? key) : '')
 
 export interface StoryCoverage {
-  chapters: { chapter: StoryChapter; index: number; poi?: MapPoi }[]
-  npcs: { npc: NpcRef; poi?: MapPoi }[]
-  quests: { quest: GameQuest; poi?: MapPoi }[]
+  /** on: bu haritada değil ama projenin başka bir haritasında (adı) */
+  chapters: { chapter: StoryChapter; index: number; poi?: MapPoi; on?: string }[]
+  npcs: { npc: NpcRef; poi?: MapPoi; on?: string }[]
+  quests: { quest: GameQuest; poi?: MapPoi; on?: string }[]
   acts: { act: StoryAct; stage?: MapStage }[]
   issues: MapIssue[]
 }
 
-/** Hikâyenin ne kadarı haritada ve tutarlı mı */
-export function storyCoverage(m: WorldMap, src: StorySource): StoryCoverage {
+/** Hikâyenin ne kadarı haritada ve tutarlı mı. Projenin öteki haritalarında yeri olan şey eksik sayılmaz */
+export function storyCoverage(m: WorldMap, src: StorySource, maps: WorldMap[] = []): StoryCoverage {
   const issues: MapIssue[] = []
-  const chapters = src.chapters.map((chapter, index) => ({ chapter, index, poi: m.pois.find((p) => p.chapter === chapter.id) }))
-  const npcs = src.npcs.map((npc) => ({ npc, poi: m.pois.find((p) => p.kind === 'npc' && p.npc === npc.key) }))
-  const quests = src.quests.map((quest) => ({ quest, poi: m.pois.find((p) => p.quest === quest.id) }))
+  const others = maps.filter((x) => x.id !== m.id)
+  const find = (is: (p: MapPoi) => boolean): { poi?: MapPoi; on?: string } => {
+    const poi = m.pois.find(is)
+    return poi ? { poi } : { on: others.find((x) => x.pois.some(is))?.name }
+  }
+  const chapters = src.chapters.map((chapter, index) => ({ chapter, index, ...find((p) => p.chapter === chapter.id) }))
+  const npcs = src.npcs.map((npc) => ({ npc, ...find((p) => p.kind === 'npc' && p.npc === npc.key) }))
+  const quests = src.quests.map((quest) => ({ quest, ...find((p) => p.quest === quest.id) }))
   const acts = src.acts.map((act) => ({ act, stage: m.stages.find((s) => s.actId === act.id) }))
 
-  const missing = chapters.filter((c) => !c.poi)
+  const missing = chapters.filter((c) => !c.poi && c.on === undefined)
   if (src.chapters.length && missing.length)
     issues.push({
       level: 'info',
@@ -105,10 +111,10 @@ export function storyCoverage(m: WorldMap, src: StorySource): StoryCoverage {
     lastTitle = c.chapter.title
   }
   for (const q of quests) {
-    if (q.poi) continue
+    if (q.poi || q.on !== undefined) continue
     const giver = q.quest.giver ? src.npcs.find((n) => n.name.toLowerCase() === q.quest.giver.toLowerCase()) : undefined
-    const gp = giver ? npcs.find((n) => n.npc.key === giver.key)?.poi : undefined
-    if (!gp)
+    const g = giver ? npcs.find((n) => n.npc.key === giver.key) : undefined
+    if (!g?.poi && g?.on === undefined)
       issues.push({
         level: 'info',
         text: L(

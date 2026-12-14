@@ -1,8 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Gezegen üret: tür seç, canlı önizlemede güneşi ve iklimi ayarla, yeni harita olarak oluştur. Biyomlar Evren'e bölge olarak eklenir.
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import type { PlanetBiome, PlanetForm, PlanetRecipe, PlanetType, Region, WorldMap } from '../../../../shared/types'
-import { MAX_PLANET_BIOMES, PLANET_FORMS, PLANET_FORM_ORDER, PLANET_TYPES, PLANET_TYPE_ORDER, biomeColor, peakFor, planetRecipe } from '../../../../shared/planetModel'
+import type { PlanetBiome, PlanetForm, PlanetLiquid, PlanetRecipe, PlanetType, Region, WorldMap } from '../../../../shared/types'
+import {
+  MAX_PLANET_BIOMES,
+  PLANET_FORMS,
+  PLANET_FORM_ORDER,
+  PLANET_LIQUIDS,
+  PLANET_LIQUID_ORDER,
+  PLANET_TYPES,
+  PLANET_TYPE_ORDER,
+  biomeColor,
+  peakFor,
+  planetRecipe
+} from '../../../../shared/planetModel'
 import { planetToMap } from '../../../../shared/planet'
 import { MAP_RESOLUTIONS, POI_KINDS } from '../../../../shared/worldMap'
 import { L } from '../../../../shared/i18n'
@@ -367,6 +378,11 @@ export function PlanetDialog(props: { open: boolean; onClose: () => void; from?:
                   onChange={(v) => set({ sea: v ? { form: v as PlanetForm, name: PLANET_FORMS[v as PlanetForm].label } : undefined })}
                   options={[{ value: '', label: L('Sade', 'Plain') }, ...seas.map((f) => ({ value: f, label: PLANET_FORMS[f].label }))]}
                 />
+              </Field>
+            )}
+            {(r.water > 0 || r.rivers > 0) && (
+              <Field label={L('Denizi ne dolduruyor?', 'What fills the sea?')}>
+                <Select value={r.liquid ?? 'water'} onChange={(v) => set({ liquid: v as PlanetLiquid })} options={PLANET_LIQUID_ORDER.map((k) => ({ value: k, label: PLANET_LIQUIDS[k].label }))} />
               </Field>
             )}
             <Field label={L('Yer çekimi (Dünya = 1)', 'Gravity (Earth = 1)')}>

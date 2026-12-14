@@ -5,7 +5,7 @@
 import type { MapPoi, PlanetForm, PlanetRecipe, Region, WorldMap } from './types'
 import { carveRivers, downsample, erode, fbm, makeNoise, renderView, resample, sampleHeight, viewDetail, waterDepth, type HeightGrid } from './mapRaster'
 import { autoLakes, autoRivers } from './mapNature'
-import { PLANET_FORMS, biomeColor, planetSnow } from './planetModel'
+import { PLANET_FORMS, biomeColor, planetLiquid, planetSnow } from './planetModel'
 import { PAINT_RES, newMap, rid } from './worldMap'
 import { L } from './i18n'
 
@@ -594,6 +594,7 @@ export function planetView(r: PlanetRecipe, p: PlanetResult, size: number): Uint
     paintSize: p.paintSize,
     tintOf: (v) => (v <= r.biomes.length ? biomeColor(r.biomes[v - 1]) : undefined),
     snowcaps: planetSnow(r),
+    liquid: planetLiquid(r),
     size,
     mode: 'terrain'
   })

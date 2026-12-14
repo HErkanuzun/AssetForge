@@ -131,3 +131,26 @@ describe('kapalı çukurlardan göl', () => {
     expect(autoLakes(g, { heightM: 100, count: 0 })).toHaveLength(0)
   })
 })
+
+describe('gezegenin sıvısı', () => {
+  const at = (liquid?: PlanetRecipe['liquid']) => {
+    const r = normalizePlanet({ ...planetRecipe('ocean', 3), liquid })!
+    const p = generatePlanet(r, 129)
+    const px = planetView(r, p, 129)
+    // en derin yerin rengi
+    let k = 0
+    for (let i = 0; i < p.h.length; i++) if (p.h[i] < p.h[k]) k = i
+    return { r, rgb: [px[k * 4], px[k * 4 + 1], px[k * 4 + 2]] }
+  }
+  it('lav kızıl, su mavi çizilir', () => {
+    const water = at().rgb
+    const lava = at('lava').rgb
+    expect(water[2]).toBeGreaterThan(water[0])
+    expect(lava[0]).toBeGreaterThan(lava[2] * 2)
+  })
+  it('bilinen sıvı kayıtta kalır, bilinmeyen suya döner', () => {
+    expect(at('cloud').r.liquid).toBe('cloud')
+    expect(at('water').r.liquid).toBeUndefined()
+    expect(at('soup' as never).r.liquid).toBeUndefined()
+  })
+})
