@@ -49,7 +49,7 @@ Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. Th
 
 | Package | Version | License |
 |---|---|---|
-| [@anthropic-ai/sdk](https://github.com/anthropics/anthropic-sdk-typescript) | 1.14.0 | Apache-2.0 |
+| [@anthropic-ai/sdk](https://github.com/anthropics/anthropic-sdk-typescript) | 1.18.0 | Apache-2.0 |
 | [@babel/runtime](https://github.com/babel/babel) | 7.29.10 | MIT |
 | [@hono/node-server](https://github.com/honojs/node-server) | 2.1.11 | MIT |
 | [@modelcontextprotocol/sdk](https://github.com/modelcontextprotocol/typescript-sdk) | 1.32.2 | MIT |
@@ -107,7 +107,7 @@ Generated from `package-lock.json` by `node scripts/third-party-notices.mjs`. Th
 | [fast-deep-equal](https://github.com/epoberezkin/fast-deep-equal) | 3.1.3 | MIT |
 | [fast-sha256](https://github.com/dchest/fast-sha256-js) | 1.3.0 | Unlicense |
 | [fast-uri](https://github.com/fastify/fast-uri) | 3.1.9 | BSD-3-Clause |
-| [fflate](https://github.com/101arrowz/fflate) | 0.8.3 | MIT |
+| [fflate](https://github.com/101arrowz/fflate) | 0.8.4 | MIT |
 | [finalhandler](https://github.com/pillarjs/finalhandler) | 2.1.1 | MIT |
 | [forwarded](https://github.com/jshttp/forwarded) | 0.2.0 | MIT |
 | [fresh](https://github.com/jshttp/fresh) | 2.0.0 | MIT |
