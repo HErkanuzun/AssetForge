@@ -47,9 +47,9 @@ export function useNeeds(): NeedsReport | null {
 }
 
 const ENGINE_LABELS = (): Record<AiEngine, string> => ({
-  'claude-code': L('Claude Code (abonelik)', 'Claude Code (subscription)'),
-  codex: L('Codex (abonelik)', 'Codex (subscription)'),
-  api: L('API (Ayarlar’daki model)', 'API (model in Settings)')
+  'claude-code': L('Claude Code (abonelik)', 'Claude Code (subscription)', 'Claude Code（订阅）'),
+  codex: L('Codex (abonelik)', 'Codex (subscription)', 'Codex（订阅）'),
+  api: L('API (Ayarlar’daki model)', 'API (model in Settings)', 'API（设置中的模型）')
 })
 
 /** Motor seçeneği; hazır değilse adında söylenir (seçicide seçili duranın üstünde de görünür) */
@@ -58,7 +58,7 @@ export function engineOptions(r: NeedsReport | null = report): { value: AiEngine
   return (['claude-code', 'codex', 'api'] as AiEngine[]).map((value) => {
     const st = r?.engines[value]
     const ok = st ? st.ok : true
-    return { value, label: ok ? names[value] : `${names[value]} — ${L('kurulu değil', 'not set up')}`, ok, why: st?.why }
+    return { value, label: ok ? names[value] : `${names[value]} — ${L('kurulu değil', 'not set up', '未配置')}`, ok, why: st?.why }
   })
 }
 

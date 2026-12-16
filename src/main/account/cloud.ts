@@ -126,10 +126,17 @@ function fail(e: unknown): void {
     if (e.network) return set({ status: 'offline', error: undefined })
     // İşlev yok: cloud.sql sunucuda çalıştırılmamış
     if (e.code === 'PGRST202' || e.status === 404)
-      return set({ status: 'missing', error: L('Sunucuda bulut depolama kurulu değil (server/cloud.sql)', 'Cloud storage is not set up on the server (server/cloud.sql)') })
-    if (/too large/i.test(e.message)) return set({ status: 'error', error: L('Proje bulut sınırından büyük (4 MB)', 'The project is larger than the cloud limit (4 MB)') })
+      return set({
+        status: 'missing',
+        error: L('Sunucuda bulut depolama kurulu değil (server/cloud.sql)', 'Cloud storage is not set up on the server (server/cloud.sql)', '服务器上没有配置云存储（server/cloud.sql）')
+      })
+    if (/too large/i.test(e.message))
+      return set({ status: 'error', error: L('Proje bulut sınırından büyük (4 MB)', 'The project is larger than the cloud limit (4 MB)', '项目超过了云端 4 MB 的大小限制') })
     if (/limit reached/i.test(e.message))
-      return set({ status: 'error', error: L(`Bulutta en çok ${CLOUD_LIMITS.projects} proje tutulabilir`, `The cloud holds at most ${CLOUD_LIMITS.projects} projects`) })
+      return set({
+        status: 'error',
+        error: L(`Bulutta en çok ${CLOUD_LIMITS.projects} proje tutulabilir`, `The cloud holds at most ${CLOUD_LIMITS.projects} projects`, `云端最多可保存 ${CLOUD_LIMITS.projects} 个项目`)
+      })
   }
   set({ status: 'error', error: e instanceof Error ? e.message : String(e) })
 }
@@ -204,7 +211,7 @@ async function pushNow(dir: string, mergedBefore = false): Promise<void> {
     ;({ data, dropped } = sanitizeProject(local))
     r = await rpc<SaveReply>(a.cfg, a.token, 'af_project_save', { p_id: r.id, p_name: local.name, p_data: data, p_base_rev: remote.rev, p_source: 'desktop' })
   }
-  if (r.conflict) throw new Error(L('Bulut kopyası sürekli değişiyor; sonra yeniden denenecek', 'The cloud copy keeps changing; will retry later'))
+  if (r.conflict) throw new Error(L('Bulut kopyası sürekli değişiyor; sonra yeniden denenecek', 'The cloud copy keeps changing; will retry later', '云端副本不断变化；稍后将重试'))
   writeBase(r.id, data)
   const s = readStore()
   s.links[key] = { id: r.id, rev: r.rev, userId: a.userId, at: Date.now(), dir: path.resolve(dir) }
@@ -396,7 +403,7 @@ const safeFolder = (name: string) =>
  */
 export async function prepareCloudProject(id: string, name: string): Promise<{ dir: string; project: Project; downloaded: boolean }> {
   const a = await cloudAuth()
-  if (!a) throw new Error(L('Bulut projeleri için giriş yapın', 'Sign in to use cloud projects'))
+  if (!a) throw new Error(L('Bulut projeleri için giriş yapın', 'Sign in to use cloud projects', '请登录后使用云端项目'))
   const linked = Object.entries(readStore().links).find(([k, l]) => l.id === id && l.userId === a.userId && fs.existsSync(path.join(k, PROJECT_FILE)))
   if (linked) {
     const dir = linkDir(...linked)
@@ -422,11 +429,11 @@ export function pushProject(dir: string): Promise<void> {
 /** Bulut projesini bir klasöre indirir ve o klasörü bu projeye bağlar */
 export async function downloadCloudProject(id: string, dir: string): Promise<Project> {
   const a = await cloudAuth()
-  if (!a) throw new Error(L('Bulut projeleri için giriş yapın', 'Sign in to use cloud projects'))
+  if (!a) throw new Error(L('Bulut projeleri için giriş yapın', 'Sign in to use cloud projects', '请登录后使用云端项目'))
   return serial(async () => {
     const remote = await rpc<GetReply>(a.cfg, a.token, 'af_project_get', { p_id: id })
     if (fs.existsSync(path.join(dir, PROJECT_FILE))) {
-      throw new Error(L('Bu klasörde zaten bir proje var; boş bir klasör seçin', 'This folder already has a project; choose an empty folder'))
+      throw new Error(L('Bu klasörde zaten bir proje var; boş bir klasör seçin', 'This folder already has a project; choose an empty folder', '此文件夹中已有项目；请选择一个空文件夹'))
     }
     saveProject(dir, remote.data)
     writeBase(id, remote.data)
@@ -440,7 +447,7 @@ export async function downloadCloudProject(id: string, dir: string): Promise<Pro
 
 export async function deleteCloudProject(id: string): Promise<void> {
   const a = await cloudAuth()
-  if (!a) throw new Error(L('Bulut projeleri için giriş yapın', 'Sign in to use cloud projects'))
+  if (!a) throw new Error(L('Bulut projeleri için giriş yapın', 'Sign in to use cloud projects', '请登录后使用云端项目'))
   await serial(async () => {
     await rpc<boolean>(a.cfg, a.token, 'af_project_delete', { p_id: id })
     const s = readStore()

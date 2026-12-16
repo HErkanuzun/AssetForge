@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- Simplified Chinese interface language, available under Settings → General and project and detected automatically on supported Chinese system locales.
+
 ## [0.66.2] - 2026-12-14
 
 ### Changed

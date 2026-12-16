@@ -58,21 +58,21 @@ export default function CloseAskHost() {
       size="sm"
       tone="warn"
       icon={<Icon name="alert" size={18} />}
-      title={L('Üretim sürüyor', 'Work is still running')}
-      sub={L('AssetForge şimdi kapanırsa bunlar yarıda kalır', 'If AssetForge closes now, this stops halfway')}
+      title={L('Üretim sürüyor', 'Work is still running', '仍有任务在运行')}
+      sub={L('AssetForge şimdi kapanırsa bunlar yarıda kalır', 'If AssetForge closes now, this stops halfway', '现在关闭造物工坊，这些任务会中途停止')}
       footer={
         <>
           <button className={`btn ${canWait ? 'ghost danger' : 'danger-solid'}`} onClick={() => done('close')}>
-            {L('Yine de kapat', 'Close anyway')}
+            {L('Yine de kapat', 'Close anyway', '仍然关闭')}
           </button>
           <span className="grow" />
           <button className="btn ghost" autoFocus onClick={() => done('cancel')}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
           {canWait && (
             <button className="btn primary" onClick={() => done('wait')}>
               <Icon name="check" size={14} />
-              {L('İşler bitince kapat', 'Close when done')}
+              {L('İşler bitince kapat', 'Close when done', '完成后关闭')}
             </button>
           )}
         </>
@@ -93,12 +93,18 @@ export default function CloseAskHost() {
         <Icon name={unsaved ? 'alert' : 'check'} size={14} />
         <span>
           {unsaved
-            ? L('Son değişiklik kaydedilemedi; kapatırsanız kaybolabilir.', 'The last change could not be saved; it may be lost if you close.')
-            : L('Değişiklikleriniz kaydedildi. Yalnız süren işler yarıda kalır.', 'Your changes are saved. Only the running work stops.')}
+            ? L('Son değişiklik kaydedilemedi; kapatırsanız kaybolabilir.', 'The last change could not be saved; it may be lost if you close.', '最后的更改未能保存，现在关闭可能会丢失。')
+            : L('Değişiklikleriniz kaydedildi. Yalnız süren işler yarıda kalır.', 'Your changes are saved. Only the running work stops.', '更改已保存。只有正在运行的任务会停止。')}
         </span>
       </div>
       {canWait && (
-        <p className="ca-hint">{L('“İşler bitince kapat” seçilirse AssetForge son iş bitince kendisi kapanır.', 'With “Close when done”, AssetForge closes by itself when the last job finishes.')}</p>
+        <p className="ca-hint">
+          {L(
+            '“İşler bitince kapat” seçilirse AssetForge son iş bitince kendisi kapanır.',
+            'With “Close when done”, AssetForge closes by itself when the last job finishes.',
+            '选择“完成后关闭”后，造物工坊会在最后一个任务完成时自动关闭。'
+          )}
+        </p>
       )}
     </Modal>
   )

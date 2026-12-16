@@ -263,7 +263,8 @@ export function uiToApi(ui: UiGraph, info: ObjectInfo): ConvertResult {
     throw new Error(
       L(
         `Sunucuda olmayan düğüm türleri: ${[...missing].join(', ')} — ComfyUI-Manager ile eksik custom node’ları kurun`,
-        `Node types missing on the server: ${[...missing].join(', ')} — install the missing custom nodes with ComfyUI-Manager`
+        `Node types missing on the server: ${[...missing].join(', ')} — install the missing custom nodes with ComfyUI-Manager`,
+        `服务器上缺少以下节点类型：${[...missing].join(', ')} — 请使用 ComfyUI-Manager 安装缺失的自定义节点`
       )
     )
 
@@ -278,9 +279,9 @@ export function uiToApi(ui: UiGraph, info: ObjectInfo): ConvertResult {
   for (const id of Object.keys(workflow))
     if (!needed.has(id)) {
       delete workflow[id]
-      notes.push(L(`kullanılmayan düğüm atıldı: ${id}`, `unused node dropped: ${id}`))
+      notes.push(L(`kullanılmayan düğüm atıldı: ${id}`, `unused node dropped: ${id}`, `已丢弃未使用的节点：${id}`))
     }
-  if (!Object.keys(workflow).length) throw new Error(L('Workflow’da kayıt (Save) düğümü yok', 'The workflow has no Save node'))
+  if (!Object.keys(workflow).length) throw new Error(L('Workflow’da kayıt (Save) düğümü yok', 'The workflow has no Save node', '工作流中没有 Save 节点'))
   return { workflow, models: [...models.values()], notes }
 }
 

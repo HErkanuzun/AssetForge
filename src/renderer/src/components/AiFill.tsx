@@ -14,9 +14,9 @@ import { engineFor, engineOptions } from '../needs'
 
 /** Metin üreten motor seçimi (Oyun Tasarımı, Oyun Verisi, Yapay zekâyla doldur). Adlar kısa: dar seçicide kesilmesin */
 export const AI_ENGINES: { value: AiEngine; label: string }[] = [
-  { value: 'claude-code', label: L('Claude Code (abonelik)', 'Claude Code (subscription)') },
-  { value: 'codex', label: L('Codex (abonelik)', 'Codex (subscription)') },
-  { value: 'api', label: L('API (Ayarlar’daki model)', 'API (model in Settings)') }
+  { value: 'claude-code', label: L('Claude Code (abonelik)', 'Claude Code (subscription)', 'Claude Code（订阅）') },
+  { value: 'codex', label: L('Codex (abonelik)', 'Codex (subscription)', 'Codex（订阅）') },
+  { value: 'api', label: L('API (Ayarlar’daki model)', 'API (model in Settings)', 'API（设置中的模型）') }
 ]
 
 const ENGINE_KEY = 'forge.ai.engine'
@@ -83,10 +83,17 @@ export function AiFillButton(p: Props) {
         type="button"
         className={`btn ai-fill-btn ${p.className ?? ''}`}
         onClick={show}
-        title={p.title ?? L('Ne istediğinizi yazın; yapay zekâ gerekirse soru sorar ve formu sizin için doldurur', 'Say what you want; the AI asks if it needs to and fills the form for you')}
+        title={
+          p.title ??
+          L(
+            'Ne istediğinizi yazın; yapay zekâ gerekirse soru sorar ve formu sizin için doldurur',
+            'Say what you want; the AI asks if it needs to and fills the form for you',
+            '说明你的需求；AI 会在需要时提问，并帮你填好表单'
+          )
+        }
       >
         <Icon name="spark" size={14} />
-        {!p.iconOnly && (p.label ?? L('Yapay zekâ ile doldur', 'Fill with AI'))}
+        {!p.iconOnly && (p.label ?? L('Yapay zekâ ile doldur', 'Fill with AI', '用 AI 填充'))}
       </button>
       {spec && <AiFillDialog open={open} spec={spec} onClose={() => setOpen(false)} onApply={p.onApply} />}
     </>
@@ -180,12 +187,15 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
       const items = (result.items ?? []).filter((_, i) => picked.has(String(i)))
       if (!items.length) return
       onApply({ items })
-      toast(L(`${items.length} satır eklendi`, `Added ${items.length} rows`) + (usd ? ` ($${usd.toFixed(3)})` : ''), 'ok')
+      toast(L(`${items.length} satır eklendi`, `Added ${items.length} rows`, `已添加 ${items.length} 行`) + (usd ? ` ($${usd.toFixed(3)})` : ''), 'ok')
     } else {
       const values = Object.fromEntries(Object.entries(result.values ?? {}).filter(([k]) => picked.has(k)))
       if (!Object.keys(values).length) return
       onApply({ values })
-      toast(L(`${Object.keys(values).length} alan dolduruldu`, `Filled ${Object.keys(values).length} fields`) + (usd ? ` ($${usd.toFixed(3)})` : ''), 'ok')
+      toast(
+        L(`${Object.keys(values).length} alan dolduruldu`, `Filled ${Object.keys(values).length} fields`, `已填充 ${Object.keys(values).length} 个字段`) + (usd ? ` ($${usd.toFixed(3)})` : ''),
+        'ok'
+      )
     }
     close()
   }
@@ -194,7 +204,7 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
   const busy = step === 'asking' || step === 'filling'
 
   const engineSelect = (
-    <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine')}>
+    <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine', 'AI 引擎')}>
       <Icon name="bolt" size={13} />
       <select
         value={engine}
@@ -219,7 +229,7 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
     body = (
       <div className="ai-fill">
         <label className="field">
-          <span className="field-label">{spec.mode === 'list' ? L('Ne eklensin?', 'What should be added?') : L('Ne istiyorsunuz?', 'What do you want?')}</span>
+          <span className="field-label">{spec.mode === 'list' ? L('Ne eklensin?', 'What should be added?', '要添加哪些内容？') : L('Ne istiyorsunuz?', 'What do you want?', '你想要什么？')}</span>
           <textarea
             ref={area}
             className="input"
@@ -227,8 +237,8 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
             value={prompt}
             placeholder={
               spec.mode === 'list'
-                ? L('ör. çöl bölgesi için 8 dekor objesi, düşük poligon', 'e.g. 8 props for the desert region, low poly')
-                : L('ör. karanlık, yağmurlu bir siberpunk şehri; gerçekçi ama abartısız', 'e.g. a dark, rainy cyberpunk city; realistic but restrained')
+                ? L('ör. çöl bölgesi için 8 dekor objesi, düşük poligon', 'e.g. 8 props for the desert region, low poly', '例如：沙漠区域的 8 个道具，低多边形')
+                : L('ör. karanlık, yağmurlu bir siberpunk şehri; gerçekçi ama abartısız', 'e.g. a dark, rainy cyberpunk city; realistic but restrained', '例如：阴暗多雨的赛博朋克城市，写实但不夸张')
             }
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={(e) => {
@@ -238,7 +248,8 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
           <span className="field-help">
             {L(
               'Boş bırakırsanız Proje Kitabı, tasarım ve listelerinize bakıp en uygun seçenekleri kendisi seçer.',
-              'Leave it empty and it picks the best options itself from your Project Bible, design and lists.'
+              'Leave it empty and it picks the best options itself from your Project Bible, design and lists.',
+              '留空即可，它会根据你的项目设定集、设计和清单自动选出最合适的选项。'
             )}
           </span>
         </label>
@@ -254,8 +265,8 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
         <label className="ai-check">
           <input type="checkbox" checked={ask} onChange={(e) => setAsk(e.target.checked)} />
           <span>
-            {L('Gerekirse önce bana sorular sorsun', 'Ask me questions first if needed')}
-            <small>{L('Netleşmesi gereken kararları 1-4 kısa soruyla sorar', 'Asks 1-4 short questions about decisions that need settling')}</small>
+            {L('Gerekirse önce bana sorular sorsun', 'Ask me questions first if needed', '需要时先向我提问')}
+            <small>{L('Netleşmesi gereken kararları 1-4 kısa soruyla sorar', 'Asks 1-4 short questions about decisions that need settling', '会就待定事项提出 1–4 个简短问题')}</small>
           </span>
         </label>
         {error && <p className="ai-error">{error}</p>}
@@ -266,10 +277,10 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
         {engineSelect}
         <span className="grow" />
         <button className="btn ghost" onClick={close}>
-          {L('Vazgeç', 'Cancel')}
+          {L('Vazgeç', 'Cancel', '取消')}
         </button>
         <button className="btn primary" onClick={go}>
-          <Icon name="spark" size={14} /> {ask ? L('Devam', 'Continue') : L('Doldur', 'Fill')}
+          <Icon name="spark" size={14} /> {ask ? L('Devam', 'Continue', '继续') : L('Doldur', 'Fill', '填充')}
         </button>
       </>
     )
@@ -279,15 +290,15 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
         <span className="spinner big" />
         <b>
           {step === 'asking'
-            ? L('İsteğiniz inceleniyor…', 'Reading your request…')
+            ? L('İsteğiniz inceleniyor…', 'Reading your request…', '正在理解你的需求…')
             : spec.mode === 'list'
-              ? L('Satırlar yazılıyor…', 'Writing the rows…')
-              : L('Form dolduruluyor…', 'Filling the form…')}
+              ? L('Satırlar yazılıyor…', 'Writing the rows…', '正在生成各行…')
+              : L('Form dolduruluyor…', 'Filling the form…', '正在填写表单…')}
         </b>
         <span className="muted small">
           {engine === 'api'
-            ? L('Genellikle 10-40 saniye sürer', 'Usually takes 10-40 seconds')
-            : L('Bu bilgisayardaki CLI ile 20-90 saniye sürebilir', 'May take 20-90 seconds with the CLI on this computer')}
+            ? L('Genellikle 10-40 saniye sürer', 'Usually takes 10-40 seconds', '通常需要 10–40 秒')
+            : L('Bu bilgisayardaki CLI ile 20-90 saniye sürebilir', 'May take 20-90 seconds with the CLI on this computer', '使用本机 CLI 可能需要 20–90 秒')}
         </span>
       </div>
     )
@@ -295,7 +306,7 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
       <>
         <span className="grow" />
         <button className="btn ghost" onClick={close}>
-          {L('Vazgeç', 'Cancel')}
+          {L('Vazgeç', 'Cancel', '取消')}
         </button>
       </>
     )
@@ -305,7 +316,8 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
         <p className="muted small">
           {L(
             'Birkaç kararı size bırakıyor. Önerilen seçenek işaretli; isterseniz kendi yanıtınızı yazın.',
-            'It leaves a few decisions to you. The recommended option is selected; you can type your own answer.'
+            'It leaves a few decisions to you. The recommended option is selected; you can type your own answer.',
+            '有几个决定需要你来做。已默认选中推荐选项；你也可以填写自己的答案。'
           )}
         </p>
         {questions.map((q, i) => (
@@ -326,10 +338,15 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
                   }}
                 >
                   {o}
-                  {j === q.recommended && <span className="ai-rec">{L('önerilen', 'recommended')}</span>}
+                  {j === q.recommended && <span className="ai-rec">{L('önerilen', 'recommended', '推荐')}</span>}
                 </button>
               ))}
-              <input className="input ai-own" value={custom[i] ?? ''} placeholder={L('Başka…', 'Other…')} onChange={(e) => setCustom((c) => c.map((x, k) => (k === i ? e.target.value : x)))} />
+              <input
+                className="input ai-own"
+                value={custom[i] ?? ''}
+                placeholder={L('Başka…', 'Other…', '其他…')}
+                onChange={(e) => setCustom((c) => c.map((x, k) => (k === i ? e.target.value : x)))}
+              />
             </div>
           </div>
         ))}
@@ -341,13 +358,13 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
         {engineSelect}
         <span className="grow" />
         <button className="btn ghost" onClick={() => setStep('prompt')}>
-          {L('Geri', 'Back')}
+          {L('Geri', 'Back', '返回')}
         </button>
-        <button className="btn" onClick={() => void fill([])} title={L('Sorulara yanıt vermeden kendisi karar versin', 'Let it decide without your answers')}>
-          {L('Sen karar ver', 'You decide')}
+        <button className="btn" onClick={() => void fill([])} title={L('Sorulara yanıt vermeden kendisi karar versin', 'Let it decide without your answers', '跳过问题，让它自行决定')}>
+          {L('Sen karar ver', 'You decide', '你来决定')}
         </button>
         <button className="btn primary" onClick={() => void fill(collected())}>
-          <Icon name="spark" size={14} /> {L('Doldur', 'Fill')}
+          <Icon name="spark" size={14} /> {L('Doldur', 'Fill', '填充')}
         </button>
       </>
     )
@@ -359,13 +376,13 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
         {usd > 0 && <span className="muted small">${usd.toFixed(3)}</span>}
         <span className="grow" />
         <button className="btn ghost" onClick={() => setStep('prompt')}>
-          {L('İsteği değiştir', 'Change request')}
+          {L('İsteği değiştir', 'Change request', '修改需求')}
         </button>
         <button className="btn" onClick={() => void fill(collected())}>
-          <Icon name="refresh" size={14} /> {L('Yeniden üret', 'Regenerate')}
+          <Icon name="refresh" size={14} /> {L('Yeniden üret', 'Regenerate', '重新生成')}
         </button>
         <button className="btn primary" disabled={!n} onClick={apply}>
-          <Icon name="check" size={14} /> {spec.mode === 'list' ? L(`${n} satırı ekle`, `Add ${n} rows`) : L(`${n} alanı uygula`, `Apply ${n} fields`)}
+          <Icon name="check" size={14} /> {spec.mode === 'list' ? L(`${n} satırı ekle`, `Add ${n} rows`, `添加 ${n} 行`) : L(`${n} alanı uygula`, `Apply ${n} fields`, `应用 ${n} 个字段`)}
         </button>
       </>
     )
@@ -380,10 +397,10 @@ export function AiFillDialog({ open, spec, onClose, onApply }: { open: boolean; 
       title={spec.title}
       sub={
         step === 'preview'
-          ? L('Önerilenleri gözden geçirin; yalnızca işaretledikleriniz uygulanır', 'Review the suggestions; only the ones you tick are applied')
+          ? L('Önerilenleri gözden geçirin; yalnızca işaretledikleriniz uygulanır', 'Review the suggestions; only the ones you tick are applied', '查看建议；只会应用你勾选的项')
           : step === 'questions'
-            ? L('Birkaç kısa soru', 'A few short questions')
-            : L('Yapay zekâ ile doldur', 'Fill with AI')
+            ? L('Birkaç kısa soru', 'A few short questions', '几个简短的问题')
+            : L('Yapay zekâ ile doldur', 'Fill with AI', '用 AI 填充')
       }
       footer={footer}
     >
@@ -400,13 +417,15 @@ function Preview({ spec, result, picked, toggle, setPicked }: { spec: AiFormSpec
       <div className="ai-fill">
         {result.note && <p className="ai-note">{result.note}</p>}
         {items.length === 0 ? (
-          <p className="muted">{L('Eklenecek yeni satır önerilmedi (hepsi listede olabilir).', 'No new rows were suggested (they may all be in the list).')}</p>
+          <p className="muted">
+            {L('Eklenecek yeni satır önerilmedi (hepsi listede olabilir).', 'No new rows were suggested (they may all be in the list).', '没有建议新增的行（它们可能都已经在列表中了）。')}
+          </p>
         ) : (
           <>
             <div className="row between ai-all">
-              <span className="muted small">{L(`${items.length} öneri`, `${items.length} suggestions`)}</span>
+              <span className="muted small">{L(`${items.length} öneri`, `${items.length} suggestions`, `${items.length} 条建议`)}</span>
               <button className="btn ghost small" onClick={() => setPicked(picked.size === items.length ? new Set() : new Set(items.map((_, i) => String(i))))}>
-                {picked.size === items.length ? L('Hiçbirini seçme', 'Select none') : L('Hepsini seç', 'Select all')}
+                {picked.size === items.length ? L('Hiçbirini seçme', 'Select none', '全不选') : L('Hepsini seç', 'Select all', '全选')}
               </button>
             </div>
             <ul className="ai-items">
@@ -440,7 +459,7 @@ function Preview({ spec, result, picked, toggle, setPicked }: { spec: AiFormSpec
     <div className="ai-fill">
       {result.note && <p className="ai-note">{result.note}</p>}
       {fields.length === 0 ? (
-        <p className="muted">{L('Önerilen değerler şimdikilerle aynı; değiştirilecek bir şey yok.', 'The suggestions match the current values; nothing to change.')}</p>
+        <p className="muted">{L('Önerilen değerler şimdikilerle aynı; değiştirilecek bir şey yok.', 'The suggestions match the current values; nothing to change.', '建议与当前值相同，无需更改。')}</p>
       ) : (
         <table className="ai-diff">
           <tbody>

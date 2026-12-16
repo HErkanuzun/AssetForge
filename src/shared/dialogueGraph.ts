@@ -194,8 +194,8 @@ export function playStep(lines: DialogueLine[], id: string): PlayStep | null {
   const ids = new Set(lines.map((l) => l.id))
   const ok = (n: string) => (n && ids.has(n) ? n : '')
   const options: PlayOption[] = line.choices.length
-    ? line.choices.map((c) => ({ text: c.text.trim() || L('(boş seçenek)', '(empty choice)'), next: ok(c.next) }))
-    : [{ text: ok(line.next) ? L('Devam', 'Continue') : L('Bitir', 'End'), next: ok(line.next) }]
+    ? line.choices.map((c) => ({ text: c.text.trim() || L('(boş seçenek)', '(empty choice)', '（空选项）'), next: ok(c.next) }))
+    : [{ text: ok(line.next) ? L('Devam', 'Continue', '继续') : L('Bitir', 'End', '结束'), next: ok(line.next) }]
   return { line, options, ends: options.every((o) => !o.next) }
 }
 

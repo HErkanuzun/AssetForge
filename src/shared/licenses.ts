@@ -27,7 +27,7 @@ export const LICENSES: Record<string, LicenseInfo> = {
     'CreativeML Open RAIL++-M',
     'https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md',
     'yes',
-    L('Ticari kullanım serbest; lisanstaki kullanım kısıtlamaları geçerli.', 'Commercial use allowed; the license’s use restrictions apply.')
+    L('Ticari kullanım serbest; lisanstaki kullanım kısıtlamaları geçerli.', 'Commercial use allowed; the license’s use restrictions apply.', '允许商业使用；许可证中的使用限制仍然适用。')
   ),
   'flux-dev': lic(
     'flux-dev',
@@ -36,7 +36,8 @@ export const LICENSES: Record<string, LicenseInfo> = {
     'conditional',
     L(
       'Model ticari olmayan lisansla gelir; lisans çıktıların ticari kullanımına izin verir, modeli ticari bir hizmette çalıştırmak ayrı lisans ister.',
-      'The model comes with a non-commercial license; the license allows commercial use of outputs, but running the model in a commercial service needs a separate license.'
+      'The model comes with a non-commercial license; the license allows commercial use of outputs, but running the model in a commercial service needs a separate license.',
+      '该模型采用非商业许可证；许可证允许对生成结果进行商业使用，但在商业服务中运行该模型需要单独的许可证。'
     )
   ),
   'stability-community': lic(
@@ -46,7 +47,8 @@ export const LICENSES: Record<string, LicenseInfo> = {
     'conditional',
     L(
       'Yıllık geliri 1 M USD altındaki kişi ve şirketlere ticari kullanım ücretsiz; üstü kurumsal lisans ister.',
-      'Commercial use is free for people and companies under $1M yearly revenue; above that an enterprise license is needed.'
+      'Commercial use is free for people and companies under $1M yearly revenue; above that an enterprise license is needed.',
+      '年收入低于 100 万美元的个人和公司可免费用于商业用途；超过则需获得企业许可证。'
     )
   ),
   'hunyuan3d-community': lic(
@@ -56,7 +58,8 @@ export const LICENSES: Record<string, LicenseInfo> = {
     'conditional',
     L(
       'AB, Birleşik Krallık ve Güney Kore’de kullanım lisansa dahil değil; aylık 1 M üstü aktif kullanıcıda Tencent’ten lisans gerekir.',
-      'Use in the EU, UK and South Korea is not covered by the license; above 1M monthly active users a license from Tencent is needed.'
+      'Use in the EU, UK and South Korea is not covered by the license; above 1M monthly active users a license from Tencent is needed.',
+      '欧盟、英国和韩国的使用不在该许可证覆盖范围内；月活跃用户超过 100 万时需向 Tencent 获得许可证。'
     )
   ),
   'nvidia-open-model': lic(
@@ -69,10 +72,14 @@ export const LICENSES: Record<string, LicenseInfo> = {
   'meshy-paid': lic('meshy-paid', 'Meshy (ücretli plan)', 'https://www.meshy.ai/terms-of-use', 'yes', 'Ücretli planda üretilen varlıklar size aittir ve gizlidir.'),
   'meshy-free': lic(
     'meshy-free',
-    L('Meshy (ücretsiz plan, CC BY 4.0)', 'Meshy (free plan, CC BY 4.0)'),
+    L('Meshy (ücretsiz plan, CC BY 4.0)', 'Meshy (free plan, CC BY 4.0)', 'Meshy（免费方案，CC BY 4.0）'),
     'https://www.meshy.ai/terms-of-use',
     'conditional',
-    L('Ücretsiz planda varlıklar CC BY 4.0 ile herkese açıktır: Meshy’ye atıf gerekir.', 'On the free plan, assets are public under CC BY 4.0: attribution to Meshy is required.')
+    L(
+      'Ücretsiz planda varlıklar CC BY 4.0 ile herkese açıktır: Meshy’ye atıf gerekir.',
+      'On the free plan, assets are public under CC BY 4.0: attribution to Meshy is required.',
+      '免费方案下，资产以 CC BY 4.0 公开：需要署名 Meshy。'
+    )
   ),
   'elevenlabs-paid': lic('elevenlabs-paid', 'ElevenLabs (ücretli plan)', 'https://elevenlabs.io/terms-of-use', 'yes', 'Ücretli planlarda ticari kullanım serbest.'),
   'elevenlabs-free': lic('elevenlabs-free', 'ElevenLabs (ücretsiz plan)', 'https://elevenlabs.io/terms-of-use', 'no', 'Ücretsiz planda ticari kullanım yok ve atıf gerekir.'),
@@ -92,15 +99,15 @@ export interface ServiceInfo {
 
 export const SERVICES: Record<string, ServiceInfo> = {
   meshy: { label: 'Meshy', ai: true, license: 'meshy-paid' },
-  'openai-image': { label: L('OpenAI görsel', 'OpenAI image'), ai: true, license: 'openai' },
-  'openai-audio': { label: L('OpenAI ses', 'OpenAI audio'), ai: true, license: 'openai' },
+  'openai-image': { label: L('OpenAI görsel', 'OpenAI image', 'OpenAI 图像'), ai: true, license: 'openai' },
+  'openai-audio': { label: L('OpenAI ses', 'OpenAI audio', 'OpenAI 音频'), ai: true, license: 'openai' },
   elevenlabs: { label: 'ElevenLabs', ai: true, license: 'elevenlabs-paid' },
-  comfyui: { label: L('ComfyUI (yerel model)', 'ComfyUI (local model)'), ai: true, license: 'unknown' },
+  comfyui: { label: L('ComfyUI (yerel model)', 'ComfyUI (local model)', 'ComfyUI（本地模型）'), ai: true, license: 'unknown' },
   kimodo: { label: 'NVIDIA Kimodo', ai: true, license: 'nvidia-open-model' },
-  llm: { label: L('Dil modeli', 'Language model'), ai: false, assist: true, license: 'llm' },
-  custom: { label: L('Özel servis', 'Custom service'), ai: true, license: 'unknown' },
-  local: { label: L('Yerel işleme', 'Local processing'), ai: false, license: 'none' },
-  user: { label: L('Sizin dosyanız', 'Your file'), ai: false, license: 'none' }
+  llm: { label: L('Dil modeli', 'Language model', '语言模型'), ai: false, assist: true, license: 'llm' },
+  custom: { label: L('Özel servis', 'Custom service', '自定义服务'), ai: true, license: 'unknown' },
+  local: { label: L('Yerel işleme', 'Local processing', '本地处理'), ai: false, license: 'none' },
+  user: { label: L('Sizin dosyanız', 'Your file', '你的文件'), ai: false, license: 'none' }
 }
 
 export interface ModelInfo {
@@ -121,12 +128,12 @@ export const MODELS: Record<string, ModelInfo> = {
   wan: { label: 'Wan 2.x', license: 'apache-2.0' },
   hidream: { label: 'HiDream-I1', license: 'mit' },
   // Servise özgü modeller (lisans servisten / plandan gelir)
-  'meshy-image': { label: 'Text to Image', license: 'meshy-paid' },
-  'meshy-text3d': { label: 'Text to 3D', license: 'meshy-paid' },
-  'meshy-image3d': { label: 'Image to 3D', license: 'meshy-paid' },
-  'meshy-retexture': { label: 'Retexture', license: 'meshy-paid' },
-  'meshy-remesh': { label: 'Remesh', license: 'meshy-paid' },
-  'meshy-rig': { label: 'Auto-rig', license: 'meshy-paid' },
+  'meshy-image': { label: L('Text to Image', 'Text to Image', '文生图'), license: 'meshy-paid' },
+  'meshy-text3d': { label: L('Text to 3D', 'Text to 3D', '文生 3D'), license: 'meshy-paid' },
+  'meshy-image3d': { label: L('Image to 3D', 'Image to 3D', '图生 3D'), license: 'meshy-paid' },
+  'meshy-retexture': { label: L('Retexture', 'Retexture', '重绘纹理'), license: 'meshy-paid' },
+  'meshy-remesh': { label: L('Remesh', 'Remesh', '重构网格'), license: 'meshy-paid' },
+  'meshy-rig': { label: L('Auto-rig', 'Auto-rig', '自动绑定'), license: 'meshy-paid' },
   'eleven-music': { label: 'Eleven Music', license: 'elevenlabs-paid' },
   'kimodo-soma': { label: 'Kimodo SOMA', license: 'nvidia-open-model' }
 }
@@ -184,10 +191,10 @@ const RANK: Record<Commercial, number> = { yes: 0, conditional: 1, unknown: 2, n
 export const worst = (xs: Commercial[]): Commercial => xs.reduce<Commercial>((a, b) => (RANK[b] > RANK[a] ? b : a), 'yes')
 
 export const COMMERCIAL_LABEL: Record<Commercial, string> = {
-  yes: L('Ticari kullanılabilir', 'Commercial use OK'),
-  conditional: L('Koşullu', 'Conditional'),
-  no: L('Ticari kullanılamaz', 'No commercial use'),
-  unknown: L('Bilinmiyor', 'Unknown')
+  yes: L('Ticari kullanılabilir', 'Commercial use OK', '可商用'),
+  conditional: L('Koşullu', 'Conditional', '有条件的'),
+  no: L('Ticari kullanılamaz', 'No commercial use', '不可商用'),
+  unknown: L('Bilinmiyor', 'Unknown', '未知')
 }
 
 export const modelLabel = (p: Provenance) => (p.model ? (MODELS[p.model]?.label ?? p.model) : '')
@@ -265,15 +272,17 @@ export function buildLedger(project: Project, jobs: Job[], plans: PlanInfo): Led
       notes.push(
         L(
           '“Üretildi” olarak işaretli ama iş kaydı yok (elle işaretlenmiş ya da iş kuyruktan silinmiş): üreten aracı elle kontrol edin',
-          'Marked “Generated” but has no job record (marked by hand, or its job was deleted from the queue): check the tool that made it by hand'
+          'Marked “Generated” but has no job record (marked by hand, or its job was deleted from the queue): check the tool that made it by hand',
+          '标记为“已生成”但没有任务记录（手动标记，或任务已从队列中删除）：请手动检查生成它的工具'
         )
       )
-    else if (!job) notes.push(L('Henüz üretilmedi', 'Not generated yet'))
+    else if (!job) notes.push(L('Henüz üretilmedi', 'Not generated yet', '尚未生成'))
     else if (!traced)
       notes.push(
         L(
           'Üreten araç kayıtlı değil (iş kaydında adım bilgisi yok ya da hattı silinmiş): elle kontrol edin',
-          'The tool that made it is not recorded (the job has no step records, or its pipeline was deleted): check it by hand'
+          'The tool that made it is not recorded (the job has no step records, or its pipeline was deleted): check it by hand',
+          '生成它的工具没有记录（该任务没有步骤记录，或其管线已被删除）：请手动检查'
         )
       )
     return {
@@ -333,17 +342,19 @@ export function ledgerMarkdown(project: Project, entries: LedgerEntry[]): string
     '',
     L(
       `Tarih: ${new Date().toISOString().slice(0, 10)} · Asset: ${entries.length} · Üretilen: ${produced.length} · Yapay zekâ ile: ${produced.filter((e) => e.ai).length}`,
-      `Date: ${new Date().toISOString().slice(0, 10)} · Assets: ${entries.length} · Generated: ${produced.length} · With AI: ${produced.filter((e) => e.ai).length}`
+      `Date: ${new Date().toISOString().slice(0, 10)} · Assets: ${entries.length} · Generated: ${produced.length} · With AI: ${produced.filter((e) => e.ai).length}`,
+      `日期：${new Date().toISOString().slice(0, 10)} · 资产：${entries.length} · 已生成：${produced.length} · AI 参与：${produced.filter((e) => e.ai).length}`
     ),
     '',
     `Ticari durum: ${COMMERCIAL_LABEL.yes} ${count('yes')} · ${COMMERCIAL_LABEL.conditional} ${count('conditional')} · ${COMMERCIAL_LABEL.unknown} ${count('unknown')} · ${COMMERCIAL_LABEL.no} ${count('no')}`,
     '',
     L(
       '> Lisans notları yol göstericidir. Yayından önce her servis ve modelin güncel lisansını okuyun.',
-      '> License notes are guidance. Read the current license of every service and model before release.'
+      '> License notes are guidance. Read the current license of every service and model before release.',
+      '> 许可证说明仅供参考。发布前请阅读每个服务和模型的最新许可证。'
     ),
     '',
-    L('| Asset | Tür | Servis / model | Lisans | Ticari | Not |', '| Asset | Kind | Service / model | License | Commercial | Note |'),
+    L('| Asset | Tür | Servis / model | Lisans | Ticari | Not |', '| Asset | Kind | Service / model | License | Commercial | Note |', '| 资产 | 类型 | 服务 / 模型 | 许可证 | 商业用途 | 备注 |'),
     '|---|---|---|---|---|---|'
   ]
   for (const e of entries) {

@@ -30,7 +30,7 @@ The name and the note are in ${aiLang()}; JSON keys and enum values stay English
 
 export async function vfxAi(o: VfxAiRequest): Promise<VfxAiResult> {
   const prompt = (o.prompt ?? '').trim()
-  if (!prompt) throw new Error(L('Nasıl bir efekt istediğinizi yazın', 'Describe the effect you want'))
+  if (!prompt) throw new Error(L('Nasıl bir efekt istediğinizi yazın', 'Describe the effect you want', '描述你想要的效果'))
   const shape: Record<string, z.ZodTypeAny> = {
     name: z.string().describe('short effect name'),
     emit: z.enum(['burst', 'stream']),
@@ -50,7 +50,7 @@ export async function vfxAi(o: VfxAiRequest): Promise<VfxAiResult> {
     .split('x')
     .map(Number)
   return {
-    name: String(d.name ?? '').slice(0, 60) || L('Efekt', 'Effect'),
+    name: String(d.name ?? '').slice(0, 60) || L('Efekt', 'Effect', '效果'),
     params: normalizeVfx({ ...d, cols, rows, seed: o.base?.seed ?? Math.floor(Math.random() * 1e9) + 1 }),
     note: String(d.note ?? ''),
     usd: res.usd

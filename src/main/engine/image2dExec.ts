@@ -40,16 +40,16 @@ export async function runModularKit(ctx: ExecCtx, p: Params, img?: ImageArt): Pr
       String(Math.max(0, num(p.bevel, 0.01)))
     ],
     stats: path.join(ctx.dir, `${name}_kit.json`),
-    what: L('Modüler kit üretilemedi', 'Could not generate the modular kit'),
+    what: L('Modüler kit üretilemedi', 'Could not generate the modular kit', '无法生成模块化套件'),
     log: ctx.log,
     signal: ctx.signal
   })
-  if (!r.parts.length) throw new Error(L('Modüler kitte parça yok (parça listesini kontrol edin)', 'The modular kit has no pieces (check the piece list)'))
+  if (!r.parts.length) throw new Error(L('Modüler kitte parça yok (parça listesini kontrol edin)', 'The modular kit has no pieces (check the piece list)', '模块化套件中没有部件（请检查部件列表）'))
   const textures = img?.maps && Object.keys(img.maps).length ? img.maps : img?.files[0] ? { BaseColor: img.files[0] } : undefined
   ctx.log(
     `Kit: ${r.parts.map((x) => x.key).join(', ')} · ` +
-      L(`${r.module} m modül, ${r.height} m yükseklik`, `${r.module} m module, ${r.height} m height`) +
-      (textures ? L(` · doku: `, ` · textures: `) + Object.keys(textures).join(', ') : '')
+      L(`${r.module} m modül, ${r.height} m yükseklik`, `${r.module} m module, ${r.height} m height`, `${r.module} m 模块，${r.height} m 高度`) +
+      (textures ? L(` · doku: `, ` · textures: `, ' · 纹理：') + Object.keys(textures).join(', ') : '')
   )
   ctx.progress(100)
   return { kind: 'model', file: r.parts[0].file, parts: r.parts, grid: { module: r.module, height: r.height }, textures }
@@ -70,7 +70,7 @@ export function isPixelArt(ctx: ExecCtx, p: Params): boolean {
 }
 
 export async function runFlipbook(ctx: ExecCtx, p: Params, img: ImageArt): Promise<ImageArt> {
-  if (!img.files.length) throw new Error(L('Flipbook için görsel yok', 'No image for the flipbook'))
+  if (!img.files.length) throw new Error(L('Flipbook için görsel yok', 'No image for the flipbook', '缺少可用于 Flipbook 的图像'))
   const prof = vfxProfile(assetText(ctx))
   const behavior = (str(p.behavior, 'auto') === 'auto' ? prof.behavior : str(p.behavior)) as VfxBehavior
   const motion = str(p.motion, 'auto') === 'auto' ? prof.motion : str(p.motion)
@@ -88,7 +88,7 @@ export async function runFlipbook(ctx: ExecCtx, p: Params, img: ImageArt): Promi
     script: 'blender_image2d.py',
     args,
     stats: path.join(ctx.dir, `${name}_flipbook.json`),
-    what: L('Flipbook atlası üretilemedi', 'Could not generate the flipbook atlas'),
+    what: L('Flipbook atlası üretilemedi', 'Could not generate the flipbook atlas', '无法生成 Flipbook 图集'),
     log: ctx.log,
     signal: ctx.signal
   })
@@ -96,7 +96,8 @@ export async function runFlipbook(ctx: ExecCtx, p: Params, img: ImageArt): Promi
   ctx.log(
     L(
       `Flipbook: ${r.frames} kare (${r.cols}×${r.rows}) · Niagara: ${BEHAVIOR_LABEL[behavior]} · ${blend === 'additive' ? 'toplamalı (parlayan)' : 'saydam'} karışım`,
-      `Flipbook: ${r.frames} frames (${r.cols}×${r.rows}) · Niagara: ${BEHAVIOR_LABEL[behavior]} · ${blend === 'additive' ? 'additive (glowing)' : 'translucent'} blend`
+      `Flipbook: ${r.frames} frames (${r.cols}×${r.rows}) · Niagara: ${BEHAVIOR_LABEL[behavior]} · ${blend === 'additive' ? 'additive (glowing)' : 'translucent'} blend`,
+      `Flipbook：${r.frames} 帧（${r.cols}×${r.rows}）· Niagara：${BEHAVIOR_LABEL[behavior]} · ${blend === 'additive' ? '叠加（发光）' : '半透明'}混合`
     )
   )
   ctx.progress(100)
@@ -107,7 +108,7 @@ const USE_OF_KIND: Record<string, UiMeta['use']> = { icon: 'icon', ui: 'ui', spr
 
 export async function runUiPrep(ctx: ExecCtx, p: Params, img: ImageArt): Promise<ImageArt> {
   const src = img.files[0]
-  if (!src) throw new Error(L('Hazırlanacak görsel yok', 'No image to prepare'))
+  if (!src) throw new Error(L('Hazırlanacak görsel yok', 'No image to prepare', '没有可处理的图像'))
   const use = (str(p.use, 'auto') === 'auto' ? (USE_OF_KIND[ctx.asset.kind] ?? 'ui') : str(p.use)) as UiMeta['use']
   const pixel = isPixelArt(ctx, p)
   const name = `${ctx.bible.technical.naming.texture}${assetBaseName(ctx.asset)}${use === 'icon' ? '_Icon' : ''}`
@@ -117,7 +118,7 @@ export async function runUiPrep(ctx: ExecCtx, p: Params, img: ImageArt): Promise
       ...common,
       args: ['tiles', '--in', src, '--out-dir', ctx.dir, '--name', name, '--size', String(clamp(num(p.tile, 32), 8, 512)), '--grid', str(p.grid), '--pixel', pixel ? '1' : '0'],
       stats: path.join(ctx.dir, `${name}_tiles.json`),
-      what: L('Tileset hazırlanamadı', 'Could not prepare the tileset')
+      what: L('Tileset hazırlanamadı', 'Could not prepare the tileset', '无法准备瓦片集')
     })
     ctx.progress(100)
     return { kind: 'image', files: r.files, ui: { use, width: r.width, height: r.height, tile: r.tile, cols: r.cols, rows: r.rows, pixel } }
@@ -147,27 +148,33 @@ export async function runUiPrep(ctx: ExecCtx, p: Params, img: ImageArt): Promise
       pixel ? '1' : '0'
     ],
     stats: path.join(ctx.dir, `${name}_ui.json`),
-    what: L('Görsel hazırlanamadı', 'Could not prepare the image')
+    what: L('Görsel hazırlanamadı', 'Could not prepare the image', '无法准备图像')
   })
   const ui: UiMeta = { use, width: r.width, height: r.height, pixel }
   if (r.sizes) ui.sizes = r.sizes
   if (r.nine?.length === 4) ui.nine = r.nine as UiMeta['nine']
   if (use === 'ui' && !ui.nine && str(p.nine, 'auto') === 'auto')
-    ctx.log(L('9-slice: gerilebilir kenar bulunamadı; düz doku olarak kullanılacak', '9-slice: no stretchable margins found; it will be used as a plain texture'))
+    ctx.log(
+      L(
+        '9-slice: gerilebilir kenar bulunamadı; düz doku olarak kullanılacak',
+        '9-slice: no stretchable margins found; it will be used as a plain texture',
+        '9-slice：未找到可拉伸边距，将作为普通纹理使用'
+      )
+    )
   ctx.progress(100)
   return { kind: 'image', files: r.files, ui }
 }
 
 export async function runIconRender(ctx: ExecCtx, p: Params, model: ModelArt): Promise<ImageArt> {
   const file = model.glb ?? model.file
-  if (!file) throw new Error(L('İkon için model dosyası yok', 'No model file for the icon'))
+  if (!file) throw new Error(L('İkon için model dosyası yok', 'No model file for the icon', '没有用于图标的模型文件'))
   const out = path.join(ctx.dir, `${ctx.bible.technical.naming.texture}${assetBaseName(ctx.asset)}_IconRender.png`)
   await runBlenderScript({
     blenderPath: getSettings().blenderPath,
     script: 'blender_icon.py',
     args: ['--in', file, '--out', out, '--size', String(clamp(num(p.size, 1024), 128, 4096)), '--angle', str(p.angle, 'three_quarter'), '--engine', str(p.engine, 'auto')],
     stats: path.join(ctx.dir, 'icon_render.json'),
-    what: L('İkon render edilemedi', 'Could not render the icon'),
+    what: L('İkon render edilemedi', 'Could not render the icon', '无法渲染图标'),
     log: ctx.log,
     signal: ctx.signal
   })

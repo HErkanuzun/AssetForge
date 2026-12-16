@@ -25,37 +25,41 @@ const it = (id: Page, label: string, icon: IconName): NavItem => ({ id, label, i
 /** Web sürümünde 'home' Atölye değil karşılama sayfasıdır */
 const webBuild = !!import.meta.env.VITE_FORGE_CLOUD
 export const NAV_GROUPS: NavGroup[] = [
-  { id: 'top', label: '', items: [it('home', webBuild ? L('Başlangıç', 'Start') : L('Atölye', 'Workshop'), 'home')] },
+  { id: 'top', label: '', items: [it('home', webBuild ? L('Başlangıç', 'Start', '开始') : L('Atölye', 'Workshop', '工作台'), 'home')] },
   {
     id: 'make',
-    label: L('Üretim', 'Production'),
-    items: [it('jobs', L('Üretim kuyruğu', 'Queue'), 'jobs'), it('pipeline', L('Hatlar', 'Pipelines'), 'flow'), it('library', L('Kütüphane', 'Library'), 'library')]
+    label: L('Üretim', 'Production', '生成'),
+    items: [it('jobs', L('Üretim kuyruğu', 'Queue', '生成队列'), 'jobs'), it('pipeline', L('Hatlar', 'Pipelines', '生成管线'), 'flow'), it('library', L('Kütüphane', 'Library', '资产库'), 'library')]
   },
   {
     id: 'studios',
-    label: L('Stüdyolar', 'Studios'),
+    label: L('Stüdyolar', 'Studios', '创作'),
     items: [
-      it('anim', L('Animasyon', 'Animation'), 'anim'),
-      it('sound', L('Ses Stüdyosu', 'Sound Studio'), 'sliders'),
-      it('music', L('Müzik Odası', 'Music Room'), 'music'),
-      it('uistudio', L('Arayüz Stüdyosu', 'UI Studio'), 'uistudio'),
-      it('texture', L('Doku Lab', 'Texture Lab'), 'texture'),
-      it('vfx', L('VFX Lab', 'VFX Lab'), 'fire'),
-      it('pixel', L('Piksel', 'Pixel'), 'pixel')
+      it('anim', L('Animasyon', 'Animation', '动画'), 'anim'),
+      it('sound', L('Ses Stüdyosu', 'Sound Studio', '音频'), 'sliders'),
+      it('music', L('Müzik Odası', 'Music Room', '音乐'), 'music'),
+      it('uistudio', L('Arayüz Stüdyosu', 'UI Studio', '界面'), 'uistudio'),
+      it('texture', L('Doku Lab', 'Texture Lab', '纹理'), 'texture'),
+      it('vfx', L('VFX Lab', 'VFX Lab', '特效'), 'fire'),
+      it('pixel', L('Piksel', 'Pixel', '像素画'), 'pixel')
     ]
   },
   {
     id: 'story',
-    label: L('Tasarım ve Hikâye', 'Design & Story'),
+    label: L('Tasarım ve Hikâye', 'Design & Story', '设计与剧情'),
     items: [
-      it('design', L('Oyun Tasarımı', 'Game Design'), 'spark'),
-      it('story', L('Hikâye Odası', 'Story Room'), 'quill'),
-      it('world', L('Evren', 'World'), 'globe'),
-      it('map', L('Harita Masası', 'Map Table'), 'map'),
-      it('bible', L('Proje Kitabı', 'Project Bible'), 'book')
+      it('design', L('Oyun Tasarımı', 'Game Design', '游戏设计'), 'spark'),
+      it('story', L('Hikâye Odası', 'Story Room', '故事'), 'quill'),
+      it('world', L('Evren', 'World', '世界'), 'globe'),
+      it('map', L('Harita Masası', 'Map Table', '地图'), 'map'),
+      it('bible', L('Proje Kitabı', 'Project Bible', '项目设定集'), 'book')
     ]
   },
-  { id: 'ship', label: L('Oyun ve Yayın', 'Game & Release'), items: [it('gamedata', L('Oyun Verisi', 'Game Data'), 'list'), it('release', L('Yayın', 'Release'), 'check')] }
+  {
+    id: 'ship',
+    label: L('Oyun ve Yayın', 'Game & Release', '游戏与发布'),
+    items: [it('gamedata', L('Oyun Verisi', 'Game Data', '游戏数据'), 'list'), it('release', L('Yayın', 'Release', '发布'), 'check')]
+  }
 ]
 
 /** Sayfanın grubu (üst çubuktaki yol için) */
@@ -115,18 +119,18 @@ export function Sidebar(props: {
     openMenuAt(
       el,
       [
-        nav('library', L('Asset’ler', 'Assets'), 'library', `${props.produced}/${props.assets}`),
-        nav('bible', L('Proje Kitabı', 'Project Bible'), 'book'),
-        nav('design', L('Oyun Tasarımı', 'Game Design'), 'quill'),
-        nav('jobs', L('Üretim kuyruğu', 'Production queue'), 'jobs', props.running ? L(`${props.running} sürüyor`, `${props.running} running`) : undefined),
+        nav('library', L('Asset’ler', 'Assets', '资产'), 'library', `${props.produced}/${props.assets}`),
+        nav('bible', L('Proje Kitabı', 'Project Bible', '项目设定集'), 'book'),
+        nav('design', L('Oyun Tasarımı', 'Game Design', '游戏设计'), 'quill'),
+        nav('jobs', L('Üretim kuyruğu', 'Production queue', '生成队列'), 'jobs', props.running ? L(`${props.running} sürüyor`, `${props.running} running`, `${props.running} 项运行中`) : undefined),
         'sep',
         !!props.projectDir && {
-          label: L('Proje klasörünü aç', 'Open the project folder'),
+          label: L('Proje klasörünü aç', 'Open the project folder', '打开项目文件夹'),
           icon: 'folder',
           onSelect: () => void window.forge.openPath(props.projectDir!).catch(() => undefined)
         },
-        props.onSwitchProject && { label: L('Başka proje aç…', 'Open another project…'), icon: 'refresh', onSelect: props.onSwitchProject },
-        props.canSettings && nav('settings', L('Proje ayarları', 'Project settings'), 'settings')
+        props.onSwitchProject && { label: L('Başka proje aç…', 'Open another project…', '打开其他项目…'), icon: 'refresh', onSelect: props.onSwitchProject },
+        props.canSettings && nav('settings', L('Proje ayarları', 'Project settings', '项目设置'), 'settings')
       ],
       'above',
       () => setProjOpen(false)
@@ -184,12 +188,12 @@ export function Sidebar(props: {
   const badge = (id: Page) => (
     <>
       {tierOf(id) === 'desk' && (
-        <span className="side-desk" title={L('Masaüstü uygulamasında çalışır', 'Runs in the desktop app')}>
+        <span className="side-desk" title={L('Masaüstü uygulamasında çalışır', 'Runs in the desktop app', '在桌面应用中运行')}>
           <Icon name="monitor" size={11} />
         </span>
       )}
       {tierOf(id) === 'account' && (
-        <span className="side-lock" title={L('Ücretsiz hesapla açılır', 'Opens with a free account')}>
+        <span className="side-lock" title={L('Ücretsiz hesapla açılır', 'Opens with a free account', '使用免费账号打开')}>
           <Icon name="lock" size={11} />
         </span>
       )}
@@ -216,11 +220,11 @@ export function Sidebar(props: {
   return (
     <aside className={`side ${narrow ? 'narrow' : ''}`}>
       <div className="side-head">
-        <button className="side-logo" onClick={props.onLogo} title="AssetForge">
+        <button className="side-logo" onClick={props.onLogo} title={L('AssetForge', 'AssetForge', '造物工坊')}>
           <ForgeMark size={narrow ? 34 : 30} />
           <span className="side-brand">
-            AssetForge
-            <small>{L('Oyun asset fabrikası', 'Game asset factory')}</small>
+            {L('AssetForge', 'AssetForge', '造物工坊')}
+            <small>{L('Oyun asset fabrikası', 'Game asset factory', '游戏资产工坊')}</small>
           </span>
         </button>
       </div>
@@ -254,8 +258,8 @@ export function Sidebar(props: {
         {more && (
           <button
             className="side-more"
-            title={L('Menünün devamı', 'More of the menu')}
-            aria-label={L('Menünün devamı', 'More of the menu')}
+            title={L('Menünün devamı', 'More of the menu', '更多菜单项')}
+            aria-label={L('Menünün devamı', 'More of the menu', '更多菜单项')}
             onClick={() => navRef.current?.scrollBy({ top: 220, behavior: 'smooth' })}
           >
             <Icon name="chevron" size={14} />
@@ -265,27 +269,27 @@ export function Sidebar(props: {
 
       <div className="side-foot">
         {!narrow && props.tier && (
-          <div className="side-legend" aria-label={L('Menüdeki renkler', 'Menu colours')}>
+          <div className="side-legend" aria-label={L('Menüdeki renkler', 'Menu colours', '菜单配色')}>
             <span className="lg-open">
               <i />
-              {L('Tarayıcında, hemen', 'In your browser, now')}
+              {L('Tarayıcında, hemen', 'In your browser, now', '在浏览器中直接使用')}
             </span>
             {props.guest && (
               <span className="lg-account">
                 <Icon name="lock" size={11} />
-                {L('Ücretsiz hesapla', 'With a free account')}
+                {L('Ücretsiz hesapla', 'With a free account', '使用免费账号')}
               </span>
             )}
             <span className="lg-desk">
               <Icon name="monitor" size={11} />
-              {L('Masaüstü uygulamasında', 'In the desktop app')}
+              {L('Masaüstü uygulamasında', 'In the desktop app', '在桌面应用中使用')}
             </span>
           </div>
         )}
         {!narrow && (
           <button
             className="side-proj"
-            title={[props.projectDir, L('Proje menüsü (sağ tık da açar)', 'Project menu (right-click works too)')].filter(Boolean).join(' · ')}
+            title={[props.projectDir, L('Proje menüsü (sağ tık da açar)', 'Project menu (right-click works too)', '项目菜单（也可右键打开）')].filter(Boolean).join(' · ')}
             aria-haspopup="menu"
             aria-expanded={projOpen}
             onClick={(e) => projectMenu(e.currentTarget)}
@@ -299,22 +303,22 @@ export function Sidebar(props: {
               <b>{props.projectName}</b>
               <small>
                 {props.produced
-                  ? L(`${props.produced}/${props.assets} asset üretildi`, `${props.produced}/${props.assets} assets produced`)
-                  : L(`${props.assets} asset`, `${props.assets} ${enPlural(props.assets, 'asset')}`)}
-                {props.running > 0 && <span className="side-proj-run"> · {L(`${props.running} sürüyor`, `${props.running} running`)}</span>}
+                  ? L(`${props.produced}/${props.assets} asset üretildi`, `${props.produced}/${props.assets} assets produced`, `已生成 ${props.produced}/${props.assets} 项资产`)
+                  : L(`${props.assets} asset`, `${props.assets} ${enPlural(props.assets, 'asset')}`, `${props.assets} 项资产`)}
+                {props.running > 0 && <span className="side-proj-run"> · {L(`${props.running} sürüyor`, `${props.running} running`, `${props.running} 项运行中`)}</span>}
               </small>
             </span>
             <Icon name="chevron" size={12} className="side-proj-caret" />
           </button>
         )}
-        {props.canSettings && props.allowed('settings') && item({ id: 'settings', label: L('Ayarlar', 'Settings'), icon: 'settings' })}
+        {props.canSettings && props.allowed('settings') && item({ id: 'settings', label: L('Ayarlar', 'Settings', '设置'), icon: 'settings' })}
         <button
           className="side-collapse"
           onClick={() => setNarrow((v) => !v)}
-          title={narrow ? L('Menüyü genişlet (Ctrl+B)', 'Expand the menu (Ctrl+B)') : L('Menüyü daralt (Ctrl+B)', 'Collapse the menu (Ctrl+B)')}
+          title={narrow ? L('Menüyü genişlet (Ctrl+B)', 'Expand the menu (Ctrl+B)', '展开菜单（Ctrl+B）') : L('Menüyü daralt (Ctrl+B)', 'Collapse the menu (Ctrl+B)', '折叠菜单（Ctrl+B）')}
         >
           <Icon name="chevron" size={14} className={narrow ? 'flip-r' : 'flip-l'} />
-          <span className="side-label">{L('Daralt', 'Collapse')}</span>
+          <span className="side-label">{L('Daralt', 'Collapse', '折叠')}</span>
         </button>
       </div>
     </aside>

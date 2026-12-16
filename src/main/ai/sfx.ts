@@ -26,7 +26,7 @@ Names and the note are in ${aiLang()}; JSON keys and enum values stay English.`
 
 export async function sfxAi(o: SfxAiRequest): Promise<SfxAiResult> {
   const prompt = (o.prompt ?? '').trim()
-  if (!prompt) throw new Error(L('Nasıl bir ses istediğinizi yazın', 'Describe the sound you want'))
+  if (!prompt) throw new Error(L('Nasıl bir ses istediğinizi yazın', 'Describe the sound you want', '描述你想要的声音'))
   const shape: Record<string, z.ZodTypeAny> = {
     name: z.string().describe('short name for the sound'),
     kind: z.enum(SFX_KINDS as [string, ...string[]]).describe('closest category'),
@@ -43,7 +43,7 @@ export async function sfxAi(o: SfxAiRequest): Promise<SfxAiResult> {
   const d = res.data as Record<string, unknown>
   const params = normalizeSfx({ ...d, seed: o.base?.seed ?? Math.floor(Math.random() * 1e9) + 1 })
   return {
-    name: String(d.name ?? '').slice(0, 60) || L('Efekt', 'Effect'),
+    name: String(d.name ?? '').slice(0, 60) || L('Efekt', 'Effect', '音效'),
     kind: (SFX_KINDS.includes(d.kind as SfxKind) ? d.kind : 'blip') as SfxKind,
     params,
     note: String(d.note ?? ''),

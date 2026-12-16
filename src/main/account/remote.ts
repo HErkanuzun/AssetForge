@@ -109,12 +109,12 @@ async function update(a: Auth, device: string, job: Active | RemoteJob, status: 
 async function begin(a: Auth, device: string, row: RemoteJob, raw: unknown): Promise<void> {
   const run = cleanRunPayload((raw as { payload?: unknown })?.payload)
   try {
-    if (!run) throw new Error(L('İşin içeriği okunamadı', 'The job could not be read'))
+    if (!run) throw new Error(L('İşin içeriği okunamadı', 'The job could not be read', '无法读取此任务'))
     const { dir, project, downloaded } = await deps!.prepare(row.projectId, row.projectName || 'AssetForge')
     const pl = project.pipelines.find((p) => p.id === run.pipelineId)
-    if (!pl) throw new Error(L(`Hat bulunamadı: ${run.pipelineId}`, `Pipeline not found: ${run.pipelineId}`))
+    if (!pl) throw new Error(L(`Hat bulunamadı: ${run.pipelineId}`, `Pipeline not found: ${run.pipelineId}`, `未找到管线：${run.pipelineId}`))
     const assets = run.assetIds.flatMap((id) => project.assets.filter((x) => x.id === id).map((x) => ({ id: x.id, name: x.name })))
-    if (!assets.length) throw new Error(L('Projede bu asset’ler yok', 'These assets are not in the project'))
+    if (!assets.length) throw new Error(L('Projede bu asset’ler yok', 'These assets are not in the project', '这些资产不在项目内'))
     const jobs = deps!.start(
       project,
       dir,
@@ -124,10 +124,11 @@ async function begin(a: Auth, device: string, row: RemoteJob, raw: unknown): Pro
     active = { row: { ...row, status: 'running' }, dir, assets, jobs: new Map(jobs.map((j) => [j.id, j.assetId])), status: new Map() }
     for (const j of jobs) active.status.set(j.assetId, j.status)
     deps!.notify(
-      L('Web’den üretim', 'Production from the web'),
+      L('Web’den üretim', 'Production from the web', '网页端生成'),
       L(
         `${project.name}: ${assets.length} asset bu bilgisayarda üretiliyor${downloaded ? ` (proje ${dir} klasörüne indirildi)` : ''}`,
-        `${project.name}: producing ${assets.length} asset(s) on this computer${downloaded ? ` (project downloaded to ${dir})` : ''}`
+        `${project.name}: producing ${assets.length} asset(s) on this computer${downloaded ? ` (project downloaded to ${dir})` : ''}`,
+        `${project.name}：正在此电脑上生成 ${assets.length} 个资产${downloaded ? `（项目已下载到 ${dir}）` : ''}`
       )
     )
     emitState()
@@ -159,13 +160,17 @@ async function finish(): Promise<void> {
     sum.assets.filter((x) => x.status === 'done').map((x) => x.id)
   )
   deps?.notify(
-    L('Web’den üretim bitti', 'Production from the web finished'),
-    L(`${act.row.projectName}: ${sum.done}/${sum.total} asset hazır`, `${act.row.projectName}: ${sum.done}/${sum.total} asset(s) ready`)
+    L('Web’den üretim bitti', 'Production from the web finished', '网页端生成已完成'),
+    L(
+      `${act.row.projectName}: ${sum.done}/${sum.total} asset hazır`,
+      `${act.row.projectName}: ${sum.done}/${sum.total} asset(s) ready`,
+      `${act.row.projectName}：${sum.done}/${sum.total} 个资产已就绪`
+    )
   )
   emitState()
   const a = await cloudAuth().catch(() => null)
   if (!a) return
-  await update(a, deviceIdFor(a.userId), act, ok ? 'done' : 'failed', ok ? undefined : L('Hiçbir asset üretilemedi', 'No asset could be produced')).catch((e) =>
+  await update(a, deviceIdFor(a.userId), act, ok ? 'done' : 'failed', ok ? undefined : L('Hiçbir asset üretilemedi', 'No asset could be produced', '没有任何资产生成成功')).catch((e) =>
     console.warn('[remote] sonuç yazılamadı:', (e as Error).message)
   )
 }

@@ -23,9 +23,9 @@ interface DeviceSpec {
 }
 
 export const DEVICES: Record<PreviewDevice, DeviceSpec> = {
-  pc: { w: 1920, h: 1080, inset: [0, 0, 0, 0], radius: 0, notch: false, cm: 30, label: L('PC (16:9)', 'PC (16:9)') },
-  phone: { w: 2340, h: 1080, inset: [0, 132, 63, 132], radius: 150, notch: true, cm: 6.5, label: L('Telefon (yatay)', 'Phone (landscape)') },
-  tablet: { w: 1440, h: 1080, inset: [34, 0, 28, 0], radius: 70, notch: false, cm: 15, label: L('Tablet (4:3)', 'Tablet (4:3)') }
+  pc: { w: 1920, h: 1080, inset: [0, 0, 0, 0], radius: 0, notch: false, cm: 30, label: L('PC (16:9)', 'PC (16:9)', '电脑（16:9）') },
+  phone: { w: 2340, h: 1080, inset: [0, 132, 63, 132], radius: 150, notch: true, cm: 6.5, label: L('Telefon (yatay)', 'Phone (landscape)', '手机（横屏）') },
+  tablet: { w: 1440, h: 1080, inset: [34, 0, 28, 0], radius: 70, notch: false, cm: 15, label: L('Tablet (4:3)', 'Tablet (4:3)', '平板电脑（4:3）') }
 }
 
 /** Unreal punto değeri → birim (Slate 96 / 72); başlıklar en çok 1,5 kat büyür (ue_umg.py text()) */

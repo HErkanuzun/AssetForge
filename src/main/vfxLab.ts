@@ -22,7 +22,7 @@ export const vfxBase = (name: string): string => safeName(String(name ?? '')) ||
 export function checkMeta(v: unknown): FlipbookMeta {
   const r = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   const grid = VFX_GRIDS.find(([c, rw]) => c === r.cols && rw === r.rows)
-  if (!grid) throw new Error(L('Geçersiz flipbook ızgarası', 'Invalid flipbook grid'))
+  if (!grid) throw new Error(L('Geçersiz flipbook ızgarası', 'Invalid flipbook grid', '无效的 Flipbook 网格'))
   return {
     cols: grid[0],
     rows: grid[1],
@@ -36,7 +36,7 @@ export function checkMeta(v: unknown): FlipbookMeta {
 
 export function saveVfx(dir: string, name: string, png: Uint8Array, meta: unknown): VfxSaved {
   const m = checkMeta(meta)
-  if (!(png instanceof Uint8Array) || png.byteLength < 64 || png.byteLength > 96 * 1024 * 1024 || PNG.some((b, i) => png[i] !== b)) throw new Error(L('PNG değil', 'Not a PNG file'))
+  if (!(png instanceof Uint8Array) || png.byteLength < 64 || png.byteLength > 96 * 1024 * 1024 || PNG.some((b, i) => png[i] !== b)) throw new Error(L('PNG değil', 'Not a PNG file', '不是 PNG 文件'))
   const base = vfxBase(name)
   const folder = path.join(dir, 'vfx', base)
   fs.mkdirSync(folder, { recursive: true })
@@ -53,7 +53,8 @@ export function saveVfx(dir: string, name: string, png: Uint8Array, meta: unknow
 export async function sendVfxToUe(dir: string, project: Project, file: string, meta: unknown): Promise<VfxUeResult> {
   const m = checkMeta(meta)
   const abs = path.resolve(String(file ?? ''))
-  if (!isInside(path.join(dir, 'vfx'), abs) || !/_Flipbook\.png$/i.test(abs) || !fs.existsSync(abs)) throw new Error(L('Önce flipbook PNG’sini yazın', 'Write the flipbook PNG first'))
+  if (!isInside(path.join(dir, 'vfx'), abs) || !/_Flipbook\.png$/i.test(abs) || !fs.existsSync(abs))
+    throw new Error(L('Önce flipbook PNG’sini yazın', 'Write the flipbook PNG first', '请先写入 Flipbook PNG'))
   const base = path
     .basename(abs)
     .replace(/^T_/, '')
@@ -67,7 +68,10 @@ export async function sendVfxToUe(dir: string, project: Project, file: string, m
   const item = { type: 'flipbook', file: abs, name: tex, dest, material: mi, niagara: ns, ...m }
   const script = importScript(projectManifest(project, [item], 'vfx'))
   const r = await runInUe(script)
-  if (!r.success) throw new Error(L(`Unreal içe aktarma hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`))
+  if (!r.success)
+    throw new Error(
+      L(`Unreal içe aktarma hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`, `Unreal 导入错误：${r.result || r.output.slice(-400)}`)
+    )
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
   const res = JSON.parse(line ? line.slice(13) : '[]') as { errors: string[]; notes?: string[]; niagara?: { system: string; created: boolean } }[]
   const notes: string[] = []
@@ -78,7 +82,13 @@ export async function sendVfxToUe(dir: string, project: Project, file: string, m
     warnings.push(...e.errors)
     if (!e.niagara) continue
     if (!e.niagara.created) {
-      notes.push(L(`${ns} zaten vardı; emitter eklenmedi (yeniden kurmak için Unreal’da silin)`, `${ns} already existed; no emitter added (delete it in Unreal to rebuild)`))
+      notes.push(
+        L(
+          `${ns} zaten vardı; emitter eklenmedi (yeniden kurmak için Unreal’da silin)`,
+          `${ns} already existed; no emitter added (delete it in Unreal to rebuild)`,
+          `${ns} 已存在；未添加发射器（如需重建，请在 Unreal 中删除它）`
+        )
+      )
       continue
     }
     try {
@@ -88,7 +98,8 @@ export async function sendVfxToUe(dir: string, project: Project, file: string, m
       warnings.push(
         L(
           `Niagara emitter’ı kurulamadı (${(err as Error).message.slice(0, 200)}). Elle: ${ns} → emitter ekle “${tpl}” → Sprite Renderer → Material = ${mi}`,
-          `Could not set up the Niagara emitter (${(err as Error).message.slice(0, 200)}). By hand: ${ns} → add emitter “${tpl}” → Sprite Renderer → Material = ${mi}`
+          `Could not set up the Niagara emitter (${(err as Error).message.slice(0, 200)}). By hand: ${ns} → add emitter “${tpl}” → Sprite Renderer → Material = ${mi}`,
+          `无法设置 Niagara 发射器（${(err as Error).message.slice(0, 200)}）。手动操作：${ns} → 添加发射器“${tpl}” → Sprite Renderer → Material = ${mi}`
         )
       )
     }

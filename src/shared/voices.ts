@@ -3,7 +3,7 @@
 import type { AssetSpec, Bible, VoiceCast } from './types'
 import { L } from './i18n'
 
-const SPEAKER_KEYS = ['Karakter', L('Konuşan', 'Speaker'), 'Konusan', 'Character', 'Speaker', 'NPC']
+const SPEAKER_KEYS = ['Karakter', L('Konuşan', 'Speaker', '发言者'), 'Konusan', 'Character', 'Speaker', 'NPC']
 
 /** Konuşan: tablo sütunu → ana asset (kit üyesiyse) → yok */
 export function speakerOf(asset: AssetSpec, parent?: AssetSpec): string {

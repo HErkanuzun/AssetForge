@@ -11,35 +11,35 @@ export const SURVEY_TEXT_MAX = 80
 
 export const purposeLabel = (id: string): string =>
   ({
-    game: L('Kendi oyunum', 'My own game'),
-    studio: L('Stüdyo / ekip projesi', 'Studio or team project'),
-    freelance: L('Müşteri işi', 'Client work'),
-    learning: L('Öğreniyorum', 'Learning'),
-    mod: L('Mod', 'Modding'),
-    prototype: L('Hızlı prototip', 'Quick prototype'),
-    other: L('Başka', 'Something else')
+    game: L('Kendi oyunum', 'My own game', '我自己的游戏'),
+    studio: L('Stüdyo / ekip projesi', 'Studio or team project', '工作室或团队项目'),
+    freelance: L('Müşteri işi', 'Client work', '客户工作'),
+    learning: L('Öğreniyorum', 'Learning', '学习'),
+    mod: L('Mod', 'Modding', '模组制作'),
+    prototype: L('Hızlı prototip', 'Quick prototype', '快速原型'),
+    other: L('Başka', 'Something else', '其他')
   })[id] ?? id
 
 export const orgSizeLabel = (id: string): string =>
   ({
-    solo: L('Yalnızım', 'Just me'),
-    '2-5': L('2–5 kişi', '2–5 people'),
-    '6-20': L('6–20 kişi', '6–20 people'),
-    '21-100': L('21–100 kişi', '21–100 people'),
-    '100+': L('100+ kişi', '100+ people')
+    solo: L('Yalnızım', 'Just me', '只有我一个人'),
+    '2-5': L('2–5 kişi', '2–5 people', '2–5 人'),
+    '6-20': L('6–20 kişi', '6–20 people', '6–20 人'),
+    '21-100': L('21–100 kişi', '21–100 people', '21–100 人'),
+    '100+': L('100+ kişi', '100+ people', '100 人以上')
   })[id] ?? id
 
 export const heardLabel = (id: string): string =>
   ({
-    friend: L('Arkadaş / iş arkadaşı', 'Friend or colleague'),
+    friend: L('Arkadaş / iş arkadaşı', 'Friend or colleague', '朋友或同事'),
     youtube: 'YouTube',
     reddit: 'Reddit',
     discord: 'Discord',
     github: 'GitHub',
     x: 'X (Twitter)',
-    search: L('Arama motoru', 'Search engine'),
-    ai: L('Bir yapay zekâ asistanı', 'An AI assistant'),
-    other: L('Başka', 'Somewhere else')
+    search: L('Arama motoru', 'Search engine', '搜索引擎'),
+    ai: L('Bir yapay zekâ asistanı', 'An AI assistant', 'AI 助手'),
+    other: L('Başka', 'Somewhere else', '其他地方')
   })[id] ?? id
 
 const pick = <T extends string>(list: readonly T[], v: unknown): T | undefined => ((list as readonly string[]).includes(v as string) ? (v as T) : undefined)

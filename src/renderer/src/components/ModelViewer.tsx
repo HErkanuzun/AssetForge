@@ -127,7 +127,7 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
         invalidate()
         setInfo({ tris: Math.round(tris), meshes, collision: ucx.length, size: [size.x, size.y, size.z].map((v) => Math.round(v * 100) / 100) as [number, number, number] })
       })
-      .catch((e: Error) => setErr(e.message || L('Model okunamadı', 'Could not read the model')))
+      .catch((e: Error) => setErr(e.message || L('Model okunamadı', 'Could not read the model', '无法读取模型')))
 
     const resize = () => {
       const w = el.clientWidth
@@ -165,7 +165,7 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
         </div>
         {!info && !err && !noGl && (
           <div className="mv-loading" role="status">
-            <span className="spinner" /> {L('Model yükleniyor…', 'Loading the model…')}
+            <span className="spinner" /> {L('Model yükleniyor…', 'Loading the model…', '正在加载模型…')}
           </div>
         )}
       </div>
@@ -173,18 +173,18 @@ export default function ModelViewer({ url, file, height = 320 }: { url: string; 
         <div className="seg">
           {(['lit', 'wire', 'normals'] as View[]).map((v) => (
             <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>
-              {{ lit: L('Dokulu', 'Textured'), wire: L('Tel kafes', 'Wireframe'), normals: L('Normaller', 'Normals') }[v]}
+              {{ lit: L('Dokulu', 'Textured', '带纹理'), wire: L('Tel kafes', 'Wireframe', '线框'), normals: L('Normaller', 'Normals', '法线') }[v]}
             </button>
           ))}
         </div>
         {info && info.collision > 0 && (
           <label className="row" style={{ gap: 4 }}>
-            <input type="checkbox" checked={showUcx} onChange={(e) => setShowUcx(e.target.checked)} /> {L('Çarpışma', 'Collision')} ({info.collision})
+            <input type="checkbox" checked={showUcx} onChange={(e) => setShowUcx(e.target.checked)} /> {L('Çarpışma', 'Collision', '碰撞')} ({info.collision})
           </label>
         )}
         {info && (
           <span className="muted">
-            {info.tris.toLocaleString(locale())} {L('üçgen', 'tris')} · {info.meshes} mesh · {info.size.join(' × ')}
+            {info.tris.toLocaleString(locale())} {L('üçgen', 'tris', '个三角形')} · {info.meshes} {L('mesh ·', 'meshes ·', '个网格体 ·')} {info.size.join(' × ')}
           </span>
         )}
         {err && <span style={{ color: 'var(--err, #f87171)' }}>{err}</span>}

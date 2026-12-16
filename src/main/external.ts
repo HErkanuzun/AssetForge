@@ -150,7 +150,7 @@ export function bridgeArgs(p: BridgePaths, source: string, wantFbx: boolean, lan
 }
 
 const jobFile = (dir: string, jobId: string) => {
-  if (!/^[\w-]{1,80}$/.test(jobId)) throw new Error(L('Geçersiz iş kimliği', 'Invalid job id'))
+  if (!/^[\w-]{1,80}$/.test(jobId)) throw new Error(L('Geçersiz iş kimliği', 'Invalid job id', '无效的任务 ID'))
   return path.join(dir, 'jobs', `${jobId}.json`)
 }
 
@@ -208,7 +208,7 @@ export function revertModelEdit(dir: string, jobId: string, file: string): Job {
     delete a.edited
     hit = true
   }
-  if (!hit) throw new Error(L('Bu modelin düzenlenmiş bir sürümü yok', 'This model has no edited version'))
+  if (!hit) throw new Error(L('Bu modelin düzenlenmiş bir sürümü yok', 'This model has no edited version', '此模型没有编辑过的版本'))
   writeJob(dir, job)
   return job
 }
@@ -225,10 +225,10 @@ export interface OpenDeps {
 
 /** Projedeki dosya mı ve var mı? */
 function checkFile(dir: string, file: unknown): string {
-  if (typeof file !== 'string' || !file) throw new Error(L('Dosya yok', 'No file'))
+  if (typeof file !== 'string' || !file) throw new Error(L('Dosya yok', 'No file', '无文件'))
   const f = path.resolve(file)
-  if (!isInside(dir, f)) throw new Error(L('Yalnızca proje klasöründeki dosyalar açılabilir', 'Only files in the project folder can be opened'))
-  if (!isFile(f)) throw new Error(L(`Dosya bulunamadı: ${path.basename(f)}`, `File not found: ${path.basename(f)}`))
+  if (!isInside(dir, f)) throw new Error(L('Yalnızca proje klasöründeki dosyalar açılabilir', 'Only files in the project folder can be opened', '只能打开项目文件夹中的文件'))
+  if (!isFile(f)) throw new Error(L(`Dosya bulunamadı: ${path.basename(f)}`, `File not found: ${path.basename(f)}`, `找不到文件：${path.basename(f)}`))
   return f
 }
 
@@ -242,9 +242,9 @@ export async function openWith(toolId: string, file: string, jobId: string | und
     return { tool: 'system' }
   }
   const tool = detectTools(deps.blenderPath).find((t) => t.id === toolId)
-  if (!tool) throw new Error(L('Bu uygulama bu bilgisayarda bulunamadı', 'That application was not found on this computer'))
+  if (!tool) throw new Error(L('Bu uygulama bu bilgisayarda bulunamadı', 'That application was not found on this computer', '在这台电脑上找不到该应用'))
   const kind = fileKind(f)
-  if (!kind || !tool.kinds.includes(kind)) throw new Error(L(`${tool.name} bu dosyayı açamaz`, `${tool.name} can't open this file`))
+  if (!kind || !tool.kinds.includes(kind)) throw new Error(L(`${tool.name} bu dosyayı açamaz`, `${tool.name} can't open this file`, `${tool.name} 无法打开此文件`))
   if (tool.id === 'blender') return openInBlender(f, jobId, tool.path, deps)
   launch(tool.path, [f])
   watchFile(f, () => notify([f], tool.id))

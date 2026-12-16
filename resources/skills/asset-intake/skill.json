@@ -1,10 +1,11 @@
 {
   "id": "asset-intake",
   "version": "1.0.0",
-  "title": { "tr": "Asset brief denetimi", "en": "Asset brief check" },
+  "title": { "tr": "Asset brief denetimi", "en": "Asset brief check", "zh-CN": "检查资产需求" },
   "summary": {
     "tr": "Asset'in tanımını Proje Kitabı ile okur: türü, üçgen bütçesini, doku çözünürlüğünü, hedef platformu ve stil kurallarını çıkarır; eksik ya da belirsiz bilgiyi önerilen değerleriyle listeler ve üretime hazır olup olmadığını söyler. Yalnızca okur, hiçbir şey üretmez ya da kaydetmez.",
-    "en": "Reads the asset's description with the Project Bible: works out its kind, triangle budget, texture resolution, target platform and style rules; lists missing or unclear information with suggested values and says whether it is ready for production. Read-only: it makes and saves nothing."
+    "en": "Reads the asset's description with the Project Bible: works out its kind, triangle budget, texture resolution, target platform and style rules; lists missing or unclear information with suggested values and says whether it is ready for production. Read-only: it makes and saves nothing.",
+    "zh-CN": "结合资产描述和项目设定集，确定资产类型、三角面数预算、纹理分辨率、目标平台和风格要求。列出缺失或不明确的信息并给出建议值，判断资产是否可以开始生成。此操作为只读。"
   },
   "risk": "R0",
   "capabilities": ["read_project"],

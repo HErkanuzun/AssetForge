@@ -8,7 +8,7 @@ import { setLogSecrets } from './log'
 import type { CliEngine, ComfyServer, ComfyWorkflowEntry, CustomBackend, LlmProvider, LlmRoles, McpExpose, McpServerConfig, SettingsPatch, SettingsPublic, WebConfig } from '../shared/types'
 import { migrateComfyServers } from '../shared/comfyServers'
 import { pickProvider, providerUsable } from '../shared/llmReady'
-import { L, langFromSetting, setLang, type LangSetting } from '../shared/i18n'
+import { isLang, L, langFromSetting, setLang, type LangSetting } from '../shared/i18n'
 
 type SecretName = 'anthropic' | 'meshy' | 'elevenlabs' | 'huggingface' | 'comfy' | `llm:${string}` | `comfy:${string}`
 
@@ -86,7 +86,7 @@ function detectBlender(): string {
 function defaultProjectDir(): string {
   const root = path.join(app.getPath('documents'), 'AssetForge')
   const legacy = path.join(root, 'Projem')
-  return fs.existsSync(legacy) ? legacy : path.join(root, L('Projem', 'My project'))
+  return fs.existsSync(legacy) ? legacy : path.join(root, L('Projem', 'My project', '我的项目'))
 }
 
 function defaults(): SettingsFile {
@@ -162,7 +162,7 @@ export function getSettings(): SettingsFile {
   // Kimodo ve ComfyUI ile aynı büyük diske
   if (!loaded.backendsHome) cache.backendsHome = path.join(path.dirname(cache.kimodoHome), 'backends')
   if (!loaded.comfyHome) cache.comfyHome = path.join(path.dirname(cache.kimodoHome), 'comfyui')
-  if (cache.language !== 'tr' && cache.language !== 'en') cache.language = 'auto'
+  if (!isLang(cache.language)) cache.language = 'auto'
   setLang(langFromSetting(cache.language))
   if (!loaded.mcpExpose) persist() // MCP token'ı bir kez üretilip saklansın
   refreshLogSecrets()
@@ -308,7 +308,7 @@ export function allProviders(): LlmProvider[] {
 export function cliProvider(engine: CliEngine): LlmProvider {
   const id = `cli_${engine}`
   const old = getSettings().llmProviders.find((p) => p.id === id)
-  const name = engine === 'codex' ? L('Codex (bu bilgisayar)', 'Codex (this computer)') : L('Claude Code (bu bilgisayar)', 'Claude Code (this computer)')
+  const name = engine === 'codex' ? L('Codex (bu bilgisayar)', 'Codex (this computer)', 'Codex（本机）') : L('Claude Code (bu bilgisayar)', 'Claude Code (this computer)', 'Claude Code（本机）')
   return { id, name, kind: 'cli', cli: engine, baseUrl: '', model: old?.model ?? '', vision: true }
 }
 

@@ -14,31 +14,59 @@ import { genreProfile, styleRefPath } from '../../../shared/gameStyle'
 
 import { L } from '../../../shared/i18n'
 const TILES: { kind: AssetKind; hint: string; start: string }[] = [
-  { kind: 'character', hint: 'Rig + LOD + Manny', start: L('Oyunum için bir karakter tasarlamak istiyorum.', 'I want to design a character for my game.') },
+  { kind: 'character', hint: 'Rig + LOD + Manny', start: L('Oyunum için bir karakter tasarlamak istiyorum.', 'I want to design a character for my game.', '我想为我的游戏设计一个角色。') },
   {
     kind: 'vehicle',
-    hint: L('Gövde, ses, toz, hasar', 'Body, sound, dust, damage'),
-    start: L('Oyunum için sürülebilir bir araç üretmek istiyorum.', 'I want to make a drivable vehicle for my game.')
+    hint: L('Gövde, ses, toz, hasar', 'Body, sound, dust, damage', '车身、声音、尘土、损伤'),
+    start: L('Oyunum için sürülebilir bir araç üretmek istiyorum.', 'I want to make a drivable vehicle for my game.', '我想为我的游戏制作一辆可驾驶的车辆。')
   },
-  { kind: 'creature', hint: L('Yaratık / hayvan', 'Creature / animal'), start: L('Oyunum için bir yaratık tasarlamak istiyorum.', 'I want to design a creature for my game.') },
-  { kind: 'weapon', hint: L('Silah + sesleri', 'Weapon + its sounds'), start: L('Oyunum için bir silah üretmek istiyorum.', 'I want to make a weapon for my game.') },
+  {
+    kind: 'creature',
+    hint: L('Yaratık / hayvan', 'Creature / animal', '生物/动物'),
+    start: L('Oyunum için bir yaratık tasarlamak istiyorum.', 'I want to design a creature for my game.', '我想为我的游戏设计一种生物。')
+  },
+  {
+    kind: 'weapon',
+    hint: L('Silah + sesleri', 'Weapon + its sounds', '武器 + 音效'),
+    start: L('Oyunum için bir silah üretmek istiyorum.', 'I want to make a weapon for my game.', '我想为我的游戏制作武器。')
+  },
   {
     kind: 'model',
-    hint: L('Prop, yapı, çevre', 'Prop, building, environment'),
-    start: L('Oyun dünyam için bir prop / yapı üretmek istiyorum.', 'I want to make a prop / building for my game world.')
+    hint: L('Prop, yapı, çevre', 'Prop, building, environment', '道具、建筑、环境'),
+    start: L('Oyun dünyam için bir prop / yapı üretmek istiyorum.', 'I want to make a prop / building for my game world.', '我想为我的游戏世界制作一个道具/建筑。')
   },
-  { kind: 'texture', hint: L('Zemin, PBR, tileable', 'Ground, PBR, tileable'), start: L('Oyun dünyam için bir zemin dokusu üretmek istiyorum.', 'I want to make a ground texture for my game world.') },
-  { kind: 'sfx', hint: L('Dinamik motor, efekt', 'Dynamic engine, effects'), start: L('Oyunum için ses efektleri üretmek istiyorum.', 'I want to make sound effects for my game.') },
-  { kind: 'vfx', hint: L('Duman, toz, kıvılcım', 'Smoke, dust, sparks'), start: L('Oyunum için bir görsel efekt (VFX) üretmek istiyorum.', 'I want to make a visual effect (VFX) for my game.') },
-  { kind: 'animation', hint: L('Metinden hareket', 'Motion from text'), start: L('Karakterim için animasyon seti üretmek istiyorum.', 'I want to make an animation set for my character.') },
-  { kind: 'music', hint: L('Döngü, ambiyans', 'Loops, ambience'), start: L('Oyunum için müzik / ambiyans üretmek istiyorum.', 'I want to make music / ambience for my game.') }
+  {
+    kind: 'texture',
+    hint: L('Zemin, PBR, tileable', 'Ground, PBR, tileable', '地面、PBR、可平铺'),
+    start: L('Oyun dünyam için bir zemin dokusu üretmek istiyorum.', 'I want to make a ground texture for my game world.', '我想为我的游戏世界制作一张地面纹理。')
+  },
+  {
+    kind: 'sfx',
+    hint: L('Dinamik motor, efekt', 'Dynamic engine, effects', '动态引擎声、音效'),
+    start: L('Oyunum için ses efektleri üretmek istiyorum.', 'I want to make sound effects for my game.', '我想为我的游戏制作音效。')
+  },
+  {
+    kind: 'vfx',
+    hint: L('Duman, toz, kıvılcım', 'Smoke, dust, sparks', '烟雾、尘土、火花'),
+    start: L('Oyunum için bir görsel efekt (VFX) üretmek istiyorum.', 'I want to make a visual effect (VFX) for my game.', '我想为我的游戏制作视觉效果（VFX）。')
+  },
+  {
+    kind: 'animation',
+    hint: L('Metinden hareket', 'Motion from text', '从文本生成动作'),
+    start: L('Karakterim için animasyon seti üretmek istiyorum.', 'I want to make an animation set for my character.', '我想为我的角色制作一套动画。')
+  },
+  {
+    kind: 'music',
+    hint: L('Döngü, ambiyans', 'Loops, ambience', '循环、环境音'),
+    start: L('Oyunum için müzik / ambiyans üretmek istiyorum.', 'I want to make music / ambience for my game.', '我想为我的游戏制作音乐/环境音。')
+  }
 ]
 
 const QUICK = [
-  L('Çölde giden paslı bir pikap — toz, motor sesi, çarpışma', 'A rusty pickup driving through the desert — dust, engine sound, collision'),
-  L('Low poly, sevimli bir köy çiftçisi karakteri', 'A cute low-poly village farmer character'),
-  L('Sci-fi koridor için modüler duvar seti', 'A modular wall set for a sci-fi corridor'),
-  L('Ormanda gezen kurt — yürüyüş ve uluma', 'A wolf roaming the forest — walk and howl')
+  L('Çölde giden paslı bir pikap — toz, motor sesi, çarpışma', 'A rusty pickup driving through the desert — dust, engine sound, collision', '一辆生锈的皮卡驶过沙漠——尘土、引擎声、碰撞'),
+  L('Low poly, sevimli bir köy çiftçisi karakteri', 'A cute low-poly village farmer character', '一个可爱的低多边形乡村农夫角色'),
+  L('Sci-fi koridor için modüler duvar seti', 'A modular wall set for a sci-fi corridor', '科幻走廊的模块化墙面'),
+  L('Ormanda gezen kurt — yürüyüş ve uluma', 'A wolf roaming the forest — walk and howl', '一只狼在森林里游荡——行走与嚎叫')
 ]
 
 /** Kahraman görselinin bütün katmanları aynı koordinat sistemini paylaşır: üst üste birebir oturur */
@@ -141,20 +169,21 @@ function StyleCard({ open }: { open: (step: WizardStep, source?: StyleProfile['s
           <Icon name="wand" size={22} />
         </div>
         <div className="sc-body">
-          <b>{L('Oyununu tanıt', 'Introduce your game')}</b>
+          <b>{L('Oyununu tanıt', 'Introduce your game', '介绍你的游戏')}</b>
           <p>
             {L(
               'Elinde oyun varsa tasarımlarından birkaç görsel yükle: tasarım dilini tanıyayım, yeni karakter, efekt, ses ve müzik o tarzda üretilsin. Oyunun yoksa tasarım dilini sıfırdan birlikte kuralım.',
-              'If you have a game, upload a few images of its designs: I learn its design language and new characters, effects, sounds and music follow it. No game yet? Set up the design language together from scratch.'
+              'If you have a game, upload a few images of its designs: I learn its design language and new characters, effects, sounds and music follow it. No game yet? Set up the design language together from scratch.',
+              '如果你已经有一个游戏，上传几张它的设计图：我会学习它的设计语言，让新的角色、特效、声音和音乐都遵循这一风格。还没有游戏？那就一起从零开始设定设计语言。'
             )}
           </p>
         </div>
         <div className="row">
           <button className="btn primary" onClick={() => open('about', 'existing')}>
-            <Icon name="image" size={15} /> {L('Oyunum var', 'I have a game')}
+            <Icon name="image" size={15} /> {L('Oyunum var', 'I have a game', '我有一个游戏')}
           </button>
           <button className="btn" onClick={() => open('about', 'scratch')}>
-            <Icon name="spark" size={15} /> {L('Sıfırdan başla', 'Start from scratch')}
+            <Icon name="spark" size={15} /> {L('Sıfırdan başla', 'Start from scratch', '从头开始')}
           </button>
         </div>
       </div>
@@ -174,7 +203,7 @@ function StyleCard({ open }: { open: (step: WizardStep, source?: StyleProfile['s
       )}
       <div className="sc-body">
         <b>
-          {L('Tasarım dili', 'Design language')} · {genreProfile(st.genreProfile).label}
+          {L('Tasarım dili', 'Design language', '设计语言')} · {genreProfile(st.genreProfile).label}
           {!!project?.bible.palette.length && (
             <span className="sc-dots">
               {project.bible.palette.slice(0, 8).map((p) => (
@@ -187,10 +216,10 @@ function StyleCard({ open }: { open: (step: WizardStep, source?: StyleProfile['s
       </div>
       <div className="row">
         <button className="btn" onClick={() => open('review')}>
-          <Icon name="edit" size={14} /> {L('Düzenle', 'Edit')}
+          <Icon name="edit" size={14} /> {L('Düzenle', 'Edit', '编辑')}
         </button>
         <button className="btn primary" onClick={() => open('make')}>
-          <Icon name="bolt" size={15} /> {L('Bu tarzda üret', 'Make in this style')}
+          <Icon name="bolt" size={15} /> {L('Bu tarzda üret', 'Make in this style', '按这种风格生成')}
         </button>
       </div>
     </div>
@@ -221,7 +250,15 @@ export default function HomePage() {
     if (!m || busy) return
     if (noLlm) {
       if (canSettings) connectLlm()
-      else toast(L('Bu projede dil modeli bağlı değil; proje sahibinin bağlaması gerekiyor.', 'No language model is connected in this project; the project owner needs to connect one.'), 'info')
+      else
+        toast(
+          L(
+            'Bu projede dil modeli bağlı değil; proje sahibinin bağlaması gerekiyor.',
+            'No language model is connected in this project; the project owner needs to connect one.',
+            '本项目未连接语言模型，需要项目所有者连接。'
+          ),
+          'info'
+        )
       return
     }
     setBusy(true)
@@ -250,17 +287,18 @@ export default function HomePage() {
         <HeroArt />
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div className="hero-kicker">
-            <Icon name="bolt" size={14} /> {L('Asset fabrikası', 'Asset factory')} · {project?.bible.projectName || L('Yeni proje', 'New project')}
+            <Icon name="bolt" size={14} /> {L('Asset fabrikası', 'Asset factory', '资产工坊')} · {project?.bible.projectName || L('Yeni proje', 'New project', '新建项目')}
           </div>
           <h1>
-            {L('Ne üretelim?', 'What shall we make?')}
+            {L('Ne üretelim?', 'What shall we make?', '我们做点什么？')}
             <br />
-            <span className="grad-text">{L('Anlat, gerisini fabrika yapsın.', 'Describe it, the factory does the rest.')}</span>
+            <span className="grad-text">{L('Anlat, gerisini fabrika yapsın.', 'Describe it, the factory does the rest.', '描述一下，其余交给造物工坊。')}</span>
           </h1>
           <p>
             {L(
               'Fikrini yaz ya da bir görsel bırak. Yönetmen sana birkaç soru sorar: stil, renk, poligon bütçesi, oyun dünyası. Sonra modelden sese, tozdan animasyona kadar bütün seti tek seferde üretir.',
-              'Write your idea or drop an image. The director asks you a few questions: style, colors, polygon budget, game world. Then it makes the whole set in one go, from the model to the sound, from dust to animation.'
+              'Write your idea or drop an image. The director asks you a few questions: style, colors, polygon budget, game world. Then it makes the whole set in one go, from the model to the sound, from dust to animation.',
+              '写下你的想法，或者放一张图片。导演会问你几个问题：风格、颜色、多边形预算、游戏世界。然后它会一次性生成整套内容，从模型到声音，从尘土到动画。'
             )}
           </p>
           <div className="composer">
@@ -268,7 +306,7 @@ export default function HomePage() {
               ref={ta}
               rows={1}
               value={text}
-              placeholder={L('ör. Kumlu çölde giden, paslı ama sevimli bir pikap…', 'e.g. A rusty but cute pickup driving across a sandy desert…')}
+              placeholder={L('ör. Kumlu çölde giden, paslı ama sevimli bir pikap…', 'e.g. A rusty but cute pickup driving across a sandy desert…', '例如：一辆生锈但可爱的皮卡驶过沙漠…')}
               onChange={(e) => {
                 setText(e.target.value)
                 e.target.style.height = 'auto'
@@ -282,14 +320,14 @@ export default function HomePage() {
               }}
             />
             {noLlm && canSettings ? (
-              <button className="btn primary big" onClick={connectLlm} title={L('Ayarlar → Hesaplar ve API', 'Settings → Accounts and API')}>
+              <button className="btn primary big" onClick={connectLlm} title={L('Ayarlar → Hesaplar ve API', 'Settings → Accounts and API', '设置 → 账号与 API')}>
                 <Icon name="link" size={17} />
-                {L('Önce bir dil modeli bağla', 'Connect a language model first')}
+                {L('Önce bir dil modeli bağla', 'Connect a language model first', '先连接一个语言模型')}
               </button>
             ) : (
               <button className="btn primary big" disabled={!text.trim() || busy} onClick={() => start(text)}>
                 {busy ? <span className="spinner" /> : <Icon name="send" size={17} />}
-                {L('Başla', 'Start')}
+                {L('Başla', 'Start', '开始')}
               </button>
             )}
           </div>
@@ -298,23 +336,24 @@ export default function HomePage() {
               <Icon name="info" size={14} />
               {L(
                 'Fikirleri yönetmenin anlaması için bir dil modeli gerekiyor. En kolayı bu bilgisayardaki Claude Code ya da Codex (anahtarsız, aboneliğinizle); ya da bir API anahtarı.',
-                'The director needs a language model to understand your idea. Easiest: Claude Code or Codex on this computer (no key, your subscription); or an API key.'
+                'The director needs a language model to understand your idea. Easiest: Claude Code or Codex on this computer (no key, your subscription); or an API key.',
+                '导演需要语言模型来理解你的想法。最方便的方式：使用本机的 Claude Code 或 Codex（无需密钥，用你的订阅即可），或填写 API 密钥。'
               )}
             </p>
           )}
           <div className="mode-switch">
             <div className="seg small">
               <button className={mode === 'guided' ? 'on' : ''} onClick={() => setMode('guided')}>
-                <Icon name="chat" size={13} /> {L('Konuşarak', 'Guided')}
+                <Icon name="chat" size={13} /> {L('Konuşarak', 'Guided', '引导')}
               </button>
               <button className={mode === 'auto' ? 'on' : ''} onClick={() => setMode('auto')}>
-                <Icon name="bolt" size={13} /> {L('Otomatik', 'Auto')}
+                <Icon name="bolt" size={13} /> {L('Otomatik', 'Auto', '自动')}
               </button>
             </div>
             <span>
               {mode === 'guided'
-                ? L('Yönetmen adım adım sorar.', 'The director asks step by step.')
-                : L('Her şeyi yazdıysan sormadan kiti çıkarır.', 'If you wrote it all, it builds the kit without asking.')}
+                ? L('Yönetmen adım adım sorar.', 'The director asks step by step.', '导演会一步步提问。')
+                : L('Her şeyi yazdıysan sormadan kiti çıkarır.', 'If you wrote it all, it builds the kit without asking.', '如果你已经写全了，它会直接生成套件，不再提问。')}
             </span>
           </div>
           <div className="quick">
@@ -332,7 +371,8 @@ export default function HomePage() {
       <StyleCard open={(step, source) => setWizard({ step, source })} />
 
       <div className="section-title">
-        {L('Ne tür bir şey?', 'What kind of thing?')} <span className="muted">{L('Bir karoya tıkla, yönetmen oradan başlasın', 'Click a tile and the director starts from there')}</span>
+        {L('Ne tür bir şey?', 'What kind of thing?', '要做什么类型的？')}{' '}
+        <span className="muted">{L('Bir karoya tıkla, yönetmen oradan başlasın', 'Click a tile and the director starts from there', '点击一个选项，导演就从那里开始')}</span>
       </div>
       <div className="tiles">
         {TILES.map((t, i) => (
@@ -349,7 +389,7 @@ export default function HomePage() {
       {briefs.length > 0 && (
         <>
           <div className="section-title">
-            {L("Brief'ler", 'Briefs')} <span className="muted">{L(`${briefs.length} tasarım konuşması`, `${briefs.length} design conversations`)}</span>
+            {L("Brief'ler", 'Briefs', '需求简报')} <span className="muted">{L(`${briefs.length} tasarım konuşması`, `${briefs.length} design conversations`, `${briefs.length} 设计对话`)}</span>
           </div>
           <div className="cards-row">
             {briefs.slice(0, 9).map((b, i) => (
@@ -361,14 +401,14 @@ export default function HomePage() {
                   <b className="ellipsis" style={{ display: 'block' }}>
                     {b.spec.name || b.title}
                   </b>
-                  <div className="muted small ellipsis">{b.spec.style || b.spec.description || L('Tasarım konuşması', 'Design conversation')}</div>
+                  <div className="muted small ellipsis">{b.spec.style || b.spec.description || L('Tasarım konuşması', 'Design conversation', '设计对话')}</div>
                   <div className="row wrap" style={{ marginTop: 8, rowGap: 6 }}>
                     <span className={`chip ${b.status === 'committed' ? 'ok' : b.status === 'ready' ? 'accent' : ''}`}>
-                      {b.status === 'committed' ? L('Üretime gitti', 'Sent to production') : b.status === 'ready' ? L('Hazır', 'Ready') : L('Taslak', 'Draft')}
+                      {b.status === 'committed' ? L('Üretime gitti', 'Sent to production', '已提交生成') : b.status === 'ready' ? L('Hazır', 'Ready', '就绪') : L('Taslak', 'Draft', '草稿')}
                     </span>
                     {b.kit.length > 0 && (
                       <span className="chip">
-                        {b.kit.filter((k) => k.include).length} {L('parça', 'items')}
+                        {b.kit.filter((k) => k.include).length} {L('parça', 'items', '项')}
                       </span>
                     )}
                     <span className="dim small">{ago(b.updatedAt)}</span>
@@ -383,10 +423,13 @@ export default function HomePage() {
       {recent.length > 0 && (
         <>
           <div className="section-title">
-            {L('Üretim bandı', 'Production line')} <span className="muted">{active.length ? L(`${active.length} iş sürüyor`, `${active.length} jobs running`) : L('son işler', 'recent jobs')}</span>
+            {L('Üretim bandı', 'Production line', '生成动态')}{' '}
+            <span className="muted">
+              {active.length ? L(`${active.length} iş sürüyor`, `${active.length} jobs running`, `${active.length} 个任务运行中`) : L('son işler', 'recent jobs', '最近的任务')}
+            </span>
             <span className="spacer" />
             <button className="btn ghost" onClick={() => nav.go('jobs')}>
-              {L('Tümü', 'All')} <Icon name="chevron" size={14} />
+              {L('Tümü', 'All', '全部')} <Icon name="chevron" size={14} />
             </button>
           </div>
           <div className="job-strip">
@@ -395,7 +438,15 @@ export default function HomePage() {
                 <div className="row between">
                   <b className="ellipsis">{j.assetName}</b>
                   <span className={`chip ${j.status === 'done' ? 'ok' : j.status === 'failed' ? 'pink' : j.status === 'running' ? 'accent' : ''}`}>
-                    {{ queued: L('sırada', 'queued'), running: L('üretiliyor', 'generating'), done: L('hazır', 'ready'), failed: L('hata', 'failed'), canceled: L('iptal', 'canceled') }[j.status]}
+                    {
+                      {
+                        queued: L('sırada', 'queued', '排队中'),
+                        running: L('üretiliyor', 'generating', '生成中'),
+                        done: L('hazır', 'ready', '已就绪'),
+                        failed: L('hata', 'failed', '失败'),
+                        canceled: L('iptal', 'canceled', '已取消')
+                      }[j.status]
+                    }
                   </span>
                 </div>
                 <div className="muted small ellipsis">{j.pipelineName}</div>

@@ -207,18 +207,18 @@ export default function VfxPage() {
   const setBank = (fn: (b: VfxDesign[]) => VfxDesign[]) => update((pr) => ({ ...pr, vfxLab: fn(normalizeVfxBank(pr.vfxLab)) }))
   const save = (asNew: boolean) => {
     const id = !asNew && d.id && bank.some((b) => b.id === d.id) ? d.id : newId('vfx')
-    if (id !== d.id && bank.length >= MAX_VFX) return toast(L(`Bankada en fazla ${MAX_VFX} efekt`, `At most ${MAX_VFX} effects in the bank`), 'info')
-    const item: VfxDesign = { id, name: d.name.trim() || L('Efekt', 'Effect'), params: p, at: Date.now() }
+    if (id !== d.id && bank.length >= MAX_VFX) return toast(L(`Bankada en fazla ${MAX_VFX} efekt`, `At most ${MAX_VFX} effects in the bank`, `效果库最多保存 ${MAX_VFX} 个效果`), 'info')
+    const item: VfxDesign = { id, name: d.name.trim() || L('Efekt', 'Effect', '效果'), params: p, at: Date.now() }
     setBank((b) => (b.some((x) => x.id === id) ? b.map((x) => (x.id === id ? item : x)) : [item, ...b]))
     setD((x) => ({ ...x, id }))
-    toast(L(`"${item.name}" bankaya kaydedildi`, `"${item.name}" saved to the bank`), 'ok')
+    toast(L(`"${item.name}" bankaya kaydedildi`, `"${item.name}" saved to the bank`, `“${item.name}”已保存到效果库`), 'ok')
   }
 
   // ---- dışa aktarma
   const [written, setWritten] = useState<{ file: string; key: string } | null>(null)
   const [work, setWork] = useState<'' | 'png' | 'ue'>('')
   const [ueResult, setUeResult] = useState<VfxUeResult | null>(null)
-  const name = d.name.trim() || L('Efekt', 'Effect')
+  const name = d.name.trim() || L('Efekt', 'Effect', '效果')
   const exportKey = JSON.stringify([name, p, cell])
   const writePng = async (): Promise<string> => {
     const r = await computeVfx(p, cell)
@@ -231,7 +231,14 @@ export default function VfxPage() {
     setWork('png')
     try {
       const file = await writePng()
-      toast(L(`Flipbook yazıldı: vfx/${file.split(/[\\/]/).slice(-2).join('/')}`, `Flipbook written: vfx/${file.split(/[\\/]/).slice(-2).join('/')}`), 'ok')
+      toast(
+        L(
+          `Flipbook yazıldı: vfx/${file.split(/[\\/]/).slice(-2).join('/')}`,
+          `Flipbook written: vfx/${file.split(/[\\/]/).slice(-2).join('/')}`,
+          `Flipbook 已写入：vfx/${file.split(/[\\/]/).slice(-2).join('/')}`
+        ),
+        'ok'
+      )
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -246,7 +253,9 @@ export default function VfxPage() {
       const r = await window.forge.vfx.ue(file, flipbookMeta(p))
       setUeResult(r)
       toast(
-        r.warnings.length ? L('Unreal’a aktarıldı (uyarılarla)', 'Imported into Unreal (with warnings)') : L(`Unreal’a aktarıldı: ${r.system}`, `Imported into Unreal: ${r.system}`),
+        r.warnings.length
+          ? L('Unreal’a aktarıldı (uyarılarla)', 'Imported into Unreal (with warnings)', '已导入 Unreal（有警告）')
+          : L(`Unreal’a aktarıldı: ${r.system}`, `Imported into Unreal: ${r.system}`, `已导入 Unreal：${r.system}`),
         r.warnings.length ? 'info' : 'ok'
       )
     } catch (e) {
@@ -265,16 +274,17 @@ export default function VfxPage() {
     <div className="page texlab vfxlab">
       <PageHead
         icon={<Icon name="fire" size={22} />}
-        title={L('VFX Laboratuvarı', 'VFX Lab')}
-        lead={L('Parçacık efektleri: Niagara için flipbook atlası', 'Particle effects: flipbook atlases for Niagara')}
+        title={L('VFX Laboratuvarı', 'VFX Lab', '特效')}
+        lead={L('Parçacık efektleri: Niagara için flipbook atlası', 'Particle effects: flipbook atlases for Niagara', '粒子效果：用于 Niagara 的 Flipbook 图集')}
         info={L(
           'Efektler uygulamada bir parçacık simülasyonundan çizilir: dosya ya da servis gerekmez. Atlas proje klasöründe vfx/<ad>/ altına yazılır; “Unreal’a gönder” açık editörde dokuyu, flipbook malzemesini ve bir Niagara sistemini kurar. Döngü kipindeki efektler son kareden ilk kareye kesintisiz geçer.',
-          'Effects are drawn in the app from a particle simulation: no files or services needed. The atlas is written under vfx/<name>/ in the project folder; “Send to Unreal” sets up the texture, a flipbook material and a Niagara system in the open editor. Effects in loop mode run from the last frame into the first without a seam.'
+          'Effects are drawn in the app from a particle simulation: no files or services needed. The atlas is written under vfx/<name>/ in the project folder; “Send to Unreal” sets up the texture, a flipbook material and a Niagara system in the open editor. Effects in loop mode run from the last frame into the first without a seam.',
+          '效果由应用内的粒子模拟绘制，无需文件或服务。图集会写入项目文件夹的 vfx/<name>/ 下；“发送到 Unreal”会在已打开的编辑器中创建纹理、Flipbook 材质和 Niagara 系统。循环模式下的效果会从最后一帧无缝衔接回第一帧。'
         )}
       />
       <div className="tx">
         <aside className="fx-side tx-side">
-          <h4>{L('Başlangıçlar', 'Starters')}</h4>
+          <h4>{L('Başlangıçlar', 'Starters', '起始预设')}</h4>
           <div className="tx-presets">
             {VFX_PRESETS.map((pr) => (
               <button key={pr.id} className="tx-preset" title={pr.name} onClick={() => setD({ name: pr.name, params: fromVfxPreset(pr, newSeed()) })}>
@@ -284,17 +294,17 @@ export default function VfxPage() {
             ))}
           </div>
           <div className="fx-two">
-            <button className="fx-kind" onClick={() => setD({ name: L('Rastgele efekt', 'Random effect'), params: randomVfx(newSeed()) })}>
+            <button className="fx-kind" onClick={() => setD({ name: L('Rastgele efekt', 'Random effect', '随机效果'), params: randomVfx(newSeed()) })}>
               <span>🎲</span>
-              {L('Rastgele', 'Random')}
+              {L('Rastgele', 'Random', '随机')}
             </button>
-            <button className="fx-kind" title={L('Aynı efekt, farklı dağılım', 'Same effect, different scatter')} onClick={() => setP({ seed: newSeed() })}>
+            <button className="fx-kind" title={L('Aynı efekt, farklı dağılım', 'Same effect, different scatter', '相同效果，不同分布')} onClick={() => setP({ seed: newSeed() })}>
               <span>🌱</span>
-              {L('Yeni tohum', 'New seed')}
+              {L('Yeni tohum', 'New seed', '新种子')}
             </button>
           </div>
           <button className="btn ai-fill-btn fx-ai" onClick={() => setAiOpen(true)}>
-            <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI')}
+            <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI', '向 AI 描述')}
           </button>
         </aside>
 
@@ -304,22 +314,23 @@ export default function VfxPage() {
             <div className="fx-title">
               <input value={d.name} onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))} />
               <small>
-                {EMIT_ICON[p.emit]} {p.emit === 'burst' ? L('Tek seferlik', 'One-shot') : L('Döngü', 'Loop')} · {frames} {L('kare', 'frames')} · {L('tohum', 'seed')} {p.seed}
+                {EMIT_ICON[p.emit]} {p.emit === 'burst' ? L('Tek seferlik', 'One-shot', '单次播放') : L('Döngü', 'Loop', '循环')} · {frames} {L('kare', 'frames', '帧')} · {L('tohum', 'seed', '种子')}{' '}
+                {p.seed}
               </small>
             </div>
             <span className="grow" />
             {d.id && bank.some((b) => b.id === d.id) ? (
               <>
                 <button className="btn ghost" onClick={() => save(true)}>
-                  {L('Kopya kaydet', 'Save a copy')}
+                  {L('Kopya kaydet', 'Save a copy', '保存副本')}
                 </button>
                 <button className="btn" onClick={() => save(false)}>
-                  <Icon name="check" size={14} /> {L('Kaydet', 'Save')}
+                  <Icon name="check" size={14} /> {L('Kaydet', 'Save', '保存')}
                 </button>
               </>
             ) : (
               <button className="btn" onClick={() => save(true)}>
-                <Icon name="plus" size={14} /> {L('Bankaya kaydet', 'Save to bank')}
+                <Icon name="plus" size={14} /> {L('Bankaya kaydet', 'Save to bank', '保存到效果库')}
               </button>
             )}
           </div>
@@ -327,18 +338,18 @@ export default function VfxPage() {
           <div className="tx-stage vx-stage">
             <div className="seg tx-views">
               <button className={view === 'play' ? 'on' : ''} onClick={() => setView('play')}>
-                {L('Oynat', 'Play')}
+                {L('Oynat', 'Play', '播放')}
               </button>
               <button className={view === 'atlas' ? 'on' : ''} onClick={() => setView('atlas')}>
-                {L('Atlas', 'Atlas')}
+                {L('Atlas', 'Atlas', '图集')}
               </button>
             </div>
-            <div className="seg vx-bgs" title={L('Arka plan', 'Background')}>
+            <div className="seg vx-bgs" title={L('Arka plan', 'Background', '背景')}>
               {(
                 [
-                  ['dark', L('Koyu', 'Dark')],
-                  ['checker', L('Dama', 'Checker')],
-                  ['scene', L('Sahne', 'Scene')]
+                  ['dark', L('Koyu', 'Dark', '深色')],
+                  ['checker', L('Dama', 'Checker', '棋盘格')],
+                  ['scene', L('Sahne', 'Scene', '场景')]
                 ] as const
               ).map(([v, label]) => (
                 <button key={v} className={bg === v ? 'on' : ''} onClick={() => setBg(v)}>
@@ -350,7 +361,7 @@ export default function VfxPage() {
             <canvas ref={stage} className="vx-canvas" data-version={version} />
             {view === 'play' && (
               <div className="vx-transport">
-                <button className="lm-x" title={playing ? L('Duraklat', 'Pause') : L('Oynat', 'Play')} onClick={() => setPlaying((x) => !x)}>
+                <button className="lm-x" title={playing ? L('Duraklat', 'Pause', '暂停') : L('Oynat', 'Play', '播放')} onClick={() => setPlaying((x) => !x)}>
                   <Icon name={playing ? 'pause' : 'play'} size={13} />
                 </button>
                 <input
@@ -374,21 +385,21 @@ export default function VfxPage() {
           <div className="vx-modes">
             <div className="seg">
               <button className={p.emit === 'burst' ? 'on' : ''} onClick={() => setP({ emit: 'burst', behavior: p.behavior === 'loop' || p.behavior === 'ambient' ? 'burst' : p.behavior })}>
-                💥 {L('Tek seferlik', 'One-shot')}
+                💥 {L('Tek seferlik', 'One-shot', '单次播放')}
               </button>
               <button className={p.emit === 'stream' ? 'on' : ''} onClick={() => setP({ emit: 'stream', behavior: p.behavior === 'burst' || p.behavior === 'sparks' ? 'loop' : p.behavior })}>
-                🔁 {L('Döngü', 'Loop')}
+                🔁 {L('Döngü', 'Loop', '循环')}
               </button>
             </div>
-            <div className="seg" title={L('Unreal malzemesinin karışım kipi', 'Blend mode of the Unreal material')}>
+            <div className="seg" title={L('Unreal malzemesinin karışım kipi', 'Blend mode of the Unreal material', 'Unreal 材质的混合模式')}>
               <button className={p.blend === 'additive' ? 'on' : ''} onClick={() => setP({ blend: 'additive' })}>
-                ✨ {L('Işık (toplamalı)', 'Light (additive)')}
+                ✨ {L('Işık (toplamalı)', 'Light (additive)', '发光（叠加）')}
               </button>
               <button className={p.blend === 'translucent' ? 'on' : ''} onClick={() => setP({ blend: 'translucent' })}>
-                🌫️ {L('Madde (saydam)', 'Matter (translucent)')}
+                🌫️ {L('Madde (saydam)', 'Matter (translucent)', '半透明')}
               </button>
             </div>
-            <label className="lm-inline" title={L('Unreal’da eklenecek Niagara emitter şablonu', 'The Niagara emitter template added in Unreal')}>
+            <label className="lm-inline" title={L('Unreal’da eklenecek Niagara emitter şablonu', 'The Niagara emitter template added in Unreal', '在 Unreal 中添加的 Niagara 发射器模板')}>
               Niagara
               <select value={p.behavior} onChange={(e) => setP({ behavior: e.target.value as VfxBehavior })}>
                 {VFX_BEHAVIORS.map((b) => (
@@ -399,7 +410,7 @@ export default function VfxPage() {
               </select>
             </label>
             <label className="lm-inline">
-              {L('Izgara', 'Grid')}
+              {L('Izgara', 'Grid', '网格')}
               <select
                 value={`${p.cols}x${p.rows}`}
                 onChange={(e) => {
@@ -409,7 +420,7 @@ export default function VfxPage() {
               >
                 {VFX_GRIDS.map(([c, r]) => (
                   <option key={`${c}x${r}`} value={`${c}x${r}`}>
-                    {c} × {r} · {c * r} {L('kare', 'frames')}
+                    {c} × {r} · {c * r} {L('kare', 'frames', '帧')}
                   </option>
                 ))}
               </select>
@@ -446,32 +457,36 @@ export default function VfxPage() {
 
           <div className="fx-foot">
             <label className="lm-inline">
-              {L('Kare boyutu', 'Frame size')}
+              {L('Kare boyutu', 'Frame size', '帧尺寸')}
               <select value={cell} onChange={(e) => setCell(Number(e.target.value))}>
                 {VFX_CELLS.map((c) => (
                   <option key={c} value={c} disabled={c * Math.max(p.cols, p.rows) > MAX_ATLAS}>
-                    {c} px · {L('atlas', 'atlas')} {c * p.cols} × {c * p.rows}
+                    {c} px · {L('atlas', 'atlas', '图集')} {c * p.cols} × {c * p.rows}
                   </option>
                 ))}
               </select>
             </label>
-            {outCell !== cell && <small className="vx-note">{L(`Bu ızgarada ${outCell} px yazılır`, `${outCell} px is written for this grid`)}</small>}
+            {outCell !== cell && <small className="vx-note">{L(`Bu ızgarada ${outCell} px yazılır`, `${outCell} px is written for this grid`, `此网格会按 ${outCell} px 写入`)}</small>}
             <span className="grow" />
             {written && (
               <button className="btn ghost" onClick={() => void window.forge.texture.show(written.file).catch((e: Error) => toast(e.message, 'error'))}>
-                <Icon name="folder" size={14} /> {L('Klasörde göster', 'Show in folder')}
+                <Icon name="folder" size={14} /> {L('Klasörde göster', 'Show in folder', '在文件夹中显示')}
               </button>
             )}
             <button className="btn" disabled={!!work} onClick={() => void exportPng()}>
-              {work === 'png' ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('Flipbook PNG yaz', 'Write flipbook PNG')}
+              {work === 'png' ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('Flipbook PNG yaz', 'Write flipbook PNG', '写入 Flipbook PNG')}
             </button>
             <button
               className="btn primary"
               disabled={!!work}
               onClick={() => void sendUe()}
-              title={L('Açık Unreal editörüne: doku, flipbook malzemesi ve Niagara sistemi', 'Into the open Unreal editor: texture, flipbook material and Niagara system')}
+              title={L(
+                'Açık Unreal editörüne: doku, flipbook malzemesi ve Niagara sistemi',
+                'Into the open Unreal editor: texture, flipbook material and Niagara system',
+                '发送到已打开的 Unreal 编辑器：纹理、Flipbook 材质和 Niagara 系统'
+              )}
             >
-              {work === 'ue' ? <span className="spinner" /> : <Icon name="send" size={14} />} {L('Unreal’a gönder', 'Send to Unreal')}
+              {work === 'ue' ? <span className="spinner" /> : <Icon name="send" size={14} />} {L('Unreal’a gönder', 'Send to Unreal', '发送到 Unreal')}
             </button>
           </div>
           {ueResult && (
@@ -496,13 +511,14 @@ export default function VfxPage() {
 
         <aside className="fx-bank">
           <h4>
-            {L('Efekt bankası', 'Effect bank')} <span>{bank.length}</span>
+            {L('Efekt bankası', 'Effect bank', '效果库')} <span>{bank.length}</span>
           </h4>
           {!bank.length && (
             <p className="fx-tip">
               {L(
                 'Beğendiğiniz efektleri "Bankaya kaydet" ile saklayın; ayarlar proje dosyasında kalır, sonra açıp değiştirebilirsiniz.',
-                'Keep the effects you like with "Save to bank"; the settings stay in the project file so you can open and change them later.'
+                'Keep the effects you like with "Save to bank"; the settings stay in the project file so you can open and change them later.',
+                '用“保存到效果库”留住你喜欢的效果；设置会保存在项目文件中，之后可以打开修改。'
               )}
             </p>
           )}
@@ -518,14 +534,14 @@ export default function VfxPage() {
                 </button>
                 <button
                   className="lm-x"
-                  title={L('Sil', 'Delete')}
+                  title={L('Sil', 'Delete', '删除')}
                   onClick={async () => {
                     if (
                       await confirmDialog({
-                        title: L(`"${b.name}" silinsin mi?`, `Delete "${b.name}"?`),
-                        message: L('Yazılmış PNG dosyaları ve Unreal’daki asset’ler kalır.', 'PNG files already written and assets in Unreal stay.'),
+                        title: L(`"${b.name}" silinsin mi?`, `Delete "${b.name}"?`, `删除“${b.name}”？`),
+                        message: L('Yazılmış PNG dosyaları ve Unreal’daki asset’ler kalır.', 'PNG files already written and assets in Unreal stay.', '已写入的 PNG 文件和 Unreal 中的资产会保留。'),
                         danger: true,
-                        ok: L('Sil', 'Delete')
+                        ok: L('Sil', 'Delete', '删除')
                       })
                     )
                       setBank((x) => x.filter((y) => y.id !== b.id))
@@ -600,14 +616,14 @@ function VfxRamp(props: { ramp: VfxStop[]; onChange: (r: VfxStop[]) => void }) {
   return (
     <div className="tx-ramp">
       <div className="tx-ramp-head">
-        <h5>{L('Ömür boyu renk', 'Color over life')}</h5>
-        <small>{L('Sol: doğum · Sağ: ölüm. Boş yere tıklayınca durak eklenir.', 'Left: birth · Right: death. Click an empty spot to add a stop.')}</small>
+        <h5>{L('Ömür boyu renk', 'Color over life', '生命周期颜色')}</h5>
+        <small>{L('Sol: doğum · Sağ: ölüm. Boş yere tıklayınca durak eklenir.', 'Left: birth · Right: death. Click an empty spot to add a stop.', '左：出生 · 右：消亡。点击空白处添加色标。')}</small>
         <span className="grow" />
         <label className="tx-color">
           <input type="color" value={ramp[i].color} onChange={(e) => set(i, { color: e.target.value })} />
           <code>{ramp[i].color}</code>
         </label>
-        <label className="vx-alpha" title={L('Saydamlık', 'Opacity')}>
+        <label className="vx-alpha" title={L('Saydamlık', 'Opacity', '不透明度')}>
           α
           <input type="range" min={0} max={100} value={Math.round(ramp[i].alpha * 100)} onChange={(e) => set(i, { alpha: Number(e.target.value) / 100 })} />
           <code>{Math.round(ramp[i].alpha * 100)}%</code>
@@ -615,7 +631,7 @@ function VfxRamp(props: { ramp: VfxStop[]; onChange: (r: VfxStop[]) => void }) {
         <button
           className="lm-x"
           disabled={ramp.length <= 2}
-          title={L('Durağı sil', 'Remove the stop')}
+          title={L('Durağı sil', 'Remove the stop', '删除该色标')}
           onClick={() => {
             props.onChange(ramp.filter((_, j) => j !== i))
             setSel(Math.max(0, i - 1))
@@ -682,11 +698,11 @@ function VfxRamp(props: { ramp: VfxStop[]; onChange: (r: VfxStop[]) => void }) {
 // ---------------------------------------------------------------------------
 
 const AI_EXAMPLES = [
-  L('Mavi büyü füzesi çarpması', 'A blue magic missile impact'),
-  L('Yeşil zehir bulutu', 'A green poison cloud'),
-  L('Meşale alevi, döngü', 'A looping torch flame'),
-  L('Altın para toplama parıltısı', 'A golden coin pickup sparkle'),
-  L('Kum fırtınası tozu', 'Sandstorm dust')
+  L('Mavi büyü füzesi çarpması', 'A blue magic missile impact', '蓝色魔法飞弹命中'),
+  L('Yeşil zehir bulutu', 'A green poison cloud', '绿色毒云'),
+  L('Meşale alevi, döngü', 'A looping torch flame', '循环的火把火焰'),
+  L('Altın para toplama parıltısı', 'A golden coin pickup sparkle', '拾取金币时的闪光'),
+  L('Kum fırtınası tozu', 'Sandstorm dust', '沙尘暴中的浮尘')
 ]
 
 function VfxAiDialog(props: { open: boolean; onClose: () => void; base: VfxParams; onResult: (r: { name: string; params: VfxParams }) => void }) {
@@ -722,16 +738,17 @@ function VfxAiDialog(props: { open: boolean; onClose: () => void; base: VfxParam
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Yapay zekâya tarif et', 'Describe it to AI')}
+      title={L('Yapay zekâya tarif et', 'Describe it to AI', '向 AI 描述')}
       sub={L(
         'Efekti anlatın; Claude yayım, hareket, renk ve Niagara ayarlarını seçer, önizleme hemen değişir.',
-        'Describe the effect; Claude picks the emission, motion, colors and Niagara settings and the preview changes at once.'
+        'Describe the effect; Claude picks the emission, motion, colors and Niagara settings and the preview changes at once.',
+        '描述想要的效果；Claude 会选好发射、运动、颜色和 Niagara 设置，预览会立即更新。'
       )}
       icon={<Icon name="wand" size={18} />}
       size="md"
       footer={
         <>
-          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine')}>
+          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine', 'AI 引擎')}>
             <Icon name="bolt" size={13} />
             <select
               value={engine}
@@ -749,10 +766,10 @@ function VfxAiDialog(props: { open: boolean; onClose: () => void; base: VfxParam
           </label>
           <span className="grow" />
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Kapat', 'Close')}
+            {L('Kapat', 'Close', '关闭')}
           </button>
           <button className="btn primary" disabled={busy || !text.trim()} onClick={() => void go()}>
-            {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {note ? L('Yeniden dene', 'Try again') : L('Üret', 'Make it')}
+            {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {note ? L('Yeniden dene', 'Try again', '重试') : L('Üret', 'Make it', '生成')}
           </button>
         </>
       }
@@ -763,7 +780,7 @@ function VfxAiDialog(props: { open: boolean; onClose: () => void; base: VfxParam
           rows={3}
           autoFocus
           value={text}
-          placeholder={L('Nasıl bir efekt? Ne oluyor, rengi, tek seferlik mi döngü mü…', 'What effect? What happens, its color, one-shot or loop…')}
+          placeholder={L('Nasıl bir efekt? Ne oluyor, rengi, tek seferlik mi döngü mü…', 'What effect? What happens, its color, one-shot or loop…', '想要什么效果？发生什么、颜色、单次还是循环…')}
           onChange={(e) => setText(e.target.value)}
         />
         <div className="chip-row">
@@ -775,11 +792,11 @@ function VfxAiDialog(props: { open: boolean; onClose: () => void; base: VfxParam
         </div>
         <label className="lm-check">
           <input type="checkbox" checked={useBase} onChange={(e) => setUseBase(e.target.checked)} />
-          {L('Açık olan efekti temel al (istenen yönde değiştirilir)', 'Start from the open effect (changed as asked)')}
+          {L('Açık olan efekti temel al (istenen yönde değiştirilir)', 'Start from the open effect (changed as asked)', '以当前打开的效果为基础（按描述修改）')}
         </label>
         {busy && (
           <div className="lm-ai-wait">
-            <span className="spinner" /> {L('Efekt tasarlanıyor…', 'Designing the effect…')}
+            <span className="spinner" /> {L('Efekt tasarlanıyor…', 'Designing the effect…', '正在设计效果…')}
           </div>
         )}
         {error && <div className="ai-error">{error}</div>}

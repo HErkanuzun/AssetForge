@@ -50,7 +50,7 @@ export function savePixel(dir: string, raw: unknown): PixelDoc {
 
 /** Silmez: pixel/.trash/ altına taşır (elle geri alınabilir) */
 export function removePixel(dir: string, id: string): void {
-  if (!ID.test(String(id))) throw new Error(L('Geçersiz kimlik', 'Invalid id'))
+  if (!ID.test(String(id))) throw new Error(L('Geçersiz kimlik', 'Invalid id', '无效的 ID'))
   const src = path.join(folder(dir), `${id}.json`)
   if (!fs.existsSync(src)) return
   const trash = path.join(folder(dir), '.trash')
@@ -68,14 +68,15 @@ const PART = /^(sheet\.png|sheet\.json|anim\.gif|f\d{2}\.png)$/
 const MAGIC: Record<string, number[]> = { png: [0x89, 0x50, 0x4e, 0x47], gif: [0x47, 0x49, 0x46, 0x38] }
 
 export function exportPixel(dir: string, name: string, files: PixelExportFile[]): { folder: string; files: string[] } {
-  if (!Array.isArray(files) || !files.length || files.length > 70) throw new Error(L('Geçersiz dışa aktarma', 'Invalid export'))
+  if (!Array.isArray(files) || !files.length || files.length > 70) throw new Error(L('Geçersiz dışa aktarma', 'Invalid export', '无效的导出'))
   const seen = new Set<string>()
   for (const f of files) {
-    if (!f || !PART.test(String(f.part)) || seen.has(f.part) || !(f.bytes instanceof Uint8Array) || f.bytes.byteLength > 256 * 1024 * 1024) throw new Error(L('Geçersiz dosya', 'Invalid file'))
+    if (!f || !PART.test(String(f.part)) || seen.has(f.part) || !(f.bytes instanceof Uint8Array) || f.bytes.byteLength > 256 * 1024 * 1024)
+      throw new Error(L('Geçersiz dosya', 'Invalid file', '无效的文件'))
     seen.add(f.part)
     const ext = f.part.split('.').pop()!
     if (ext === 'json') JSON.parse(Buffer.from(f.bytes).toString('utf8'))
-    else if (MAGIC[ext].some((b, i) => f.bytes[i] !== b)) throw new Error(L('Dosya biçimi tutmuyor', 'File format does not match'))
+    else if (MAGIC[ext].some((b, i) => f.bytes[i] !== b)) throw new Error(L('Dosya biçimi tutmuyor', 'File format does not match', '文件格式不匹配'))
   }
   const base = safeFileName(String(name ?? '').trim(), 'Sprite').replace(/\s+/g, '_')
   const out = path.join(dir, 'sprites', base)
@@ -94,8 +95,8 @@ const IMG = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'])
 /** Kullanıcının seçtiği ya da projede üretilmiş bir görseli okur (içe aktarma için) */
 export function readImage(file: string): Uint8Array {
   const f = String(file ?? '')
-  if (!path.isAbsolute(f) || !IMG.has(path.extname(f).toLowerCase())) throw new Error(L('Görsel dosyası değil', 'Not an image file'))
+  if (!path.isAbsolute(f) || !IMG.has(path.extname(f).toLowerCase())) throw new Error(L('Görsel dosyası değil', 'Not an image file', '不是图像文件'))
   const st = fs.statSync(f)
-  if (!st.isFile() || st.size > 32 * 1024 * 1024) throw new Error(L('Görsel çok büyük', 'Image too large'))
+  if (!st.isFile() || st.size > 32 * 1024 * 1024) throw new Error(L('Görsel çok büyük', 'Image too large', '图像太大'))
   return new Uint8Array(fs.readFileSync(f))
 }

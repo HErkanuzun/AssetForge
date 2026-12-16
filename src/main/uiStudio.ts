@@ -48,17 +48,17 @@ export function saveUi(dir: string, name: string, themeRaw: unknown, textures: u
   const sndList = (Array.isArray(sounds) ? sounds : []).map(obj)
   for (const t of texList) {
     const png = t.png
-    if (!UI_PARTS.includes(t.part as UiPart)) throw new Error(L('Bilinmeyen arayüz parçası', 'Unknown interface part'))
-    if (!(png instanceof Uint8Array) || png.byteLength < 16 || png.byteLength > 16 * 1024 * 1024 || PNG.some((b, i) => png[i] !== b)) throw new Error(L('PNG değil', 'Not a PNG file'))
+    if (!UI_PARTS.includes(t.part as UiPart)) throw new Error(L('Bilinmeyen arayüz parçası', 'Unknown interface part', '未知的界面部件'))
+    if (!(png instanceof Uint8Array) || png.byteLength < 16 || png.byteLength > 16 * 1024 * 1024 || PNG.some((b, i) => png[i] !== b)) throw new Error(L('PNG değil', 'Not a PNG file', '不是 PNG 文件'))
   }
   for (const s of sndList) {
     const wav = s.wav
-    if (!UI_EVENTS.includes(s.event as UiEvent)) throw new Error(L('Bilinmeyen arayüz olayı', 'Unknown interface event'))
-    if (!(wav instanceof Uint8Array) || wav.byteLength < 44 || wav.byteLength > 16 * 1024 * 1024) throw new Error(L('Geçersiz ses verisi', 'Invalid audio data'))
+    if (!UI_EVENTS.includes(s.event as UiEvent)) throw new Error(L('Bilinmeyen arayüz olayı', 'Unknown interface event', '未知的界面事件'))
+    if (!(wav instanceof Uint8Array) || wav.byteLength < 44 || wav.byteLength > 16 * 1024 * 1024) throw new Error(L('Geçersiz ses verisi', 'Invalid audio data', '无效的音频数据'))
     const head = Buffer.from(wav.buffer, wav.byteOffset, 12).toString('latin1')
-    if (head.slice(0, 4) !== 'RIFF' || head.slice(8, 12) !== 'WAVE') throw new Error(L('WAV değil', 'Not a WAV file'))
+    if (head.slice(0, 4) !== 'RIFF' || head.slice(8, 12) !== 'WAVE') throw new Error(L('WAV değil', 'Not a WAV file', '不是 WAV 文件'))
   }
-  if (!texList.length) throw new Error(L('Yazılacak doku yok', 'No textures to write'))
+  if (!texList.length) throw new Error(L('Yazılacak doku yok', 'No textures to write', '没有可写入的纹理'))
   const base = uiBase(String(name ?? ''))
   const folder = path.join(dir, 'ui', base)
   const texDir = path.join(folder, 'textures')
@@ -93,7 +93,7 @@ export function readUiInfo(dir: string, name: string): UiInfo {
   const base = uiBase(String(name ?? ''))
   const folder = path.join(dir, 'ui', base)
   const file = path.join(folder, `${base}_ui.json`)
-  if (!fs.existsSync(file)) throw new Error(L('Önce dosyaları yazın', 'Write the files first'))
+  if (!fs.existsSync(file)) throw new Error(L('Önce dosyaları yazın', 'Write the files first', '请先写入文件'))
   const raw = obj(JSON.parse(fs.readFileSync(file, 'utf8')))
   const tex = obj(raw.textures)
   const snd = obj(raw.soundFiles)
@@ -116,7 +116,7 @@ export function readUiInfo(dir: string, name: string): UiInfo {
     if (abs && /\.wav$/i.test(abs)) soundFiles[e] = abs
   }
   for (const need of ['button', 'buttonHover', 'buttonPressed', 'buttonDisabled'] as UiPart[])
-    if (!textures[need]) throw new Error(L('Düğme dokuları eksik: dosyaları yeniden yazın', 'Button textures are missing: write the files again'))
+    if (!textures[need]) throw new Error(L('Düğme dokuları eksik: dosyaları yeniden yazın', 'Button textures are missing: write the files again', '缺少按钮纹理：请重新写入文件'))
   return { name: typeof raw.name === 'string' ? raw.name : base, base, motion: { pressDepth: int(obj(raw.motion).pressDepth, 0, 6) }, textures, soundFiles }
 }
 
@@ -182,7 +182,10 @@ export async function sendUiToUe(dir: string, project: Project, name: string): P
   const m = buildUiManifest(info, t)
   const script = importScript(projectManifest(project, m.items, 'ui'))
   const r = await runInUe(script)
-  if (!r.success) throw new Error(L(`Unreal içe aktarma hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`))
+  if (!r.success)
+    throw new Error(
+      L(`Unreal içe aktarma hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`, `Unreal 导入错误：${r.result || r.output.slice(-400)}`)
+    )
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
   const res = JSON.parse(line ? line.slice(13) : '[]') as { errors: string[]; notes?: string[]; styles?: string[] }[]
   const notes: string[] = []

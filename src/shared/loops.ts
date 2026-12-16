@@ -26,27 +26,27 @@ export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A',
 
 export const DRUM_LABEL = (v: DrumVoice): string =>
   ({
-    kick: L('Kick', 'Kick'),
-    snare: L('Trampet', 'Snare'),
-    clap: L('El çırpma', 'Clap'),
-    hat: L('Hi-hat', 'Hi-hat'),
-    openhat: L('Açık hat', 'Open hat'),
+    kick: L('Kick', 'Kick', '底鼓'),
+    snare: L('Trampet', 'Snare', '军鼓'),
+    clap: L('El çırpma', 'Clap', '拍手'),
+    hat: L('Hi-hat', 'Hi-hat', '踩镲'),
+    openhat: L('Açık hat', 'Open hat', '开镲'),
     tom: 'Tom',
-    rim: L('Rim', 'Rim'),
-    shaker: L('Shaker', 'Shaker')
+    rim: L('Rim', 'Rim', '边击'),
+    shaker: L('Shaker', 'Shaker', '沙锤')
   })[v]
 
-export const PRESET_LABEL = (p: SynthPreset): string => ({ bass: L('Bas', 'Bass'), pluck: 'Pluck', keys: L('Klavye', 'Keys'), pad: 'Pad', lead: 'Lead' })[p]
+export const PRESET_LABEL = (p: SynthPreset): string => ({ bass: L('Bas', 'Bass', '低音'), pluck: 'Pluck', keys: L('Klavye', 'Keys', '键盘'), pad: 'Pad', lead: 'Lead' })[p]
 
 export const SCALE_LABEL = (s: ScaleId): string =>
   ({
-    minor: L('Minör', 'Minor'),
-    major: L('Majör', 'Major'),
+    minor: L('Minör', 'Minor', '小调'),
+    major: L('Majör', 'Major', '大调'),
     dorian: 'Dorian',
-    phrygian: L('Frigyen', 'Phrygian'),
-    harmonicMinor: L('Armonik minör', 'Harmonic minor'),
-    minorPentatonic: L('Minör pentatonik', 'Minor pentatonic'),
-    majorPentatonic: L('Majör pentatonik', 'Major pentatonic')
+    phrygian: L('Frigyen', 'Phrygian', '弗里吉亚调式'),
+    harmonicMinor: L('Armonik minör', 'Harmonic minor', '和声小调'),
+    minorPentatonic: L('Minör pentatonik', 'Minor pentatonic', '小调五声音阶'),
+    majorPentatonic: L('Majör pentatonik', 'Major pentatonic', '大调五声音阶')
   })[s]
 
 // ---------------------------------------------------------------------------
@@ -139,7 +139,7 @@ export function normalizePattern(v: unknown): LoopPattern {
   const rows = rowsFor(scale)
   return {
     id: str(p.id, 80) || newId('loop'),
-    name: str(p.name, 80) || L('Döngü', 'Loop'),
+    name: str(p.name, 80) || L('Döngü', 'Loop', '循环'),
     bpm: Math.round(num(p.bpm, 120, 40, 220)),
     steps,
     swing: num(p.swing, 0, 0, 0.5),
@@ -163,7 +163,7 @@ const hits = (steps: number, on: number[], vel = 0.8) => Array.from({ length: st
 export function newPattern(name?: string, bpm = 120): LoopPattern {
   const steps = 16
   return normalizePattern({
-    name: name ?? L('Yeni döngü', 'New loop'),
+    name: name ?? L('Yeni döngü', 'New loop', '新建循环'),
     bpm,
     steps,
     swing: 0.08,

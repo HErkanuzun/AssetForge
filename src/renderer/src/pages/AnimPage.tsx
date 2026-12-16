@@ -114,10 +114,10 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
   const install = async () => {
     setBusyStep('all')
     setInstallErr('')
-    setLines((x) => [...x, L('▶ Kimodo kuruluyor', '▶ Installing Kimodo')])
+    setLines((x) => [...x, L('▶ Kimodo kuruluyor', '▶ Installing Kimodo', '▶ 正在安装 Kimodo')])
     try {
       await window.forge.kimodo.install()
-      toast(L('Kimodo kuruldu ve servis hazır', 'Kimodo is installed and the service is ready'), 'ok')
+      toast(L('Kimodo kuruldu ve servis hazır', 'Kimodo is installed and the service is ready', 'Kimodo 已安装，服务已就绪'), 'ok')
     } catch (e) {
       setInstallErr((e as Error).message)
     } finally {
@@ -130,7 +130,7 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
   const moveHome = async (to: string) => {
     await window.forge.settings.set({ kimodoHome: to })
     setSettings(await window.forge.settings.get())
-    toast(L(`Kimodo klasörü: ${to}`, `Kimodo folder: ${to}`), 'ok')
+    toast(L(`Kimodo klasörü: ${to}`, `Kimodo folder: ${to}`, `Kimodo 文件夹：${to}`), 'ok')
     refresh()
   }
 
@@ -139,7 +139,7 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
     setLines((x) => [...x, `▶ ${id}`])
     try {
       await window.forge.kimodo.step(id)
-      toast(L(`Kimodo: ${id} tamam`, `Kimodo: ${id} done`), 'ok')
+      toast(L(`Kimodo: ${id} tamam`, `Kimodo: ${id} done`, `Kimodo：${id} 已完成`), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -156,8 +156,14 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
         <Icon name="cube" size={16} />
         <h3>NVIDIA Kimodo</h3>
         <span className="spacer" />
-        <span className="chip">{st?.backend === 'wsl' ? 'WSL2 + Docker' : L('Yerel Windows', 'Native Windows')}</span>
-        <button className="btn ghost" style={{ height: 28, padding: '0 6px' }} onClick={refresh} title={L('Durumu yenile', 'Refresh the status')} aria-label={L('Durumu yenile', 'Refresh the status')}>
+        <span className="chip">{st?.backend === 'wsl' ? 'WSL2 + Docker' : L('Yerel Windows', 'Native Windows', '原生 Windows')}</span>
+        <button
+          className="btn ghost"
+          style={{ height: 28, padding: '0 6px' }}
+          onClick={refresh}
+          title={L('Durumu yenile', 'Refresh the status', '刷新状态')}
+          aria-label={L('Durumu yenile', 'Refresh the status', '刷新状态')}
+        >
           <Icon name="refresh" size={14} />
         </button>
       </div>
@@ -165,30 +171,37 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
         <div className="svc">
           <span className={`led ${led}`} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <b>{st?.healthy ? L('Servis hazır', 'Service ready') : st?.running ? L('Servis açılıyor…', 'Service starting…') : L('Servis kapalı', 'Service stopped')}</b>
+            <b>
+              {st?.healthy
+                ? L('Servis hazır', 'Service ready', '服务已就绪')
+                : st?.running
+                  ? L('Servis açılıyor…', 'Service starting…', '服务正在启动…')
+                  : L('Servis kapalı', 'Service stopped', '服务已停止')}
+            </b>
             <div className="muted small ellipsis">
               {st?.healthy
-                ? `${st.model ?? 'Kimodo'} · ${st.device ?? ''}${st.busy ? L(' · üretiyor', ' · generating') : ''}`
-                : (st?.error ?? L('Metinden hareket üretimi (yerel GPU)', 'Motion generation from text (local GPU)'))}
+                ? `${st.model ?? 'Kimodo'} · ${st.device ?? ''}${st.busy ? L(' · üretiyor', ' · generating', ' · 正在生成') : ''}`
+                : (st?.error ?? L('Metinden hareket üretimi (yerel GPU)', 'Motion generation from text (local GPU)', '根据文本生成动作（本地 GPU）'))}
             </div>
           </div>
           {st?.healthy || st?.running ? (
             <button className="btn" disabled={!!busyStep} onClick={() => step('stop')}>
-              {L('Durdur', 'Stop')}
+              {L('Durdur', 'Stop', '停止')}
             </button>
           ) : (
             <button className="btn primary" disabled={!!busyStep || (st?.steps.some((s) => s.id !== 'start' && !s.done) ?? true)} onClick={() => step('start')}>
-              <Icon name="play" size={13} /> {L('Başlat', 'Start')}
+              <Icon name="play" size={13} /> {L('Başlat', 'Start', '启动')}
             </button>
           )}
         </div>
         {st && !installed && st.backend === 'native' && (
           <div className="km-install">
-            <b>{L('Kimodo bu bilgisayarda kurulu değil', 'Kimodo is not installed on this computer')}</b>
+            <b>{L('Kimodo bu bilgisayarda kurulu değil', 'Kimodo is not installed on this computer', '本机尚未安装 Kimodo')}</b>
             <p className="muted small">
               {L(
                 'Tek düğme: Python + PyTorch, NVIDIA’nın Kimodo deposu ve bağımlılıklar iner, Hugging Face erişimi denetlenir ve servis açılır. Toplam ~25 GB; bağlantına göre 15–40 dakika sürer. Yarıda kalırsa aynı düğme kaldığı yerden sürdürür.',
-                'One button: Python + PyTorch, NVIDIA’s Kimodo repository and dependencies download, Hugging Face access is checked and the service starts. About 25 GB in total; 15–40 minutes depending on your connection. If it stops, the same button continues where it left off.'
+                'One button: Python + PyTorch, NVIDIA’s Kimodo repository and dependencies download, Hugging Face access is checked and the service starts. About 25 GB in total; 15–40 minutes depending on your connection. If it stops, the same button continues where it left off.',
+                '一键完成：下载 Python + PyTorch、NVIDIA 的 Kimodo 仓库及依赖，检查 Hugging Face 访问权限，然后启动服务。总计约 25 GB，视网络状况需要 15–40 分钟；若中途中断，再次点击同一按钮即可继续安装。'
               )}
             </p>
             {pre && (
@@ -197,8 +210,16 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
                   <Icon name={pre.gpu ? 'check' : 'alert'} size={13} />
                   <span>
                     {pre.gpu
-                      ? L(`Ekran kartı: ${pre.gpu.name}${pre.gpu.vramGb ? ` (${pre.gpu.vramGb} GB)` : ''}`, `Graphics card: ${pre.gpu.name}${pre.gpu.vramGb ? ` (${pre.gpu.vramGb} GB)` : ''}`)
-                      : L('NVIDIA ekran kartı bulunamadı: Kimodo CUDA ister, bu bilgisayarda çalışmayabilir.', 'No NVIDIA graphics card found: Kimodo needs CUDA and may not run on this computer.')}
+                      ? L(
+                          `Ekran kartı: ${pre.gpu.name}${pre.gpu.vramGb ? ` (${pre.gpu.vramGb} GB)` : ''}`,
+                          `Graphics card: ${pre.gpu.name}${pre.gpu.vramGb ? ` (${pre.gpu.vramGb} GB)` : ''}`,
+                          `显卡：${pre.gpu.name}${pre.gpu.vramGb ? `（${pre.gpu.vramGb} GB）` : ''}`
+                        )
+                      : L(
+                          'NVIDIA ekran kartı bulunamadı: Kimodo CUDA ister, bu bilgisayarda çalışmayabilir.',
+                          'No NVIDIA graphics card found: Kimodo needs CUDA and may not run on this computer.',
+                          '未检测到 NVIDIA 显卡：Kimodo 需要 CUDA，可能无法在本机运行。'
+                        )}
                   </span>
                 </div>
                 <div className={`km-check ${(pre.diskFreeGb ?? 0) >= pre.needsGb ? 'ok' : 'bad'}`}>
@@ -206,14 +227,16 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
                   <span>
                     {L(
                       `Disk: ${pre.home.slice(0, 2)} sürücüsünde ${pre.diskFreeGb ?? '?'} GB boş (gereken ~25 GB)`,
-                      `Disk: ${pre.diskFreeGb ?? '?'} GB free on ${pre.home.slice(0, 2)} (needs ~25 GB)`
+                      `Disk: ${pre.diskFreeGb ?? '?'} GB free on ${pre.home.slice(0, 2)} (needs ~25 GB)`,
+                      `磁盘：${pre.home.slice(0, 2)} 盘可用 ${pre.diskFreeGb ?? '?'} GB（需要约 25 GB）`
                     )}
                   </span>
                   {pre.suggestHome && (
                     <button className="btn" disabled={!!busyStep} onClick={() => moveHome(pre.suggestHome!.path)} title={pre.suggestHome.path}>
                       {L(
                         `${pre.suggestHome.path.slice(0, 2)} diskine kur (${Math.round(pre.suggestHome.freeGb)} GB boş)`,
-                        `Install on ${pre.suggestHome.path.slice(0, 2)} (${Math.round(pre.suggestHome.freeGb)} GB free)`
+                        `Install on ${pre.suggestHome.path.slice(0, 2)} (${Math.round(pre.suggestHome.freeGb)} GB free)`,
+                        `安装到 ${pre.suggestHome.path.slice(0, 2)} 盘（可用 ${Math.round(pre.suggestHome.freeGb)} GB）`
                       )}
                     </button>
                   )}
@@ -222,31 +245,40 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
                   <Icon name={pre.huggingface ? 'check' : 'alert'} size={13} />
                   <span>
                     {pre.huggingface
-                      ? L('Hugging Face bağlı (Llama-3 lisansı kurulumda denetlenir)', 'Hugging Face connected (the Llama-3 license is checked during setup)')
+                      ? L(
+                          'Hugging Face bağlı (Llama-3 lisansı kurulumda denetlenir)',
+                          'Hugging Face connected (the Llama-3 license is checked during setup)',
+                          '已连接 Hugging Face（安装时会检查 Llama-3 许可证）'
+                        )
                       : L(
                           'Hugging Face anahtarı yok: kurulumun son adımı için gerekli, indirmeler beklemeden başlar.',
-                          'No Hugging Face key: needed for the last step; downloads start without waiting.'
+                          'No Hugging Face key: needed for the last step; downloads start without waiting.',
+                          '未设置 Hugging Face 密钥：安装的最后一步需要它，但下载会立即开始。'
                         )}
                   </span>
                   {!pre.huggingface && (
                     <button className="btn" onClick={() => fixNeed('huggingface')}>
-                      {L('Bağla', 'Connect')}
+                      {L('Bağla', 'Connect', '连接')}
                     </button>
                   )}
                   <a className="btn ghost" href="https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct" target="_blank" rel="noreferrer">
-                    {L('Lisans ↗', 'License ↗')}
+                    {L('Lisans ↗', 'License ↗', '许可证 ↗')}
                   </a>
                 </div>
                 <div className={`km-check ${pre.blender ? 'ok' : 'bad'}`}>
                   <Icon name={pre.blender ? 'check' : 'alert'} size={13} />
                   <span>
                     {pre.blender
-                      ? L('Blender hazır (hareketi FBX’e çevirir)', 'Blender ready (converts the motion to FBX)')
-                      : L('Blender yok: üretilen hareket Unreal için FBX’e Blender’da çevrilir.', 'No Blender: the generated motion is converted to FBX for Unreal in Blender.')}
+                      ? L('Blender hazır (hareketi FBX’e çevirir)', 'Blender ready (converts the motion to FBX)', 'Blender 已就绪（可将动作转换为 FBX）')
+                      : L(
+                          'Blender yok: üretilen hareket Unreal için FBX’e Blender’da çevrilir.',
+                          'No Blender: the generated motion is converted to FBX for Unreal in Blender.',
+                          '未找到 Blender：生成的动作会在 Blender 中转换为 Unreal 可用的 FBX。'
+                        )}
                   </span>
                   {!pre.blender && (
                     <button className="btn" onClick={() => fixNeed('blender')}>
-                      {L('Blender’ı göster', 'Set Blender')}
+                      {L('Blender’ı göster', 'Set Blender', '设置 Blender')}
                     </button>
                   )}
                 </div>
@@ -255,10 +287,10 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
             <button className="btn primary big km-go" disabled={!!busyStep} onClick={install}>
               {busyStep === 'all' ? <span className="spinner" /> : <Icon name="download" size={15} />}{' '}
               {busyStep === 'all'
-                ? L('Kuruluyor… (aşağıdaki çıktıyı izleyebilirsin)', 'Installing… (watch the output below)')
+                ? L('Kuruluyor… (aşağıdaki çıktıyı izleyebilirsin)', 'Installing… (watch the output below)', '正在安装…（可查看下方输出）')
                 : st.steps.some((x) => x.done)
-                  ? L('Kuruluma devam et', 'Continue setup')
-                  : L('Kimodo’yu kur', 'Install Kimodo')}
+                  ? L('Kuruluma devam et', 'Continue setup', '继续安装')
+                  : L('Kimodo’yu kur', 'Install Kimodo', '安装 Kimodo')}
             </button>
             {installErr && (
               <div className="kimodo-warn small" style={{ marginTop: 10 }}>
@@ -278,11 +310,11 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
               </div>
               {s.id === 'token' && !settings?.hasKeys.huggingface ? (
                 <button className="btn" onClick={() => fixNeed('huggingface')}>
-                  {L('Anahtar', 'Key')}
+                  {L('Anahtar', 'Key', '密钥')}
                 </button>
               ) : (
                 <button className={`btn ${next?.id === s.id && installed ? 'primary' : ''}`} disabled={!!busyStep} onClick={() => step(s.id)} style={{ height: 28 }}>
-                  {busyStep === s.id ? <span className="spinner" /> : s.done ? L('Tekrar', 'Again') : L('Kur', 'Install')}
+                  {busyStep === s.id ? <span className="spinner" /> : s.done ? L('Tekrar', 'Again', '重试') : L('Kur', 'Install', '安装')}
                 </button>
               )}
             </div>
@@ -292,13 +324,14 @@ function KimodoPanel({ st, refresh }: { st: KimodoStatus | null; refresh: () => 
           <p className="small" style={{ color: 'var(--warn)', marginTop: 10 }}>
             {L(
               'BIOS’ta sanallaştırma (SVM / VT-x) kapalı. WSL yolu için açılmalı — ya da Ayarlar’dan “Yerel Windows” arka ucunu seç.',
-              'Virtualization (SVM / VT-x) is off in the BIOS. Turn it on for the WSL path — or pick the “Native Windows” backend in Settings.'
+              'Virtualization (SVM / VT-x) is off in the BIOS. Turn it on for the WSL path — or pick the “Native Windows” backend in Settings.',
+              'BIOS 中的虚拟化（SVM / VT-x）已关闭。使用 WSL 方式需要先开启它，或在设置中选择“原生 Windows”后端。'
             )}
           </p>
         )}
-        <div className="console">{lines.length ? lines.join('\n') : L('Kurulum çıktısı burada görünecek.', 'Setup output will appear here.')}</div>
+        <div className="console">{lines.length ? lines.join('\n') : L('Kurulum çıktısı burada görünecek.', 'Setup output will appear here.', '安装输出会显示在这里。')}</div>
         <button className="btn ghost" style={{ marginTop: 6 }} onClick={async () => setLines((await window.forge.kimodo.logs()).split(/\r?\n/).slice(-200))}>
-          <Icon name="terminal" size={14} /> {L('Servis günlüğü', 'Service log')}
+          <Icon name="terminal" size={14} /> {L('Servis günlüğü', 'Service log', '服务日志')}
         </button>
       </div>
     </section>
@@ -398,10 +431,10 @@ export default function AnimPage() {
     // Kurulum eksikse iş kuyruğa girip "servis çalışmıyor" diye düşmesin
     if (kMissing.length) {
       openSetup()
-      return toast(L('Önce Kimodo’yu kurun: sağdaki NVIDIA Kimodo kutusu', 'Install Kimodo first: the NVIDIA Kimodo box on the right'), 'error')
+      return toast(L('Önce Kimodo’yu kurun: sağdaki NVIDIA Kimodo kutusu', 'Install Kimodo first: the NVIDIA Kimodo box on the right', '请先安装 Kimodo：右侧的 NVIDIA Kimodo 卡片'), 'error')
     }
     const segs = d.segments.length ? d.segments : d.idea.trim() ? [{ text: d.idea.trim(), seconds: 4 }] : []
-    if (!segs.length) return toast(L('Önce ne yapacağını yaz', 'First write what it should do'), 'error')
+    if (!segs.length) return toast(L('Önce ne yapacağını yaz', 'First write what it should do', '请先描述角色要做什么'), 'error')
     const used = new Set(p.assets.map((a) => a.id))
     let id = d.id
     if (!id) {
@@ -442,7 +475,12 @@ export default function AnimPage() {
     const charBusy = jobs.some((j) => j.assetId === char.id && (j.status === 'running' || j.status === 'queued'))
     try {
       await startRun(PIPELINE, [id], charBusy ? char.id : undefined)
-      toast(charBusy ? L('Karakter üretimi bitince animasyon başlayacak', 'The animation starts when the character is done') : L('Kimodo üretimi başladı', 'Kimodo generation started'), 'ok')
+      toast(
+        charBusy
+          ? L('Karakter üretimi bitince animasyon başlayacak', 'The animation starts when the character is done', '角色生成完成后会自动开始动画')
+          : L('Kimodo üretimi başladı', 'Kimodo generation started', 'Kimodo 已开始生成'),
+        'ok'
+      )
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -458,14 +496,16 @@ export default function AnimPage() {
   const head = (
     <PageHead
       icon={<Icon name="anim" size={22} />}
-      title={L('Animasyon Stüdyosu', 'Animation Studio')}
+      title={L('Animasyon Stüdyosu', 'Animation Studio', '动画')}
       lead={L(
         'Karakterlere NVIDIA Kimodo ile animasyon: tek klipler ya da oyun için hazır animasyon sistemleri',
-        'Animate characters with NVIDIA Kimodo: single clips or game-ready animation systems'
+        'Animate characters with NVIDIA Kimodo: single clips or game-ready animation systems',
+        '用 NVIDIA Kimodo 为角色制作动画：单个动画片段，或可直接用于游戏的动画系统'
       )}
       info={L(
         'Kimodo yazdığın tarifi insan iskeletinde (SOMA) harekete çevirir; sonuç Unreal’ın Manny iskeletine aktarılır. Sistemler: Blend Space, Montage, Aim Offset, durum makinesi ve Motion Matching için birbirine uyan klip setleri. Kimodo bu sayfadaki NVIDIA Kimodo kutusundan kurulur; kurulum klasörü ve yöntemi Ayarlar → Animasyon’dadır.',
-        'Kimodo turns your description into motion on a human skeleton (SOMA); the result is retargeted to Unreal’s Manny skeleton. Systems: matching clip sets for Blend Space, Montage, Aim Offset, state machine and Motion Matching. Kimodo is installed from the NVIDIA Kimodo box on this page; its folder and method are in Settings → Animation.'
+        'Kimodo turns your description into motion on a human skeleton (SOMA); the result is retargeted to Unreal’s Manny skeleton. Systems: matching clip sets for Blend Space, Montage, Aim Offset, state machine and Motion Matching. Kimodo is installed from the NVIDIA Kimodo box on this page; its folder and method are in Settings → Animation.',
+        'Kimodo 把你写的描述转换成 SOMA 人体骨架上的动作，再重定向到 Unreal 的 Manny 骨架。动画系统：为混合空间、动画蒙太奇、瞄准偏移、状态机和运动匹配提供彼此配套的动画片段集。Kimodo 通过本页的 NVIDIA Kimodo 卡片安装，安装目录和方式在“设置 → 动画”中设置。'
       )}
     />
   )
@@ -477,11 +517,15 @@ export default function AnimPage() {
         <div className="stage-empty" style={{ position: 'relative', flex: 1 }}>
           <Empty
             icon={<Icon name="anim" size={26} />}
-            title={L('Henüz karakter yok', 'No characters yet')}
-            text={L('Kimodo insan iskeletiyle (SOMA → Manny) çalışır. Önce Atölye’de bir karakter üret.', 'Kimodo works with a human skeleton (SOMA → Manny). Make a character in the Workshop first.')}
+            title={L('Henüz karakter yok', 'No characters yet', '暂无角色')}
+            text={L(
+              'Kimodo insan iskeletiyle (SOMA → Manny) çalışır. Önce Atölye’de bir karakter üret.',
+              'Kimodo works with a human skeleton (SOMA → Manny). Make a character in the Workshop first.',
+              'Kimodo 使用人体骨架（SOMA → Manny）。请先在工作台创建一个角色。'
+            )}
           >
             <button className="btn primary" onClick={() => nav.go('home')}>
-              <Icon name="spark" size={15} /> {L('Karakter üret', 'Make a character')}
+              <Icon name="spark" size={15} /> {L('Karakter üret', 'Make a character', '创建角色')}
             </button>
           </Empty>
         </div>
@@ -492,16 +536,20 @@ export default function AnimPage() {
     <div className="anim-tabs">
       <div className="seg">
         <button className={mode === 'systems' ? 'on' : ''} onClick={() => setMode('systems')}>
-          <Icon name="grid" size={13} /> {L('Sistemler', 'Systems')} <span className="n">{(p.animSystems ?? []).length}</span>
+          <Icon name="grid" size={13} /> {L('Sistemler', 'Systems', '动画系统')} <span className="n">{(p.animSystems ?? []).length}</span>
         </button>
         <button className={mode === 'clips' ? 'on' : ''} onClick={() => setMode('clips')}>
-          <Icon name="anim" size={13} /> {L('Tek klipler', 'Single clips')}
+          <Icon name="anim" size={13} /> {L('Tek klipler', 'Single clips', '单片段')}
         </button>
       </div>
       <span className="dim small">
         {mode === 'systems'
-          ? L('Blend Space, Montage, Aim Offset, durum makinesi, Motion Matching — senkron klip setleri', 'Blend Space, Montage, Aim Offset, state machine, Motion Matching — synchronized clip sets')
-          : L('Serbest tarifle tek animasyon üret', 'Make a single animation from a free description')}
+          ? L(
+              'Blend Space, Montage, Aim Offset, durum makinesi, Motion Matching — senkron klip setleri',
+              'Blend Space, Montage, Aim Offset, state machine, Motion Matching — synchronized clip sets',
+              '混合空间、动画蒙太奇、瞄准偏移、状态机、运动匹配 —— 同步的动画片段集'
+            )
+          : L('Serbest tarifle tek animasyon üret', 'Make a single animation from a free description', '用自由描述生成单个动画')}
       </span>
     </div>
   )
@@ -511,12 +559,12 @@ export default function AnimPage() {
       <div className="anim-wrap">
         {head}
         {tabs}
-        <NeedsBar pipelines={[PIPELINE]} title={L('Animasyon üretmek için kurulum eksik', 'Setup is missing to make animations')} onFix={{ kimodo: openSetup }} />
+        <NeedsBar pipelines={[PIPELINE]} title={L('Animasyon üretmek için kurulum eksik', 'Setup is missing to make animations', '制作动画前还需完成安装')} onFix={{ kimodo: openSetup }} />
         {showSetup && kMissing.length > 0 && (
           <div className="kimodo-need-wrap">
             <KimodoPanel st={kimodo.st} refresh={kimodo.refresh} />
             <button className="btn ghost" style={{ justifySelf: 'start' }} onClick={() => setShowSetup(false)}>
-              {L('Kurulumu gizle', 'Hide setup')}
+              {L('Kurulumu gizle', 'Hide setup', '隐藏安装')}
             </button>
           </div>
         )}
@@ -528,12 +576,12 @@ export default function AnimPage() {
     <div className="anim-wrap">
       {head}
       {tabs}
-      <NeedsBar pipelines={[PIPELINE]} title={L('Animasyon üretmek için kurulum eksik', 'Setup is missing to make animations')} onFix={{ kimodo: openSetup }} />
+      <NeedsBar pipelines={[PIPELINE]} title={L('Animasyon üretmek için kurulum eksik', 'Setup is missing to make animations', '制作动画前还需完成安装')} onFix={{ kimodo: openSetup }} />
       <div className="anim">
         <section className="panel">
           <div className="panel-head">
             <Icon name="anim" size={16} />
-            <h3>{L('Karakterler', 'Characters')}</h3>
+            <h3>{L('Karakterler', 'Characters', '角色')}</h3>
           </div>
           <div className="panel-body">
             {characters.map((c) => (
@@ -546,15 +594,15 @@ export default function AnimPage() {
                     {c.name}
                   </b>
                   <span className="muted small">
-                    {p.assets.filter((a) => a.kind === 'animation' && a.parentId === c.id).length} klip · {c.status || 'bekliyor'}
+                    {p.assets.filter((a) => a.kind === 'animation' && a.parentId === c.id).length} {L('klip ·', 'clips ·', '个片段 ·')} {c.status || 'bekliyor'}
                   </span>
                 </div>
               </div>
             ))}
             <div className="section-title" style={{ margin: '18px 4px 8px', fontSize: 12.5 }}>
-              {L('Klipler', 'Clips')}
+              {L('Klipler', 'Clips', '动画片段')}
               <span className="spacer" />
-              <button className="btn ghost" style={{ height: 26, padding: '0 6px' }} onClick={() => setD(EMPTY)} title={L('Yeni klip', 'New clip')}>
+              <button className="btn ghost" style={{ height: 26, padding: '0 6px' }} onClick={() => setD(EMPTY)} title={L('Yeni klip', 'New clip', '新建片段')}>
                 <Icon name="plus" size={14} />
               </button>
             </div>
@@ -571,18 +619,18 @@ export default function AnimPage() {
                         .split(',')
                         .filter(Boolean)
                         .reduce((s, x) => s + Number(x), 0) || '?'}{' '}
-                      {L('sn', 's')}
+                      {L('sn', 's', '秒')}
                     </span>
                     <span>
                       {j
                         ? {
-                            queued: L('sırada', 'queued'),
+                            queued: L('sırada', 'queued', '排队中'),
                             running: `%${jobProgress(j)}`,
-                            done: L('hazır', 'ready'),
-                            failed: L('hata', 'failed'),
-                            canceled: L('iptal', 'canceled')
+                            done: L('hazır', 'ready', '已就绪'),
+                            failed: L('hata', 'failed', '失败'),
+                            canceled: L('iptal', 'canceled', '已取消')
                           }[j.status]
-                        : L('üretilmedi', 'not generated')}
+                        : L('üretilmedi', 'not generated', '尚未生成')}
                     </span>
                   </div>
                 </div>
@@ -590,7 +638,7 @@ export default function AnimPage() {
             })}
             {!clips.length && (
               <p className="dim small" style={{ padding: '0 4px' }}>
-                {L('Bu karakterin henüz klibi yok.', 'This character has no clips yet.')}
+                {L('Bu karakterin henüz klibi yok.', 'This character has no clips yet.', '此角色暂无动画片段。')}
               </p>
             )}
           </div>
@@ -604,11 +652,12 @@ export default function AnimPage() {
               <div className="stage-empty">
                 <div>
                   <Icon name="anim" size={42} style={{ color: '#ff4f9a' }} />
-                  <h2 style={{ marginTop: 10 }}>{L('Hareketi tarif et', 'Describe the motion')}</h2>
+                  <h2 style={{ marginTop: 10 }}>{L('Hareketi tarif et', 'Describe the motion', '描述动作')}</h2>
                   <p className="muted">
                     {L(
                       '“Yorgun adımlarla yürür, durur ve etrafına bakınır” gibi. Üretilen hareket burada 3B oynar.',
-                      'For example “walks with tired steps, stops and looks around”. The generated motion plays here in 3D.'
+                      'For example “walks with tired steps, stops and looks around”. The generated motion plays here in 3D.',
+                      '例如“拖着疲惫的脚步走着，然后停下环顾四周”。生成的动作会在这里以 3D 形式播放。'
                     )}
                   </p>
                 </div>
@@ -620,7 +669,7 @@ export default function AnimPage() {
               <input
                 className="input"
                 style={{ flex: 1 }}
-                placeholder={L('Klip adı (ör. Yürüyüş döngüsü)', 'Clip name (e.g. Walk loop)')}
+                placeholder={L('Klip adı (ör. Yürüyüş döngüsü)', 'Clip name (e.g. Walk loop)', '片段名称（例如行走循环）')}
                 value={d.name}
                 onChange={(e) => setD({ ...d, name: e.target.value })}
               />
@@ -629,23 +678,27 @@ export default function AnimPage() {
                   value={d.rootMotion}
                   onChange={(v) => setD({ ...d, rootMotion: v })}
                   options={[
-                    { value: 'root', label: 'Root motion' },
-                    { value: 'inplace', label: L('Yerinde', 'In place') },
-                    { value: 'raw', label: L('Ham', 'Raw') }
+                    { value: 'root', label: L('Root motion', 'Root motion', '根运动') },
+                    { value: 'inplace', label: L('Yerinde', 'In place', '原地') },
+                    { value: 'raw', label: L('Ham', 'Raw', '原始') }
                   ]}
                 />
               </div>
-              <Toggle value={d.loop} onChange={(v) => setD({ ...d, loop: v })} label={L('Döngü', 'Loop')} />
+              <Toggle value={d.loop} onChange={(v) => setD({ ...d, loop: v })} label={L('Döngü', 'Loop', '循环')} />
             </div>
             <div className="composer" style={{ maxWidth: 'none' }}>
               <textarea
                 rows={2}
-                placeholder={L('Ne yapsın? Türkçe yazabilirsin — yapay zekâ Kimodo’nun anlayacağı segmentlere çevirir.', 'What should it do? AI turns your text into segments Kimodo understands.')}
+                placeholder={L(
+                  'Ne yapsın? Türkçe yazabilirsin — yapay zekâ Kimodo’nun anlayacağı segmentlere çevirir.',
+                  'What should it do? AI turns your text into segments Kimodo understands.',
+                  '角色要做什么？AI 会把你的描述转换成 Kimodo 能理解的分段。'
+                )}
                 value={d.idea}
                 onChange={(e) => setD({ ...d, idea: e.target.value })}
               />
-              <button className="btn" disabled={suggesting || !d.idea.trim()} onClick={suggest} title={L('Yapay zekâ ile segmentlere çevir', 'Split into segments with AI')}>
-                {suggesting ? <span className="spinner" /> : <Icon name="wand" size={15} />} {L('Segmentle', 'Segment')}
+              <button className="btn" disabled={suggesting || !d.idea.trim()} onClick={suggest} title={L('Yapay zekâ ile segmentlere çevir', 'Split into segments with AI', '用 AI 拆分成多个分段')}>
+                {suggesting ? <span className="spinner" /> : <Icon name="wand" size={15} />} {L('Segmentle', 'Segment', '拆分')}
               </button>
             </div>
             {d.segments.length > 0 && (
@@ -654,7 +707,7 @@ export default function AnimPage() {
                   {d.segments.map((s, i) => (
                     <div key={i} className="seg-block" style={{ flex: s.seconds }} title={s.text}>
                       <b>
-                        {i + 1} · {s.seconds} sn
+                        {i + 1} · {s.seconds} {L('sn', 's', '秒')}
                       </b>
                       <span className="ellipsis" style={{ display: 'block' }}>
                         {s.text}
@@ -681,8 +734,8 @@ export default function AnimPage() {
                       />
                       <button
                         className="btn ghost"
-                        title={L('Bölümü sil', 'Delete the segment')}
-                        aria-label={L('Bölümü sil', 'Delete the segment')}
+                        title={L('Bölümü sil', 'Delete the segment', '删除该分段')}
+                        aria-label={L('Bölümü sil', 'Delete the segment', '删除该分段')}
                         onClick={() =>
                           setD({
                             ...d,
@@ -704,7 +757,7 @@ export default function AnimPage() {
                       })
                     }
                   >
-                    <Icon name="plus" size={13} /> {L('Segment ekle', 'Add segment')}
+                    <Icon name="plus" size={13} /> {L('Segment ekle', 'Add segment', '添加分段')}
                   </button>
                 </div>
               </>
@@ -712,18 +765,18 @@ export default function AnimPage() {
             <div className="row" style={{ marginTop: 12 }}>
               <span className="muted small">
                 {d.segments.length
-                  ? L(`${d.segments.length} segment · ${total.toFixed(1)} sn`, `${d.segments.length} segments · ${total.toFixed(1)} s`)
-                  : L('Segment yoksa açıklama tek parça kullanılır', 'Without segments, the description is used as one piece')}{' '}
-                · {L(`${char?.name} iskeletine otomatik retarget`, `auto-retarget to the ${char?.name} skeleton`)}
+                  ? L(`${d.segments.length} segment · ${total.toFixed(1)} sn`, `${d.segments.length} segments · ${total.toFixed(1)} s`, `${d.segments.length} 个分段 · ${total.toFixed(1)} 秒`)
+                  : L('Segment yoksa açıklama tek parça kullanılır', 'Without segments, the description is used as one piece', '没有分段时，整段描述会作为单个分段使用')}{' '}
+                · {L(`${char?.name} iskeletine otomatik retarget`, `auto-retarget to the ${char?.name} skeleton`, `自动重定向到 ${char?.name} 骨架`)}
               </span>
               <span className="spacer" />
               {curJob && (curJob.status === 'running' || curJob.status === 'queued') ? (
                 <span className="chip accent">
-                  <span className="pulse" /> {L(`üretiliyor %${jobProgress(curJob)}`, `generating ${jobProgress(curJob)}%`)}
+                  <span className="pulse" /> {L(`üretiliyor %${jobProgress(curJob)}`, `generating ${jobProgress(curJob)}%`, `生成 ${jobProgress(curJob)}%`)}
                 </span>
               ) : (
                 <button className="btn primary big" disabled={!d.idea.trim() && !d.segments.length} onClick={produce}>
-                  <Icon name="bolt" size={16} /> {d.id ? L('Yeniden üret', 'Regenerate') : L('Üret', 'Generate')}
+                  <Icon name="bolt" size={16} /> {d.id ? L('Yeniden üret', 'Regenerate', '重新生成') : L('Üret', 'Generate', '生成')}
                 </button>
               )}
             </div>
@@ -731,7 +784,8 @@ export default function AnimPage() {
               <p className="muted small" style={{ marginTop: 8 }}>
                 {L(
                   'Kimodo servisi kapalı: “Üret”e basınca kendiliğinden açılır (ilk açılışta modeller iner, birkaç dakika sürebilir).',
-                  'The Kimodo service is stopped: it starts by itself when you press “Generate” (models download on the first start, this can take a few minutes).'
+                  'The Kimodo service is stopped: it starts by itself when you press “Generate” (models download on the first start, this can take a few minutes).',
+                  'Kimodo 服务已停止：按下“生成”后会自动启动（首次启动需下载模型，可能需要几分钟）。'
                 )}
               </p>
             )}

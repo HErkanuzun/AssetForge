@@ -26,7 +26,7 @@ Names and the note are in ${aiLang()}; JSON keys and enum values stay English.`
 
 export async function ambAi(o: AmbAiRequest): Promise<AmbAiResult> {
   const prompt = (o.prompt ?? '').trim()
-  if (!prompt) throw new Error(L('Nasıl bir ortam istediğinizi yazın', 'Describe the place you want to hear'))
+  if (!prompt) throw new Error(L('Nasıl bir ortam istediğinizi yazın', 'Describe the place you want to hear', '描述你想听到的场景'))
   const layer = z.object({
     kind: z.enum(AMB_KINDS as [string, ...string[]]),
     gain: z.number(),
@@ -47,7 +47,7 @@ export async function ambAi(o: AmbAiRequest): Promise<AmbAiResult> {
   const d = res.data as z.infer<typeof schema>
   const seed = Math.floor(Math.random() * 1e9) + 1
   const scene = normalizeScene({
-    name: String(d.name ?? '').slice(0, 60) || L('Ortam', 'Ambience'),
+    name: String(d.name ?? '').slice(0, 60) || L('Ortam', 'Ambience', '环境音'),
     length: d.length,
     layers: (d.layers ?? []).map((l, i) => ({ ...l, seed: seed + i * 7919 })),
     at: Date.now()

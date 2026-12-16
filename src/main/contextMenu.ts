@@ -10,13 +10,13 @@ type Params = Pick<ContextMenuParams, 'isEditable' | 'selectionText' | 'editFlag
 export function contextMenuItems(p: Params): MenuItemConstructorOptions[] {
   if (p.isEditable)
     return [
-      { role: 'cut', label: L('Kes', 'Cut'), enabled: p.editFlags.canCut },
-      { role: 'copy', label: L('Kopyala', 'Copy'), enabled: p.editFlags.canCopy },
-      { role: 'paste', label: L('Yapıştır', 'Paste'), enabled: p.editFlags.canPaste },
+      { role: 'cut', label: L('Kes', 'Cut', '剪切 (E)'), enabled: p.editFlags.canCut },
+      { role: 'copy', label: L('Kopyala', 'Copy', '复制'), enabled: p.editFlags.canCopy },
+      { role: 'paste', label: L('Yapıştır', 'Paste', '粘贴'), enabled: p.editFlags.canPaste },
       { type: 'separator' },
-      { role: 'selectAll', label: L('Tümünü seç', 'Select all'), enabled: p.editFlags.canSelectAll }
+      { role: 'selectAll', label: L('Tümünü seç', 'Select all', '全选'), enabled: p.editFlags.canSelectAll }
     ]
-  if (p.selectionText.trim()) return [{ role: 'copy', label: L('Kopyala', 'Copy') }]
+  if (p.selectionText.trim()) return [{ role: 'copy', label: L('Kopyala', 'Copy', '复制') }]
   return []
 }
 

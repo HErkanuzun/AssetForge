@@ -29,7 +29,7 @@ const hex = () => z.string().describe('#rrggbb')
 
 export async function uiAi(o: UiAiRequest): Promise<UiAiResult> {
   const prompt = (o.prompt ?? '').trim()
-  if (!prompt) throw new Error(L('Nasıl bir arayüz istediğinizi yazın', 'Describe the interface you want'))
+  if (!prompt) throw new Error(L('Nasıl bir arayüz istediğinizi yazın', 'Describe the interface you want', '描述你想要的界面'))
   const schema = z.object({
     name: z.string().describe('short theme name'),
     palette: z.object({ bg: hex(), panel: hex(), accent: hex(), text: hex(), muted: hex(), danger: hex(), success: hex() }),
@@ -54,7 +54,7 @@ export async function uiAi(o: UiAiRequest): Promise<UiAiResult> {
   const d = res.data as Record<string, unknown>
   const sounds = (d.sounds ?? {}) as Record<string, unknown>
   return {
-    name: String(d.name ?? '').slice(0, 60) || L('Arayüz', 'Interface'),
+    name: String(d.name ?? '').slice(0, 60) || L('Arayüz', 'Interface', '界面'),
     theme: normalizeUiTheme({
       ...d,
       preset: 'custom',

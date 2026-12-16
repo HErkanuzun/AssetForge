@@ -156,11 +156,11 @@ export default function TexturePage() {
   const setBank = (fn: (b: TexDesign[]) => TexDesign[]) => update((pr) => ({ ...pr, textureLab: fn(normalizeTexBank(pr.textureLab)) }))
   const save = (asNew: boolean) => {
     const id = !asNew && d.id && bank.some((b) => b.id === d.id) ? d.id : newId('tex')
-    if (id !== d.id && bank.length >= MAX_TEX) return toast(L(`Bankada en fazla ${MAX_TEX} doku`, `At most ${MAX_TEX} textures in the bank`), 'info')
+    if (id !== d.id && bank.length >= MAX_TEX) return toast(L(`Bankada en fazla ${MAX_TEX} doku`, `At most ${MAX_TEX} textures in the bank`, `纹理库最多保存 ${MAX_TEX} 张纹理`), 'info')
     const item: TexDesign = { id, name: d.name.trim() || PATTERN_LABEL(p.pattern), params: p, at: Date.now() }
     setBank((b) => (b.some((x) => x.id === id) ? b.map((x) => (x.id === id ? item : x)) : [item, ...b]))
     setD((x) => ({ ...x, id }))
-    toast(L(`"${item.name}" bankaya kaydedildi`, `"${item.name}" saved to the bank`), 'ok')
+    toast(L(`"${item.name}" bankaya kaydedildi`, `"${item.name}" saved to the bank`, `“${item.name}”已保存到纹理库`), 'ok')
   }
 
   const [written, setWritten] = useState<{ folder: string; files: string[] } | null>(null)
@@ -172,7 +172,14 @@ export default function TexturePage() {
       const files = await Promise.all(TEX_MAPS.map(async (m) => ({ map: m, png: await toPng(r.size, r.maps[m]!) })))
       const res = await window.forge.texture.save(d.name.trim() || PATTERN_LABEL(p.pattern), files)
       setWritten(res)
-      toast(L(`4 harita yazıldı: textures/${res.folder.split(/[\\/]/).pop()}`, `4 maps written: textures/${res.folder.split(/[\\/]/).pop()}`), 'ok')
+      toast(
+        L(
+          `4 harita yazıldı: textures/${res.folder.split(/[\\/]/).pop()}`,
+          `4 maps written: textures/${res.folder.split(/[\\/]/).pop()}`,
+          `已写入 4 张贴图：textures/${res.folder.split(/[\\/]/).pop()}`
+        ),
+        'ok'
+      )
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -188,16 +195,17 @@ export default function TexturePage() {
     <div className="page texlab">
       <PageHead
         icon={<Icon name="texture" size={22} />}
-        title={L('Doku Laboratuvarı', 'Texture Lab')}
-        lead={L('Dikişsiz PBR dokular: renk, normal, ORM ve yükseklik haritaları', 'Seamless PBR textures: base color, normal, ORM and height maps')}
+        title={L('Doku Laboratuvarı', 'Texture Lab', '纹理')}
+        lead={L('Dikişsiz PBR dokular: renk, normal, ORM ve yükseklik haritaları', 'Seamless PBR textures: base color, normal, ORM and height maps', '无缝 PBR 纹理：基础色、法线、ORM 和高度贴图')}
         info={L(
           'Dokular uygulamada, ayarlardan üretilir: dosya ya da servis gerekmez ve her doku kenarlarında iz bırakmadan döşenir. PNG’ler proje klasöründe textures/<ad>/ altına yazılır; Unreal için normal haritası varsayılan olarak DirectX biçimindedir.',
-          'Textures are made in the app from settings: no files or services needed, and every texture tiles without seams. PNGs are written under textures/<name>/ in the project folder; the normal map is DirectX style by default, for Unreal.'
+          'Textures are made in the app from settings: no files or services needed, and every texture tiles without seams. PNGs are written under textures/<name>/ in the project folder; the normal map is DirectX style by default, for Unreal.',
+          '纹理在应用内根据参数生成：无需文件或服务，每张纹理都可无缝平铺。PNG 会写入项目文件夹下的 textures/<name>/；法线贴图默认为 DirectX 格式，适用于 Unreal。'
         )}
       />
       <div className="tx">
         <aside className="fx-side tx-side">
-          <h4>{L('Başlangıçlar', 'Starters')}</h4>
+          <h4>{L('Başlangıçlar', 'Starters', '起始预设')}</h4>
           <div className="tx-presets">
             {TEX_PRESETS.map((pr) => (
               <button key={pr.id} className="tx-preset" title={pr.name} onClick={() => setD({ name: pr.name, params: fromPreset(pr, newSeed()) })}>
@@ -211,19 +219,19 @@ export default function TexturePage() {
               className="fx-kind"
               onClick={() => {
                 const params = randomTex(newSeed())
-                setD({ name: L('Rastgele doku', 'Random texture'), params })
+                setD({ name: L('Rastgele doku', 'Random texture', '随机纹理'), params })
               }}
             >
               <span>🎲</span>
-              {L('Rastgele', 'Random')}
+              {L('Rastgele', 'Random', '随机')}
             </button>
-            <button className="fx-kind" title={L('Aynı görünüm, farklı dağılım', 'Same look, different layout')} onClick={() => setP({ seed: newSeed() })}>
+            <button className="fx-kind" title={L('Aynı görünüm, farklı dağılım', 'Same look, different layout', '外观相同，分布不同')} onClick={() => setP({ seed: newSeed() })}>
               <span>🌱</span>
-              {L('Yeni tohum', 'New seed')}
+              {L('Yeni tohum', 'New seed', '新种子')}
             </button>
           </div>
           <button className="btn ai-fill-btn fx-ai" onClick={() => setAiOpen(true)}>
-            <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI')}
+            <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI', '向 AI 描述')}
           </button>
         </aside>
 
@@ -233,22 +241,22 @@ export default function TexturePage() {
             <div className="fx-title">
               <input value={d.name} onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))} />
               <small>
-                {PATTERN_ICON[p.pattern]} {PATTERN_LABEL(p.pattern)} · {L('tohum', 'seed')} {p.seed}
+                {PATTERN_ICON[p.pattern]} {PATTERN_LABEL(p.pattern)} · {L('tohum', 'seed', '种子')} {p.seed}
               </small>
             </div>
             <span className="grow" />
             {d.id && bank.some((b) => b.id === d.id) ? (
               <>
                 <button className="btn ghost" onClick={() => save(true)}>
-                  {L('Kopya kaydet', 'Save a copy')}
+                  {L('Kopya kaydet', 'Save a copy', '保存副本')}
                 </button>
                 <button className="btn" onClick={() => save(false)}>
-                  <Icon name="check" size={14} /> {L('Kaydet', 'Save')}
+                  <Icon name="check" size={14} /> {L('Kaydet', 'Save', '保存')}
                 </button>
               </>
             ) : (
               <button className="btn" onClick={() => save(true)}>
-                <Icon name="plus" size={14} /> {L('Bankaya kaydet', 'Save to bank')}
+                <Icon name="plus" size={14} /> {L('Bankaya kaydet', 'Save to bank', '保存到纹理库')}
               </button>
             )}
           </div>
@@ -257,11 +265,11 @@ export default function TexturePage() {
             <div className="seg tx-views">
               {(
                 [
-                  ['sphere', L('Küre', 'Sphere')],
-                  ['cube', L('Küp', 'Cube')],
-                  ['plane', L('Zemin', 'Floor')],
-                  ['tile', L('Döşeme', 'Tiling')],
-                  ['maps', L('Haritalar', 'Maps')]
+                  ['sphere', L('Küre', 'Sphere', '球体')],
+                  ['cube', L('Küp', 'Cube', '立方体')],
+                  ['plane', L('Zemin', 'Floor', '地面')],
+                  ['tile', L('Döşeme', 'Tiling', '平铺')],
+                  ['maps', L('Haritalar', 'Maps', '贴图')]
                 ] as const
               ).map(([v, label]) => (
                 <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>
@@ -287,7 +295,7 @@ export default function TexturePage() {
                     />
                     <figcaption>
                       {MAP_LABEL(m)}
-                      {m === 'Normal' ? ` · ${normalGl ? 'OpenGL' : 'DirectX'}` : m === 'ORM' ? ` · ${L('AO, pürüz, metal', 'AO, rough, metal')}` : ''}
+                      {m === 'Normal' ? ` · ${normalGl ? 'OpenGL' : 'DirectX'}` : m === 'ORM' ? ` · ${L('AO, pürüz, metal', 'AO, rough, metal', 'AO、粗糙度、金属度')}` : ''}
                     </figcaption>
                   </figure>
                 ))}
@@ -336,7 +344,7 @@ export default function TexturePage() {
 
           <div className="fx-foot">
             <label className="lm-inline">
-              {L('Boyut', 'Size')}
+              {L('Boyut', 'Size', '尺寸')}
               <select value={size} onChange={(e) => setSize(Number(e.target.value))}>
                 {TEX_SIZES.map((s) => (
                   <option key={s} value={s}>
@@ -345,8 +353,15 @@ export default function TexturePage() {
                 ))}
               </select>
             </label>
-            <label className="lm-inline" title={L('Unreal DirectX, Unity / Godot / Blender OpenGL biçimini kullanır', 'Unreal uses DirectX; Unity, Godot and Blender use OpenGL')}>
-              Normal
+            <label
+              className="lm-inline"
+              title={L(
+                'Unreal DirectX, Unity / Godot / Blender OpenGL biçimini kullanır',
+                'Unreal uses DirectX; Unity, Godot and Blender use OpenGL',
+                'Unreal 使用 DirectX；Unity、Godot 和 Blender 使用 OpenGL'
+              )}
+            >
+              {L('Normal', 'Normal', '法线')}
               <select value={normalGl ? 'gl' : 'dx'} onChange={(e) => setNormalGl(e.target.value === 'gl')}>
                 <option value="dx">DirectX (Unreal)</option>
                 <option value="gl">OpenGL (Unity, Godot, Blender)</option>
@@ -356,26 +371,27 @@ export default function TexturePage() {
             {written && (
               <>
                 <button className="btn ghost" onClick={() => void window.forge.texture.show(written.files[0]).catch((e: Error) => toast(e.message, 'error'))}>
-                  <Icon name="folder" size={14} /> {L('Klasörde göster', 'Show in folder')}
+                  <Icon name="folder" size={14} /> {L('Klasörde göster', 'Show in folder', '在文件夹中显示')}
                 </button>
                 <OpenWith file={written.files[0]} compact />
               </>
             )}
             <button className="btn primary" disabled={exporting} onClick={() => void exportPng()}>
-              {exporting ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('PNG haritalarını yaz', 'Write PNG maps')}
+              {exporting ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('PNG haritalarını yaz', 'Write PNG maps', '写入 PNG 贴图')}
             </button>
           </div>
         </section>
 
         <aside className="fx-bank">
           <h4>
-            {L('Doku bankası', 'Texture bank')} <span>{bank.length}</span>
+            {L('Doku bankası', 'Texture bank', '纹理库')} <span>{bank.length}</span>
           </h4>
           {!bank.length && (
             <p className="fx-tip">
               {L(
                 'Beğendiğiniz dokuları "Bankaya kaydet" ile saklayın; ayarlar proje dosyasında kalır, sonra açıp değiştirebilirsiniz.',
-                'Keep the textures you like with "Save to bank"; the settings stay in the project file so you can open and change them later.'
+                'Keep the textures you like with "Save to bank"; the settings stay in the project file so you can open and change them later.',
+                '用“保存到纹理库”留住你喜欢的纹理；设置会保存在项目文件中，之后可以打开修改。'
               )}
             </p>
           )}
@@ -391,14 +407,14 @@ export default function TexturePage() {
                 </button>
                 <button
                   className="lm-x"
-                  title={L('Sil', 'Delete')}
+                  title={L('Sil', 'Delete', '删除')}
                   onClick={async () => {
                     if (
                       await confirmDialog({
-                        title: L(`"${b.name}" silinsin mi?`, `Delete "${b.name}"?`),
-                        message: L('Yazılmış PNG dosyaları kalır.', 'PNG files already written stay.'),
+                        title: L(`"${b.name}" silinsin mi?`, `Delete "${b.name}"?`, `删除“${b.name}”？`),
+                        message: L('Yazılmış PNG dosyaları kalır.', 'PNG files already written stay.', '已写入的 PNG 文件会保留。'),
                         danger: true,
-                        ok: L('Sil', 'Delete')
+                        ok: L('Sil', 'Delete', '删除')
                       })
                     )
                       setBank((x) => x.filter((y) => y.id !== b.id))
@@ -440,8 +456,14 @@ function RampEditor(props: { ramp: TexStop[]; onChange: (r: TexStop[]) => void }
   return (
     <div className="tx-ramp">
       <div className="tx-ramp-head">
-        <h5>{L('Renk rampası', 'Color ramp')}</h5>
-        <small>{L('Sol: çukurlar ve derzler · Sağ: yüzey. Boş yere tıklayınca durak eklenir.', 'Left: crevices and mortar · Right: surface. Click an empty spot to add a stop.')}</small>
+        <h5>{L('Renk rampası', 'Color ramp', '颜色渐变')}</h5>
+        <small>
+          {L(
+            'Sol: çukurlar ve derzler · Sağ: yüzey. Boş yere tıklayınca durak eklenir.',
+            'Left: crevices and mortar · Right: surface. Click an empty spot to add a stop.',
+            '左侧：缝隙与灰浆 · 右侧：表面。点击空白处可添加色标。'
+          )}
+        </small>
         <span className="grow" />
         <label className="tx-color">
           <input type="color" value={ramp[i].color} onChange={(e) => set(i, { color: e.target.value })} />
@@ -450,7 +472,7 @@ function RampEditor(props: { ramp: TexStop[]; onChange: (r: TexStop[]) => void }
         <button
           className="lm-x"
           disabled={ramp.length <= 2}
-          title={L('Durağı sil', 'Remove the stop')}
+          title={L('Durağı sil', 'Remove the stop', '删除色标')}
           onClick={() => {
             props.onChange(ramp.filter((_, j) => j !== i))
             setSel(Math.max(0, i - 1))
@@ -508,11 +530,11 @@ function RampEditor(props: { ramp: TexStop[]; onChange: (r: TexStop[]) => void }
 // ---------------------------------------------------------------------------
 
 const AI_EXAMPLES = [
-  L('Yosun tutmuş eski kale duvarı', 'An old castle wall with moss'),
-  L('Çatlamış kuru çamur', 'Cracked dry mud'),
-  L('Karla kaplı kaya yüzü', 'Snow-covered cliff rock'),
-  L('Cilalı koyu ceviz parke', 'Polished dark walnut floor'),
-  L('Bilim kurgu metal zemin, mavi ışıklı', 'Sci-fi metal floor panels with a blue glow')
+  L('Yosun tutmuş eski kale duvarı', 'An old castle wall with moss', '长满苔藓的古老城堡石墙'),
+  L('Çatlamış kuru çamur', 'Cracked dry mud', '干裂的泥土'),
+  L('Karla kaplı kaya yüzü', 'Snow-covered cliff rock', '积雪覆盖的崖壁岩石'),
+  L('Cilalı koyu ceviz parke', 'Polished dark walnut floor', '抛光的深色胡桃木地板'),
+  L('Bilim kurgu metal zemin, mavi ışıklı', 'Sci-fi metal floor panels with a blue glow', '泛着蓝光的科幻金属地板')
 ]
 
 function TexAiDialog(props: { open: boolean; onClose: () => void; base: TexParams; onResult: (r: { name: string; params: TexParams }) => void }) {
@@ -548,16 +570,17 @@ function TexAiDialog(props: { open: boolean; onClose: () => void; base: TexParam
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Yapay zekâya tarif et', 'Describe it to AI')}
+      title={L('Yapay zekâya tarif et', 'Describe it to AI', '向 AI 描述')}
       sub={L(
         'Yüzeyi anlatın; Claude desen, renk ve yüzey ayarlarını seçer, önizleme hemen değişir.',
-        'Describe the surface; Claude picks the pattern, colors and surface settings and the preview changes at once.'
+        'Describe the surface; Claude picks the pattern, colors and surface settings and the preview changes at once.',
+        '描述你想要的表面，Claude 会选择图案、颜色和表面设置，并立即更新预览。'
       )}
       icon={<Icon name="wand" size={18} />}
       size="md"
       footer={
         <>
-          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine')}>
+          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine', 'AI 引擎')}>
             <Icon name="bolt" size={13} />
             <select
               value={engine}
@@ -575,10 +598,10 @@ function TexAiDialog(props: { open: boolean; onClose: () => void; base: TexParam
           </label>
           <span className="grow" />
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Kapat', 'Close')}
+            {L('Kapat', 'Close', '关闭')}
           </button>
           <button className="btn primary" disabled={busy || !text.trim()} onClick={() => void go()}>
-            {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {note ? L('Yeniden dene', 'Try again') : L('Üret', 'Make it')}
+            {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {note ? L('Yeniden dene', 'Try again', '重试') : L('Üret', 'Make it', '生成')}
           </button>
         </>
       }
@@ -589,7 +612,7 @@ function TexAiDialog(props: { open: boolean; onClose: () => void; base: TexParam
           rows={3}
           autoFocus
           value={text}
-          placeholder={L('Nasıl bir yüzey? Malzeme, renk, yıpranma…', 'What surface? Material, color, wear…')}
+          placeholder={L('Nasıl bir yüzey? Malzeme, renk, yıpranma…', 'What surface? Material, color, wear…', '想要什么样的表面？材质、颜色、磨损…')}
           onChange={(e) => setText(e.target.value)}
         />
         <div className="chip-row">
@@ -601,11 +624,11 @@ function TexAiDialog(props: { open: boolean; onClose: () => void; base: TexParam
         </div>
         <label className="lm-check">
           <input type="checkbox" checked={useBase} onChange={(e) => setUseBase(e.target.checked)} />
-          {L('Açık olan dokuyu temel al (istenen yönde değiştirilir)', 'Start from the open texture (changed as asked)')}
+          {L('Açık olan dokuyu temel al (istenen yönde değiştirilir)', 'Start from the open texture (changed as asked)', '基于当前打开的纹理（按要求修改）')}
         </label>
         {busy && (
           <div className="lm-ai-wait">
-            <span className="spinner" /> {L('Doku tasarlanıyor…', 'Designing the texture…')}
+            <span className="spinner" /> {L('Doku tasarlanıyor…', 'Designing the texture…', '正在设计纹理…')}
           </div>
         )}
         {error && <div className="ai-error">{error}</div>}

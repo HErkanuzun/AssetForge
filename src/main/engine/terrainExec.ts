@@ -72,7 +72,7 @@ export async function runTerrain(ctx: ExecCtx, p: Params): Promise<ModelArt> {
     script: 'blender_terrain.py',
     args,
     stats: path.join(ctx.dir, 'terrain.json'),
-    what: L('Arazi üretilemedi', 'Could not generate the terrain'),
+    what: L('Arazi üretilemedi', 'Could not generate the terrain', '无法生成地形'),
     log: ctx.log,
     signal: ctx.signal,
     timeoutMs: 20 * 60 * 1000
@@ -90,12 +90,16 @@ export async function runTerrain(ctx: ExecCtx, p: Params): Promise<ModelArt> {
   }
   const cov = Object.entries(r.coverage)
     .filter(([, v]) => v >= 0.01)
-    .map(([k, v]) => `${{ grass: L('çimen', 'grass'), rock: L('kaya', 'rock'), sand: L('kum', 'sand'), snow: L('kar', 'snow') }[k] ?? k} ${L(`%${Math.round(v * 100)}`, `${Math.round(v * 100)}%`)}`)
+    .map(
+      ([k, v]) =>
+        `${{ grass: L('çimen', 'grass', '草地'), rock: L('kaya', 'rock', '岩石'), sand: L('kum', 'sand', '沙地'), snow: L('kar', 'snow', '积雪') }[k] ?? k} ${L(`%${Math.round(v * 100)}`, `${Math.round(v * 100)}%`)}`
+    )
     .join(', ')
   ctx.log(
     L(
       `Arazi: ${r.size_m} m × ${r.size_m} m, ${r.height_m} m yükseklik · harita ${r.res}² · mesh ${r.tris.toLocaleString(locale())} üçgen · ${cov}${r.water ? ' · deniz seviyesi z = 0' : ''}`,
-      `Terrain: ${r.size_m} m × ${r.size_m} m, ${r.height_m} m height · map ${r.res}² · mesh ${r.tris.toLocaleString(locale())} triangles · ${cov}${r.water ? ' · sea level z = 0' : ''}`
+      `Terrain: ${r.size_m} m × ${r.size_m} m, ${r.height_m} m height · map ${r.res}² · mesh ${r.tris.toLocaleString(locale())} triangles · ${cov}${r.water ? ' · sea level z = 0' : ''}`,
+      `地形：${r.size_m} m × ${r.size_m} m，高 ${r.height_m} m · 地图 ${r.res}² · 网格 ${r.tris.toLocaleString(locale())} 个三角形 · ${cov}${r.water ? ' · 海平面 z = 0' : ''}`
     )
   )
   ctx.progress(100)

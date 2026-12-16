@@ -66,13 +66,18 @@ export function CorkBoard({ room, set, onAi, aiDisabled }: Props) {
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards])
   const chapterName = (id?: string) => {
     const i = room.chapters.findIndex((c) => c.id === id)
-    return i < 0 ? '' : room.chapters[i].title || L(`Bölüm ${i + 1}`, `Chapter ${i + 1}`)
+    return i < 0 ? '' : room.chapters[i].title || L(`Bölüm ${i + 1}`, `Chapter ${i + 1}`, `第 ${i + 1} 章`)
   }
 
   const setCard = (id: string, patch: Partial<StoryCard>) => set({ cards: room.cards.map((c) => (c.id === id ? { ...c, ...patch } : c)) })
   const removeCard = async (id: string) => {
     const c = room.cards.find((x) => x.id === id)
-    if (c && (c.title || c.text) && !(await confirmDialog({ title: L('Kart silinsin mi?', 'Delete the card?'), message: c.title || c.text.slice(0, 80), ok: L('Sil', 'Delete'), danger: true }))) return
+    if (
+      c &&
+      (c.title || c.text) &&
+      !(await confirmDialog({ title: L('Kart silinsin mi?', 'Delete the card?', '删除这张卡片？'), message: c.title || c.text.slice(0, 80), ok: L('Sil', 'Delete', '删除'), danger: true }))
+    )
+      return
     set({ cards: room.cards.filter((x) => x.id !== id), links: room.links.filter((l) => l.from !== id && l.to !== id) })
     setSel(null)
   }
@@ -131,7 +136,7 @@ export function CorkBoard({ room, set, onAi, aiDisabled }: Props) {
   }
 
   const removeLink = async (id: string) => {
-    if (await confirmDialog({ title: L('İp kaldırılsın mı?', 'Remove the string?'), ok: L('Kaldır', 'Remove') })) set({ links: room.links.filter((l) => l.id !== id) })
+    if (await confirmDialog({ title: L('İp kaldırılsın mı?', 'Remove the string?', '移除这根红线？'), ok: L('Kaldır', 'Remove', '移除') })) set({ links: room.links.filter((l) => l.id !== id) })
   }
 
   const zoomStep = (d: number) => setZoom((z) => ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(z) + d))])
@@ -142,33 +147,40 @@ export function CorkBoard({ room, set, onAi, aiDisabled }: Props) {
       <div className="cork-tools">
         <div className="cork-add">
           <button className="btn primary" onClick={() => addCard('yellow')}>
-            <Icon name="plus" size={14} /> {L('Kart', 'Card')}
+            <Icon name="plus" size={14} /> {L('Kart', 'Card', '新建卡片')}
           </button>
           <span className="cork-swatches">
             {CARD_COLORS.map((c) => (
-              <button key={c} className={`sw sw-${c}`} title={L(`${CARD_COLOR_LABEL[c]} kart ekle`, `Add a ${CARD_COLOR_LABEL[c].toLowerCase()} card`)} onClick={() => addCard(c)} />
+              <button
+                key={c}
+                className={`sw sw-${c}`}
+                title={L(`${CARD_COLOR_LABEL[c]} kart ekle`, `Add a ${CARD_COLOR_LABEL[c].toLowerCase()} card`, `添加一张${CARD_COLOR_LABEL[c].toLowerCase()}卡片`)}
+                onClick={() => addCard(c)}
+              />
             ))}
           </span>
         </div>
         <button className="btn ai-fill-btn" onClick={onAi} disabled={aiDisabled}>
-          <Icon name="wand" size={14} /> {L('Yapay zekâ ile kart öner', 'Suggest cards with AI')}
+          <Icon name="wand" size={14} /> {L('Yapay zekâ ile kart öner', 'Suggest cards with AI', '用 AI 推荐卡片')}
         </button>
         <button
           className="btn ghost"
           disabled={!room.cards.length}
-          title={L('Kartları bağlı oldukları bölümlerin sütunlarına dizer', 'Lines the cards up in columns by chapter')}
+          title={L('Kartları bağlı oldukları bölümlerin sütunlarına dizer', 'Lines the cards up in columns by chapter', '按章节把卡片排成列')}
           onClick={() => set({ cards: arrangeByChapter(room) })}
         >
-          <Icon name="grid" size={14} /> {L('Bölümlere göre diz', 'Arrange by chapter')}
+          <Icon name="grid" size={14} /> {L('Bölümlere göre diz', 'Arrange by chapter', '按章节排列')}
         </button>
         <span className="grow" />
-        {linkFrom && <span className="cork-hint">{L('İpi bağlamak için ikinci karta tıklayın (Esc: vazgeç)', 'Click a second card to tie the string (Esc: cancel)')}</span>}
+        {linkFrom && (
+          <span className="cork-hint">{L('İpi bağlamak için ikinci karta tıklayın (Esc: vazgeç)', 'Click a second card to tie the string (Esc: cancel)', '点击第二张卡片连上红线（Esc：取消）')}</span>
+        )}
         <div className="cork-zoom">
-          <button className="btn ghost icon-only" onClick={() => zoomStep(-1)} title={L('Uzaklaş', 'Zoom out')}>
+          <button className="btn ghost icon-only" onClick={() => zoomStep(-1)} title={L('Uzaklaş', 'Zoom out', '缩小')}>
             −
           </button>
           <span>{Math.round(zoom * 100)}%</span>
-          <button className="btn ghost icon-only" onClick={() => zoomStep(1)} title={L('Yakınlaş', 'Zoom in')}>
+          <button className="btn ghost icon-only" onClick={() => zoomStep(1)} title={L('Yakınlaş', 'Zoom in', '放大')}>
             +
           </button>
         </div>
@@ -244,18 +256,24 @@ export function CorkBoard({ room, set, onAi, aiDisabled }: Props) {
                         className="note-title-in"
                         autoFocus
                         value={c.title}
-                        placeholder={L('Başlık', 'Title')}
+                        placeholder={L('Başlık', 'Title', '标题')}
                         onChange={(e) => setCard(c.id, { title: e.target.value })}
                         onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget.nextElementSibling as HTMLTextAreaElement | null)?.focus()}
                       />
-                      <textarea className="note-text-in" rows={4} value={c.text} placeholder={L('Ne oluyor?', 'What happens?')} onChange={(e) => setCard(c.id, { text: e.target.value })} />
+                      <textarea
+                        className="note-text-in"
+                        rows={4}
+                        value={c.text}
+                        placeholder={L('Ne oluyor?', 'What happens?', '发生了什么？')}
+                        onChange={(e) => setCard(c.id, { text: e.target.value })}
+                      />
                       <button className="btn ghost small" onClick={() => setEditing(null)}>
-                        {L('Tamam', 'Done')}
+                        {L('Tamam', 'Done', '完成')}
                       </button>
                     </div>
                   ) : (
                     <>
-                      <div className="note-title">{c.title || <span className="muted">{L('Başlıksız', 'Untitled')}</span>}</div>
+                      <div className="note-title">{c.title || <span className="muted">{L('Başlıksız', 'Untitled', '无标题')}</span>}</div>
                       {c.text && <div className="note-text">{c.text}</div>}
                       {c.chapterId && <div className="note-chapter">{chapterName(c.chapterId)}</div>}
                     </>
@@ -270,34 +288,35 @@ export function CorkBoard({ room, set, onAi, aiDisabled }: Props) {
                 ))}
                 <select
                   value={selected.chapterId ?? ''}
-                  title={L('Bağlı bölüm', 'Chapter')}
+                  title={L('Bağlı bölüm', 'Chapter', '章节')}
                   onChange={(e) => setCard(selected.id, e.target.value ? { chapterId: e.target.value } : { chapterId: undefined })}
                 >
-                  <option value="">{L('Bölüm yok', 'No chapter')}</option>
+                  <option value="">{L('Bölüm yok', 'No chapter', '无章节')}</option>
                   {room.chapters.map((ch, i) => (
                     <option key={ch.id} value={ch.id}>
-                      {ch.title || L(`Bölüm ${i + 1}`, `Chapter ${i + 1}`)}
+                      {ch.title || L(`Bölüm ${i + 1}`, `Chapter ${i + 1}`, `第 ${i + 1} 章`)}
                     </option>
                   ))}
                 </select>
-                <button className="nm-btn" title={L('Düzenle', 'Edit')} onClick={() => setEditing(selected.id)}>
+                <button className="nm-btn" title={L('Düzenle', 'Edit', '编辑')} onClick={() => setEditing(selected.id)}>
                   <Icon name="edit" size={13} />
                 </button>
-                <button className="nm-btn" title={L('Kırmızı iple başka karta bağla', 'Tie a red string to another card')} onClick={() => setLinkFrom(selected.id)}>
+                <button className="nm-btn" title={L('Kırmızı iple başka karta bağla', 'Tie a red string to another card', '用红线连接到另一张卡片')} onClick={() => setLinkFrom(selected.id)}>
                   <Icon name="link" size={13} />
                 </button>
-                <button className="nm-btn danger" title={L('Sil', 'Delete')} onClick={() => removeCard(selected.id)}>
+                <button className="nm-btn danger" title={L('Sil', 'Delete', '删除')} onClick={() => removeCard(selected.id)}>
                   <Icon name="trash" size={13} />
                 </button>
               </div>
             )}
             {!room.cards.length && (
               <div className="cork-empty">
-                <b>{L('Pano boş', 'The board is empty')}</b>
+                <b>{L('Pano boş', 'The board is empty', '软木板还是空的')}</b>
                 <span>
                   {L(
                     'Sahneleri, fikirleri ve ipuçlarını kartlara yazın; sürükleyip dizin, kırmızı iple bağlayın.',
-                    'Write scenes, ideas and clues on cards; drag them around and tie them with red string.'
+                    'Write scenes, ideas and clues on cards; drag them around and tie them with red string.',
+                    '把场景、想法和线索写在卡片上；随意拖动排布，用红线把它们连起来。'
                   )}
                 </span>
               </div>

@@ -53,10 +53,30 @@ const savePref = (k: string, v: number) => {
 
 /** Ses Stüdyosu'nun araçları (boş ekranda başlangıç kartları) */
 const SOUND_TOOLS = (): { id: 'mix' | 'loops' | 'sfx' | 'amb'; icon: IconName; title: string; text: string }[] => [
-  { id: 'mix', icon: 'sliders', title: L('Miks', 'Mix'), text: L('Sesleri kanallara diz, kırp, EQ ve yankı ver, WAV çıkar', 'Lay sounds on tracks, trim, EQ and reverb, export a WAV') },
-  { id: 'sfx', icon: 'spark', title: L('Efekt Lab', 'SFX Lab'), text: L('Tek tıkla oyun efekti: para, lazer, patlama, adım', 'One-click game sound effects: coin, laser, explosion, step') },
-  { id: 'loops', icon: 'beat', title: L('Ritim Makinesi', 'Beat Maker'), text: L('Davul, bas ve melodiyle dikişsiz döngü', 'A seamless loop with drums, bass and melody') },
-  { id: 'amb', icon: 'waves', title: L('Ortam Sesi', 'Ambience'), text: L('Rüzgâr, yağmur, orman, şehir katmanlarıyla sahne', 'A scene from wind, rain, forest and city layers') }
+  {
+    id: 'mix',
+    icon: 'sliders',
+    title: L('Miks', 'Mix', '混音'),
+    text: L('Sesleri kanallara diz, kırp, EQ ve yankı ver, WAV çıkar', 'Lay sounds on tracks, trim, EQ and reverb, export a WAV', '把声音排到轨道上，修剪、调整 EQ 和混响，导出 WAV')
+  },
+  {
+    id: 'sfx',
+    icon: 'spark',
+    title: L('Efekt Lab', 'SFX Lab', '音效'),
+    text: L('Tek tıkla oyun efekti: para, lazer, patlama, adım', 'One-click game sound effects: coin, laser, explosion, step', '一键生成游戏音效：金币、激光、爆炸、脚步声')
+  },
+  {
+    id: 'loops',
+    icon: 'beat',
+    title: L('Ritim Makinesi', 'Beat Maker', '节拍'),
+    text: L('Davul, bas ve melodiyle dikişsiz döngü', 'A seamless loop with drums, bass and melody', '带鼓、贝斯和旋律的无缝循环')
+  },
+  {
+    id: 'amb',
+    icon: 'waves',
+    title: L('Ortam Sesi', 'Ambience', '环境音'),
+    text: L('Rüzgâr, yağmur, orman, şehir katmanlarıyla sahne', 'A scene from wind, rain, forest and city layers', '用风声、雨声、森林和城市等多层声音构成的场景')
+  }
 ]
 
 export default function SoundPage() {
@@ -119,7 +139,7 @@ export default function SoundPage() {
   const setTrack = (id: string, patch: Partial<MixTrack>) => setSession((x) => ({ ...x, tracks: x.tracks.map((t) => (t.id === id ? { ...t, ...patch } : t)) }))
   const setClip = (c: MixClip) => setSession((x) => ({ ...x, clips: x.clips.map((k) => (k.id === c.id ? c : k)) }))
   const addSession = () => {
-    const n = newSession(L(`Miks ${studio.sessions.length + 1}`, `Mix ${studio.sessions.length + 1}`))
+    const n = newSession(L(`Miks ${studio.sessions.length + 1}`, `Mix ${studio.sessions.length + 1}`, `混音 ${studio.sessions.length + 1}`))
     setStudio((st) => ({ sessions: [...st.sessions, n], current: n.id }))
     stop()
   }
@@ -173,7 +193,7 @@ export default function SoundPage() {
       return
     }
     if (!s.clips.length) {
-      toast(L('Önce bir kanala ses ekleyin', 'Add a sound to a track first'), 'info')
+      toast(L('Önce bir kanala ses ekleyin', 'Add a sound to a track first', '请先在轨道上添加声音'), 'info')
       return
     }
     void engine.audition(null)
@@ -181,7 +201,7 @@ export default function SoundPage() {
     const from = engine.time >= sessionLength(s) ? 0 : engine.time
     const missing = await engine.play(s, from)
     setPlaying(true)
-    if (missing.length) toast(L(`${missing.length} ses dosyası bulunamadı`, `${missing.length} sound file(s) not found`), 'error')
+    if (missing.length) toast(L(`${missing.length} ses dosyası bulunamadı`, `${missing.length} sound file(s) not found`, `有 ${missing.length} 个声音文件未找到`), 'error')
   }
   const stop = () => {
     engine.pause()
@@ -213,7 +233,7 @@ export default function SoundPage() {
       setSelected(c.id)
       setActiveTrack(tid)
     } catch (e) {
-      toast(L(`Ses açılamadı: ${(e as Error).message}`, `Could not open the sound: ${(e as Error).message}`), 'error')
+      toast(L(`Ses açılamadı: ${(e as Error).message}`, `Could not open the sound: ${(e as Error).message}`, `无法打开声音：${(e as Error).message}`), 'error')
     }
   }
   const importFiles = async (paths: string[], trackId?: string, at?: number) => {
@@ -221,7 +241,7 @@ export default function SoundPage() {
     try {
       const added = await window.forge.sound.import(paths)
       refresh()
-      toast(L(`${added.length} ses eklendi`, `${added.length} sound(s) added`), 'ok')
+      toast(L(`${added.length} ses eklendi`, `${added.length} sound(s) added`, `已添加 ${added.length} 个声音`), 'ok')
       if (trackId !== undefined) {
         let t = at ?? 0
         for (const f of added) {
@@ -249,7 +269,7 @@ export default function SoundPage() {
   const split = (c: MixClip) => {
     const parts = splitClip(c, engine.time)
     if (!parts) {
-      toast(L('Çalma çizgisini klibin içine getirin', 'Put the playhead inside the clip'), 'info')
+      toast(L('Çalma çizgisini klibin içine getirin', 'Put the playhead inside the clip', '请将播放头移到片段内'), 'info')
       return
     }
     setSession((x) => ({ ...x, clips: x.clips.flatMap((k) => (k.id === c.id ? parts : [k])) }))
@@ -300,14 +320,14 @@ export default function SoundPage() {
       o.text
         .split(/[.,;\n]/)[0]
         .trim()
-        .slice(0, 48) || L('Yeni ses', 'New sound')
+        .slice(0, 48) || L('Yeni ses', 'New sound', '新声音')
     const asset: AssetSpec = {
       id,
       name,
       kind: o.kind === 'music' ? 'music' : 'sfx',
-      category: L('Ses', 'Audio'),
-      subcategory: o.kind === 'ambience' ? L('Ortam', 'Ambience') : '',
-      description: `${o.text.trim()}. ${L(`Süre: yaklaşık ${o.seconds} saniye.`, `Length: about ${o.seconds} seconds.`)}${o.kind === 'ambience' ? L(' Kesintisiz döngü.', ' Seamless loop.') : ''}`,
+      category: L('Ses', 'Audio', '音频'),
+      subcategory: o.kind === 'ambience' ? L('Ortam', 'Ambience', '环境音') : '',
+      description: `${o.text.trim()}. ${L(`Süre: yaklaşık ${o.seconds} saniye.`, `Length: about ${o.seconds} seconds.`, `时长：约 ${o.seconds} 秒。`)}${o.kind === 'ambience' ? L(' Kesintisiz döngü.', ' Seamless loop.', ' 无缝循环。') : ''}`,
       size: '',
       materials: '',
       variants: '',
@@ -315,7 +335,7 @@ export default function SoundPage() {
       budgetNote: '',
       priority: 'P1',
       status: '',
-      source: L('Ses Stüdyosu', 'Sound Studio'),
+      source: L('Ses Stüdyosu', 'Sound Studio', '音频'),
       extra: {},
       ...(o.kind === 'ambience' ? { role: 'ambience' } : {})
     }
@@ -324,7 +344,7 @@ export default function SoundPage() {
     setPending((l) => [...l, { id, trackId: o.trackId, at: engine.time, name }])
     try {
       await startRun(asset.pipelineId, [id])
-      toast(L(`Üretiliyor: ${name}. Bitince kanala düşecek.`, `Generating: ${name}. It lands on the track when it's done.`), 'info')
+      toast(L(`Üretiliyor: ${name}. Bitince kanala düşecek.`, `Generating: ${name}. It lands on the track when it's done.`, `正在生成：${name}。完成后会自动添加到轨道上。`), 'info')
     } catch (e) {
       setPending((l) => l.filter((x) => x.id !== id))
       toast((e as Error).message, 'error')
@@ -339,11 +359,20 @@ export default function SoundPage() {
     toast(
       L(
         `Miks kaydedildi: ${file.split(/[\\/]/).pop()} (${fmtTime(r.seconds)}${r.lufs !== undefined ? `, ${r.lufs.toFixed(1)} LUFS` : ''})`,
-        `Mix saved: ${file.split(/[\\/]/).pop()} (${fmtTime(r.seconds)}${r.lufs !== undefined ? `, ${r.lufs.toFixed(1)} LUFS` : ''})`
+        `Mix saved: ${file.split(/[\\/]/).pop()} (${fmtTime(r.seconds)}${r.lufs !== undefined ? `, ${r.lufs.toFixed(1)} LUFS` : ''})`,
+        `混音已保存：${file.split(/[\\/]/).pop()}（${fmtTime(r.seconds)}${r.lufs !== undefined ? `，${r.lufs.toFixed(1)} LUFS` : ''}）`
       ),
       'ok'
     )
-    if (r.missing.length) toast(L(`${r.missing.length} ses dosyası bulunamadı, miksin dışında kaldı`, `${r.missing.length} sound file(s) not found and left out of the mix`), 'error')
+    if (r.missing.length)
+      toast(
+        L(
+          `${r.missing.length} ses dosyası bulunamadı, miksin dışında kaldı`,
+          `${r.missing.length} sound file(s) not found and left out of the mix`,
+          `有 ${r.missing.length} 个声音文件未找到，已从混音中排除`
+        ),
+        'error'
+      )
   }
 
   const zoom = (d: number) => {
@@ -355,15 +384,16 @@ export default function SoundPage() {
   const head = (
     <PageHead
       icon={<Icon name="sliders" size={22} />}
-      title={L('Ses Stüdyosu', 'Sound Studio')}
+      title={L('Ses Stüdyosu', 'Sound Studio', '音频')}
       lead={
         s
-          ? `${s.name} · ${fmtTime(sessionLength(s))} · ${L(`${s.tracks.length} kanal`, `${s.tracks.length} ${enPlural(s.tracks.length, 'track')}`)} · ${L(`${s.clips.length} klip`, `${s.clips.length} ${enPlural(s.clips.length, 'clip')}`)}`
-          : L('Çok kanallı miks', 'Multitrack mixing')
+          ? `${s.name} · ${fmtTime(sessionLength(s))} · ${L(`${s.tracks.length} kanal`, `${s.tracks.length} ${enPlural(s.tracks.length, 'track')}`, `${s.tracks.length} 条音轨`)} · ${L(`${s.clips.length} klip`, `${s.clips.length} ${enPlural(s.clips.length, 'clip')}`, `${s.clips.length} 个片段`)}`
+          : L('Çok kanallı miks', 'Multitrack mixing', '多轨混音')
       }
       info={L(
         'Projede üretilen ve dışarıdan eklenen sesleri kanallara dizin; kırpın, fade verin, kanal başına EQ, pan ve yankı ayarlayın. "Ses üret" yeni sesi doğrudan seçili kanala üretir. Dışa aktarılan miks proje klasöründe audio/mixes altına WAV olarak yazılır.',
-        'Lay out the sounds generated in the project or added from your computer on tracks; trim them, fade them, set EQ, pan and reverb per track. "Generate sound" makes a new sound straight onto a track. An exported mix is written as a WAV under audio/mixes in the project folder.'
+        'Lay out the sounds generated in the project or added from your computer on tracks; trim them, fade them, set EQ, pan and reverb per track. "Generate sound" makes a new sound straight onto a track. An exported mix is written as a WAV under audio/mixes in the project folder.',
+        '把项目中生成的、或从电脑添加的音频排到轨道上，可修剪、添加淡入淡出，并按轨道设置 EQ、声像和混响。“生成声音”会把新声音直接生成到所选轨道。导出的混音以 WAV 格式写入项目文件夹下的 audio/mixes。'
       )}
     >
       {studio.sessions.length > 0 && (
@@ -387,7 +417,13 @@ export default function SoundPage() {
               }}
             >
               <Icon name={t === 'mix' ? 'sliders' : t === 'loops' ? 'beat' : t === 'sfx' ? 'spark' : 'waves'} size={13} />{' '}
-              {t === 'mix' ? L('Miks', 'Mix') : t === 'loops' ? L('Ritim Makinesi', 'Beat Maker') : t === 'sfx' ? L('Efekt Lab', 'SFX Lab') : L('Ortam Sesi', 'Ambience')}
+              {t === 'mix'
+                ? L('Miks', 'Mix', '混音')
+                : t === 'loops'
+                  ? L('Ritim Makinesi', 'Beat Maker', '节拍')
+                  : t === 'sfx'
+                    ? L('Efekt Lab', 'SFX Lab', '音效')
+                    : L('Ortam Sesi', 'Ambience', '环境音')}
             </button>
           ))}
         </div>
@@ -408,20 +444,20 @@ export default function SoundPage() {
               </option>
             ))}
           </select>
-          <button className="btn ghost icon-only" title={L('Yeni miks', 'New mix')} onClick={addSession}>
+          <button className="btn ghost icon-only" title={L('Yeni miks', 'New mix', '新建混音')} onClick={addSession}>
             <Icon name="plus" size={14} />
           </button>
           <button
             className="btn ghost icon-only"
-            title={L('Miksi sil', 'Delete the mix')}
+            title={L('Miksi sil', 'Delete the mix', '删除混音')}
             onClick={async () => {
               if (
                 !s ||
                 !(await confirmDialog({
-                  title: L(`"${s.name}" silinsin mi?`, `Delete "${s.name}"?`),
-                  message: L('Ses dosyaları silinmez; yalnızca bu miksin düzeni gider.', 'The sound files stay; only this mix layout goes.'),
+                  title: L(`"${s.name}" silinsin mi?`, `Delete "${s.name}"?`, `删除“${s.name}”？`),
+                  message: L('Ses dosyaları silinmez; yalnızca bu miksin düzeni gider.', 'The sound files stay; only this mix layout goes.', '声音文件会保留，只会删除这个混音的编排。'),
                   danger: true,
-                  ok: L('Sil', 'Delete')
+                  ok: L('Sil', 'Delete', '删除')
                 }))
               )
                 return
@@ -442,10 +478,11 @@ export default function SoundPage() {
         {head}
         <Empty
           icon={<Icon name="sliders" size={30} />}
-          title={L('Ne yapmak istersin?', 'What would you like to do?')}
+          title={L('Ne yapmak istersin?', 'What would you like to do?', '你想做什么？')}
           text={L(
             'Dört araç da yaptığını tek tıkla bir miksin kanalına ekler; ilk açtığında müzik, ortam, efekt ve ses için dört kanallı boş bir miks hazırlanır.',
-            'All four tools add what you make to a mix track in one click; the first time, a blank mix with four tracks for music, ambience, effects and voice is set up.'
+            'All four tools add what you make to a mix track in one click; the first time, a blank mix with four tracks for music, ambience, effects and voice is set up.',
+            '四种工具都能一键把做好的声音加到混音轨道上；首次打开时会创建一个空白混音，已含音乐、环境音、特效和人声四条轨道。'
           )}
         >
           <div className="snd-start">
@@ -527,10 +564,10 @@ export default function SoundPage() {
       {head}
       <div className="transport">
         <div className="tp-main">
-          <button className={`tp-play ${playing ? 'on' : ''}`} onClick={() => void play()} title={L('Çal / duraklat (Boşluk)', 'Play / pause (Space)')}>
+          <button className={`tp-play ${playing ? 'on' : ''}`} onClick={() => void play()} title={L('Çal / duraklat (Boşluk)', 'Play / pause (Space)', '播放 / 暂停（空格）')}>
             <Icon name={playing ? 'pause' : 'play'} size={16} />
           </button>
-          <button className="tp-btn" onClick={stop} title={L('Başa dön', 'Back to start')}>
+          <button className="tp-btn" onClick={stop} title={L('Başa dön', 'Back to start', '回到开头')}>
             <span className="tp-stop" />
           </button>
           <div className="tp-time">
@@ -539,27 +576,27 @@ export default function SoundPage() {
           </div>
         </div>
         <div className="tp-group">
-          <label className="tp-bpm" title={L('Tempo (ızgara)', 'Tempo (grid)')}>
+          <label className="tp-bpm" title={L('Tempo (ızgara)', 'Tempo (grid)', '速度（网格）')}>
             <input type="number" min={30} max={300} value={s.bpm} onChange={(e) => setSession((x) => ({ ...x, bpm: Number(e.target.value) || 120 }))} />
             BPM
           </label>
-          <button className={`tp-btn ${s.snap ? 'on' : ''}`} title={L('Izgaraya yapıştır', 'Snap to grid')} onClick={() => setSession((x) => ({ ...x, snap: !x.snap }))}>
+          <button className={`tp-btn ${s.snap ? 'on' : ''}`} title={L('Izgaraya yapıştır', 'Snap to grid', '与网格对齐')} onClick={() => setSession((x) => ({ ...x, snap: !x.snap }))}>
             <Icon name="grid" size={14} />
           </button>
           <span className="tp-zoom">
-            <button className="tp-btn" onClick={() => zoom(-1)} title={L('Uzaklaş', 'Zoom out')}>
+            <button className="tp-btn" onClick={() => zoom(-1)} title={L('Uzaklaş', 'Zoom out', '缩小')}>
               −
             </button>
-            <button className="tp-btn" onClick={() => zoom(1)} title={L('Yakınlaş', 'Zoom in')}>
+            <button className="tp-btn" onClick={() => zoom(1)} title={L('Yakınlaş', 'Zoom in', '放大')}>
               +
             </button>
           </span>
         </div>
         <span className="grow" />
         <div className="tp-master">
-          <span className="tp-label">Master</span>
+          <span className="tp-label">{L('Master', 'Master', '主输出')}</span>
           <Knob
-            label={L('Ses', 'Level')}
+            label={L('Ses', 'Level', '音量')}
             value={s.master.volume}
             min={-30}
             max={6}
@@ -569,7 +606,7 @@ export default function SoundPage() {
             onChange={(v) => setSession((x) => ({ ...x, master: { ...x.master, volume: v } }))}
           />
           <Knob
-            label={L('Oda', 'Room')}
+            label={L('Oda', 'Room', '空间')}
             value={s.master.reverbSeconds}
             min={0.3}
             max={8}
@@ -580,7 +617,7 @@ export default function SoundPage() {
           />
           <button
             className={`tp-btn lim ${s.master.limiter ? 'on' : ''}`}
-            title={L('Limiter: tepeler -2 dB’de tutulur', 'Limiter: peaks held at -2 dB')}
+            title={L('Limiter: tepeler -2 dB’de tutulur', 'Limiter: peaks held at -2 dB', '限制器：峰值保持在 -2 dB')}
             onClick={() => setSession((x) => ({ ...x, master: { ...x.master, limiter: !x.master.limiter } }))}
           >
             LIM
@@ -588,7 +625,7 @@ export default function SoundPage() {
           <Meter read={() => engine.meter()} />
         </div>
         <button className="btn primary" disabled={!s.clips.length} onClick={() => setExportOpen(true)}>
-          <Icon name="download" size={14} /> {L('Dışa aktar', 'Export')}
+          <Icon name="download" size={14} /> {L('Dışa aktar', 'Export', '导出')}
         </button>
       </div>
 
@@ -609,7 +646,7 @@ export default function SoundPage() {
           }}
           add={(f) => void addSound(f.file)}
           onImport={async () => {
-            const picked = await window.forge.pickFiles([{ name: L('Ses', 'Audio'), extensions: SOUND_EXTS.map((x) => x.slice(1)) }], true)
+            const picked = await window.forge.pickFiles([{ name: L('Ses', 'Audio', '音频'), extensions: SOUND_EXTS.map((x) => x.slice(1)) }], true)
             await importFiles(picked)
           }}
           onGenerate={() => setGenOpen(true)}
@@ -644,10 +681,10 @@ export default function SoundPage() {
                 if (
                   n &&
                   !(await confirmDialog({
-                    title: L('Kanal silinsin mi?', 'Delete the track?'),
-                    message: L(`Üzerindeki ${n} klip de gider.`, `Its ${n} clip(s) go too.`),
+                    title: L('Kanal silinsin mi?', 'Delete the track?', '删除音轨？'),
+                    message: L(`Üzerindeki ${n} klip de gider.`, `Its ${n} clip(s) go too.`, `其上的 ${n} 个片段也会一起删除。`),
                     danger: true,
-                    ok: L('Sil', 'Delete')
+                    ok: L('Sil', 'Delete', '删除')
                   }))
                 )
                   return
@@ -660,7 +697,7 @@ export default function SoundPage() {
               onDropFiles={(trackId, at, list) => void importFiles(list.map((f) => window.forge.pathForFile(f)).filter(Boolean), trackId, at)}
             />
             <button className="add-track" disabled={s.tracks.length >= MAX_TRACKS} onClick={() => setSession((x) => ({ ...x, tracks: [...x.tracks, newTrack(x.tracks.length)] }))}>
-              <Icon name="plus" size={13} /> {L('Kanal', 'Track')}
+              <Icon name="plus" size={13} /> {L('Kanal', 'Track', '音轨')}
             </button>
           </div>
           {sel ? (
@@ -671,9 +708,19 @@ export default function SoundPage() {
               <span className="mx-ins-meta">
                 {fmtTime(sel.start)} → {fmtTime(sel.start + sel.length)}
               </span>
-              <Knob label={L('Kazanç', 'Gain')} value={sel.gain} min={-24} max={12} def={0} step={0.5} size={30} fmt={(v) => `${v.toFixed(1)} dB`} onChange={(v) => setClip({ ...sel, gain: v })} />
+              <Knob
+                label={L('Kazanç', 'Gain', '增益')}
+                value={sel.gain}
+                min={-24}
+                max={12}
+                def={0}
+                step={0.5}
+                size={30}
+                fmt={(v) => `${v.toFixed(1)} dB`}
+                onChange={(v) => setClip({ ...sel, gain: v })}
+              />
               <label className="mx-ins-num">
-                {L('Giriş', 'In')}
+                {L('Giriş', 'In', '淡入')}
                 <input
                   type="number"
                   min={0}
@@ -684,7 +731,7 @@ export default function SoundPage() {
                 s
               </label>
               <label className="mx-ins-num">
-                {L('Çıkış', 'Out')}
+                {L('Çıkış', 'Out', '淡出')}
                 <input
                   type="number"
                   min={0}
@@ -695,21 +742,22 @@ export default function SoundPage() {
                 s
               </label>
               <span className="grow" />
-              <button className="tool" onClick={() => split(sel)} title={L('Çalma çizgisinden böl (S)', 'Split at the playhead (S)')}>
-                <Icon name="edit" size={13} /> {L('Böl', 'Split')}
+              <button className="tool" onClick={() => split(sel)} title={L('Çalma çizgisinden böl (S)', 'Split at the playhead (S)', '在播放头处分割（S）')}>
+                <Icon name="edit" size={13} /> {L('Böl', 'Split', '分割')}
               </button>
               <button className="tool" onClick={() => duplicate(sel)} title="Ctrl+D">
-                <Icon name="plus" size={13} /> {L('Çoğalt', 'Duplicate')}
+                <Icon name="plus" size={13} /> {L('Çoğalt', 'Duplicate', '复制')}
               </button>
-              <button className="tool danger" onClick={() => removeClip(sel.id)} title="Delete">
-                <Icon name="trash" size={13} /> {L('Sil', 'Delete')}
+              <button className="tool danger" onClick={() => removeClip(sel.id)} title={L('Delete', 'Delete', '删除')}>
+                <Icon name="trash" size={13} /> {L('Sil', 'Delete', '删除')}
               </button>
             </div>
           ) : (
             <div className="mx-ins hint">
               {L(
                 'Sesleri soldan kanallara sürükleyin · klibin kenarından kırpın, üst köşesinden fade verin · Boşluk: çal · S: böl · Ctrl+D: çoğalt',
-                'Drag sounds from the left onto tracks · trim from a clip edge, fade from its top corner · Space: play · S: split · Ctrl+D: duplicate'
+                'Drag sounds from the left onto tracks · trim from a clip edge, fade from its top corner · Space: play · S: split · Ctrl+D: duplicate',
+                '从左侧把声音拖到轨道上 · 拖动片段边缘可修剪，从顶部角拖动可调整淡入淡出 · 空格：播放 · S：分割 · Ctrl+D：复制'
               )}
             </div>
           )}
@@ -726,19 +774,19 @@ export default function SoundPage() {
 
 const GEN_EXAMPLES: Record<'sfx' | 'music' | 'ambience', string[]> = {
   sfx: [
-    L('Ağır ahşap kapı gıcırdayarak açılır', 'A heavy wooden door creaks open'),
-    L('Kılıç kınından çekilir, metalik çınlama', 'A sword is drawn, metallic ring'),
-    L('Sihirli iksir köpürür ve parlar', 'A magic potion bubbles and glows')
+    L('Ağır ahşap kapı gıcırdayarak açılır', 'A heavy wooden door creaks open', '沉重的木门吱呀打开'),
+    L('Kılıç kınından çekilir, metalik çınlama', 'A sword is drawn, metallic ring', '长剑出鞘，发出金属鸣响'),
+    L('Sihirli iksir köpürür ve parlar', 'A magic potion bubbles and glows', '魔法药水冒着气泡并发出微光')
   ],
   music: [
-    L('Gerilimli keşif müziği, düşük yaylılar, yavaş tempo', 'Tense exploration music, low strings, slow tempo'),
-    L('Neşeli köy teması, flüt ve gitar', 'Cheerful village theme, flute and guitar'),
-    L('Epik boss savaşı, davullar ve koro', 'Epic boss battle, drums and choir')
+    L('Gerilimli keşif müziği, düşük yaylılar, yavaş tempo', 'Tense exploration music, low strings, slow tempo', '紧张的探索音乐，低音弦乐，节奏缓慢'),
+    L('Neşeli köy teması, flüt ve gitar', 'Cheerful village theme, flute and guitar', '欢快的村庄主题，笛子与吉他'),
+    L('Epik boss savaşı, davullar ve koro', 'Epic boss battle, drums and choir', '史诗级 Boss 战配乐，鼓与合唱')
   ],
   ambience: [
-    L('Gece çölü: rüzgâr, uzak çakal sesleri', 'Desert night: wind, distant jackals'),
-    L('Yağmurlu orman, damlalar ve kuşlar', 'Rainy forest, drips and birds'),
-    L('Kalabalık ortaçağ pazarı', 'Busy medieval market')
+    L('Gece çölü: rüzgâr, uzak çakal sesleri', 'Desert night: wind, distant jackals', '沙漠之夜：风声与远处的胡狼嚎叫'),
+    L('Yağmurlu orman, damlalar ve kuşlar', 'Rainy forest, drips and birds', '雨中的森林，水滴声与鸟鸣'),
+    L('Kalabalık ortaçağ pazarı', 'Busy medieval market', '热闹的中世纪集市')
   ]
 }
 
@@ -777,10 +825,11 @@ function GenerateDialog(props: {
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Ses üret', 'Generate sound')}
+      title={L('Ses üret', 'Generate sound', '生成声音')}
       sub={L(
         'Asset Listesi’ne bir ses satırı eklenir ve üretim hattı başlar; bitince ses seçtiğiniz kanala, çalma çizgisinin olduğu yere düşer.',
-        'A sound row is added to the Asset List and its pipeline starts; when it is done, the sound lands on the track you pick, at the playhead.'
+        'A sound row is added to the Asset List and its pipeline starts; when it is done, the sound lands on the track you pick, at the playhead.',
+        '会在资产列表中新增一行声音并启动对应管线；生成完成后，声音会添加到所选轨道的播放头位置。'
       )}
       icon={<Icon name="wand" size={18} />}
       size="md"
@@ -788,10 +837,10 @@ function GenerateDialog(props: {
         <>
           <span className="grow" />
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
           <button className="btn primary" disabled={!text.trim() || busy || !trackId} onClick={() => void submit()}>
-            <Icon name="wand" size={14} /> {L('Üret', 'Generate')}
+            <Icon name="wand" size={14} /> {L('Üret', 'Generate', '生成')}
           </button>
         </>
       }
@@ -800,11 +849,11 @@ function GenerateDialog(props: {
         <div className="seg">
           {(['sfx', 'music', 'ambience'] as const).map((k) => (
             <button key={k} className={kind === k ? 'on' : ''} onClick={() => pickKind(k)}>
-              {k === 'sfx' ? L('Efekt', 'Effect') : k === 'music' ? L('Müzik', 'Music') : L('Ortam', 'Ambience')}
+              {k === 'sfx' ? L('Efekt', 'Effect', '音效') : k === 'music' ? L('Müzik', 'Music', '音乐') : L('Ortam', 'Ambience', '环境音')}
             </button>
           ))}
         </div>
-        <textarea className="input" rows={3} autoFocus value={text} placeholder={L('Ne duyulsun?', 'What should it sound like?')} onChange={(e) => setText(e.target.value)} />
+        <textarea className="input" rows={3} autoFocus value={text} placeholder={L('Ne duyulsun?', 'What should it sound like?', '想让它听起来像什么？')} onChange={(e) => setText(e.target.value)} />
         <div className="chip-row">
           {GEN_EXAMPLES[kind].map((x) => (
             <button key={x} type="button" className="chip soft ai-example" onClick={() => setText(x)}>
@@ -814,11 +863,11 @@ function GenerateDialog(props: {
         </div>
         <div className="gen-row">
           <label>
-            {L('Süre (sn)', 'Length (s)')}
+            {L('Süre (sn)', 'Length (s)', '时长（秒）')}
             <input className="input" type="number" min={1} max={300} value={seconds} onChange={(e) => setSeconds(Math.max(1, Math.min(300, Number(e.target.value) || 1)))} />
           </label>
           <label>
-            {L('Kanal', 'Track')}
+            {L('Kanal', 'Track', '音轨')}
             <select className="input" value={trackId} onChange={(e) => setTrackId(e.target.value)}>
               {props.tracks.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -831,7 +880,11 @@ function GenerateDialog(props: {
         {!props.canGen && (
           <p className="gen-warn">
             <Icon name="alert" size={13} />{' '}
-            {L('Ses üretmek için Ayarlar’da ElevenLabs anahtarı ya da bir ComfyUI sunucusu gerekir.', 'Generating sound needs an ElevenLabs key or a ComfyUI server in Settings.')}
+            {L(
+              'Ses üretmek için Ayarlar’da ElevenLabs anahtarı ya da bir ComfyUI sunucusu gerekir.',
+              'Generating sound needs an ElevenLabs key or a ComfyUI server in Settings.',
+              '生成声音需要在设置中配置 ElevenLabs 密钥或 ComfyUI 服务器。'
+            )}
           </p>
         )}
       </div>
@@ -840,11 +893,11 @@ function GenerateDialog(props: {
 }
 
 const LOUDNESS = [
-  { v: '', label: L('Olduğu gibi', 'As is') },
-  { v: '-14', label: L('-14 LUFS · yayın platformları', '-14 LUFS · streaming') },
-  { v: '-16', label: L('-16 LUFS · efekt', '-16 LUFS · effects') },
-  { v: '-18', label: L('-18 LUFS · oyun müziği', '-18 LUFS · game music') },
-  { v: '-23', label: L('-23 LUFS · ortam / TV', '-23 LUFS · ambience / TV') }
+  { v: '', label: L('Olduğu gibi', 'As is', '保持原样') },
+  { v: '-14', label: L('-14 LUFS · yayın platformları', '-14 LUFS · streaming', '-14 LUFS · 流媒体') },
+  { v: '-16', label: L('-16 LUFS · efekt', '-16 LUFS · effects', '-16 LUFS · 音效') },
+  { v: '-18', label: L('-18 LUFS · oyun müziği', '-18 LUFS · game music', '-18 LUFS · 游戏音乐') },
+  { v: '-23', label: L('-23 LUFS · ortam / TV', '-23 LUFS · ambience / TV', '-23 LUFS · 环境音/电视') }
 ]
 
 function ExportDialog(props: { open: boolean; onClose: () => void; name: string; seconds: number; onExport: (name: string, lufs?: number) => Promise<void> }) {
@@ -858,15 +911,19 @@ function ExportDialog(props: { open: boolean; onClose: () => void; name: string;
     <Modal
       open={props.open}
       onClose={() => !busy && props.onClose()}
-      title={L('Miksi dışa aktar', 'Export the mix')}
-      sub={L(`${fmtTime(props.seconds)} · 48 kHz stereo WAV · proje klasöründe audio/mixes`, `${fmtTime(props.seconds)} · 48 kHz stereo WAV · audio/mixes in the project folder`)}
+      title={L('Miksi dışa aktar', 'Export the mix', '导出混音')}
+      sub={L(
+        `${fmtTime(props.seconds)} · 48 kHz stereo WAV · proje klasöründe audio/mixes`,
+        `${fmtTime(props.seconds)} · 48 kHz stereo WAV · audio/mixes in the project folder`,
+        `${fmtTime(props.seconds)} · 48 kHz 立体声 WAV · 项目文件夹中的 audio/mixes`
+      )}
       icon={<Icon name="download" size={18} />}
       size="sm"
       footer={
         <>
           <span className="grow" />
           <button className="btn ghost" disabled={busy} onClick={props.onClose}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
           <button
             className="btn primary"
@@ -881,18 +938,18 @@ function ExportDialog(props: { open: boolean; onClose: () => void; name: string;
               }
             }}
           >
-            {busy ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('WAV yaz', 'Write WAV')}
+            {busy ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('WAV yaz', 'Write WAV', '保存 WAV')}
           </button>
         </>
       }
     >
       <div className="gen">
         <label className="gen-field">
-          {L('Dosya adı', 'File name')}
+          {L('Dosya adı', 'File name', '文件名')}
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="gen-field">
-          {L('Yükseklik (loudness)', 'Loudness')}
+          {L('Yükseklik (loudness)', 'Loudness', '响度')}
           <select className="input" value={lufs} onChange={(e) => setLufs(e.target.value)}>
             {LOUDNESS.map((x) => (
               <option key={x.v} value={x.v}>

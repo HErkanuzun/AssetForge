@@ -58,7 +58,13 @@ async function readTables(file: string): Promise<Table[]> {
     return [{ name: path.basename(file, ext), rows: parseDelimited(text, ext === '.tsv' ? '\t' : undefined) }]
   }
   if (ext === '.xls')
-    throw new Error(L('Eski .xls biçimi desteklenmiyor. Dosyayı Excel’de .xlsx olarak kaydedip tekrar dene.', 'The old .xls format is not supported. Save the file as .xlsx in Excel and try again.'))
+    throw new Error(
+      L(
+        'Eski .xls biçimi desteklenmiyor. Dosyayı Excel’de .xlsx olarak kaydedip tekrar dene.',
+        'The old .xls format is not supported. Save the file as .xlsx in Excel and try again.',
+        '不支持旧版 .xls 格式。请在 Excel 中把文件另存为 .xlsx 后重试。'
+      )
+    )
   return readXlsx(await fs.promises.readFile(file))
 }
 

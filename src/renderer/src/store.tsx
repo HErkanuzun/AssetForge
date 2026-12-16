@@ -7,7 +7,7 @@ import { syncLanguage } from './lang'
 import { ensureNeeds } from './needs'
 
 /** Eksik kurulum penceresinde vazgeçilince */
-const NOT_STARTED = () => L('Üretim başlamadı: önce eksik kurulumu tamamlayın.', 'Not started: finish the missing setup first.')
+const NOT_STARTED = () => L('Üretim başlamadı: önce eksik kurulumu tamamlayın.', 'Not started: finish the missing setup first.', '未开始：请先补全缺少的设置。')
 interface Toast {
   id: number
   text: string
@@ -123,7 +123,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(saveTimer.current)
       pending.current = true
       saveTimer.current = window.setTimeout(() => {
-        persist(next).catch((e: Error) => toast(L('Kaydedilemedi: ', 'Could not save: ') + e.message, 'error'))
+        persist(next).catch((e: Error) => toast(L('Kaydedilemedi: ', 'Could not save: ', '保存失败：') + e.message, 'error'))
       }, 500)
     },
     [toast, persist]
@@ -207,7 +207,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (pending.current && latest.current && !readOnlyRef.current) {
         // Kaydedilmemiş yerel düzenleme var: hemen kaydet; sunucu iki tarafı birleştirip döndürür
         window.clearTimeout(saveTimer.current)
-        persist(latest.current).catch((e: Error) => toast(L('Kaydedilemedi: ', 'Could not save: ') + e.message, 'error'))
+        persist(latest.current).catch((e: Error) => toast(L('Kaydedilemedi: ', 'Could not save: ', '保存失败：') + e.message, 'error'))
         return
       }
       externalSeq.current++
@@ -224,12 +224,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         toast(
           c.applied
             ? c.error
-              ? L(`Blender’dan alındı: ${name} (önizleme çıkarılamadı)`, `Back from Blender: ${name} (no preview renders)`)
-              : L(`Blender’dan alındı: ${name} güncellendi`, `Back from Blender: ${name} updated`)
-            : L(`Blender’da kaydedildi: ${name}`, `Saved in Blender: ${name}`),
+              ? L(`Blender’dan alındı: ${name} (önizleme çıkarılamadı)`, `Back from Blender: ${name} (no preview renders)`, `已从 Blender 同步：${name}（无法生成预览）`)
+              : L(`Blender’dan alındı: ${name} güncellendi`, `Back from Blender: ${name} updated`, `已从 Blender 同步：${name} 已更新`)
+            : L(`Blender’da kaydedildi: ${name}`, `Saved in Blender: ${name}`, `已在 Blender 中保存：${name}`),
           'ok'
         )
-      else toast(L(`${name} değişti, önizleme yenilendi`, `${name} changed; preview refreshed`), 'info')
+      else toast(L(`${name} değişti, önizleme yenilendi`, `${name} changed; preview refreshed`, `${name} 已更改，预览已刷新`), 'info')
     })
     // Ayarlar arka planda değişti (ör. bu bilgisayarda ilk girişte buluttaki tercihler alındı)
     const offSettings = window.forge.settings.onChanged(setSettings)
@@ -251,26 +251,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       lastStatus.current.set(job.id, job.status)
       if (job.status === 'done' && prev !== 'done' && job.external) {
         // Web'den istenen, başka bir projenin işi: durumu o projenin dosyasına ana süreç yazar
-        toast(L(`✓ ${job.assetName} hazır (${job.external}, web’den)`, `✓ ${job.assetName} is ready (${job.external}, from the web)`), 'ok')
+        toast(L(`✓ ${job.assetName} hazır (${job.external}, web’den)`, `✓ ${job.assetName} is ready (${job.external}, from the web)`, `${job.assetName} 已就绪（${job.external}，来自网页）`), 'ok')
       } else if (job.status === 'done' && prev !== 'done') {
         update((p) => ({ ...p, assets: p.assets.map((a) => (a.id === job.assetId ? { ...a, status: 'Üretildi' } : a)) }))
-        toast(L(`✓ ${job.assetName} hazır (${job.pipelineName})`, `✓ ${job.assetName} is ready (${job.pipelineName})`), 'ok')
+        toast(L(`✓ ${job.assetName} hazır (${job.pipelineName})`, `✓ ${job.assetName} is ready (${job.pipelineName})`, `${job.assetName} 已就绪（${job.pipelineName}）`), 'ok')
         window.forge.library.thumbs().then(setThumbs, () => undefined)
         const waiting = deferred.current.get(job.assetId)
         if (waiting) {
           deferred.current.delete(job.assetId)
           countDeferred()
           for (const w of waiting)
-            window.forge.run.start(w.pipelineId, w.assetIds, w.group).catch((e: Error) => toast(L('Bekleyen iş başlatılamadı: ', 'Could not start the waiting job: ') + e.message, 'error'))
+            window.forge.run
+              .start(w.pipelineId, w.assetIds, w.group)
+              .catch((e: Error) => toast(L('Bekleyen iş başlatılamadı: ', 'Could not start the waiting job: ', '无法启动等待中的任务：') + e.message, 'error'))
         }
       }
       if ((job.status === 'failed' || job.status === 'canceled') && prev !== job.status && deferred.current.has(job.assetId)) {
         const n = deferred.current.get(job.assetId)!.reduce((m, x) => m + x.assetIds.length, 0)
         deferred.current.delete(job.assetId)
         countDeferred()
-        toast(L(`${job.assetName} bitmediği için ${n} bekleyen animasyon işi iptal edildi`, `${job.assetName} did not finish, so ${n} waiting animation job(s) were cancelled`), 'error')
+        toast(
+          L(
+            `${job.assetName} bitmediği için ${n} bekleyen animasyon işi iptal edildi`,
+            `${job.assetName} did not finish, so ${n} waiting animation job(s) were cancelled`,
+            `${job.assetName} 未完成，因此 ${n} 个等待中的动画任务已取消`
+          ),
+          'error'
+        )
       }
-      if (job.status === 'failed' && prev !== 'failed') toast(`✗ ${job.assetName}: ${job.error ?? L('hata', 'error')}`, 'error')
+      if (job.status === 'failed' && prev !== 'failed') toast(`✗ ${job.assetName}: ${job.error ?? L('hata', 'error', '错误')}`, 'error')
       // Bildirimler anında; liste güncellemeleri kısa bir pencerede tek çizime toplanır (paralel işler sayfayı saniyede
       // onlarca kez yeniden çizdirmesin)
       pendingJobs.set(job.id, job)

@@ -72,7 +72,7 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
       return { ...pr, soundStudio: { ...st, loops: (st.loops ?? []).map((l) => (l.id === id ? normalizePattern({ ...fn(l), updatedAt: Date.now() }) : l)) } }
     })
   const addLoop = (p: LoopPattern) => {
-    if (loops.length >= MAX_LOOPS) return toast(L(`En fazla ${MAX_LOOPS} döngü`, `At most ${MAX_LOOPS} loops`), 'info')
+    if (loops.length >= MAX_LOOPS) return toast(L(`En fazla ${MAX_LOOPS} döngü`, `At most ${MAX_LOOPS} loops`, `最多 ${MAX_LOOPS} 个循环`), 'info')
     setStudioLoops((l) => ({ loops: [...l, p], current: p.id }))
     setLane(0)
   }
@@ -128,7 +128,14 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
       const r = await renderLoop(cur, repeats)
       const file = await window.forge.sound.saveLoop(`${cur.name} ${cur.bpm}bpm`, r.wav)
       await props.onRendered(file, trackId)
-      toast(L(`"${cur.name}" miksin kanalına eklendi (${r.seconds.toFixed(1)} sn)`, `"${cur.name}" added to the mix (${r.seconds.toFixed(1)} s)`), 'ok')
+      toast(
+        L(
+          `"${cur.name}" miksin kanalına eklendi (${r.seconds.toFixed(1)} sn)`,
+          `"${cur.name}" added to the mix (${r.seconds.toFixed(1)} s)`,
+          `“${cur.name}”已添加到混音（${r.seconds.toFixed(1)} 秒）`
+        ),
+        'ok'
+      )
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -144,19 +151,20 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
             <span key={i} className={[0, 3, 6, 8, 10, 12, 14].includes(i) ? 'on' : ''} />
           ))}
         </div>
-        <h3>{L('Ritim ve Melodi Makinesi', 'Beat & Melody Maker')}</h3>
+        <h3>{L('Ritim ve Melodi Makinesi', 'Beat & Melody Maker', '节拍与旋律制作')}</h3>
         <p>
           {L(
             'Davulları adım adım dizin, bas ve melodiyi gamaya kilitli ızgarada yazın. Sesler uygulamada üretilir; döngüyü tek tıkla miksin kanalına ekleyin.',
-            'Program drums step by step, write bass and melody on a scale-locked grid. The sounds are made in the app; add the loop to a mix track in one click.'
+            'Program drums step by step, write bass and melody on a scale-locked grid. The sounds are made in the app; add the loop to a mix track in one click.',
+            '逐步编排鼓点，在锁定音阶的网格上写低音和旋律。声音在应用内合成；一键即可把循环加到混音音轨。'
           )}
         </p>
         <div className="row" style={{ gap: 8, justifyContent: 'center' }}>
           <button className="btn primary" onClick={() => addLoop(newPattern(undefined, props.bpm))}>
-            <Icon name="plus" size={14} /> {L('Yeni döngü', 'New loop')}
+            <Icon name="plus" size={14} /> {L('Yeni döngü', 'New loop', '新建循环')}
           </button>
           <button className="btn ai-fill-btn" onClick={() => setAiOpen(true)}>
-            <Icon name="wand" size={14} /> {L('Yapay zekâ ile öner', 'Suggest with AI')}
+            <Icon name="wand" size={14} /> {L('Yapay zekâ ile öner', 'Suggest with AI', '用 AI 推荐')}
           </button>
         </div>
         <LoopAiDialog open={aiOpen} onClose={() => setAiOpen(false)} player={player} onApply={(p) => addLoop(p)} />
@@ -169,7 +177,7 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
   return (
     <div className="lm">
       <div className="lm-bar">
-        <button className={`tp-play ${playing ? 'on' : ''}`} onClick={toggle} title={L('Çal / durdur (Boşluk)', 'Play / stop (Space)')}>
+        <button className={`tp-play ${playing ? 'on' : ''}`} onClick={toggle} title={L('Çal / durdur (Boşluk)', 'Play / stop (Space)', '播放 / 停止（空格）')}>
           <Icon name={playing ? 'pause' : 'play'} size={16} />
         </button>
         <div className="lm-pick">
@@ -186,22 +194,22 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
               </option>
             ))}
           </select>
-          <button className="tp-btn" title={L('Yeni döngü', 'New loop')} onClick={() => addLoop(newPattern(undefined, cur.bpm))}>
+          <button className="tp-btn" title={L('Yeni döngü', 'New loop', '新建循环')} onClick={() => addLoop(newPattern(undefined, cur.bpm))}>
             <Icon name="plus" size={14} />
           </button>
-          <button className="tp-btn" title={L('Çoğalt', 'Duplicate')} onClick={() => addLoop(normalizePattern({ ...cur, id: newId('loop'), name: `${cur.name} 2` }))}>
+          <button className="tp-btn" title={L('Çoğalt', 'Duplicate', '创建副本')} onClick={() => addLoop(normalizePattern({ ...cur, id: newId('loop'), name: `${cur.name} 2` }))}>
             <Icon name="copy" size={13} />
           </button>
           <button
             className="tp-btn"
-            title={L('Döngüyü sil', 'Delete the loop')}
+            title={L('Döngüyü sil', 'Delete the loop', '删除循环')}
             onClick={async () => {
               if (
                 !(await confirmDialog({
-                  title: L(`"${cur.name}" silinsin mi?`, `Delete "${cur.name}"?`),
-                  message: L('Miks kanallarına eklenmiş WAV dosyaları kalır.', 'WAV files already added to the mix stay.'),
+                  title: L(`"${cur.name}" silinsin mi?`, `Delete "${cur.name}"?`, `删除“${cur.name}”？`),
+                  message: L('Miks kanallarına eklenmiş WAV dosyaları kalır.', 'WAV files already added to the mix stay.', '已经添加到混音的 WAV 文件会保留。'),
                   danger: true,
-                  ok: L('Sil', 'Delete')
+                  ok: L('Sil', 'Delete', '删除')
                 }))
               )
                 return
@@ -228,16 +236,26 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
             </button>
           ))}
         </div>
-        <Knob label="Swing" value={cur.swing} min={0} max={0.5} def={0} step={0.01} size={30} fmt={(v) => `${Math.round(50 + v * 50)}%`} onChange={(v) => setPattern((p) => ({ ...p, swing: v }))} />
+        <Knob
+          label={L('Swing', 'Swing', '摇摆')}
+          value={cur.swing}
+          min={0}
+          max={0.5}
+          def={0}
+          step={0.01}
+          size={30}
+          fmt={(v) => `${Math.round(50 + v * 50)}%`}
+          onChange={(v) => setPattern((p) => ({ ...p, swing: v }))}
+        />
         <div className="lm-key">
-          <select value={cur.root} onChange={(e) => setPattern((p) => ({ ...p, root: Number(e.target.value) }))} title={L('Ton', 'Key')}>
+          <select value={cur.root} onChange={(e) => setPattern((p) => ({ ...p, root: Number(e.target.value) }))} title={L('Ton', 'Key', '调性')}>
             {NOTE_NAMES.map((n, i) => (
               <option key={n} value={i}>
                 {n}
               </option>
             ))}
           </select>
-          <select value={cur.scale} onChange={(e) => setPattern((p) => changeScale(p, e.target.value as LoopPattern['scale']))} title={L('Gama', 'Scale')}>
+          <select value={cur.scale} onChange={(e) => setPattern((p) => changeScale(p, e.target.value as LoopPattern['scale']))} title={L('Gama', 'Scale', '音阶')}>
             {SCALE_IDS.map((s) => (
               <option key={s} value={s}>
                 {SCALE_LABEL(s)}
@@ -247,15 +265,21 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
         </div>
         <span className="grow" />
         <button className="btn ai-fill-btn" onClick={() => setAiOpen(true)}>
-          <Icon name="wand" size={14} /> {L('Yapay zekâ ile öner', 'Suggest with AI')}
+          <Icon name="wand" size={14} /> {L('Yapay zekâ ile öner', 'Suggest with AI', '用 AI 推荐')}
         </button>
       </div>
 
       <div className="lm-body">
         <section className="lm-card">
           <header className="lm-head">
-            <h4>{L('Davul', 'Drums')}</h4>
-            <span className="lm-sub">{L('Tıkla: aç / kapat · Shift: vurgu · sağ tık: güç · sürükle: boya', 'Click: on / off · Shift: accent · right-click: velocity · drag: paint')}</span>
+            <h4>{L('Davul', 'Drums', '鼓')}</h4>
+            <span className="lm-sub">
+              {L(
+                'Tıkla: aç / kapat · Shift: vurgu · sağ tık: güç · sürükle: boya',
+                'Click: on / off · Shift: accent · right-click: velocity · drag: paint',
+                '点击：开/关 · Shift：重音 · 右键：力度 · 拖动：涂绘'
+              )}
+            </span>
             <span className="grow" />
             <select
               className="lm-add"
@@ -267,7 +291,7 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
                 setPattern((p) => ({ ...p, drums: [...p.drums, normalizeDrum({ voice }, p.steps)] }))
               }}
             >
-              <option value="">+ {L('Ses ekle', 'Add a voice')}</option>
+              <option value="">+ {L('Ses ekle', 'Add a voice', '添加音色')}</option>
               {DRUM_VOICES.map((v) => (
                 <option key={v} value={v}>
                   {DRUM_LABEL(v)}
@@ -302,7 +326,7 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
               {cur.synths.length < MAX_SYNTHS && (
                 <button
                   className="lm-tab-add"
-                  title={L('Synth kanalı ekle', 'Add a synth lane')}
+                  title={L('Synth kanalı ekle', 'Add a synth lane', '添加合成器音轨')}
                   onClick={() => {
                     setPattern((p) => ({ ...p, synths: [...p.synths, normalizeSynth({ preset: 'keys', octave: 4 }, p.steps, rowsFor(p.scale))] }))
                     setLane(cur.synths.length)
@@ -333,28 +357,28 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
               setNotes={(fn) => setPattern((p) => ({ ...p, synths: p.synths.map((x) => (x.id === synth.id ? { ...x, notes: fn(x.notes) } : x)) }))}
             />
           ) : (
-            <div className="lm-none">{L('Synth kanalı yok. + ile ekleyin.', 'No synth lane. Add one with +.')}</div>
+            <div className="lm-none">{L('Synth kanalı yok. + ile ekleyin.', 'No synth lane. Add one with +.', '没有合成器音轨，点击 + 添加。')}</div>
           )}
         </section>
       </div>
 
       <div className="lm-foot">
         <span className="lm-meta">
-          {NOTE_NAMES[cur.root]} {SCALE_LABEL(cur.scale)} · {cur.bpm} BPM · {patternSeconds(cur).toFixed(2)} {L('sn', 's')}
+          {NOTE_NAMES[cur.root]} {SCALE_LABEL(cur.scale)} · {cur.bpm} BPM · {patternSeconds(cur).toFixed(2)} {L('sn', 's', '秒')}
         </span>
         <span className="grow" />
         <label className="lm-inline">
-          {L('Tekrar', 'Repeat')}
+          {L('Tekrar', 'Repeat', '重复')}
           <select value={repeats} onChange={(e) => setRepeats(Number(e.target.value))}>
             {[1, 2, 4, 8].map((n) => (
               <option key={n} value={n}>
-                ×{n} · {(patternSeconds(cur) * n).toFixed(1)} {L('sn', 's')}
+                ×{n} · {(patternSeconds(cur) * n).toFixed(1)} {L('sn', 's', '秒')}
               </option>
             ))}
           </select>
         </label>
         <label className="lm-inline">
-          {L('Kanal', 'Track')}
+          {L('Kanal', 'Track', '音轨')}
           <select value={trackId} onChange={(e) => setTrackId(e.target.value)}>
             {props.tracks.map((t) => (
               <option key={t.id} value={t.id}>
@@ -364,7 +388,7 @@ export function LoopMaker(props: { tracks: MixTrack[]; defaultTrack?: string; bp
           </select>
         </label>
         <button className="btn primary" disabled={busy || !trackId} onClick={() => void exportLoop()}>
-          {busy ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('Mikse ekle', 'Add to the mix')}
+          {busy ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('Mikse ekle', 'Add to the mix', '添加到混音')}
         </button>
       </div>
 
@@ -420,16 +444,16 @@ function DrumRow({ d, steps, now, player, set, remove }: { d: DrumLane; steps: n
   return (
     <div className={`lm-row ${d.mute ? 'muted' : ''}`}>
       <div className="lm-rhead">
-        <button className={`lm-voice v-${d.voice}`} onClick={() => previewDrum(player, d)} title={L('Dinle', 'Listen')}>
+        <button className={`lm-voice v-${d.voice}`} onClick={() => previewDrum(player, d)} title={L('Dinle', 'Listen', '试听')}>
           {DRUM_LABEL(d.voice)}
         </button>
-        <button className={`ms m ${d.mute ? 'on' : ''}`} onClick={() => set({ mute: !d.mute })} title={L('Sustur', 'Mute')}>
+        <button className={`ms m ${d.mute ? 'on' : ''}`} onClick={() => set({ mute: !d.mute })} title={L('Sustur', 'Mute', '静音')}>
           M
         </button>
-        <Knob label={L('Ses', 'Level')} value={d.gain} min={-30} max={6} def={0} step={0.5} size={24} fmt={(v) => `${v.toFixed(1)} dB`} onChange={(v) => set({ gain: v })} />
-        <Knob label={L('Ton', 'Tune')} value={d.tune} min={-12} max={12} def={0} step={1} size={24} fmt={(v) => `${v > 0 ? '+' : ''}${v}`} onChange={(v) => set({ tune: v })} />
-        <Knob label={L('Sönüm', 'Decay')} value={d.decay} min={0.3} max={2} def={1} step={0.05} size={24} fmt={(v) => `×${v.toFixed(2)}`} onChange={(v) => set({ decay: v })} />
-        <button className="lm-x" onClick={remove} title={L('Kaldır', 'Remove')}>
+        <Knob label={L('Ses', 'Level', '音量')} value={d.gain} min={-30} max={6} def={0} step={0.5} size={24} fmt={(v) => `${v.toFixed(1)} dB`} onChange={(v) => set({ gain: v })} />
+        <Knob label={L('Ton', 'Tune', '音高')} value={d.tune} min={-12} max={12} def={0} step={1} size={24} fmt={(v) => `${v > 0 ? '+' : ''}${v}`} onChange={(v) => set({ tune: v })} />
+        <Knob label={L('Sönüm', 'Decay', '衰减')} value={d.decay} min={0.3} max={2} def={1} step={0.05} size={24} fmt={(v) => `×${v.toFixed(2)}`} onChange={(v) => set({ decay: v })} />
+        <button className="lm-x" onClick={remove} title={L('Kaldır', 'Remove', '移除')}>
           <Icon name="x" size={11} />
         </button>
       </div>
@@ -465,26 +489,26 @@ function DrumRow({ d, steps, now, player, set, remove }: { d: DrumLane; steps: n
 function SynthControls({ s, set, remove }: { s: SynthLane; set: (p: Partial<SynthLane>) => void; remove: () => void }) {
   return (
     <div className="lm-sctl">
-      <select value={s.preset} onChange={(e) => set({ preset: e.target.value as SynthPreset })} title={L('Ses rengi', 'Sound')}>
+      <select value={s.preset} onChange={(e) => set({ preset: e.target.value as SynthPreset })} title={L('Ses rengi', 'Sound', '音色')}>
         {SYNTH_PRESETS.map((p) => (
           <option key={p} value={p}>
             {PRESET_LABEL(p)}
           </option>
         ))}
       </select>
-      <span className="lm-oct" title={L('Oktav', 'Octave')}>
-        <button title={L('Oktavı düşür', 'Octave down')} aria-label={L('Oktavı düşür', 'Octave down')} onClick={() => set({ octave: Math.max(1, s.octave - 1) })}>
+      <span className="lm-oct" title={L('Oktav', 'Octave', '八度')}>
+        <button title={L('Oktavı düşür', 'Octave down', '降低八度')} aria-label={L('Oktavı düşür', 'Octave down', '降低八度')} onClick={() => set({ octave: Math.max(1, s.octave - 1) })}>
           −
         </button>
-        <b>{L(`Oktav ${s.octave}`, `Octave ${s.octave}`)}</b>
-        <button title={L('Oktavı yükselt', 'Octave up')} aria-label={L('Oktavı yükselt', 'Octave up')} onClick={() => set({ octave: Math.min(6, s.octave + 1) })}>
+        <b>{L(`Oktav ${s.octave}`, `Octave ${s.octave}`, `八度 ${s.octave}`)}</b>
+        <button title={L('Oktavı yükselt', 'Octave up', '升高八度')} aria-label={L('Oktavı yükselt', 'Octave up', '升高八度')} onClick={() => set({ octave: Math.min(6, s.octave + 1) })}>
           +
         </button>
       </span>
-      <Knob label={L('Ses', 'Level')} value={s.gain} min={-30} max={6} def={0} step={0.5} size={26} fmt={(v) => `${v.toFixed(1)} dB`} onChange={(v) => set({ gain: v })} />
-      <Knob label={L('Parlak', 'Bright')} value={s.cutoff} min={0} max={1} def={0.6} step={0.01} size={26} fmt={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set({ cutoff: v })} />
+      <Knob label={L('Ses', 'Level', '音量')} value={s.gain} min={-30} max={6} def={0} step={0.5} size={26} fmt={(v) => `${v.toFixed(1)} dB`} onChange={(v) => set({ gain: v })} />
+      <Knob label={L('Parlak', 'Bright', '明亮度')} value={s.cutoff} min={0} max={1} def={0.6} step={0.01} size={26} fmt={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set({ cutoff: v })} />
       <Knob
-        label="Pan"
+        label={L('Pan', 'Pan', '声像')}
         value={s.pan}
         min={-1}
         max={1}
@@ -494,13 +518,13 @@ function SynthControls({ s, set, remove }: { s: SynthLane; set: (p: Partial<Synt
         fmt={(v) => (Math.abs(v) < 0.01 ? 'C' : v < 0 ? `L${Math.round(-v * 100)}` : `R${Math.round(v * 100)}`)}
         onChange={(v) => set({ pan: v })}
       />
-      <button className={`ms m ${s.mute ? 'on' : ''}`} onClick={() => set({ mute: !s.mute })} title={L('Sustur', 'Mute')}>
+      <button className={`ms m ${s.mute ? 'on' : ''}`} onClick={() => set({ mute: !s.mute })} title={L('Sustur', 'Mute', '静音')}>
         M
       </button>
-      <button className="lm-x" onClick={() => set({ notes: [] })} title={L('Notaları temizle', 'Clear the notes')}>
+      <button className="lm-x" onClick={() => set({ notes: [] })} title={L('Notaları temizle', 'Clear the notes', '清除音符')}>
         <Icon name="refresh" size={11} />
       </button>
-      <button className="lm-x" onClick={remove} title={L('Kanalı kaldır', 'Remove the lane')}>
+      <button className="lm-x" onClick={remove} title={L('Kanalı kaldır', 'Remove the lane', '移除音轨')}>
         <Icon name="trash" size={11} />
       </button>
     </div>
@@ -598,11 +622,11 @@ function PianoRoll({ p, s, now, player, setNotes }: { p: LoopPattern; s: SynthLa
 // ---------------------------------------------------------------------------
 
 const AI_EXAMPLES = [
-  L('Karanlık synthwave kovalamaca, 110 BPM', 'Dark synthwave chase, 110 BPM'),
-  L('Lo-fi köy akşamı, yumuşak swing', 'Lo-fi village evening, soft swing'),
-  L('Epik boss savaşı, ağır tomlar', 'Epic boss battle, heavy toms'),
-  L('Neşeli 8-bit platform teması', 'Cheerful 8-bit platformer theme'),
-  L('Gizlilik bölümü: minimal, gergin', 'Stealth level: minimal, tense')
+  L('Karanlık synthwave kovalamaca, 110 BPM', 'Dark synthwave chase, 110 BPM', '黑暗合成波追逐，110 BPM'),
+  L('Lo-fi köy akşamı, yumuşak swing', 'Lo-fi village evening, soft swing', 'Lo-fi 乡村夜晚，轻柔摇摆'),
+  L('Epik boss savaşı, ağır tomlar', 'Epic boss battle, heavy toms', '史诗 Boss 战，厚重通鼓'),
+  L('Neşeli 8-bit platform teması', 'Cheerful 8-bit platformer theme', '欢快的 8-bit 平台游戏主题'),
+  L('Gizlilik bölümü: minimal, gergin', 'Stealth level: minimal, tense', '潜行关卡：极简、紧张')
 ]
 
 function LoopAiDialog(props: {
@@ -663,16 +687,17 @@ function LoopAiDialog(props: {
     <Modal
       open={props.open}
       onClose={close}
-      title={L('Yapay zekâ ile döngü öner', 'Suggest a loop with AI')}
+      title={L('Yapay zekâ ile döngü öner', 'Suggest a loop with AI', '用 AI 推荐循环')}
       sub={L(
         'Tarzı tarif edin: davul, bas ve melodi gelir, hemen dinlersiniz. Beğenirseniz eklersiniz.',
-        'Describe the style: drums, bass and melody come back and play right away. Keep it if you like it.'
+        'Describe the style: drums, bass and melody come back and play right away. Keep it if you like it.',
+        '描述风格：鼓、低音和旋律会立刻生成并播放。喜欢就留下。'
       )}
       icon={<Icon name="wand" size={18} />}
       size="md"
       footer={
         <>
-          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine')}>
+          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine', 'AI 引擎')}>
             <Icon name="bolt" size={13} />
             <select
               value={engine}
@@ -693,16 +718,16 @@ function LoopAiDialog(props: {
             <>
               {props.base && (
                 <button className="btn ghost" onClick={() => apply(true)}>
-                  {L('Bununla değiştir', 'Replace current')}
+                  {L('Bununla değiştir', 'Replace current', '替换当前')}
                 </button>
               )}
               <button className="btn primary" onClick={() => apply(false)}>
-                <Icon name="plus" size={14} /> {L('Yeni döngü olarak ekle', 'Add as a new loop')}
+                <Icon name="plus" size={14} /> {L('Yeni döngü olarak ekle', 'Add as a new loop', '添加为新循环')}
               </button>
             </>
           ) : (
             <button className="btn primary" disabled={busy || (!text.trim() && !useBase)} onClick={() => void run()}>
-              {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {L('Öner', 'Suggest')}
+              {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {L('Öner', 'Suggest', '推荐')}
             </button>
           )}
         </>
@@ -714,7 +739,7 @@ function LoopAiDialog(props: {
           rows={3}
           autoFocus
           value={text}
-          placeholder={L('Nasıl bir döngü? Tarz, tempo, duygu, sahne…', 'What kind of loop? Style, tempo, mood, scene…')}
+          placeholder={L('Nasıl bir döngü? Tarz, tempo, duygu, sahne…', 'What kind of loop? Style, tempo, mood, scene…', '想要什么样的循环？风格、节奏、情绪、场景…')}
           onChange={(e) => setText(e.target.value)}
         />
         <div className="chip-row">
@@ -728,20 +753,20 @@ function LoopAiDialog(props: {
           <div className="seg lm-seg">
             {([16, 32] as const).map((n) => (
               <button key={n} className={steps === n ? 'on' : ''} onClick={() => setSteps(n)}>
-                {L(`${n} adım`, `${n} ${enPlural(n, 'step')}`)}
+                {L(`${n} adım`, `${n} ${enPlural(n, 'step')}`, `${n} 步`)}
               </button>
             ))}
           </div>
           {props.base && (
             <label className="lm-check">
               <input type="checkbox" checked={useBase} onChange={(e) => setUseBase(e.target.checked)} />
-              {L(`"${props.base.name}" temel alınsın (istenen yönde değiştirilir)`, `Start from "${props.base.name}" (changed as asked)`)}
+              {L(`"${props.base.name}" temel alınsın (istenen yönde değiştirilir)`, `Start from "${props.base.name}" (changed as asked)`, `以“${props.base.name}”为基础（按描述修改）`)}
             </label>
           )}
         </div>
         {busy && (
           <div className="lm-ai-wait">
-            <span className="spinner" /> {L('Desen yazılıyor…', 'Writing the pattern…')}
+            <span className="spinner" /> {L('Desen yazılıyor…', 'Writing the pattern…', '正在编写节奏型…')}
           </div>
         )}
         {error && <div className="ai-error">{error}</div>}
@@ -750,8 +775,8 @@ function LoopAiDialog(props: {
             <div className="lm-ai-top">
               <button
                 className={`tp-play small ${listening ? 'on' : ''}`}
-                title={listening ? L('Durdur', 'Stop') : L('Dinle', 'Listen')}
-                aria-label={listening ? L('Durdur', 'Stop') : L('Dinle', 'Listen')}
+                title={listening ? L('Durdur', 'Stop', '停止') : L('Dinle', 'Listen', '试听')}
+                aria-label={listening ? L('Durdur', 'Stop', '停止') : L('Dinle', 'Listen', '试听')}
                 onClick={() => {
                   if (listening) {
                     props.player.stop()
@@ -769,7 +794,7 @@ function LoopAiDialog(props: {
               <div>
                 <b>{res.pattern.name}</b>
                 <small>
-                  {NOTE_NAMES[res.pattern.root]} {SCALE_LABEL(res.pattern.scale)} · {res.pattern.bpm} BPM · {res.pattern.drums.length} {L('davul', 'drums')} ·{' '}
+                  {NOTE_NAMES[res.pattern.root]} {SCALE_LABEL(res.pattern.scale)} · {res.pattern.bpm} BPM · {res.pattern.drums.length} {L('davul', 'drums', '鼓')} ·{' '}
                   {res.pattern.synths.map((s) => PRESET_LABEL(s.preset)).join(', ')}
                 </small>
               </div>

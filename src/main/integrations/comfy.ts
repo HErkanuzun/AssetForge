@@ -55,14 +55,24 @@ export async function comfyLocalStatus(): Promise<ComfyLocalStatus> {
     ...base,
     running: !!info || !!st.running,
     steps: [
-      { id: 'env', label: 'Python 3.12 + PyTorch (CUDA)', done: !!(st.venv && st.torch), hint: L('~3 GB indirme (önbellekte varsa hızlı)', '~3 GB download (fast if cached)') },
-      { id: 'clone', label: 'ComfyUI', done: !!st.cloned, hint: st.cloned ? 'Tekrar = güncelle' : undefined },
-      { id: 'deps', label: L('ComfyUI bağımlılıkları + Manager', 'ComfyUI dependencies + Manager'), done: !!st.deps },
+      {
+        id: 'env',
+        label: 'Python 3.12 + PyTorch (CUDA)',
+        done: !!(st.venv && st.torch),
+        hint: L('~3 GB indirme (önbellekte varsa hızlı)', '~3 GB download (fast if cached)', '约需下载 3 GB（有缓存时较快）')
+      },
+      { id: 'clone', label: 'ComfyUI', done: !!st.cloned, hint: st.cloned ? L('Tekrar = güncelle', 'Repeat to update', '再次运行即可更新') : undefined },
+      { id: 'deps', label: L('ComfyUI bağımlılıkları + Manager', 'ComfyUI dependencies + Manager', 'ComfyUI 依赖和 Manager'), done: !!st.deps },
       {
         id: 'start',
-        label: 'ComfyUI sunucusu',
+        label: L('ComfyUI sunucusu', 'ComfyUI server', 'ComfyUI 服务器'),
         done: !!info,
-        hint: st.running && !info ? 'açılıyor…' : info ? undefined : L('İş akışı çalışınca kendiliğinden de açılır', 'Also starts by itself when a workflow runs')
+        hint:
+          st.running && !info
+            ? L('açılıyor…', 'Starting…', '正在启动…')
+            : info
+              ? undefined
+              : L('İş akışı çalışınca kendiliğinden de açılır', 'Also starts by itself when a workflow runs', '运行工作流时也会自动启动')
       }
     ]
   }
@@ -70,16 +80,20 @@ export async function comfyLocalStatus(): Promise<ComfyLocalStatus> {
 
 /** Tek kurulum adımı; satır satır log akar */
 export async function comfyLocalStep(name: string, log: LogFn): Promise<void> {
-  if (!['env', 'clone', 'deps', 'start', 'stop'].includes(name)) throw new Error(L(`Bilinmeyen adım: ${name}`, `Unknown step: ${name}`))
+  if (!['env', 'clone', 'deps', 'start', 'stop'].includes(name)) throw new Error(L(`Bilinmeyen adım: ${name}`, `Unknown step: ${name}`, `未知步骤：${name}`))
   if (!isLocalUrl(managedUrl()))
     throw new Error(
       L(
         '“Bu bilgisayar” kaydının adresi bu bilgisayarı göstermiyor; kurulum yalnızca yerel adreste (127.0.0.1) yapılabilir.',
-        'The “This computer” entry’s address does not point to this computer; installing only works on the local address (127.0.0.1).'
+        'The “This computer” entry’s address does not point to this computer; installing only works on the local address (127.0.0.1).',
+        '“此电脑”条目的地址并非本机地址；安装仅支持本地地址（127.0.0.1）。'
       )
     )
   const r = await step(name, log, 2 * 60 * 60 * 1000)
-  if (r.code !== 0) throw new Error(L(`ComfyUI adımı başarısız (${name}). Ayrıntı yukarıdaki çıktıda.`, `ComfyUI step failed (${name}). See the output above for details.`))
+  if (r.code !== 0)
+    throw new Error(
+      L(`ComfyUI adımı başarısız (${name}). Ayrıntı yukarıdaki çıktıda.`, `ComfyUI step failed (${name}). See the output above for details.`, `ComfyUI 步骤失败（${name}）。详情请参见上方输出。`)
+    )
   if (name === 'start') await waitReady(log, 180)
 }
 
@@ -94,7 +108,7 @@ async function waitReady(log: LogFn, seconds: number, signal?: AbortSignal): Pro
   while (Date.now() < until) {
     try {
       const info = await comfyInfo(url)
-      log(L(`${info} hazır`, `${info} ready`))
+      log(L(`${info} hazır`, `${info} ready`, `${info} 已就绪`))
       return info
     } catch (e) {
       last = (e as Error).message
@@ -106,7 +120,13 @@ async function waitReady(log: LogFn, seconds: number, signal?: AbortSignal): Pro
     .filter((l) => l.trim())
     .slice(-6)
     .join(' | ')
-  throw new Error(L(`ComfyUI ${seconds} sn içinde açılmadı (${last}). Son günlük: ${tail.slice(0, 500)}`, `ComfyUI did not start within ${seconds} s (${last}). Last log: ${tail.slice(0, 500)}`))
+  throw new Error(
+    L(
+      `ComfyUI ${seconds} sn içinde açılmadı (${last}). Son günlük: ${tail.slice(0, 500)}`,
+      `ComfyUI did not start within ${seconds} s (${last}). Last log: ${tail.slice(0, 500)}`,
+      `ComfyUI 未在 ${seconds} 秒内启动（${last}）。最后的日志：${tail.slice(0, 500)}`
+    )
+  )
 }
 
 /** Yerel kurulum tamam mı (başlatılabilir mi)? */
@@ -128,18 +148,27 @@ export async function ensureComfy(log: LogFn, signal?: AbortSignal): Promise<voi
   } catch {
     /* kapalı */
   }
-  if (!isLocalUrl(url)) throw new Error(L(`ComfyUI'a ulaşılamadı (${url}). Uzak sunucu açık mı?`, `Could not reach ComfyUI (${url}). Is the remote server running?`))
+  if (!isLocalUrl(url))
+    throw new Error(L(`ComfyUI'a ulaşılamadı (${url}). Uzak sunucu açık mı?`, `Could not reach ComfyUI (${url}). Is the remote server running?`, `无法连接 ComfyUI（${url}）。远程服务器是否已启动？`))
   const st = parseJson<Record<string, boolean>>((await step('status', undefined, 60000)).out) ?? {}
   if (!(st.venv && st.torch && st.cloned && st.deps)) {
     throw new Error(
       L(
         'ComfyUI kapalı ve bu bilgisayarda kurulu değil. Ayarlar → Yerel araçlar → ComfyUI’dan “Kur” adımlarını çalıştırın ya da kendi ComfyUI’ınızı açın.',
-        'ComfyUI is off and not installed on this computer. Run the “Install” steps under Settings → Local tools → ComfyUI, or start your own ComfyUI.'
+        'ComfyUI is off and not installed on this computer. Run the “Install” steps under Settings → Local tools → ComfyUI, or start your own ComfyUI.',
+        '本机尚未安装或启动 ComfyUI。请在“设置 → 本地工具 → ComfyUI”中安装，或启动自己的 ComfyUI。'
       )
     )
   }
-  log(L('ComfyUI kapalı; başlatılıyor…', 'ComfyUI is off; starting it…'))
+  log(L('ComfyUI kapalı; başlatılıyor…', 'ComfyUI is off; starting it…', 'ComfyUI 未启动，正在启动…'))
   const r = await step('start', log, 60000)
-  if (r.code !== 0) throw new Error(L('ComfyUI başlatılamadı (Ayarlar → Yerel araçlar → ComfyUI → Günlük)', 'Could not start ComfyUI (Settings → Local tools → ComfyUI → Log)'))
+  if (r.code !== 0)
+    throw new Error(
+      L(
+        'ComfyUI başlatılamadı (Ayarlar → Yerel araçlar → ComfyUI → Günlük)',
+        'Could not start ComfyUI (Settings → Local tools → ComfyUI → Log)',
+        '无法启动 ComfyUI。请在“设置 → 本地工具 → ComfyUI → 日志”中查看详情。'
+      )
+    )
   await waitReady(log, 180, signal)
 }

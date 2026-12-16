@@ -21,6 +21,6 @@ export function envScript(region: Region): string {
 export async function applyEnvironment(region: Region): Promise<EnvResult> {
   const r = await runInUe(envScript(region), 2 * 60 * 1000)
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
+  if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run', 'Unreal 脚本未运行'))
   return { ...(JSON.parse(line.slice(13)) as { notes: string[]; errors: string[] }), via: r.via }
 }

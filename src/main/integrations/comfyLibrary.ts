@@ -54,7 +54,8 @@ async function toApiText(raw: string): Promise<string> {
   throw new Error(
     L(
       'Bu dosya ComfyUI’ın arayüz biçiminde. Çevirmek için açık bir ComfyUI sunucusu gerekiyor (Ayarlar → Yerel araçlar → ComfyUI) ya da ComfyUI’da Workflow → Export (API) ile kaydedin.',
-      'This file is in ComfyUI’s UI format. Converting it needs a running ComfyUI server (Settings → Local tools → ComfyUI), or save it in ComfyUI with Workflow → Export (API).'
+      'This file is in ComfyUI’s UI format. Converting it needs a running ComfyUI server (Settings → Local tools → ComfyUI), or save it in ComfyUI with Workflow → Export (API).',
+      '这是 ComfyUI 的界面格式文件。请在“设置 → 本地工具 → ComfyUI”中连接正在运行的服务器以转换文件，或在 ComfyUI 中使用 Workflow → Export (API) 保存。'
     ) + (errors.length ? ` (${errors.join('; ')})` : '')
   )
 }
@@ -62,7 +63,7 @@ async function toApiText(raw: string): Promise<string> {
 /** Dosyadan ya da yapıştırılan JSON'dan ekler. Arayüz biçimi açık bir sunucuyla API biçimine çevrilir. */
 export async function importWorkflow(o: { file?: string; json?: string; name?: string }): Promise<ComfyWorkflowEntry> {
   const raw = o.json ?? (o.file ? fs.readFileSync(o.file, 'utf8') : '')
-  if (!raw.trim()) throw new Error(L('Workflow boş', 'The workflow is empty'))
+  if (!raw.trim()) throw new Error(L('Workflow boş', 'The workflow is empty', '工作流为空'))
   const text = await toApiText(raw)
   const sum = analyzeWorkflow(text)
   const fallback = o.file
@@ -87,7 +88,7 @@ export async function importWorkflow(o: { file?: string; json?: string; name?: s
 export function updateWorkflow(id: string, patch: { name?: string; serverId?: string }): ComfyWorkflowEntry {
   const list = listWorkflows()
   const w = list.find((x) => x.id === id)
-  if (!w) throw new Error(L('Workflow bulunamadı', 'Workflow not found'))
+  if (!w) throw new Error(L('Workflow bulunamadı', 'Workflow not found', '找不到工作流'))
   const next = { ...w, ...(patch.name?.trim() ? { name: patch.name.trim() } : {}), ...(patch.serverId !== undefined ? { serverId: patch.serverId } : {}) }
   saveComfyWorkflows(list.map((x) => (x.id === id ? next : x)))
   return next
@@ -97,7 +98,7 @@ export function updateWorkflow(id: string, patch: { name?: string; serverId?: st
 export async function replaceWorkflow(id: string, o: { file?: string; json?: string }): Promise<ComfyWorkflowEntry> {
   const list = listWorkflows()
   const w = list.find((x) => x.id === id)
-  if (!w) throw new Error(L('Workflow bulunamadı', 'Workflow not found'))
+  if (!w) throw new Error(L('Workflow bulunamadı', 'Workflow not found', '找不到工作流'))
   const text = await toApiText(o.json ?? (o.file ? fs.readFileSync(o.file, 'utf8') : ''))
   const next = { ...w, ...analyzeWorkflow(text), source: o.file ?? w.source }
   fs.writeFileSync(fileOf(id), text)
@@ -112,7 +113,7 @@ export function removeWorkflow(id: string): void {
 
 export function duplicateWorkflow(id: string): ComfyWorkflowEntry {
   const w = listWorkflows().find((x) => x.id === id)
-  if (!w) throw new Error(L('Workflow bulunamadı', 'Workflow not found'))
+  if (!w) throw new Error(L('Workflow bulunamadı', 'Workflow not found', '找不到工作流'))
   const copy = { ...w, id: newId('wf'), name: uniqueName(`${w.name} kopya`), addedAt: Date.now() }
   fs.copyFileSync(fileOf(id), fileOf(copy.id))
   saveComfyWorkflows([...listWorkflows(), copy])
@@ -120,7 +121,7 @@ export function duplicateWorkflow(id: string): ComfyWorkflowEntry {
 }
 
 export function setDefaultWorkflow(id: string): void {
-  if (id && !listWorkflows().some((w) => w.id === id)) throw new Error(L('Workflow bulunamadı', 'Workflow not found'))
+  if (id && !listWorkflows().some((w) => w.id === id)) throw new Error(L('Workflow bulunamadı', 'Workflow not found', '找不到工作流'))
   saveComfyWorkflows(listWorkflows(), id)
 }
 
@@ -146,13 +147,19 @@ export function resolveWorkflow(param: string): { path: string; name: string; se
     const builtin = builtinWorkflowPath(v)
     if (builtin) return { path: builtin, name: BUILTIN_WORKFLOWS.find((x) => x.id === v)!.name, serverId: '' }
     if (fs.existsSync(v)) return { path: v, name: path.basename(v), serverId: '' }
-    throw new Error(L(`ComfyUI workflow bulunamadı: ${v}. Düğümde kitaplıktan bir workflow seçin.`, `ComfyUI workflow not found: ${v}. Pick a workflow from the library on the node.`))
+    throw new Error(
+      L(
+        `ComfyUI workflow bulunamadı: ${v}. Düğümde kitaplıktan bir workflow seçin.`,
+        `ComfyUI workflow not found: ${v}. Pick a workflow from the library on the node.`,
+        `未找到 ComfyUI 工作流：${v}。请在节点上从库中选择一个工作流。`
+      )
+    )
   }
   const s = getSettings()
   const d = lib.find((x) => x.id === s.comfyDefaultWorkflow)
   if (d) return pick(d)
   if (s.comfyWorkflow && fs.existsSync(s.comfyWorkflow)) return { path: s.comfyWorkflow, name: path.basename(s.comfyWorkflow), serverId: '' }
-  return { path: BUILTIN_WORKFLOW(), name: L('Yerleşik SDXL', 'Built-in SDXL'), serverId: '' }
+  return { path: BUILTIN_WORKFLOW(), name: L('Yerleşik SDXL', 'Built-in SDXL', '内置 SDXL'), serverId: '' }
 }
 
 /** Her sunucuda: açık mı, eksik düğüm/model var mı (Ayarlar'daki "Sunucularda denetle") */

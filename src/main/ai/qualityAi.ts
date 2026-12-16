@@ -23,7 +23,7 @@ Change only what the request asks for and keep everything else as it is. The not
 
 export async function qualityAi(o: QualityAiRequest, ledger: QualityEntry[]): Promise<QualityAiResult> {
   const prompt = (o.prompt ?? '').trim()
-  if (!prompt) throw new Error(L('Nasıl bir kalite kontrolü istediğinizi yazın', 'Describe the quality control you want'))
+  if (!prompt) throw new Error(L('Nasıl bir kalite kontrolü istediğinizi yazın', 'Describe the quality control you want', '描述你想要的质量检查'))
   const rule = z.object({
     stopAfter: z.number().int(),
     minScore: z.number().describe('0 = pipeline value'),

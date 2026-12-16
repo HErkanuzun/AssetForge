@@ -9,17 +9,17 @@ import { Icon } from './icons'
 import { ago, summarize, usersCsv } from '../../../shared/accountStats'
 
 const PAGE_LABEL: Record<string, string> = {
-  home: L('Atölye', 'Workshop'),
-  library: L('Kütüphane', 'Library'),
-  anim: L('Animasyon', 'Animation'),
-  pipeline: L('Hatlar', 'Pipelines'),
-  jobs: L('Üretim', 'Production'),
-  design: L('Oyun Tasarımı', 'Game Design'),
-  world: L('Evren', 'World'),
-  gamedata: L('Oyun Verisi', 'Game Data'),
-  release: L('Yayın', 'Release'),
-  bible: L('Proje Kitabı', 'Project Bible'),
-  settings: L('Ayarlar', 'Settings')
+  home: L('Atölye', 'Workshop', '工作台'),
+  library: L('Kütüphane', 'Library', '资产库'),
+  anim: L('Animasyon', 'Animation', '动画'),
+  pipeline: L('Hatlar', 'Pipelines', '生成管线'),
+  jobs: L('Üretim', 'Production', '生成队列'),
+  design: L('Oyun Tasarımı', 'Game Design', '游戏设计'),
+  world: L('Evren', 'World', '世界'),
+  gamedata: L('Oyun Verisi', 'Game Data', '游戏数据'),
+  release: L('Yayın', 'Release', '发布'),
+  bible: L('Proje Kitabı', 'Project Bible', '项目设定集'),
+  settings: L('Ayarlar', 'Settings', '设置')
 }
 
 export default function AdminUsers() {
@@ -51,39 +51,40 @@ export default function AdminUsers() {
   const sum = summarize(rows ?? [])
 
   const tiles: [string, number][] = [
-    [L('Kayıtlı', 'Registered'), sum.total],
-    [L('Son 7 gün', 'Last 7 days'), sum.active7],
-    [L('Son 30 gün', 'Last 30 days'), sum.active30],
-    [L('Bu hafta katılan', 'Joined this week'), sum.new7],
-    [L('E-postasını doğrulamayan', 'Email not verified'), sum.unconfirmed]
+    [L('Kayıtlı', 'Registered', '已注册'), sum.total],
+    [L('Son 7 gün', 'Last 7 days', '最近 7 天'), sum.active7],
+    [L('Son 30 gün', 'Last 30 days', '最近 30 天'), sum.active30],
+    [L('Bu hafta katılan', 'Joined this week', '本周加入'), sum.new7],
+    [L('E-postasını doğrulamayan', 'Email not verified', '邮箱未验证'), sum.unconfirmed]
   ]
 
   return (
     <section className="card">
       <div className="row between">
-        <h2 style={{ margin: 0 }}>{L('Kullanıcılar', 'Users')}</h2>
+        <h2 style={{ margin: 0 }}>{L('Kullanıcılar', 'Users', '用户')}</h2>
         <span className="row" style={{ gap: 8 }}>
           <button
             className="btn ghost small"
             disabled={!rows?.length}
             onClick={() =>
               navigator.clipboard.writeText(usersCsv(shown)).then(
-                () => toast(L('CSV panoya kopyalandı', 'CSV copied to the clipboard'), 'ok'),
-                () => toast(L('Panoya kopyalanamadı', 'Could not copy to the clipboard'), 'error')
+                () => toast(L('CSV panoya kopyalandı', 'CSV copied to the clipboard', 'CSV 已复制到剪贴板'), 'ok'),
+                () => toast(L('Panoya kopyalanamadı', 'Could not copy to the clipboard', '无法复制到剪贴板'), 'error')
               )
             }
           >
-            {L('CSV kopyala', 'Copy CSV')}
+            {L('CSV kopyala', 'Copy CSV', '复制 CSV')}
           </button>
           <button className="btn ghost small" disabled={busy} onClick={() => void load()}>
-            {busy ? <span className="spinner" /> : <Icon name="refresh" size={13} />} {L('Yenile', 'Refresh')}
+            {busy ? <span className="spinner" /> : <Icon name="refresh" size={13} />} {L('Yenile', 'Refresh', '刷新')}
           </button>
         </span>
       </div>
       <p className="muted small">
         {L(
           'Yalnızca yöneticiler görür. "Son görülme" uygulamanın son açık olduğu an; sayfa sayıları yalnızca paylaşmayı kabul edenler için ve son 30 günü kapsar.',
-          'Only admins see this. "Last seen" is when the app was last open; page counts only cover people who agreed to share them, for the last 30 days.'
+          'Only admins see this. "Last seen" is when the app was last open; page counts only cover people who agreed to share them, for the last 30 days.',
+          '仅管理员可见。“最后出现”指应用最后一次打开的时间；页面统计仅包含同意分享的用户，统计范围为最近 30 天。'
         )}
       </p>
       {error && <div className="set-note small">{error}</div>}
@@ -100,7 +101,7 @@ export default function AdminUsers() {
           <input
             className="input"
             style={{ margin: '10px 0' }}
-            placeholder={L('E-posta, ad, sürüm ya da sistem ara', 'Search email, name, version or system')}
+            placeholder={L('E-posta, ad, sürüm ya da sistem ara', 'Search email, name, version or system', '搜索邮箱、姓名、版本或系统')}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -108,13 +109,15 @@ export default function AdminUsers() {
             <table className="table compact admin-table">
               <thead>
                 <tr>
-                  <th>{L('Kullanıcı', 'User')}</th>
-                  <th>{L('Kayıt', 'Joined')}</th>
-                  <th>{L('Son görülme', 'Last seen')}</th>
-                  <th>{L('Sürüm', 'Version')}</th>
-                  <th>{L('Açılış', 'Opens')}</th>
-                  <th title={L('Son 30 günde uygulamanın açık olduğu gün', 'Days the app was open in the last 30 days')}>{L('Aktif gün', 'Active days')}</th>
-                  <th>{L('En çok bakılan', 'Most viewed')}</th>
+                  <th>{L('Kullanıcı', 'User', '用户')}</th>
+                  <th>{L('Kayıt', 'Joined', '加入时间')}</th>
+                  <th>{L('Son görülme', 'Last seen', '最后出现')}</th>
+                  <th>{L('Sürüm', 'Version', '版本')}</th>
+                  <th>{L('Açılış', 'Opens', '打开次数')}</th>
+                  <th title={L('Son 30 günde uygulamanın açık olduğu gün', 'Days the app was open in the last 30 days', '最近 30 天内应用处于打开状态的天数')}>
+                    {L('Aktif gün', 'Active days', '活动天数')}
+                  </th>
+                  <th>{L('En çok bakılan', 'Most viewed', '最常访问')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -128,12 +131,12 @@ export default function AdminUsers() {
                         <b>{r.name || '—'}</b>
                         {r.role === 'admin' && (
                           <span className="chip accent" style={{ marginLeft: 6 }}>
-                            {L('yönetici', 'admin')}
+                            {L('yönetici', 'admin', '管理员')}
                           </span>
                         )}
                         {!r.confirmed && (
                           <span className="chip pink" style={{ marginLeft: 6 }}>
-                            {L('doğrulanmadı', 'unverified')}
+                            {L('doğrulanmadı', 'unverified', '未验证')}
                           </span>
                         )}
                         <div className="dim small">{r.email}</div>
@@ -150,7 +153,7 @@ export default function AdminUsers() {
                       <td className="small">{r.opens}</td>
                       <td className="small">{r.activeDays30}</td>
                       <td className="small">
-                        {top.length ? top.map(([k, v]) => `${PAGE_LABEL[k] ?? k} ${v}`).join(' · ') : r.usageStats ? '—' : <span className="dim">{L('paylaşmıyor', 'not shared')}</span>}
+                        {top.length ? top.map(([k, v]) => `${PAGE_LABEL[k] ?? k} ${v}`).join(' · ') : r.usageStats ? '—' : <span className="dim">{L('paylaşmıyor', 'not shared', '未分享')}</span>}
                       </td>
                     </tr>
                   )
@@ -158,7 +161,7 @@ export default function AdminUsers() {
                 {!shown.length && (
                   <tr>
                     <td colSpan={7} className="dim small">
-                      {L('Kullanıcı yok', 'No users')}
+                      {L('Kullanıcı yok', 'No users', '暂无用户')}
                     </td>
                   </tr>
                 )}

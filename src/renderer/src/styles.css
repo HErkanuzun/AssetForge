@@ -28,6 +28,11 @@
   color-scheme: dark;
 }
 
+:root:lang(zh-CN) {
+  --font: 'Segoe UI Variable Text', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif;
+}
+
 * {
   box-sizing: border-box;
 }

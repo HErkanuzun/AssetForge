@@ -47,7 +47,7 @@ export function MapImport(props: { open: boolean; onClose: () => void; map: Worl
   }, [props.open])
 
   const pick = async () => {
-    const [f] = await window.forge.pickFiles([{ name: L('Harita görseli', 'Map image'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'r16', 'raw'] }])
+    const [f] = await window.forge.pickFiles([{ name: L('Harita görseli', 'Map image', '地图图像'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'r16', 'raw'] }])
     if (!f) return
     setBusy(true)
     setErr('')
@@ -157,18 +157,19 @@ export function MapImport(props: { open: boolean; onClose: () => void; map: Worl
       onClose={props.onClose}
       size="lg"
       icon={<Icon name="download" size={18} />}
-      title={L('Harita içe aktar', 'Import a map')}
+      title={L('Harita içe aktar', 'Import a map', '导入地图')}
       sub={L(
         'Gri ya da 16 bit yükseklik haritası (PNG, R16, RAW) doğrudan arazi olur. Renkli çizim haritada her renge arazi türü ve bölge seçersiniz.',
-        'A grayscale or 16-bit heightmap (PNG, R16, RAW) becomes the terrain as is. For a drawn color map, you pick a terrain type and region for each color.'
+        'A grayscale or 16-bit heightmap (PNG, R16, RAW) becomes the terrain as is. For a drawn color map, you pick a terrain type and region for each color.',
+        '灰度或 16 位高度图（PNG、R16、RAW）可直接作为地形。彩色手绘地图可为每种颜色选择地形类型和区域。'
       )}
       footer={
         <>
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
           <button className="btn primary" disabled={!img || busy} onClick={apply}>
-            {busy ? L('Hazırlanıyor…', 'Working…') : L('Haritaya uygula', 'Apply to the map')}
+            {busy ? L('Hazırlanıyor…', 'Working…', '正在处理…') : L('Haritaya uygula', 'Apply to the map', '应用到地图')}
           </button>
         </>
       }
@@ -176,32 +177,37 @@ export function MapImport(props: { open: boolean; onClose: () => void; map: Worl
       <div className="map-import">
         <div className="map-import-left">
           <button className="btn" onClick={pick} disabled={busy}>
-            <Icon name="folder" size={14} /> {file ? L('Başka görsel seç', 'Pick another image') : L('Görsel seç', 'Pick an image')}
+            <Icon name="folder" size={14} /> {file ? L('Başka görsel seç', 'Pick another image', '选择其他图像') : L('Görsel seç', 'Pick an image', '选择图像')}
           </button>
           {file && <div className="map-import-file">{file.split(/[\\/]/).pop()}</div>}
           {img && (
             <div className="map-import-meta">
-              {img.width}×{img.height} · {gray ? L(`${img.bits} bit gri → yükseklik`, `${img.bits}-bit gray → height`) : L('renkli → çizim harita', 'color → drawn map')}
-              {img.width !== img.height && <div className="warn-text">{L('Kare değil: kareye esnetilir.', 'Not square: it will be stretched to a square.')}</div>}
-              {gray && img.bits === 8 && <div className="muted">{L('8 bit yükseklikte basamaklar görünebilir; 16 bit daha iyidir.', '8-bit heights may show steps; 16-bit is better.')}</div>}
+              {img.width}×{img.height} ·{' '}
+              {gray ? L(`${img.bits} bit gri → yükseklik`, `${img.bits}-bit gray → height`, `${img.bits} 位灰度 → 高度`) : L('renkli → çizim harita', 'color → drawn map', '彩色 → 手绘地图')}
+              {img.width !== img.height && <div className="warn-text">{L('Kare değil: kareye esnetilir.', 'Not square: it will be stretched to a square.', '不是正方形：会拉伸为正方形。')}</div>}
+              {gray && img.bits === 8 && (
+                <div className="muted">
+                  {L('8 bit yükseklikte basamaklar görünebilir; 16 bit daha iyidir.', '8-bit heights may show steps; 16-bit is better.', '8 位高度可能出现阶梯感；16 位效果更好。')}
+                </div>
+              )}
             </div>
           )}
           <canvas ref={preview} className="map-import-preview" />
           {err && <div className="error-text">{err}</div>}
         </div>
         <div className="map-import-right">
-          <Field label={L('Çözünürlük (Unreal Landscape)', 'Resolution (Unreal Landscape)')}>
+          <Field label={L('Çözünürlük (Unreal Landscape)', 'Resolution (Unreal Landscape)', '分辨率（Unreal Landscape）')}>
             <Select value={String(res)} onChange={(v) => setRes(Number(v))} options={MAP_RESOLUTIONS.map((r) => ({ value: String(r), label: `${r} × ${r}` }))} />
           </Field>
           {gray && (
             <>
-              <Toggle value={invert} onChange={setInvert} label={L('Ters çevir (koyu = yüksek)', 'Invert (dark = high)')} />
-              <Toggle value={stretch} onChange={setStretch} label={L('Tüm aralığa yay (en alçak 0, en yüksek 1)', 'Stretch to full range (lowest 0, highest 1)')} />
+              <Toggle value={invert} onChange={setInvert} label={L('Ters çevir (koyu = yüksek)', 'Invert (dark = high)', '反转（深色 = 高）')} />
+              <Toggle value={stretch} onChange={setStretch} label={L('Tüm aralığa yay (en alçak 0, en yüksek 1)', 'Stretch to full range (lowest 0, highest 1)', '拉伸到完整范围（最低 0，最高 1）')} />
             </>
           )}
           {!gray && clusters && (
             <>
-              <Field label={L('Renk sayısı', 'Number of colors')}>
+              <Field label={L('Renk sayısı', 'Number of colors', '颜色数')}>
                 <Select value={String(k)} onChange={(v) => setK(Number(v))} options={[3, 4, 5, 6, 7, 8, 10].map((n) => ({ value: String(n), label: String(n) }))} />
               </Field>
               <div className="map-clusters">
@@ -213,7 +219,7 @@ export function MapImport(props: { open: boolean; onClose: () => void; map: Worl
                     <Select
                       value={regionOf[i] ?? ''}
                       onChange={(v) => setRegionOf((a) => a.map((x, j) => (j === i ? v : x)))}
-                      options={[{ value: '', label: L('— bölge yok —', '— no region —') }, ...props.regions.map((r) => ({ value: r.id, label: r.name }))]}
+                      options={[{ value: '', label: L('— bölge yok —', '— no region —', '— 无区域 —') }, ...props.regions.map((r) => ({ value: r.id, label: r.name }))]}
                     />
                   </div>
                 ))}
@@ -221,7 +227,8 @@ export function MapImport(props: { open: boolean; onClose: () => void; map: Worl
               <p className="muted small">
                 {L(
                   'Yükseklik renk sınıfından üretilir (su en alçak, zirve en yüksek) ve doğal görünsün diye gürültü eklenir. Sonra fırçalarla düzeltebilirsiniz.',
-                  'Heights come from the color classes (water lowest, peaks highest) with noise added so it looks natural. Touch it up with the brushes afterwards.'
+                  'Heights come from the color classes (water lowest, peaks highest) with noise added so it looks natural. Touch it up with the brushes afterwards.',
+                  '高度按颜色分类生成（水域最低，山峰最高），并加入噪点让效果更自然。之后可以用画笔修整。'
                 )}
               </p>
             </>

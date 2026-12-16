@@ -84,7 +84,7 @@ function setState(status: AccountStatus, notice?: string): void {
   const st: AccountState = { required: true, status, privacyUrl: docsUrl('privacy') }
   if (stored && status !== 'signedOut') st.user = userOf(stored)
   if (notice) st.notice = notice
-  if (!cfg) st.notice = L('Bu web sürümünde hesap sunucusu tanımlı değil', 'No account server is set up for this web build')
+  if (!cfg) st.notice = L('Bu web sürümünde hesap sunucusu tanımlı değil', 'No account server is set up for this web build', '此网页版未配置账号服务器')
   state = st
   for (const fn of listeners) fn(state)
 }
@@ -96,23 +96,24 @@ export function onAccountState(fn: (s: AccountState) => void): () => void {
 }
 
 function need(): AccountConfig {
-  if (!cfg) throw new Error(L('Bu web sürümünde hesap sunucusu tanımlı değil', 'No account server is set up for this web build'))
+  if (!cfg) throw new Error(L('Bu web sürümünde hesap sunucusu tanımlı değil', 'No account server is set up for this web build', '此网页版未配置账号服务器'))
   return cfg
 }
 function cleanEmail(email: string): string {
   const e = String(email ?? '')
     .trim()
     .toLowerCase()
-  if (!EMAIL_RE.test(e)) throw new Error(L('Geçerli bir e-posta adresi yazın', 'Enter a valid email address'))
+  if (!EMAIL_RE.test(e)) throw new Error(L('Geçerli bir e-posta adresi yazın', 'Enter a valid email address', '请输入有效的电子邮箱地址'))
   return e
 }
 function checkPassword(password: string): void {
-  if (String(password ?? '').length < MIN_PASSWORD) throw new Error(L(`Şifre en az ${MIN_PASSWORD} karakter olmalı`, `The password must be at least ${MIN_PASSWORD} characters`))
+  if (String(password ?? '').length < MIN_PASSWORD)
+    throw new Error(L(`Şifre en az ${MIN_PASSWORD} karakter olmalı`, `The password must be at least ${MIN_PASSWORD} characters`, `密码长度至少为 ${MIN_PASSWORD} 个字符`))
 }
 
 /** Geçerli erişim anahtarı (süresi dolmak üzereyse yenilenir; aynı anda tek yenileme) */
 export async function freshSession(force = false): Promise<Session> {
-  if (!cfg || !stored) throw new AccountError(L('Giriş yapılmamış', 'Not signed in'), 'not_signed_in', 401)
+  if (!cfg || !stored) throw new AccountError(L('Giriş yapılmamış', 'Not signed in', '尚未登录'), 'not_signed_in', 401)
   if (!force && stored.session.expires_at * 1000 - 60_000 > Date.now()) return stored.session
   const c = cfg
   refreshing ??= api
@@ -197,7 +198,7 @@ export async function signUp(input: AccountSignUp): Promise<AccountResult> {
   const name = String(input?.name ?? '')
     .trim()
     .slice(0, 80)
-  if (!name) throw new Error(L('Adınızı yazın', 'Enter your name'))
+  if (!name) throw new Error(L('Adınızı yazın', 'Enter your name', '请输入你的名字'))
   const email = cleanEmail(input.email)
   checkPassword(input.password)
   const usageStats = input.usageStats === true
@@ -208,14 +209,16 @@ export async function signUp(input: AccountSignUp): Promise<AccountResult> {
   }
   const ids = (r.user as { identities?: unknown[] } | undefined)?.identities
   if (Array.isArray(ids) && ids.length === 0)
-    throw new Error(L('Bu e-postayla zaten bir hesap var: giriş yapın ya da şifrenizi sıfırlayın', 'An account with this email already exists: sign in or reset your password'))
-  return { state, next: 'verify', info: L(`${email} adresine bir doğrulama kodu gönderdik`, `We sent a verification code to ${email}`) }
+    throw new Error(
+      L('Bu e-postayla zaten bir hesap var: giriş yapın ya da şifrenizi sıfırlayın', 'An account with this email already exists: sign in or reset your password', '该邮箱已注册账号：请登录或重置密码')
+    )
+  return { state, next: 'verify', info: L(`${email} adresine bir doğrulama kodu gönderdik`, `We sent a verification code to ${email}`, `我们已向 ${email} 发送验证码`) }
 }
 
 export async function signIn(email: string, password: string): Promise<AccountResult> {
   const c = need()
   const e = cleanEmail(email)
-  if (!password) throw new Error(L('Şifrenizi yazın', 'Enter your password'))
+  if (!password) throw new Error(L('Şifrenizi yazın', 'Enter your password', '请输入密码'))
   try {
     await begin(await api.signIn(c, e, password))
     return { state }
@@ -225,7 +228,11 @@ export async function signIn(email: string, password: string): Promise<AccountRe
       return {
         state,
         next: 'verify',
-        info: L(`E-posta adresiniz henüz doğrulanmadı: ${e} adresine yeni bir kod gönderdik`, `Your email address is not verified yet: we sent a new code to ${e}`)
+        info: L(
+          `E-posta adresiniz henüz doğrulanmadı: ${e} adresine yeni bir kod gönderdik`,
+          `Your email address is not verified yet: we sent a new code to ${e}`,
+          `你的邮箱地址尚未验证：我们已向 ${e} 发送了新的验证码`
+        )
       }
     }
     throw err
@@ -240,7 +247,8 @@ export async function verify(email: string, code: string, kind: 'signup' | 'reco
   if (api.looksLikeLink(raw)) s = await api.verifyLink(c, which, raw)
   else {
     const token = raw.replace(/\s+/g, '')
-    if (!/^\d{6,10}$/.test(token)) throw new Error(L('E-postadaki 6 haneli kodu ya da e-postadaki bağlantıyı yapıştırın', 'Paste the 6-digit code or the link from the email'))
+    if (!/^\d{6,10}$/.test(token))
+      throw new Error(L('E-postadaki 6 haneli kodu ya da e-postadaki bağlantıyı yapıştırın', 'Paste the 6-digit code or the link from the email', '请粘贴邮件中的 6 位验证码或链接'))
     s = await api.verifyCode(c, which, cleanEmail(email), token)
   }
   if (kind === 'recovery') {
@@ -258,7 +266,7 @@ export async function setPassword(password: string): Promise<AccountResult> {
   const c = need()
   checkPassword(password)
   const s = recovery ?? (stored ? await freshSession() : null)
-  if (!s) throw new Error(L('Önce e-postadaki kodu girin', 'Enter the code from the email first'))
+  if (!s) throw new Error(L('Önce e-postadaki kodu girin', 'Enter the code from the email first', '请先输入邮件中的验证码'))
   await api.updateUser(c, s.access_token, { password })
   if (recovery) await begin(recovery)
   return { state }
@@ -268,7 +276,7 @@ export async function update(patch: { name?: string; usageStats?: boolean }): Pr
   const c = need()
   const s = await freshSession()
   const name = typeof patch?.name === 'string' ? patch.name.trim().slice(0, 80) : undefined
-  if (name === '') throw new Error(L('Ad boş olamaz', 'The name cannot be empty'))
+  if (name === '') throw new Error(L('Ad boş olamaz', 'The name cannot be empty', '姓名不能为空'))
   const usage = typeof patch?.usageStats === 'boolean' ? patch.usageStats : undefined
   await api.rpc(c, s.access_token, 'af_set_profile', { p_name: name ?? null, p_usage_stats: usage ?? null })
   if (stored) {
@@ -295,7 +303,7 @@ export async function remove(): Promise<AccountState> {
   await api.rpc(c, s.access_token, 'af_delete_account')
   stored = null
   write()
-  setState('signedOut', L('Hesabınız, kullanım kayıtlarınız ve bulut projeleriniz silindi', 'Your account, usage records and cloud projects were deleted'))
+  setState('signedOut', L('Hesabınız, kullanım kayıtlarınız ve bulut projeleriniz silindi', 'Your account, usage records and cloud projects were deleted', '你的账号、使用记录和云端项目已删除'))
   return state
 }
 

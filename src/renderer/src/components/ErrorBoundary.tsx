@@ -31,7 +31,8 @@ function ErrorView({ error, title, onRetry, retryLabel }: { error: Error; title:
       <p>
         {L(
           'Hata günlüğe yazıldı. Sayfayı yeniden yükleyebilir ya da soldaki menüden başka bir sayfaya geçebilirsiniz.',
-          'The error was written to the log. Reload the page, or open another page from the menu on the left.'
+          'The error was written to the log. Reload the page, or open another page from the menu on the left.',
+          '错误已写入日志。请重新加载页面，或从左侧菜单打开其他页面。'
         )}
       </p>
       <code className="err-msg">{error.message || error.name}</code>
@@ -40,14 +41,14 @@ function ErrorView({ error, title, onRetry, retryLabel }: { error: Error; title:
           <Icon name="refresh" size={14} />
           {retryLabel}
         </button>
-        <button className="btn ghost" onClick={() => copyDetails(error)} title={L('Hata ayrıntısını panoya kopyalar', 'Copies the error details to the clipboard')}>
+        <button className="btn ghost" onClick={() => copyDetails(error)} title={L('Hata ayrıntısını panoya kopyalar', 'Copies the error details to the clipboard', '将错误详情复制到剪贴板')}>
           <Icon name="copy" size={14} />
-          {L('Ayrıntıyı kopyala', 'Copy details')}
+          {L('Ayrıntıyı kopyala', 'Copy details', '复制详情')}
         </button>
         {desktop && (
           <button className="btn ghost" onClick={() => void window.forge.diag.openLogs()}>
             <Icon name="folder" size={14} />
-            {L('Günlüğü aç', 'Open log')}
+            {L('Günlüğü aç', 'Open log', '打开日志')}
           </button>
         )}
       </div>
@@ -77,8 +78,8 @@ export class PageBoundary extends Component<{ resetKey: string; children: ReactN
     return (
       <ErrorView
         error={error}
-        title={L('Bu sayfa açılırken bir hata oldu', 'Something went wrong on this page')}
-        retryLabel={L('Sayfayı yeniden yükle', 'Reload the page')}
+        title={L('Bu sayfa açılırken bir hata oldu', 'Something went wrong on this page', '此页面出错了')}
+        retryLabel={L('Sayfayı yeniden yükle', 'Reload the page', '重新加载页面')}
         onRetry={() => this.setState({ error: null })}
       />
     )
@@ -104,8 +105,8 @@ export class RootBoundary extends Component<{ children: ReactNode }, State> {
       <div className="root-boundary">
         <ErrorView
           error={error}
-          title={L('AssetForge bir hatayla karşılaştı', 'AssetForge ran into an error')}
-          retryLabel={L('Uygulamayı yeniden yükle', 'Reload AssetForge')}
+          title={L('AssetForge bir hatayla karşılaştı', 'AssetForge ran into an error', '造物工坊遇到错误')}
+          retryLabel={L('Uygulamayı yeniden yükle', 'Reload AssetForge', '重新加载造物工坊')}
           onRetry={() => location.reload()}
         />
       </div>

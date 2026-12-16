@@ -38,7 +38,7 @@ export function listSystems(dir: string, characterId?: string): AnimSystem[] {
 
 export function getSystem(dir: string, id: string): AnimSystem {
   const s = (loadProject(dir).animSystems ?? []).find((x) => x.id === id)
-  if (!s) throw new Error(L(`Animasyon sistemi bulunamadı: ${id}`, `Animation system not found: ${id}`))
+  if (!s) throw new Error(L(`Animasyon sistemi bulunamadı: ${id}`, `Animation system not found: ${id}`, `未找到动画系统：${id}`))
   return s
 }
 
@@ -147,7 +147,7 @@ export function syncAssets(ctx: SysCtx, sysId: string): AnimSystem {
   let out: AnimSystem | null = null
   mutate(ctx, (p) => {
     const sys = (p.animSystems ?? []).find((x) => x.id === sysId)
-    if (!sys) throw new Error(L('Sistem bulunamadı', 'System not found'))
+    if (!sys) throw new Error(L('Sistem bulunamadı', 'System not found', '未找到系统'))
     const ch = p.assets.find((a) => a.id === sys.characterId)
     // önce id ata (spec'ler birbirine id ile bağlanır)
     for (const c of sys.clips) {
@@ -247,7 +247,7 @@ export interface ProduceOptions {
  * kilitlenen geçişler (başlangıç, duruş, pivot, aksiyon). Arka planda çalışır.
  */
 export function produceSystem(ctx: SysCtx, id: string, opts: ProduceOptions = {}): { clips: number; phases: number } {
-  if (producing.has(id)) throw new Error(L('Bu sistem zaten üretiliyor', 'This system is already being generated'))
+  if (producing.has(id)) throw new Error(L('Bu sistem zaten üretiliyor', 'This system is already being generated', '该系统正在生成中'))
   const sys = syncAssets(ctx, id)
   const states = new Map(systemStates(ctx.dir, sys).map((s) => [s.key, s]))
   const want = (c: AnimSystemClip) => (opts.keys?.length ? opts.keys.includes(c.key) : opts.force || states.get(c.key)?.status !== 'done')
@@ -276,7 +276,7 @@ export function produceSystem(ctx: SysCtx, id: string, opts: ProduceOptions = {}
         )
       }
     } catch (e) {
-      opts.log?.(L(`Üretim hatası: ${(e as Error).message}`, `Generation error: ${(e as Error).message}`))
+      opts.log?.(L(`Üretim hatası: ${(e as Error).message}`, `Generation error: ${(e as Error).message}`, `生成出错：${(e as Error).message}`))
     } finally {
       producing.delete(id)
       waitingKeys.delete(id)
@@ -309,7 +309,7 @@ export interface BuildManifest {
 export function buildManifest(dir: string, sysId: string): BuildManifest {
   const p = loadProject(dir)
   const sys = (p.animSystems ?? []).find((x) => x.id === sysId)
-  if (!sys) throw new Error(L('Sistem bulunamadı', 'System not found'))
+  if (!sys) throw new Error(L('Sistem bulunamadı', 'System not found', '未找到系统'))
   const t = p.bible.technical
   const root = t.ueContentRoot.replace(/\/$/, '')
   const ch = p.assets.find((a) => a.id === sys.characterId)
@@ -347,7 +347,8 @@ export function buildManifest(dir: string, sysId: string): BuildManifest {
 
 export async function buildSystemInUe(ctx: SysCtx, sysId: string): Promise<NonNullable<AnimSystem['lastBuild']>> {
   const man = buildManifest(ctx.dir, sysId)
-  if (!man.clips.length) throw new Error(L('Kurulacak üretilmiş klip yok. Önce “Hepsini üret”.', 'No generated clips to set up. Run “Generate all” first.'))
+  if (!man.clips.length)
+    throw new Error(L('Kurulacak üretilmiş klip yok. Önce “Hepsini üret”.', 'No generated clips to set up. Run “Generate all” first.', '没有可设置的已生成片段。请先运行“生成全部”。'))
   const b64 = Buffer.from(JSON.stringify(man), 'utf8').toString('base64')
   const script = `import base64, json\nSYSTEM = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_animsys.py'), 'utf8')
   const outDir = ensureDir(path.join(ctx.dir, 'export', 'AnimSystems'))
@@ -364,13 +365,14 @@ export async function buildSystemInUe(ctx: SysCtx, sysId: string): Promise<NonNu
       build.assets = res.assets
       build.ok = r.success && !res.errors.length
     } else {
-      build.errors.push(r.result || r.output.slice(-600) || L('Unreal’dan sonuç gelmedi', 'No result from Unreal'))
+      build.errors.push(r.result || r.output.slice(-600) || L('Unreal’dan sonuç gelmedi', 'No result from Unreal', 'Unreal 没有返回结果'))
     }
   } catch (e) {
     build.errors.push(
       L(
         `Unreal’a bağlanılamadı: ${(e as Error).message}. Betik kaydedildi; Unreal’da File → Execute Python Script ile çalıştırabilirsin: ${file}`,
-        `Could not connect to Unreal: ${(e as Error).message}. The script was saved; you can run it in Unreal with File → Execute Python Script: ${file}`
+        `Could not connect to Unreal: ${(e as Error).message}. The script was saved; you can run it in Unreal with File → Execute Python Script: ${file}`,
+        `无法连接到 Unreal：${(e as Error).message}。脚本已保存，你可以在 Unreal 中用 File → Execute Python Script 运行：${file}`
       )
     )
   }

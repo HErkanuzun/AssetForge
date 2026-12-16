@@ -101,15 +101,15 @@ export function fbm(noise: (x: number, y: number) => number, x: number, y: numbe
 export type TerrainStyle = 'hills' | 'mountains' | 'island' | 'coast' | 'archipelago' | 'basin' | 'plains' | 'valley' | 'canyon'
 
 export const TERRAIN_STYLES: Record<TerrainStyle, string> = {
-  hills: L('Tepeler', 'Hills'),
-  mountains: L('Dağlar', 'Mountains'),
-  island: L('Ada', 'Island'),
-  coast: L('Kıyı (bir yanı deniz)', 'Coast (sea on one side)'),
-  archipelago: L('Takımada', 'Archipelago'),
-  basin: L('Havza (ortada göl)', 'Basin (lake in the middle)'),
-  plains: L('Ova', 'Plains'),
-  valley: L('Vadi (ortadan geçen)', 'Valley (running through)'),
-  canyon: L('Kanyon ve plato', 'Canyon and plateau')
+  hills: L('Tepeler', 'Hills', '丘陵'),
+  mountains: L('Dağlar', 'Mountains', '山地'),
+  island: L('Ada', 'Island', '岛屿'),
+  coast: L('Kıyı (bir yanı deniz)', 'Coast (sea on one side)', '海岸（一侧临海）'),
+  archipelago: L('Takımada', 'Archipelago', '群岛'),
+  basin: L('Havza (ortada göl)', 'Basin (lake in the middle)', '盆地（中央有湖泊）'),
+  plains: L('Ova', 'Plains', '平原'),
+  valley: L('Vadi (ortadan geçen)', 'Valley (running through)', '河谷（贯穿全图）'),
+  canyon: L('Kanyon ve plato', 'Canyon and plateau', '峡谷和高原')
 }
 
 /** Biçimin denizi: haritanın bu oranı deniz olur (yoksa biçim denizsiz) */
@@ -1104,12 +1104,12 @@ export function layerWeights(
 export type PaintClass = 'water' | 'lowland' | 'hill' | 'mountain' | 'peak' | 'ignore'
 
 export const PAINT_CLASSES: Record<PaintClass, { label: string; height: number }> = {
-  water: { label: L('Su', 'Water'), height: 0.02 },
-  lowland: { label: L('Ova / düzlük', 'Lowland / plain'), height: 0.22 },
-  hill: { label: L('Tepe', 'Hills'), height: 0.42 },
-  mountain: { label: L('Dağ', 'Mountain'), height: 0.72 },
-  peak: { label: L('Zirve / kar', 'Peak / snow'), height: 0.95 },
-  ignore: { label: L('Yok say (yazı, çizgi)', 'Ignore (text, lines)'), height: -1 }
+  water: { label: L('Su', 'Water', '水域'), height: 0.02 },
+  lowland: { label: L('Ova / düzlük', 'Lowland / plain', '低地 / 平原'), height: 0.22 },
+  hill: { label: L('Tepe', 'Hills', '丘陵'), height: 0.42 },
+  mountain: { label: L('Dağ', 'Mountain', '山地'), height: 0.72 },
+  peak: { label: L('Zirve / kar', 'Peak / snow', '山峰 / 积雪'), height: 0.95 },
+  ignore: { label: L('Yok say (yazı, çizgi)', 'Ignore (text, lines)', '忽略（文字、线条）'), height: -1 }
 }
 
 /** Renk kümeleri (k-ortalama, sRGB); görsel 256 kenara küçültülmüş verilmeli */
@@ -1548,7 +1548,11 @@ export function analyzeMap(m: WorldMap, g: HeightGrid, water: Float32Array | nul
   if (!spawns.length)
     issues.push({
       level: 'error',
-      text: L('Başlangıç noktası yok: oyuncunun nerede başladığını “Başlangıç” noktasıyla işaretleyin.', 'No spawn point: mark where the player starts with a “Spawn” point.')
+      text: L(
+        'Başlangıç noktası yok: oyuncunun nerede başladığını “Başlangıç” noktasıyla işaretleyin.',
+        'No spawn point: mark where the player starts with a “Spawn” point.',
+        '没有出生点：请用“出生点”标出玩家的起点。'
+      )
     })
 
   // noktalar: su altında, uçurumda
@@ -1559,21 +1563,40 @@ export function analyzeMap(m: WorldMap, g: HeightGrid, water: Float32Array | nul
       issues.push({
         // deniz bölgesi olan gezegende batık ya da dip yeri olağandır
         level: m.planet?.sea ? 'info' : 'warn',
-        text: L(`“${p.name || POI_KINDS[p.kind].label}” ${wd.toFixed(1)} m su altında.`, `“${p.name || POI_KINDS[p.kind].label}” is ${wd.toFixed(1)} m under water.`),
+        text: L(
+          `“${p.name || POI_KINDS[p.kind].label}” ${wd.toFixed(1)} m su altında.`,
+          `“${p.name || POI_KINDS[p.kind].label}” is ${wd.toFixed(1)} m under water.`,
+          `“${p.name || POI_KINDS[p.kind].label}”位于水下 ${wd.toFixed(1)} m。`
+        ),
         at: p,
         ref: p.id
       })
     // mağara ağzı yamaçta, seyir noktası doruktadır: onlar dik olabilir (hikâye yeri iseler yolları aşağıda denetlenir)
     else if (!nav.walk[i] && p.kind !== 'dungeon' && p.kind !== 'vista')
-      issues.push({ level: 'warn', text: L(`“${p.name || POI_KINDS[p.kind].label}” çok dik bir yamaçta.`, `“${p.name || POI_KINDS[p.kind].label}” is on a very steep slope.`), at: p, ref: p.id })
+      issues.push({
+        level: 'warn',
+        text: L(
+          `“${p.name || POI_KINDS[p.kind].label}” çok dik bir yamaçta.`,
+          `“${p.name || POI_KINDS[p.kind].label}” is on a very steep slope.`,
+          `“${p.name || POI_KINDS[p.kind].label}”位于非常陡峭的斜坡上。`
+        ),
+        at: p,
+        ref: p.id
+      })
     if (p.kind === 'breaking' && !p.unlocks)
-      issues.push({ level: 'warn', text: L(`Kırılma noktası “${p.name || '?'}” hiçbir aşamayı açmıyor.`, `Breaking point “${p.name || '?'}” opens no stage.`), at: p, ref: p.id })
+      issues.push({
+        level: 'warn',
+        text: L(`Kırılma noktası “${p.name || '?'}” hiçbir aşamayı açmıyor.`, `Breaking point “${p.name || '?'}” opens no stage.`, `转折点“${p.name || '?'}”没有解锁任何阶段。`),
+        at: p,
+        ref: p.id
+      })
     if (p.kind === 'breaking' && p.unlocks && stageIndex(m, p.unlocks) <= stageIndex(m, p.stage))
       issues.push({
         level: 'warn',
         text: L(
           `Kırılma noktası “${p.name || '?'}” kendi aşamasını ya da öncekini açıyor; sonraki bir aşamayı seçin.`,
-          `Breaking point “${p.name || '?'}” opens its own or an earlier stage; pick a later one.`
+          `Breaking point “${p.name || '?'}” opens its own or an earlier stage; pick a later one.`,
+          `转折点“${p.name || '?'}”解锁的是它自己或更早的阶段；请选择更靠后的阶段。`
         ),
         at: p,
         ref: p.id
@@ -1587,7 +1610,8 @@ export function analyzeMap(m: WorldMap, g: HeightGrid, water: Float32Array | nul
         level: 'warn',
         text: L(
           `“${m.stages[s].name}” aşamasına geçiren kırılma noktası yok: bu aşamada açılan alanlar hiç açılmaz.`,
-          `No breaking point leads to “${m.stages[s].name}”: areas opening at that stage never open.`
+          `No breaking point leads to “${m.stages[s].name}”: areas opening at that stage never open.`,
+          `没有转折点通向“${m.stages[s].name}”：在该阶段开放的区域永远不会开放。`
         )
       })
 
@@ -1608,15 +1632,16 @@ export function analyzeMap(m: WorldMap, g: HeightGrid, water: Float32Array | nul
         const acc = accessAt(m, p, s, 0)
         const why =
           acc.reason === 'story' && acc.zone
-            ? L(`“${acc.zone.name || 'alan'}” bu aşamada kilitli`, `“${acc.zone.name || 'area'}” is locked at this stage`)
+            ? L(`“${acc.zone.name || 'alan'}” bu aşamada kilitli`, `“${acc.zone.name || 'area'}” is locked at this stage`, `“${acc.zone.name || '区域'}”在此阶段处于锁定状态`)
             : acc.reason === 'blocked' && acc.zone
-              ? L(`“${acc.zone.name || 'alan'}” geçilmez`, `“${acc.zone.name || 'area'}” is impassable`)
-              : L('yol yok: dik yamaç, derin su ya da kilitli alanlar kesiyor', 'no way through: steep slopes, deep water or locked areas cut it off')
+              ? L(`“${acc.zone.name || 'alan'}” geçilmez`, `“${acc.zone.name || 'area'}” is impassable`, `“${acc.zone.name || '区域'}”无法通行`)
+              : L('yol yok: dik yamaç, derin su ya da kilitli alanlar kesiyor', 'no way through: steep slopes, deep water or locked areas cut it off', '无路可通：陡坡、深水或锁定区域阻挡了去路。')
         issues.push({
           level: 'error',
           text: L(
             `“${p.name || POI_KINDS[p.kind].label}” (${m.stages[s]?.name}) başlangıçtan ulaşılamıyor: ${why}.`,
-            `“${p.name || POI_KINDS[p.kind].label}” (${m.stages[s]?.name}) can’t be reached from the start: ${why}.`
+            `“${p.name || POI_KINDS[p.kind].label}” (${m.stages[s]?.name}) can’t be reached from the start: ${why}.`,
+            `“${p.name || POI_KINDS[p.kind].label}”（${m.stages[s]?.name}）从起点无法到达：${why}。`
           ),
           at: p,
           ref: p.id
@@ -1652,7 +1677,8 @@ export function analyzeMap(m: WorldMap, g: HeightGrid, water: Float32Array | nul
           level: 'warn',
           text: L(
             `“${z.name || 'Alan'}” son aşamada bile ulaşılamıyor (${m.stages[s]?.name} aşamasında açılıyor).`,
-            `“${z.name || 'Area'}” can’t be reached even at the last stage (opens at ${m.stages[s]?.name}).`
+            `“${z.name || 'Area'}” can’t be reached even at the last stage (opens at ${m.stages[s]?.name}).`,
+            `即使到最后一个阶段（在“${m.stages[s]?.name}”开放）也无法到达“${z.name || '区域'}”。`
           ),
           ref: z.id,
           at: z.points[0]
@@ -1672,7 +1698,8 @@ export function analyzeMap(m: WorldMap, g: HeightGrid, water: Float32Array | nul
           level: 'info',
           text: L(
             `“${b.name}” daha sonra açılıyor ama seviyesi (${b.minLevel}) “${a.name}” alanından (${a.minLevel}) düşük.`,
-            `“${b.name}” opens later but its level (${b.minLevel}) is below “${a.name}” (${a.minLevel}).`
+            `“${b.name}” opens later but its level (${b.minLevel}) is below “${a.name}” (${a.minLevel}).`,
+            `“${b.name}”开放得更晚，但等级（${b.minLevel}）低于“${a.name}”（${a.minLevel}）。`
           ),
           ref: b.id,
           at: b.points[0]
@@ -1688,7 +1715,8 @@ export function analyzeMap(m: WorldMap, g: HeightGrid, water: Float32Array | nul
           level: 'warn',
           text: L(
             `“${a.name}” (Sv ${a.minLevel}) ile “${b.name}” (Sv ${b.minLevel}) yan yana: oyuncu fark etmeden güçlü düşmanlara girebilir; arada geçiş alanı ya da uyarı koyun.`,
-            `“${a.name}” (Lv ${a.minLevel}) and “${b.name}” (Lv ${b.minLevel}) touch: the player can wander into strong enemies unnoticed; add a buffer area or a warning.`
+            `“${a.name}” (Lv ${a.minLevel}) and “${b.name}” (Lv ${b.minLevel}) touch: the player can wander into strong enemies unnoticed; add a buffer area or a warning.`,
+            `“${a.name}”（Lv ${a.minLevel}）与“${b.name}”（Lv ${b.minLevel}）相邻：玩家可能在不知不觉中走入强敌区域；请添加缓冲区域或警告。`
           ),
           ref: b.id,
           at: b.points[0]
@@ -1714,7 +1742,8 @@ export function analyzeMap(m: WorldMap, g: HeightGrid, water: Float32Array | nul
           level: 'info',
           text: L(
             `“${z.name}” Sv ${z.minLevel}–${z.maxLevel || '?'} ama “${ctx.regionName?.(main) ?? ''}” bölgesindeki düşmanlar: ${[...new Set(out)].sort((a, b) => a - b).join(', ')}.`,
-            `“${z.name}” is Lv ${z.minLevel}–${z.maxLevel || '?'} but enemies in “${ctx.regionName?.(main) ?? ''}” are level ${[...new Set(out)].sort((a, b) => a - b).join(', ')}.`
+            `“${z.name}” is Lv ${z.minLevel}–${z.maxLevel || '?'} but enemies in “${ctx.regionName?.(main) ?? ''}” are level ${[...new Set(out)].sort((a, b) => a - b).join(', ')}.`,
+            `“${z.name}”的等级范围为 ${z.minLevel}–${z.maxLevel || '?'}，但“${ctx.regionName?.(main) ?? ''}”中的敌人为 ${[...new Set(out)].sort((a, b) => a - b).join(', ')} 级。`
           ),
           ref: z.id,
           at: z.points[0]
@@ -1731,7 +1760,11 @@ export function analyzeMap(m: WorldMap, g: HeightGrid, water: Float32Array | nul
     if (ratio > 0.2 && ratio < 1)
       issues.push({
         level: 'info',
-        text: L(`Haritanın %${Math.round(ratio * 100)} kadarı bir bölgeye boyanmamış (çimen sayılır).`, `About ${Math.round(ratio * 100)}% of the map isn’t painted to a region (counted as grass).`)
+        text: L(
+          `Haritanın %${Math.round(ratio * 100)} kadarı bir bölgeye boyanmamış (çimen sayılır).`,
+          `About ${Math.round(ratio * 100)}% of the map isn’t painted to a region (counted as grass).`,
+          `地图约有 ${Math.round(ratio * 100)}% 未绘制到任何区域（按草地处理）。`
+        )
       })
     void ps
   }
@@ -1743,7 +1776,8 @@ export function analyzeMap(m: WorldMap, g: HeightGrid, water: Float32Array | nul
         level: 'info',
         text: L(
           `${m.stages[s].name}: hikâye yolu ${(stageLengthM[s] / 1000).toFixed(2)} km, koşarak ≈ ${min < 1 ? '<1' : Math.round(min)} dk.`,
-          `${m.stages[s].name}: story route ${(stageLengthM[s] / 1000).toFixed(2)} km, ≈ ${min < 1 ? '<1' : Math.round(min)} min running.`
+          `${m.stages[s].name}: story route ${(stageLengthM[s] / 1000).toFixed(2)} km, ≈ ${min < 1 ? '<1' : Math.round(min)} min running.`,
+          `${m.stages[s].name}：故事路线 ${(stageLengthM[s] / 1000).toFixed(2)} km，奔跑 ≈ ${min < 1 ? '<1' : Math.round(min)} 分钟。`
         )
       })
     }

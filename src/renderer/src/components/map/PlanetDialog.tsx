@@ -39,7 +39,7 @@ const draw = (c: HTMLCanvasElement | null, p: PlanetPreview) => {
   c.height = p.size
   c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(p.px.buffer as ArrayBuffer, p.px.byteOffset, p.px.length), p.size, p.size), 0, 0)
 }
-const pct = (v: number) => L(`%${Math.round(v * 100)}`, `${Math.round(v * 100)}%`)
+const pct = (v: number) => L(`%${Math.round(v * 100)}`, `${Math.round(v * 100)}%`, `${Math.round(v * 100)}%`)
 const randomSeed = () => 1 + Math.floor(Math.random() * 99999)
 
 /** Tür kartlarının resimleri oturum boyunca saklanır */
@@ -106,7 +106,7 @@ function ClimatePad({ biomes, onMove }: { biomes: PlanetBiome[]; onMove: (i: num
   }
   return (
     <div className="planet-climate">
-      <span className="planet-axis top">{L('nemli', 'wet')}</span>
+      <span className="planet-axis top">{L('nemli', 'wet', '湿润')}</span>
       <div className="planet-pad" onPointerMove={move} onPointerUp={() => (drag.current = -1)} onPointerCancel={() => (drag.current = -1)}>
         <canvas ref={canvas} />
         {biomes.map((b, i) => (
@@ -125,9 +125,9 @@ function ClimatePad({ biomes, onMove }: { biomes: PlanetBiome[]; onMove: (i: num
         ))}
       </div>
       <span className="planet-axis">
-        <i>{L('soğuk', 'cold')}</i>
-        <i>{L('kuru', 'dry')}</i>
-        <i>{L('sıcak', 'hot')}</i>
+        <i>{L('soğuk', 'cold', '寒冷')}</i>
+        <i>{L('kuru', 'dry', '干燥')}</i>
+        <i>{L('sıcak', 'hot', '炎热')}</i>
       </span>
     </div>
   )
@@ -211,19 +211,20 @@ export function PlanetDialog(props: { open: boolean; onClose: () => void; from?:
       onClose={props.onClose}
       size="xl"
       icon={<Icon name="globe" size={18} />}
-      title={L('Gezegen üret', 'Generate a planet')}
+      title={L('Gezegen üret', 'Generate a planet', '生成行星')}
       sub={L(
         'Bir tür seçin, önizlemeye bakarak iklimi ayarlayın. Dünya yeni bir harita olur; biyomları Evren’e bölge olarak eklenir.',
-        'Pick a type and tune the climate while watching the preview. The world becomes a new map; its biomes are added to World as regions.'
+        'Pick a type and tune the climate while watching the preview. The world becomes a new map; its biomes are added to World as regions.',
+        '选择一种类型，边看预览边调整气候。生成时会创建一张新地图，并把生物群系作为区域加入“世界”。'
       )}
       footer={
         <>
           {err && <span className="error-text planet-err">{err}</span>}
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
           <button className="btn primary" disabled={busy} onClick={() => void create()}>
-            <Icon name="globe" size={14} /> {busy ? L('Dünya kuruluyor…', 'Building the world…') : L('Yeni harita olarak oluştur', 'Create as a new map')}
+            <Icon name="globe" size={14} /> {busy ? L('Dünya kuruluyor…', 'Building the world…', '正在生成世界…') : L('Yeni harita olarak oluştur', 'Create as a new map', '创建为新地图')}
           </button>
         </>
       }
@@ -250,27 +251,31 @@ export function PlanetDialog(props: { open: boolean; onClose: () => void; from?:
                 <i key={i} className="planet-dot" title={p.name} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, background: POI_KINDS[p.kind].color }} />
               ))}
             {r.sun === 'fixed' && (
-              <i className="planet-sun" style={{ left: `${r.sunX * 100}%`, top: `${r.sunY * 100}%` }} title={L('Sabit güneşin altı: en sıcak yer', 'Under the fixed sun: the hottest place')} />
+              <i
+                className="planet-sun"
+                style={{ left: `${r.sunX * 100}%`, top: `${r.sunY * 100}%` }}
+                title={L('Sabit güneşin altı: en sıcak yer', 'Under the fixed sun: the hottest place', '固定太阳正下方：最热的地方')}
+              />
             )}
           </div>
           {s && preview && (
             <p className="muted small planet-facts">
               {[
                 `${Math.round(s.areaKm2)} km²`,
-                `${pct(s.land)} ${L('kara', 'land')}`,
-                L(`zirve ${s.peakM} m`, `peak ${s.peakM} m`),
-                L(`${preview.result.rivers.length} nehir`, `${preview.result.rivers.length} rivers`),
-                L(`${preview.result.lakes.length} göl`, `${preview.result.lakes.length} lakes`),
-                L(`${preview.result.caves.length} mağara`, `${preview.result.caves.length} caves`)
+                `${pct(s.land)} ${L('kara', 'land', '陆地')}`,
+                L(`zirve ${s.peakM} m`, `peak ${s.peakM} m`, `最高峰 ${s.peakM} m`),
+                L(`${preview.result.rivers.length} nehir`, `${preview.result.rivers.length} rivers`, `${preview.result.rivers.length} 条河流`),
+                L(`${preview.result.lakes.length} göl`, `${preview.result.lakes.length} lakes`, `${preview.result.lakes.length} 个湖泊`),
+                L(`${preview.result.caves.length} mağara`, `${preview.result.caves.length} caves`, `${preview.result.caves.length} 个洞穴`)
               ].join(' · ')}
             </p>
           )}
-          {r.sun === 'fixed' && <p className="muted small">{L('Güneşi taşımak için önizlemeye tıklayın.', 'Click the preview to move the sun.')}</p>}
+          {r.sun === 'fixed' && <p className="muted small">{L('Güneşi taşımak için önizlemeye tıklayın.', 'Click the preview to move the sun.', '点击预览即可移动太阳。')}</p>}
         </div>
 
         <div className="planet-right">
           <div className="grid2">
-            <Field label={L('Adı', 'Name')}>
+            <Field label={L('Adı', 'Name', '名称')}>
               <TextInput
                 value={r.name}
                 onChange={(v) => {
@@ -279,61 +284,61 @@ export function PlanetDialog(props: { open: boolean; onClose: () => void; from?:
                 }}
               />
             </Field>
-            <Field label={L('Tohum', 'Seed')}>
+            <Field label={L('Tohum', 'Seed', '种子')}>
               <div className="map-inline">
                 <input className="input" type="number" value={r.seed} onChange={(e) => set({ seed: Math.max(0, Math.round(Number(e.target.value)) || 0) })} />
-                <button className="btn ghost small" onClick={() => set({ seed: randomSeed() })} title={L('Aynı türden başka bir dünya', 'Another world of the same type')}>
+                <button className="btn ghost small" onClick={() => set({ seed: randomSeed() })} title={L('Aynı türden başka bir dünya', 'Another world of the same type', '同类型的另一个世界')}>
                   <Icon name="refresh" size={13} />
                 </button>
               </div>
             </Field>
-            <Field label={L('Kenar uzunluğu', 'Edge length')}>
+            <Field label={L('Kenar uzunluğu', 'Edge length', '边长')}>
               <Select
                 value={String(r.sizeM)}
                 onChange={(v) => setSize(Number(v))}
                 options={[...new Set([...SIZES, r.sizeM])].sort((a, b) => a - b).map((n) => ({ value: String(n), label: `${n / 1000} km · ${Math.round((n / 1000) ** 2)} km²` }))}
               />
             </Field>
-            <Field label={L('Çözünürlük', 'Resolution')}>
+            <Field label={L('Çözünürlük', 'Resolution', '分辨率')}>
               <Select value={String(res)} onChange={(v) => setRes(Number(v))} options={MAP_RESOLUTIONS.map((n) => ({ value: String(n), label: `${n}² · ${(r.sizeM / (n - 1)).toFixed(1)} m/px` }))} />
             </Field>
-            <Field label={L('Güneş', 'Sun')}>
+            <Field label={L('Güneş', 'Sun', '太阳')}>
               <Select
                 value={r.sun}
                 onChange={(v) => set({ sun: v as PlanetRecipe['sun'], dayMin: v === 'fixed' ? 0 : PLANET_TYPES[r.type].dayMin || 40 })}
                 options={[
-                  { value: 'turning', label: L('Doğup batar (kuzey soğuk)', 'Rises and sets (north is cold)') },
-                  { value: 'fixed', label: L('Hep aynı yerde durur', 'Always in the same place') }
+                  { value: 'turning', label: L('Doğup batar (kuzey soğuk)', 'Rises and sets (north is cold)', '东升西落（北面寒冷）') },
+                  { value: 'fixed', label: L('Hep aynı yerde durur', 'Always in the same place', '始终位于同一位置') }
                 ]}
               />
             </Field>
-            <Field label={L('En yüksek dağ (m)', 'Highest mountain (m)')}>
+            <Field label={L('En yüksek dağ (m)', 'Highest mountain (m)', '最高山峰（米）')}>
               <input className="input" type="number" min={40} max={4000} step={10} value={r.peakM} onChange={(e) => set({ peakM: Math.min(4000, Math.max(40, Number(e.target.value) || 40)) })} />
             </Field>
           </div>
           <div className="planet-sliders">
             <label className="map-range">
-              <span>{L('Deniz', 'Sea')}</span>
+              <span>{L('Deniz', 'Sea', '海洋')}</span>
               <input type="range" min={0} max={0.9} step={0.02} value={r.water} onChange={(e) => set({ water: Number(e.target.value), ...(r.depthM ? {} : { depthM: 80 }) })} />
               <b>{pct(r.water)}</b>
             </label>
             <label className="map-range">
-              <span>{L('Sıcaklık', 'Warmth')}</span>
+              <span>{L('Sıcaklık', 'Warmth', '温暖度')}</span>
               <input type="range" min={-1} max={1} step={0.05} value={r.warmth} onChange={(e) => set({ warmth: Number(e.target.value) })} />
               <b>{r.warmth > 0 ? `+${r.warmth}` : r.warmth}</b>
             </label>
-            <label className="map-range" title={L('Yağmur vadileri oyar', 'Rain carves the valleys')}>
-              <span>{L('Erozyon', 'Erosion')}</span>
+            <label className="map-range" title={L('Yağmur vadileri oyar', 'Rain carves the valleys', '雨水会冲刷出山谷')}>
+              <span>{L('Erozyon', 'Erosion', '侵蚀')}</span>
               <input type="range" min={0} max={1} step={0.05} value={r.erosion} onChange={(e) => set({ erosion: Number(e.target.value) })} />
               <b>{r.erosion}</b>
             </label>
             <label className="map-range">
-              <span>{L('Nehir ve göl', 'Rivers and lakes')}</span>
+              <span>{L('Nehir ve göl', 'Rivers and lakes', '河流和湖泊')}</span>
               <input type="range" min={0} max={16} step={1} value={r.rivers} onChange={(e) => set({ rivers: Number(e.target.value) })} />
               <b>{r.rivers}</b>
             </label>
             <label className="map-range">
-              <span>{L('Mağara', 'Caves')}</span>
+              <span>{L('Mağara', 'Caves', '洞穴')}</span>
               <input type="range" min={0} max={40} step={1} value={r.caves} onChange={(e) => set({ caves: Number(e.target.value) })} />
               <b>{r.caves}</b>
             </label>
@@ -347,9 +352,20 @@ export function PlanetDialog(props: { open: boolean; onClose: () => void; from?:
                   <span className="map-dot" style={{ background: css(biomeColor(b)) }}>
                     {i + 1}
                   </span>
-                  <input className="input" value={b.name} aria-label={L('Biyom adı', 'Biome name')} title={PLANET_FORMS[b.form].help} onChange={(e) => setBiome(i, { name: e.target.value })} />
+                  <input
+                    className="input"
+                    value={b.name}
+                    aria-label={L('Biyom adı', 'Biome name', '生物群系名称')}
+                    title={PLANET_FORMS[b.form].help}
+                    onChange={(e) => setBiome(i, { name: e.target.value })}
+                  />
                   <span className="muted small">{s && total ? pct((s.biomesKm2[i] ?? 0) / total) : ''}</span>
-                  <button className="btn ghost small" disabled={r.biomes.length < 2} title={L('Çıkar', 'Remove')} onClick={() => setR((x) => ({ ...x, biomes: x.biomes.filter((_, k) => k !== i) }))}>
+                  <button
+                    className="btn ghost small"
+                    disabled={r.biomes.length < 2}
+                    title={L('Çıkar', 'Remove', '移除')}
+                    onClick={() => setR((x) => ({ ...x, biomes: x.biomes.filter((_, k) => k !== i) }))}
+                  >
                     <Icon name="x" size={12} />
                   </button>
                 </div>
@@ -358,7 +374,7 @@ export function PlanetDialog(props: { open: boolean; onClose: () => void; from?:
                 <Select
                   value=""
                   onChange={(v) => v && setR((x) => ({ ...x, biomes: [...x.biomes, { form: v as PlanetForm, name: PLANET_FORMS[v as PlanetForm].label, temp: 0.5, wet: 0.5 }] }))}
-                  options={[{ value: '', label: L('+ Biyom ekle', '+ Add biome') }, ...free.map((f) => ({ value: f, label: PLANET_FORMS[f].label }))]}
+                  options={[{ value: '', label: L('+ Biyom ekle', '+ Add biome', '+ 添加生物群系') }, ...free.map((f) => ({ value: f, label: PLANET_FORMS[f].label }))]}
                 />
               )}
             </div>
@@ -366,35 +382,36 @@ export function PlanetDialog(props: { open: boolean; onClose: () => void; from?:
           <p className="muted small">
             {L(
               'Noktaları sürükleyerek biyomun nerede çıkacağını seçin: sağ sıcak, yukarı nemli. Birinci biyom başlangıç bölgesidir.',
-              'Drag the dots to choose where a biome appears: right is hot, up is wet. The first biome is the starting area.'
+              'Drag the dots to choose where a biome appears: right is hot, up is wet. The first biome is the starting area.',
+              '拖动圆点来选择生物群系出现的位置：越靠右越热，越靠上越湿润。第一个生物群系是起始区域。'
             )}
           </p>
 
           <div className="grid2">
             {r.water > 0 && (
-              <Field label={L('Deniz tabanı', 'Sea floor')}>
+              <Field label={L('Deniz tabanı', 'Sea floor', '海床')}>
                 <Select
                   value={r.sea?.form ?? ''}
                   onChange={(v) => set({ sea: v ? { form: v as PlanetForm, name: PLANET_FORMS[v as PlanetForm].label } : undefined })}
-                  options={[{ value: '', label: L('Sade', 'Plain') }, ...seas.map((f) => ({ value: f, label: PLANET_FORMS[f].label }))]}
+                  options={[{ value: '', label: L('Sade', 'Plain', '平原') }, ...seas.map((f) => ({ value: f, label: PLANET_FORMS[f].label }))]}
                 />
               </Field>
             )}
             {(r.water > 0 || r.rivers > 0) && (
-              <Field label={L('Denizi ne dolduruyor?', 'What fills the sea?')}>
+              <Field label={L('Denizi ne dolduruyor?', 'What fills the sea?', '海洋由什么构成？')}>
                 <Select value={r.liquid ?? 'water'} onChange={(v) => set({ liquid: v as PlanetLiquid })} options={PLANET_LIQUID_ORDER.map((k) => ({ value: k, label: PLANET_LIQUIDS[k].label }))} />
               </Field>
             )}
-            <Field label={L('Yer çekimi (Dünya = 1)', 'Gravity (Earth = 1)')}>
+            <Field label={L('Yer çekimi (Dünya = 1)', 'Gravity (Earth = 1)', '重力（地球 = 1）')}>
               <input className="input" type="number" min={0.01} max={10} step={0.1} value={r.gravity} onChange={(e) => set({ gravity: Math.min(10, Math.max(0.01, Number(e.target.value) || 1)) })} />
             </Field>
             {r.sun === 'turning' && (
-              <Field label={L('Bir gün (oyunda dakika)', 'One day (minutes of play)')}>
+              <Field label={L('Bir gün (oyunda dakika)', 'One day (minutes of play)', '一天（游戏内分钟）')}>
                 <input className="input" type="number" min={1} value={r.dayMin} onChange={(e) => set({ dayMin: Math.max(1, Number(e.target.value) || 1) })} />
               </Field>
             )}
-            <Field label={L('Tehlikesi', 'Its danger')}>
-              <TextInput value={r.hazard} onChange={(v) => set({ hazard: v })} placeholder={L('ör. radyasyon fırtınaları', 'e.g. radiation storms')} />
+            <Field label={L('Tehlikesi', 'Its danger', '危险')}>
+              <TextInput value={r.hazard} onChange={(v) => set({ hazard: v })} placeholder={L('ör. radyasyon fırtınaları', 'e.g. radiation storms', '例如：辐射风暴')} />
             </Field>
           </div>
         </div>

@@ -144,29 +144,30 @@ export function judgeAudio(name: string, m: AudioMetrics, t: AudioTargets = {}):
     issues.push(
       L(
         `${name}: kırpılma / distorsiyon var (örneklerin %${Math.round(m.clipped * 1000) / 10}'i tam ölçekte)`,
-        `${name}: clipping / distortion (${Math.round(m.clipped * 1000) / 10}% of samples at full scale)`
+        `${name}: clipping / distortion (${Math.round(m.clipped * 1000) / 10}% of samples at full scale)`,
+        `${name}: 削波或失真（${Math.round(m.clipped * 1000) / 10}% 的样本达到满幅）`
       )
     )
     fixes.push('clean, undistorted sound without clipping')
   } else if (m.clipped > 0.0005) {
     score -= 1
-    issues.push(L(`${name}: hafif kırpılma`, `${name}: slight clipping`))
+    issues.push(L(`${name}: hafif kırpılma`, `${name}: slight clipping`, `${name}: 轻微削波`))
   }
   if (m.rmsDb < -38) {
     score -= 2
-    issues.push(L(`${name}: çok kısık (ortalama ${m.rmsDb} dBFS)`, `${name}: too quiet (average ${m.rmsDb} dBFS)`))
+    issues.push(L(`${name}: çok kısık (ortalama ${m.rmsDb} dBFS)`, `${name}: too quiet (average ${m.rmsDb} dBFS)`, `${name}: 音量过低（平均 ${m.rmsDb} dBFS）`))
     fixes.push('louder and more present, close-miked')
   }
   if (m.leadingSilence > 0.4) {
     score -= 1
-    issues.push(L(`${name}: başında ${m.leadingSilence} sn sessizlik var`, `${name}: ${m.leadingSilence} s of silence at the start`))
+    issues.push(L(`${name}: başında ${m.leadingSilence} sn sessizlik var`, `${name}: ${m.leadingSilence} s of silence at the start`, `${name}: 开头有 ${m.leadingSilence} 秒静音`))
     fixes.push('the sound starts immediately')
   }
   if (t.seconds && t.seconds > 0) {
     const diff = Math.abs(m.seconds - t.seconds)
     if (diff > Math.max(0.6, t.seconds * 0.3)) {
       score -= 2
-      issues.push(L(`${name}: süre ${m.seconds} sn, istenen ${t.seconds} sn`, `${name}: duration ${m.seconds} s, requested ${t.seconds} s`))
+      issues.push(L(`${name}: süre ${m.seconds} sn, istenen ${t.seconds} sn`, `${name}: duration ${m.seconds} s, requested ${t.seconds} s`, `${name}: 时长 ${m.seconds} 秒，要求 ${t.seconds} 秒`))
     }
   }
   if (t.loop) {
@@ -177,7 +178,7 @@ export function judgeAudio(name: string, m: AudioMetrics, t: AudioTargets = {}):
     }
     if (m.leadingSilence > 0.15 || m.trailingSilence > 0.3) {
       score -= 1
-      issues.push(L(`${name}: döngü sesinde baş/son boşluğu var`, `${name}: the loop has a gap at the start/end`))
+      issues.push(L(`${name}: döngü sesinde baş/son boşluğu var`, `${name}: the loop has a gap at the start/end`, `${name}: 循环的开头或结尾存在间隙`))
       fixes.push('continuous sound with no gaps')
     }
   }

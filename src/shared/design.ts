@@ -4,21 +4,25 @@ import type { DesignGraph, DesignNodeType, GameDesign, Project, UiScreen } from 
 import { L } from './i18n'
 
 export const NODE_TYPES: { value: DesignNodeType; label: string; color: string }[] = [
-  { value: 'action', label: L('Eylem', 'Action'), color: '#3b82f6' },
-  { value: 'challenge', label: L('Zorluk', 'Challenge'), color: '#ef4444' },
-  { value: 'reward', label: L('Ödül', 'Reward'), color: '#eab308' },
-  { value: 'progress', label: L('İlerleme', 'Progress'), color: '#22c55e' },
-  { value: 'decision', label: L('Karar', 'Decision'), color: '#a855f7' },
-  { value: 'story', label: L('Hikâye', 'Story'), color: '#ec4899' },
-  { value: 'state', label: L('Durum', 'State'), color: '#64748b' }
+  { value: 'action', label: L('Eylem', 'Action', '行动'), color: '#3b82f6' },
+  { value: 'challenge', label: L('Zorluk', 'Challenge', '挑战'), color: '#ef4444' },
+  { value: 'reward', label: L('Ödül', 'Reward', '奖励'), color: '#eab308' },
+  { value: 'progress', label: L('İlerleme', 'Progress', '进展'), color: '#22c55e' },
+  { value: 'decision', label: L('Karar', 'Decision', '决策'), color: '#a855f7' },
+  { value: 'story', label: L('Hikâye', 'Story', '故事'), color: '#ec4899' },
+  { value: 'state', label: L('Durum', 'State', '状态'), color: '#64748b' }
 ]
 
 export const SCOPES: { value: DesignGraph['scope']; label: string; hint: string }[] = [
-  { value: 'core', label: L('Çekirdek döngü', 'Core loop'), hint: L('saniyeler: oyuncunun sürekli tekrarladığı eylem', 'seconds: the action the player repeats constantly') },
-  { value: 'session', label: L('Oturum döngüsü', 'Session loop'), hint: L('dakikalar: görev / maç / bölüm', 'minutes: mission / match / level') },
-  { value: 'meta', label: L('Meta döngü', 'Meta loop'), hint: L('günler: gelişim, koleksiyon, ekonomi', 'days: progression, collection, economy') },
-  { value: 'story', label: L('Hikâye döngüsü', 'Story loop'), hint: L('anlatının tekrar eden ritmi', 'the recurring rhythm of the narrative') },
-  { value: 'other', label: L('Serbest akış', 'Free flow'), hint: L('herhangi bir akış şeması', 'any flowchart') }
+  {
+    value: 'core',
+    label: L('Çekirdek döngü', 'Core loop', '核心循环'),
+    hint: L('saniyeler: oyuncunun sürekli tekrarladığı eylem', 'seconds: the action the player repeats constantly', '秒级：玩家不断重复的动作')
+  },
+  { value: 'session', label: L('Oturum döngüsü', 'Session loop', '单局循环'), hint: L('dakikalar: görev / maç / bölüm', 'minutes: mission / match / level', '分钟级：任务 / 对局 / 关卡') },
+  { value: 'meta', label: L('Meta döngü', 'Meta loop', '长期循环'), hint: L('günler: gelişim, koleksiyon, ekonomi', 'days: progression, collection, economy', '天级：成长、收集、经济') },
+  { value: 'story', label: L('Hikâye döngüsü', 'Story loop', '故事循环'), hint: L('anlatının tekrar eden ritmi', 'the recurring rhythm of the narrative', '叙事反复出现的节奏') },
+  { value: 'other', label: L('Serbest akış', 'Free flow', '自由流程'), hint: L('herhangi bir akış şeması', 'any flowchart', '任意流程图') }
 ]
 
 export function newId(prefix: string): string {
@@ -97,13 +101,13 @@ export function designContext(d?: GameDesign): string {
 }
 
 const WIDGET_TR: Record<string, string> = {
-  text: L('Metin', 'Text'),
-  button: L('Düğme', 'Button'),
-  image: L('Görsel', 'Image'),
-  bar: L('Çubuk', 'Bar'),
-  list: L('Liste', 'List'),
-  icon: L('İkon', 'Icon'),
-  input: L('Giriş', 'Input'),
+  text: L('Metin', 'Text', '文本'),
+  button: L('Düğme', 'Button', '按钮'),
+  image: L('Görsel', 'Image', '图像'),
+  bar: L('Çubuk', 'Bar', '进度条'),
+  list: L('Liste', 'List', '列表'),
+  icon: L('İkon', 'Icon', '图标'),
+  input: L('Giriş', 'Input', '输入框'),
   panel: 'Panel'
 }
 
@@ -112,9 +116,9 @@ export function designMarkdown(p: Project): string {
   const d = normalizeDesign(p.design)
   const b = p.bible
   const out: string[] = [`# ${b.projectName || p.name} — Oyun Tasarım Dokümanı`, '']
-  if (b.genre) out.push(L(`**Tür:** ${b.genre}  `, `**Genre:** ${b.genre}  `))
+  if (b.genre) out.push(L(`**Tür:** ${b.genre}  `, `**Genre:** ${b.genre}  `, `**类型：** ${b.genre}  `))
   if (d.audience) out.push(`**Hedef kitle:** ${d.audience}  `)
-  if (b.setting) out.push(L(`**Mekân / dönem:** ${b.setting}`, `**Setting / era:** ${b.setting}`))
+  if (b.setting) out.push(L(`**Mekân / dönem:** ${b.setting}`, `**Setting / era:** ${b.setting}`, `**背景设定 / 时代：** ${b.setting}`))
   out.push('')
   if (d.pitch) out.push('## Tek cümlede', '', d.pitch, '')
   if (d.fantasy) out.push('## Oyuncu fantezisi', '', d.fantasy, '')
@@ -157,7 +161,7 @@ export function designMarkdown(p: Project): string {
       if (s.when) out.push(`**Ne zaman:** ${s.when}`, '')
       if (s.widgets.length) out.push(...s.widgets.map((w) => `- ${WIDGET_TR[w.type] ?? w.type}: ${w.label}${w.binding ? ` ← \`${w.binding}\`` : ''}`), '')
       const nx = s.next.map((n) => byId.get(n)).filter(Boolean)
-      if (nx.length) out.push(L(`**Geçişler:** ${nx.join(', ')}`, `**Transitions:** ${nx.join(', ')}`), '')
+      if (nx.length) out.push(L(`**Geçişler:** ${nx.join(', ')}`, `**Transitions:** ${nx.join(', ')}`, `**切换：** ${nx.join(', ')}`), '')
     }
   }
   return out.join('\n')

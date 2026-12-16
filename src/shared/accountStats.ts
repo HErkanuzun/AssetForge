@@ -6,16 +6,16 @@ import { L } from './i18n'
 const DAY = 86_400_000
 
 export function ago(iso: string | undefined, now = Date.now()): string {
-  if (!iso) return L('hiç', 'never')
+  if (!iso) return L('hiç', 'never', '从未')
   const ms = now - new Date(iso).getTime()
   if (!Number.isFinite(ms)) return ''
   const m = Math.round(ms / 60_000)
-  if (m < 2) return L('şimdi', 'just now')
-  if (m < 60) return L(`${m} dk önce`, `${m} min ago`)
+  if (m < 2) return L('şimdi', 'just now', '刚才')
+  if (m < 60) return L(`${m} dk önce`, `${m} min ago`, `${m} 分钟前`)
   const h = Math.round(m / 60)
-  if (h < 24) return L(`${h} sa önce`, `${h} h ago`)
+  if (h < 24) return L(`${h} sa önce`, `${h} h ago`, `${h} 小时前`)
   const d = Math.round(h / 24)
-  return L(`${d} gün önce`, `${d} days ago`)
+  return L(`${d} gün önce`, `${d} days ago`, `${d} 天前`)
 }
 
 /** Özet: toplam, son 7 / 30 günde görülen, bu hafta katılan, doğrulamayan */

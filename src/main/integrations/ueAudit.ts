@@ -29,7 +29,10 @@ print("OUT " + json.dumps({"shown": forge_show(P)}))
 async function run<T>(code: string, timeout: number): Promise<T> {
   const r = await runInUe(code, timeout)
   const line = r.output.split('\n').find((l) => l.startsWith('OUT '))
-  if (!r.success || !line) throw new Error(L(`Unreal denetlenemedi: ${r.result || r.output.slice(-300)}`, `Could not check Unreal: ${r.result || r.output.slice(-300)}`))
+  if (!r.success || !line)
+    throw new Error(
+      L(`Unreal denetlenemedi: ${r.result || r.output.slice(-300)}`, `Could not check Unreal: ${r.result || r.output.slice(-300)}`, `无法检查 Unreal：${r.result || r.output.slice(-300)}`)
+    )
   return JSON.parse(line.slice(4)) as T
 }
 

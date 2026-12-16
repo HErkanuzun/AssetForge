@@ -44,7 +44,7 @@ async function callVariants(ts: string, tool: string, variants: Json[]): Promise
         last = e as Error
       }
     }
-  throw last ?? new Error(L(`${tool} çağrılamadı`, `Could not call ${tool}`))
+  throw last ?? new Error(L(`${tool} çağrılamadı`, `Could not call ${tool}`, `无法调用 ${tool}`))
 }
 
 export interface NiagaraSpec {
@@ -58,7 +58,14 @@ export interface NiagaraSpec {
 
 export async function buildNiagara(o: NiagaraSpec): Promise<string[]> {
   const ts = await ueFindToolset('AddEmitter')
-  if (!ts) throw new Error(L('Unreal’da Niagara araç seti açık değil (Edit → Plugins → “Niagara Toolsets”)', 'The Niagara toolset is not enabled in Unreal (Edit → Plugins → “Niagara Toolsets”)'))
+  if (!ts)
+    throw new Error(
+      L(
+        'Unreal’da Niagara araç seti açık değil (Edit → Plugins → “Niagara Toolsets”)',
+        'The Niagara toolset is not enabled in Unreal (Edit → Plugins → “Niagara Toolsets”)',
+        'Unreal 中未启用 Niagara 工具集（Edit → Plugins → “Niagara Toolsets”）'
+      )
+    )
   const template = NIAGARA_TEMPLATE[o.behavior]
   const added = await callVariants(ts, 'AddEmitter', [
     { system: { refPath: o.system }, templateEmitter: { refPath: template }, emitterName: o.emitterName },

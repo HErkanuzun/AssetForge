@@ -31,7 +31,7 @@ export async function resolveUe(project: Project, bases: string[], includeData: 
   const script = `import base64, json\nPK = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_pack.py'), 'utf8')
   const r = await runInUe(script, 5 * 60 * 1000)
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
+  if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run', 'Unreal 脚本未运行'))
   return JSON.parse(line.slice(13)) as UePackResult
 }
 
@@ -51,7 +51,7 @@ export async function buildPack(project: Project, projectDir: string, jobs: Job[
     const dest = path.join(out, 'Source', it.category, it.base)
     for (const f of it.files) {
       if (!fs.existsSync(f.src)) {
-        warnings.push(L(`${it.asset.name}: dosya bulunamadı — ${f.src}`, `${it.asset.name}: file not found — ${f.src}`))
+        warnings.push(L(`${it.asset.name}: dosya bulunamadı — ${f.src}`, `${it.asset.name}: file not found — ${f.src}`, `${it.asset.name}：找不到文件 — ${f.src}`))
         continue
       }
       fs.mkdirSync(dest, { recursive: true })
@@ -75,7 +75,7 @@ export async function buildPack(project: Project, projectDir: string, jobs: Job[
               script: 'blender_icon.py',
               args: ['--in', it.previewModel!, '--out', file, ...extra],
               stats: path.join(prev, '.render.json'),
-              what: L('Önizleme render edilemedi', 'Could not render the preview'),
+              what: L('Önizleme render edilemedi', 'Could not render the preview', '无法渲染预览'),
               log,
               timeoutMs: 20 * 60 * 1000
             })
@@ -88,11 +88,13 @@ export async function buildPack(project: Project, projectDir: string, jobs: Job[
           res.previews++
         }
       } catch (e) {
-        warnings.push(L(`${it.asset.name}: önizleme yapılamadı — ${(e as Error).message}`, `${it.asset.name}: preview failed — ${(e as Error).message}`))
+        warnings.push(
+          L(`${it.asset.name}: önizleme yapılamadı — ${(e as Error).message}`, `${it.asset.name}: preview failed — ${(e as Error).message}`, `${it.asset.name}：预览失败 — ${(e as Error).message}`)
+        )
       }
     }
     fs.rmSync(path.join(prev, '.render.json'), { force: true })
-    log(L(`Önizleme: ${res.previews}`, `Previews: ${res.previews}`))
+    log(L(`Önizleme: ${res.previews}`, `Previews: ${res.previews}`, `预览：${res.previews}`))
   }
 
   // 3) Unreal içeriği: açık projeden paket dosyalarının kopyası
@@ -105,16 +107,28 @@ export async function buildPack(project: Project, projectDir: string, jobs: Job[
         o.includeData
       )
       if (r.errors.length) warnings.push(...r.errors.map((e) => `Unreal: ${e}`))
-      if (r.missing.length) warnings.push(L(`Unreal’da bulunamadı (önce Unreal’a aktarın): ${r.missing.join(', ')}`, `Not found in Unreal (import into Unreal first): ${r.missing.join(', ')}`))
+      if (r.missing.length)
+        warnings.push(
+          L(
+            `Unreal’da bulunamadı (önce Unreal’a aktarın): ${r.missing.join(', ')}`,
+            `Not found in Unreal (import into Unreal first): ${r.missing.join(', ')}`,
+            `在 Unreal 中未找到（请先导入 Unreal）：${r.missing.join(', ')}`
+          )
+        )
       if (r.dirty.length)
         warnings.push(
-          L(`Unreal’da kaydedilmemiş değişiklik var; diskteki sürüm kopyalandı: ${r.dirty.join(', ')}`, `Unreal has unsaved changes; the version on disk was copied: ${r.dirty.join(', ')}`)
+          L(
+            `Unreal’da kaydedilmemiş değişiklik var; diskteki sürüm kopyalandı: ${r.dirty.join(', ')}`,
+            `Unreal has unsaved changes; the version on disk was copied: ${r.dirty.join(', ')}`,
+            `Unreal 中有未保存的更改；已复制磁盘上的版本：${r.dirty.join(', ')}`
+          )
         )
       if (r.external.length)
         warnings.push(
           L(
             `Paket dışı ${r.external.length} bağımlılık kopyalanmadı (alıcı projesinde eksik kalır): ${r.external.slice(0, 8).join(', ')}${r.external.length > 8 ? ' …' : ''}`,
-            `${r.external.length} dependencies outside the pack were not copied (they will be missing in the buyer’s project): ${r.external.slice(0, 8).join(', ')}${r.external.length > 8 ? ' …' : ''}`
+            `${r.external.length} dependencies outside the pack were not copied (they will be missing in the buyer’s project): ${r.external.slice(0, 8).join(', ')}${r.external.length > 8 ? ' …' : ''}`,
+            `${r.external.length} 个包外依赖未复制（买方的项目会缺失）：${r.external.slice(0, 8).join(', ')}${r.external.length > 8 ? ' …' : ''}`
           )
         )
       if (r.files.length) {
@@ -130,9 +144,15 @@ export async function buildPack(project: Project, projectDir: string, jobs: Job[
         const rootFolder = project.bible.technical.ueContentRoot.replace(/^\/Game\/?/, '').replace(/\/$/, '')
         ue = { engine, folder: rootFolder, files: res.ueFiles }
       }
-      log(L(`Unreal dosyaları: ${res.ueFiles}`, `Unreal files: ${res.ueFiles}`))
+      log(L(`Unreal dosyaları: ${res.ueFiles}`, `Unreal files: ${res.ueFiles}`, `Unreal 文件：${res.ueFiles}`))
     } catch (e) {
-      warnings.push(L(`Unreal içeriği alınamadı (Unreal Editor açık mı?): ${(e as Error).message}`, `Could not get the Unreal content (is the Unreal Editor open?): ${(e as Error).message}`))
+      warnings.push(
+        L(
+          `Unreal içeriği alınamadı (Unreal Editor açık mı?): ${(e as Error).message}`,
+          `Could not get the Unreal content (is the Unreal Editor open?): ${(e as Error).message}`,
+          `无法获取 Unreal 内容（Unreal 编辑器是否已打开？）：${(e as Error).message}`
+        )
+      )
     }
   }
 

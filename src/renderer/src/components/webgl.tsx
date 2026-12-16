@@ -22,11 +22,12 @@ export function NoWebGL({ height, compact }: { height?: number | string; compact
       <span className="es-icon">
         <Icon name="cube" size={22} />
       </span>
-      <b>{L('3D önizleme bu bilgisayarda açılamıyor', '3D preview cannot open on this computer')}</b>
+      <b>{L('3D önizleme bu bilgisayarda açılamıyor', '3D preview cannot open on this computer', '这台电脑无法打开 3D 预览')}</b>
       <p>
         {L(
           'Ekran kartı WebGL’i desteklemiyor ya da kapalı (uzak masaüstü, sanal makine, eski sürücü veya kapalı donanım hızlandırması). Dosyalar yine üretilir ve dışa aktarılır; yalnız önizleme görünmez.',
-          'The graphics card does not support WebGL or it is turned off (remote desktop, virtual machine, old driver or hardware acceleration off). Files are still made and exported; only the preview is missing.'
+          'The graphics card does not support WebGL or it is turned off (remote desktop, virtual machine, old driver or hardware acceleration off). Files are still made and exported; only the preview is missing.',
+          '显卡不支持或已关闭 WebGL（远程桌面、虚拟机、驱动过旧或硬件加速已关闭）。文件仍会正常生成并导出，只是无法显示预览。'
         )}
       </p>
     </div>

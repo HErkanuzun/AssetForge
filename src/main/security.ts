@@ -38,14 +38,14 @@ export function isRunnable(file: string): boolean {
 
 /** Arayüzden gelen "aç" isteği: yalnızca proje klasörü içinde; çalıştırılabilir dosyalar klasörde gösterilir. */
 export async function openInsideProject(file: string, projectDir: string): Promise<void> {
-  if (!isInside(projectDir, file, true)) throw new Error(L('Yalnızca proje klasöründeki dosyalar açılabilir', 'Only files in the project folder can be opened'))
+  if (!isInside(projectDir, file, true)) throw new Error(L('Yalnızca proje klasöründeki dosyalar açılabilir', 'Only files in the project folder can be opened', '只能打开项目文件夹中的文件'))
   if (isRunnable(file)) return shell.showItemInFolder(file)
   const err = await shell.openPath(file)
   if (err) throw new Error(err)
 }
 
 export function showInsideProject(file: string, projectDir: string): void {
-  if (!isInside(projectDir, file, true)) throw new Error(L('Yalnızca proje klasöründeki dosyalar gösterilebilir', 'Only files in the project folder can be shown'))
+  if (!isInside(projectDir, file, true)) throw new Error(L('Yalnızca proje klasöründeki dosyalar gösterilebilir', 'Only files in the project folder can be shown', '只能显示项目文件夹中的文件'))
   shell.showItemInFolder(file)
 }
 

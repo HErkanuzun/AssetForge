@@ -42,8 +42,8 @@ export function storySource(p: Partial<Pick<Project, 'design' | 'storyRoom' | 'g
     if (!n || NOT_NPC.test(n) || byName(n)) return
     npcs.push({ key: n, name: n, role, quests: [] })
   }
-  for (const q of quests) if (q.giver) add(q.giver, L('Görev veren', 'Quest giver'))
-  for (const d of p.gameData?.dialogue ?? []) if (d.speaker) add(d.speaker, L('Konuşmacı', 'Speaker'))
+  for (const q of quests) if (q.giver) add(q.giver, L('Görev veren', 'Quest giver', '任务发布者'))
+  for (const d of p.gameData?.dialogue ?? []) if (d.speaker) add(d.speaker, L('Konuşmacı', 'Speaker', '说话人'))
   for (const q of quests) {
     const n = q.giver ? byName(q.giver) : undefined
     if (n) n.quests.push(q.id)
@@ -88,6 +88,10 @@ export function storyCoverage(m: WorldMap, src: StorySource, maps: WorldMap[] = 
         `${missing.length} story chapters are not on the map: ${missing
           .slice(0, 4)
           .map((c) => `“${c.chapter.title}”`)
+          .join(', ')}${missing.length > 4 ? '…' : ''}`,
+        `${missing.length} 个故事章节不在地图上：${missing
+          .slice(0, 4)
+          .map((c) => `“${c.chapter.title}”`)
           .join(', ')}${missing.length > 4 ? '…' : ''}`
       )
     })
@@ -102,7 +106,8 @@ export function storyCoverage(m: WorldMap, src: StorySource, maps: WorldMap[] = 
         level: 'warn',
         text: L(
           `“${c.chapter.title}” bölümü “${lastTitle}” bölümünden sonra geliyor ama haritada daha önceki bir aşamada (${m.stages[st]?.name ?? '?'}).`,
-          `Chapter “${c.chapter.title}” comes after “${lastTitle}” but is in an earlier stage on the map (${m.stages[st]?.name ?? '?'}).`
+          `Chapter “${c.chapter.title}” comes after “${lastTitle}” but is in an earlier stage on the map (${m.stages[st]?.name ?? '?'}).`,
+          `章节“${c.chapter.title}”排在“${lastTitle}”之后，但在地图上处于更早的阶段（${m.stages[st]?.name ?? '?'}）。`
         ),
         at: c.poi,
         ref: c.poi.id
@@ -119,13 +124,19 @@ export function storyCoverage(m: WorldMap, src: StorySource, maps: WorldMap[] = 
         level: 'info',
         text: L(
           `“${q.quest.title}” görevinin haritada yeri yok${q.quest.giver ? ` (veren: ${q.quest.giver})` : ''}.`,
-          `Quest “${q.quest.title}” has no place on the map${q.quest.giver ? ` (giver: ${q.quest.giver})` : ''}.`
+          `Quest “${q.quest.title}” has no place on the map${q.quest.giver ? ` (giver: ${q.quest.giver})` : ''}.`,
+          `任务“${q.quest.title}”在地图上没有位置${q.quest.giver ? `（发布者：${q.quest.giver}）` : ''}。`
         )
       })
   }
   for (const p of m.pois)
     if (p.kind === 'npc' && !p.npc)
-      issues.push({ level: 'info', text: L(`NPC noktası “${p.name || '?'}” bir karaktere bağlı değil.`, `NPC point “${p.name || '?'}” is not linked to a character.`), at: p, ref: p.id })
+      issues.push({
+        level: 'info',
+        text: L(`NPC noktası “${p.name || '?'}” bir karaktere bağlı değil.`, `NPC point “${p.name || '?'}” is not linked to a character.`, `NPC 点“${p.name || '?'}”没有关联角色。`),
+        at: p,
+        ref: p.id
+      })
   return { chapters, npcs, quests, acts, issues }
 }
 
@@ -163,11 +174,11 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 
 export function applyPlacement(m: WorldMap, pl: StoryPlacement, snap: (p: MapPoint) => MapPoint = (p) => p): { map: WorldMap; added: number } {
   const stages: MapStage[] = m.stages.map((s) => ({ ...s }))
   pl.stages.forEach((s, i) => {
-    const name = s.name.trim() || L(`Aşama ${i + 1}`, `Stage ${i + 1}`)
+    const name = s.name.trim() || L(`Aşama ${i + 1}`, `Stage ${i + 1}`, `阶段 ${i + 1}`)
     if (stages[i]) stages[i] = { ...stages[i], name, ...(s.actId ? { actId: s.actId } : {}) }
     else stages.push({ id: rid('st'), name, ...(s.actId ? { actId: s.actId } : {}) })
   })
-  if (!stages.length) stages.push({ id: rid('st'), name: L('Başlangıç', 'Beginning') })
+  if (!stages.length) stages.push({ id: rid('st'), name: L('Başlangıç', 'Beginning', '开始') })
   const sid = (i: number | undefined) => (i === undefined || i < 0 ? '' : (stages[Math.min(stages.length - 1, Math.round(i))]?.id ?? ''))
   const pois = [...m.pois]
   let added = 0
@@ -385,7 +396,7 @@ export function autoPlace(i: AutoPlaceInput): StoryPlacement {
   else {
     const first = spots[0]
     spawn = snap(first ? { x: first.x, y: first.y } : { x: 0.3, y: 0.7 })
-    pois.push({ kind: 'spawn', name: L('Başlangıç', 'Spawn'), x: spawn.x, y: spawn.y, stage: 0 })
+    pois.push({ kind: 'spawn', name: L('Başlangıç', 'Spawn', '出生点'), x: spawn.x, y: spawn.y, stage: 0 })
   }
   const dist = walkDistance(nav, ok, cell(snap(spawn)))
   let maxD = 0
@@ -456,7 +467,7 @@ export function autoPlace(i: AutoPlaceInput): StoryPlacement {
     const base = last ? { x: last.x, y: last.y } : spawn
     const d = dist[cell(snap(base))] ?? 0
     const p = pick(Math.min(maxD, d + maxD * 0.06), (s + 0.5) * GOLDEN)
-    pois.push({ kind: 'breaking', name: L(`Kırılma: ${stages[s + 1].name}`, `Break: ${stages[s + 1].name}`), x: p.x, y: p.y, stage: s, unlocks: s + 1, order: 999 })
+    pois.push({ kind: 'breaking', name: L(`Kırılma: ${stages[s + 1].name}`, `Break: ${stages[s + 1].name}`, `转折点：${stages[s + 1].name}`), x: p.x, y: p.y, stage: s, unlocks: s + 1, order: 999 })
   }
 
   // karakterler: bakış açısı ya da adı geçtiği ilk bölümün yanında; yoksa başlangıç yakınında
@@ -486,7 +497,8 @@ export function autoPlace(i: AutoPlaceInput): StoryPlacement {
     pois,
     note: L(
       `${C} bölüm başlangıçtan dışa doğru sırayla, ${Math.max(0, S - 1)} kırılma noktası perde sonlarında, ${src.npcs.length} karakter ilk göründükleri yerde.`,
-      `${C} chapters in order outward from the spawn, ${Math.max(0, S - 1)} breaking points at the act ends, ${src.npcs.length} characters where they first appear.`
+      `${C} chapters in order outward from the spawn, ${Math.max(0, S - 1)} breaking points at the act ends, ${src.npcs.length} characters where they first appear.`,
+      `${C} 个章节从出生点向外依次排列，${Math.max(0, S - 1)} 个转折点位于各幕结尾，${src.npcs.length} 个角色位于其首次登场处。`
     )
   }
 }

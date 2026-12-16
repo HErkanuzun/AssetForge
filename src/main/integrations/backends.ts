@@ -51,7 +51,7 @@ export const listBackends = (): CustomBackend[] => getSettings().customBackends
 
 export function getBackend(id: string): CustomBackend {
   const b = listBackends().find((x) => x.id === id)
-  if (!b) throw new Error(L(`Arka uç bulunamadı: ${id}`, `Backend not found: ${id}`))
+  if (!b) throw new Error(L(`Arka uç bulunamadı: ${id}`, `Backend not found: ${id}`, `未找到后端：${id}`))
   return b
 }
 
@@ -67,11 +67,18 @@ async function findUv(log?: LogFn): Promise<string> {
   const w = await run(win ? 'where' : 'which', ['uv'])
   const found = w.code === 0 ? w.out.split(/\r?\n/).find((l) => l.trim()) : undefined
   if (found) return found.trim()
-  if (!win) throw new Error(L('uv bulunamadı: https://docs.astral.sh/uv/ adresinden kurun', 'uv not found: install it from https://docs.astral.sh/uv/'))
-  log?.(L('uv kuruluyor (Python ortam yöneticisi)…', 'Installing uv (Python environment manager)…'))
+  if (!win)
+    throw new Error(L('uv bulunamadı: https://docs.astral.sh/uv/ adresinden kurun', 'uv not found: install it from https://docs.astral.sh/uv/', '找不到 uv：请从 https://docs.astral.sh/uv/ 安装'))
+  log?.(L('uv kuruluyor (Python ortam yöneticisi)…', 'Installing uv (Python environment manager)…', '正在安装 uv（Python 环境管理器）…'))
   const r = await run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', 'irm https://astral.sh/uv/install.ps1 | iex'], { log, timeoutMs: 10 * 60_000 })
   if (r.code !== 0 || !fs.existsSync(local))
-    throw new Error(L('uv kurulamadı; https://docs.astral.sh/uv/ adresinden elle kurun', 'Could not install uv; install it by hand from https://docs.astral.sh/uv/'))
+    throw new Error(
+      L(
+        'uv kurulamadı; https://docs.astral.sh/uv/ adresinden elle kurun',
+        'Could not install uv; install it by hand from https://docs.astral.sh/uv/',
+        '无法安装 uv；请从 https://docs.astral.sh/uv/ 手动安装'
+      )
+    )
   return local
 }
 
@@ -106,13 +113,20 @@ async function runCmd(b: CustomBackend, uv: string, cmd: string, log: LogFn, sig
   log(`$ ${filled}`)
   const [exe, args] = shell(filled)
   const r = await run(exe, args, { cwd: repoOf(b.id), env: commandEnv(b, uv), log, signal, verbatim: win, timeoutMs: 3 * 60 * 60_000 })
-  if (signal?.aborted) throw new Error(L('İptal edildi', 'Canceled'))
-  if (r.code !== 0) throw new Error(L(`Komut başarısız (kod ${r.code}): ${filled}`, `Command failed (code ${r.code}): ${filled}`))
+  if (signal?.aborted) throw new Error(L('İptal edildi', 'Canceled', '已取消'))
+  if (r.code !== 0) throw new Error(L(`Komut başarısız (kod ${r.code}): ${filled}`, `Command failed (code ${r.code}): ${filled}`, `命令执行失败（退出码 ${r.code}）：${filled}`))
 }
 
 async function git(args: string[], log: LogFn, cwd?: string, signal?: AbortSignal): Promise<void> {
   const r = await run('git', args, { cwd, log, signal, timeoutMs: 60 * 60_000, env: { GIT_TERMINAL_PROMPT: '0' } })
-  if (r.code !== 0) throw new Error(L(`git ${args[0]} başarısız (kod ${r.code}). Git kurulu mu, adres doğru mu?`, `git ${args[0]} failed (code ${r.code}). Is Git installed, is the URL right?`))
+  if (r.code !== 0)
+    throw new Error(
+      L(
+        `git ${args[0]} başarısız (kod ${r.code}). Git kurulu mu, adres doğru mu?`,
+        `git ${args[0]} failed (code ${r.code}). Is Git installed, is the URL right?`,
+        `git ${args[0]} 失败（退出码 ${r.code}）。已安装 Git 吗，地址是否正确？`
+      )
+    )
 }
 
 /** Kök dizindeki dosyalar ve olası başlatma dosyalarının başı: taslak tarif için */
@@ -153,7 +167,10 @@ function freePort(want: number, exceptId?: string): number {
  */
 export async function addBackend(gitUrl: string, log: LogFn, signal?: AbortSignal): Promise<{ backend: CustomBackend; notes: string[] }> {
   const url = gitUrl.trim()
-  if (!isGitUrl(url)) throw new Error(L('Geçerli bir git adresi girin (https://github.com/kullanıcı/proje)', 'Enter a valid git URL (https://github.com/user/project)'))
+  if (!isGitUrl(url))
+    throw new Error(
+      L('Geçerli bir git adresi girin (https://github.com/kullanıcı/proje)', 'Enter a valid git URL (https://github.com/user/project)', '请输入有效的 Git 地址（https://github.com/user/project）')
+    )
   const id = uniqueId(slugFromRepo(url))
   fs.mkdirSync(dirOf(id), { recursive: true })
   try {
@@ -169,14 +186,21 @@ export async function addBackend(gitUrl: string, log: LogFn, signal?: AbortSigna
   if (fs.existsSync(own)) {
     recipe = parseRecipe(fs.readFileSync(own, 'utf8'), url)
     fromRepo = true
-    notes.push(L(`Depodaki ${RECIPE_FILE} tarifi kullanılıyor. Kurmadan önce komutları gözden geçirin.`, `Using the ${RECIPE_FILE} recipe from the repository. Review the commands before installing.`))
+    notes.push(
+      L(
+        `Depodaki ${RECIPE_FILE} tarifi kullanılıyor. Kurmadan önce komutları gözden geçirin.`,
+        `Using the ${RECIPE_FILE} recipe from the repository. Review the commands before installing.`,
+        `使用仓库中的 ${RECIPE_FILE} 安装配置。安装前请检查命令。`
+      )
+    )
   } else {
     const g = guessRecipe(url, probeRepo(repoOf(id)))
     recipe = g.recipe
     notes = [
       L(
         `Depoda ${RECIPE_FILE} yok; dosyalara bakılarak bir taslak hazırlandı. README’ye göre düzeltin.`,
-        `The repository has no ${RECIPE_FILE}; a draft was made from its files. Correct it using the README.`
+        `The repository has no ${RECIPE_FILE}; a draft was made from its files. Correct it using the README.`,
+        `仓库中没有 ${RECIPE_FILE}；已根据其中的文件生成草稿。请参照 README 修改。`
       ),
       ...g.notes
     ]
@@ -191,7 +215,7 @@ export function updateRecipe(id: string, json: string): CustomBackend {
   const b = getBackend(id)
   const recipe = parseRecipe(json, b.recipe.repo)
   if (recipe.port !== b.recipe.port && listBackends().some((x) => x.id !== id && x.recipe.port === recipe.port))
-    throw new Error(L(`Port ${recipe.port} başka bir arka uçta kullanılıyor`, `Port ${recipe.port} is used by another backend`))
+    throw new Error(L(`Port ${recipe.port} başka bir arka uçta kullanılıyor`, `Port ${recipe.port} is used by another backend`, `端口 ${recipe.port} 已被另一个后端占用`))
   const next = { ...b, name: recipe.name, recipe }
   save(listBackends().map((x) => (x.id === id ? next : x)))
   return next
@@ -209,9 +233,9 @@ export async function installBackend(id: string, log: LogFn, signal?: AbortSigna
   const uv = needsUv(b.recipe) ? await findUv(log) : 'uv'
   if (b.recipe.python) {
     if (!fs.existsSync(pyOf(id))) {
-      log(L(`Python ${b.recipe.python} sanal ortamı oluşturuluyor…`, `Creating the Python ${b.recipe.python} virtual environment…`))
+      log(L(`Python ${b.recipe.python} sanal ortamı oluşturuluyor…`, `Creating the Python ${b.recipe.python} virtual environment…`, `正在创建 Python ${b.recipe.python} 虚拟环境…`))
       const r = await run(uv, ['venv', '--seed', '--python', b.recipe.python, venvOf(id)], { log, signal, timeoutMs: 30 * 60_000 })
-      if (r.code !== 0) throw new Error(L('Sanal ortam oluşturulamadı (uv venv)', 'Could not create the virtual environment (uv venv)'))
+      if (r.code !== 0) throw new Error(L('Sanal ortam oluşturulamadı (uv venv)', 'Could not create the virtual environment (uv venv)', '无法创建虚拟环境（uv venv）'))
     }
   }
   writeState(id, { installedHash: undefined })
@@ -261,11 +285,17 @@ export async function startBackend(id: string, log: LogFn): Promise<void> {
   if (await healthy(b)) return
   const st = readState(id)
   if (!st.installedHash)
-    throw new Error(L(`“${b.name}” henüz kurulmadı (Ayarlar → Yerel araçlar → Özel arka uçlar → Kur)`, `“${b.name}” is not installed yet (Settings → Local tools → Custom backends → Install)`))
+    throw new Error(
+      L(
+        `“${b.name}” henüz kurulmadı (Ayarlar → Yerel araçlar → Özel arka uçlar → Kur)`,
+        `“${b.name}” is not installed yet (Settings → Local tools → Custom backends → Install)`,
+        `尚未安装“${b.name}”。请前往“设置 → 本地工具 → 自定义后端与 Gradio 应用”安装。`
+      )
+    )
   if (alive(st.pid)) return
   const uv = needsUv(b.recipe) ? await findUv(log) : 'uv'
   const cmd = fillCommand(b.recipe.start, { port: b.recipe.port, python: pyOf(id), uv, repo: repoOf(id) })
-  log(L(`Başlatılıyor: ${cmd}`, `Starting: ${cmd}`))
+  log(L(`Başlatılıyor: ${cmd}`, `Starting: ${cmd}`, `正在启动：${cmd}`))
   const out = fs.openSync(logOf(id), 'a')
   fs.writeSync(out, `\n===== ${new Date().toISOString()} ${cmd}\n`)
   const [exe, args] = shell(cmd)
@@ -299,20 +329,21 @@ export async function ensureBackend(id: string, log: LogFn, signal?: AbortSignal
   log(
     L(
       `“${b.name}” açılıyor (ilk açılışta modeller indirilebilir; en fazla ${Math.round(b.recipe.startTimeout / 60)} dk beklenir)…`,
-      `Starting “${b.name}” (models may download on first start; waiting up to ${Math.round(b.recipe.startTimeout / 60)} min)…`
+      `Starting “${b.name}” (models may download on first start; waiting up to ${Math.round(b.recipe.startTimeout / 60)} min)…`,
+      `正在启动“${b.name}”（首次启动可能需下载模型；最多等待 ${Math.round(b.recipe.startTimeout / 60)} 分钟）…`
     )
   )
   const until = Date.now() + b.recipe.startTimeout * 1000
   while (Date.now() < until) {
     if (await healthy(b)) {
-      log(L(`“${b.name}” hazır: ${backendUrl(b)}`, `“${b.name}” is ready: ${backendUrl(b)}`))
+      log(L(`“${b.name}” hazır: ${backendUrl(b)}`, `“${b.name}” is ready: ${backendUrl(b)}`, `“${b.name}”已就绪：${backendUrl(b)}`))
       return backendUrl(b)
     }
     if (!alive(readState(id).pid)) break
     await sleep(3000, signal)
   }
   const tail = backendLogs(id, 8).replace(/\s+/g, ' ').slice(-500)
-  throw new Error(L(`“${b.name}” açılmadı. Son günlük: ${tail || '(boş)'}`, `“${b.name}” did not start. Last log: ${tail || '(empty)'}`))
+  throw new Error(L(`“${b.name}” açılmadı. Son günlük: ${tail || '(boş)'}`, `“${b.name}” did not start. Last log: ${tail || '(empty)'}`, `“${b.name}”未启动。最后的日志：${tail || '（空）'}`))
 }
 
 export async function removeBackend(id: string): Promise<void> {

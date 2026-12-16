@@ -26,53 +26,53 @@ export const STATE_ROLES: MusicRole[] = ['explore', 'tension', 'battle']
 
 export const ROLE_LABEL = (r: MusicRole): string =>
   ({
-    intro: L('Giriş', 'Intro'),
-    menu: L('Ana menü', 'Main menu'),
-    explore: L('Keşif', 'Exploration'),
-    battle: L('Savaş', 'Battle'),
-    boss: L('Boss savaşı', 'Boss fight'),
-    tension: L('Gerilim', 'Tension'),
-    victory: L('Zafer', 'Victory'),
-    defeat: L('Yenilgi', 'Defeat')
+    intro: L('Giriş', 'Intro', '开场'),
+    menu: L('Ana menü', 'Main menu', '主菜单'),
+    explore: L('Keşif', 'Exploration', '探索'),
+    battle: L('Savaş', 'Battle', '战斗'),
+    boss: L('Boss savaşı', 'Boss fight', 'Boss 战'),
+    tension: L('Gerilim', 'Tension', '紧张'),
+    victory: L('Zafer', 'Victory', '胜利'),
+    defeat: L('Yenilgi', 'Defeat', '失败')
   })[r]
 
 export const ROLE_HINT = (r: MusicRole): string =>
   ({
-    intro: L('Açılış: yavaşça büyür, braam ve büyük bir vuruşla biter', 'Opening: builds slowly, ends on a braam and a big hit'),
-    menu: L('Sakin döngü: piyano, arp ve yumuşak yaylılar', 'Calm loop: piano, harp and soft strings'),
-    explore: L('Gezinti döngüsü: flüt melodisi, arp ve hafif vurmalı', 'Roaming loop: flute tune, harp and light percussion'),
-    battle: L('Epik döngü: taiko, staccato yaylılar, bakır melodi', 'Epic loop: taiko, staccato strings, brass tune'),
-    boss: L('Ağır döngü: koro, braam, hızlı davullar', 'Heavy loop: choir, braams, fast drums'),
-    tension: L('Gizlilik / gerilim: nabız gibi bas, alçak uğultu', 'Stealth / tension: pulsing bass, low drone'),
-    victory: L('Kısa zafer fanfarı (döngü değil)', 'Short victory fanfare (not looped)'),
-    defeat: L('Kısa yenilgi kapanışı (döngü değil)', 'Short defeat cue (not looped)')
+    intro: L('Açılış: yavaşça büyür, braam ve büyük bir vuruşla biter', 'Opening: builds slowly, ends on a braam and a big hit', '开场：缓慢铺陈，以 braam 和一声重击收尾'),
+    menu: L('Sakin döngü: piyano, arp ve yumuşak yaylılar', 'Calm loop: piano, harp and soft strings', '平静的循环：钢琴、竖琴与柔和的弦乐'),
+    explore: L('Gezinti döngüsü: flüt melodisi, arp ve hafif vurmalı', 'Roaming loop: flute tune, harp and light percussion', '漫游循环：长笛旋律、竖琴与轻打击乐'),
+    battle: L('Epik döngü: taiko, staccato yaylılar, bakır melodi', 'Epic loop: taiko, staccato strings, brass tune', '史诗循环：太鼓、断奏弦乐、铜管旋律'),
+    boss: L('Ağır döngü: koro, braam, hızlı davullar', 'Heavy loop: choir, braams, fast drums', '厚重循环：合唱、braam、快速鼓点'),
+    tension: L('Gizlilik / gerilim: nabız gibi bas, alçak uğultu', 'Stealth / tension: pulsing bass, low drone', '潜行 / 紧张：脉动低音、低沉嗡鸣'),
+    victory: L('Kısa zafer fanfarı (döngü değil)', 'Short victory fanfare (not looped)', '简短胜利号角（不循环）'),
+    defeat: L('Kısa yenilgi kapanışı (döngü değil)', 'Short defeat cue (not looped)', '简短失败收尾（不循环）')
   })[r]
 
 export const ROLE_GLYPH: Record<MusicRole, string> = { intro: '🎬', menu: '🏰', explore: '🧭', battle: '⚔️', boss: '🐉', tension: '🕯️', victory: '🏆', defeat: '🥀' }
 
 export const MODE_LABEL = (m: MusicMode): string =>
   ({
-    minor: L('Minör', 'Minor'),
-    harmonic: L('Armonik minör', 'Harmonic minor'),
+    minor: L('Minör', 'Minor', '小调'),
+    harmonic: L('Armonik minör', 'Harmonic minor', '和声小调'),
     dorian: 'Dorian',
     phrygian: 'Phrygian',
-    major: L('Majör', 'Major'),
+    major: L('Majör', 'Major', '大调'),
     lydian: 'Lydian',
     mixolydian: 'Mixolydian'
   })[m]
 
 export const LAYER_LABEL = (l: MusicLayer): string =>
   ({
-    strings: L('Yaylılar', 'Strings'),
-    ostinato: L('Ostinato', 'Ostinato'),
-    brass: L('Bakırlar', 'Brass'),
-    choir: L('Koro', 'Choir'),
-    keys: L('Piyano', 'Piano'),
-    harp: L('Arp', 'Harp'),
-    winds: L('Flüt', 'Flute'),
-    bass: L('Bas', 'Bass'),
-    drums: L('Davullar', 'Drums'),
-    fx: L('Sinematik', 'Cinematic')
+    strings: L('Yaylılar', 'Strings', '弦乐'),
+    ostinato: L('Ostinato', 'Ostinato', '固定音型'),
+    brass: L('Bakırlar', 'Brass', '铜管'),
+    choir: L('Koro', 'Choir', '合唱'),
+    keys: L('Piyano', 'Piano', '钢琴'),
+    harp: L('Arp', 'Harp', '竖琴'),
+    winds: L('Flüt', 'Flute', '长笛'),
+    bass: L('Bas', 'Bass', '低音'),
+    drums: L('Davullar', 'Drums', '鼓'),
+    fx: L('Sinematik', 'Cinematic', '电影音效')
   })[l]
 
 export const LAYER_COLOR: Record<MusicLayer, string> = {
@@ -398,7 +398,7 @@ export function normalizeMusicCue(v: unknown): MusicCue {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   return {
     id: typeof o.id === 'string' && o.id ? o.id.slice(0, 40) : `mus_${Math.random().toString(36).slice(2, 10)}`,
-    name: (typeof o.name === 'string' ? o.name : '').slice(0, 60) || L('Müzik', 'Music'),
+    name: (typeof o.name === 'string' ? o.name : '').slice(0, 60) || L('Müzik', 'Music', '音乐'),
     params: normalizeMusic(o.params),
     at: typeof o.at === 'number' && Number.isFinite(o.at) ? o.at : 0
   }

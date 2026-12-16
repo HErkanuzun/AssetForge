@@ -54,7 +54,7 @@ export async function storyAi(o: StoryAiInput): Promise<StoryAiResult> {
   const r = normalizeStoryRoom(o.project.storyRoom)
   const ch = o.chapterId ? r.chapters.find((c) => c.id === o.chapterId) : undefined
   const needChapter = ['draft', 'continue', 'expand', 'rewrite', 'summarize'].includes(o.action)
-  if (needChapter && !ch) throw new Error(L('Önce bir bölüm seçin', 'Choose a chapter first'))
+  if (needChapter && !ch) throw new Error(L('Önce bir bölüm seçin', 'Choose a chapter first', '请先选择章节'))
   const ctx = projectBlock(o.project, ch?.id)
   const prov = providerOf(o.engine)
   const run = async <S extends z.ZodType>(schema: S, task: string, effort: 'low' | 'medium' | 'high', maxTokens: number) => {
@@ -91,8 +91,8 @@ export async function storyAi(o: StoryAiInput): Promise<StoryAiResult> {
     case 'expand':
     case 'rewrite': {
       const target = o.selection?.trim() || ch!.text.trim()
-      if (!target) throw new Error(L('Bölümde henüz metin yok: önce "Taslak yaz" deneyin', 'The chapter has no text yet: try "Write draft" first'))
-      if (o.action === 'rewrite' && !o.instruction?.trim()) throw new Error(L('Nasıl yeniden yazılsın? İsteği yazın', 'How should it be rewritten? Type the request'))
+      if (!target) throw new Error(L('Bölümde henüz metin yok: önce "Taslak yaz" deneyin', 'The chapter has no text yet: try "Write draft" first', '该章还没有正文：请先试试“写稿”'))
+      if (o.action === 'rewrite' && !o.instruction?.trim()) throw new Error(L('Nasıl yeniden yazılsın? İsteği yazın', 'How should it be rewritten? Type the request', '要如何重写？请输入要求'))
       const s = z.object({ text: z.string().describe(o.selection ? 'Replacement for the selected passage only' : 'The whole chapter, rewritten'), note: note() })
       const task =
         o.action === 'expand'
@@ -169,7 +169,7 @@ export async function storyAi(o: StoryAiInput): Promise<StoryAiResult> {
     }
     case 'circle': {
       const circle = r.circles.find((c) => c.id === o.circleId)
-      if (!circle) throw new Error(L('Döngü bulunamadı', 'Loop not found'))
+      if (!circle) throw new Error(L('Döngü bulunamadı', 'Loop not found', '未找到循环'))
       const def = CIRCLES[circle.model]
       const s = z.object({
         steps: z.array(z.string().describe('1-3 sentences: what happens in THIS story at this step')).describe(`Exactly ${circle.steps.length} entries, in order`),

@@ -11,23 +11,28 @@ export function normalizeGameData(d?: Partial<GameData>): GameData {
   return { items: d?.items ?? [], enemies: d?.enemies ?? [], quests: d?.quests ?? [], dialogue: d?.dialogue ?? [], updatedAt: d?.updatedAt }
 }
 
-export const TABLE_LABEL: Record<GameDataTable, string> = { items: L('Eşyalar', 'Items'), enemies: L('Düşmanlar', 'Enemies'), quests: L('Görevler', 'Quests'), dialogue: L('Diyalog', 'Dialogue') }
+export const TABLE_LABEL: Record<GameDataTable, string> = {
+  items: L('Eşyalar', 'Items', '物品'),
+  enemies: L('Düşmanlar', 'Enemies', '敌人'),
+  quests: L('Görevler', 'Quests', '任务'),
+  dialogue: L('Diyalog', 'Dialogue', '对话')
+}
 export const ITEM_TYPE_LABEL: Record<ItemType, string> = {
-  weapon: L('Silah', 'Weapon'),
-  armor: L('Zırh', 'Armor'),
-  consumable: L('Tüketilebilir', 'Consumable'),
-  material: L('Malzeme', 'Material'),
-  key: L('Anahtar', 'Key'),
-  quest: L('Görev eşyası', 'Quest item'),
-  misc: L('Diğer', 'Other')
+  weapon: L('Silah', 'Weapon', '武器'),
+  armor: L('Zırh', 'Armor', '护甲'),
+  consumable: L('Tüketilebilir', 'Consumable', '消耗品'),
+  material: L('Malzeme', 'Material', '材质'),
+  key: L('Anahtar', 'Key', '钥匙'),
+  quest: L('Görev eşyası', 'Quest item', '任务物品'),
+  misc: L('Diğer', 'Other', '其他')
 }
 export const BEHAVIOR_LABEL: Record<EnemyBehavior, string> = {
-  melee: L('Yakın dövüş', 'Melee'),
-  ranged: L('Menzilli', 'Ranged'),
-  caster: L('Büyücü', 'Caster'),
-  swarm: L('Sürü', 'Swarm'),
+  melee: L('Yakın dövüş', 'Melee', '近战'),
+  ranged: L('Menzilli', 'Ranged', '远程'),
+  caster: L('Büyücü', 'Caster', '施法者'),
+  swarm: L('Sürü', 'Swarm', '群体'),
   boss: 'Boss',
-  passive: L('Pasif', 'Passive')
+  passive: L('Pasif', 'Passive', '被动')
 }
 
 const TR: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }
@@ -119,10 +124,10 @@ export function seedGameData(p: Project): GameData {
   if (![...cur.items, ...out.items].some((i) => i.type === 'consumable')) {
     out.items.push({
       id: uniqueId('heal_potion', used),
-      name: L('Şifa iksiri', 'Healing potion'),
+      name: L('Şifa iksiri', 'Healing potion', '治疗药水'),
       type: 'consumable',
       rarity: 'common',
-      description: L('Canın bir kısmını geri verir.', 'Restores some of your health.'),
+      description: L('Canın bir kısmını geri verir.', 'Restores some of your health.', '恢复少量生命值'),
       value: 10,
       weight: 0.3,
       maxStack: 10,
@@ -158,7 +163,7 @@ export function seedGameData(p: Project): GameData {
 
   // Görevler: bölge başına bir avlanma görevi (o bölgenin düşmanları) ve konuşması
   const enemies = [...cur.enemies, ...out.enemies].filter((e) => e.behavior !== 'passive')
-  const regions = p.world?.regions?.length ? p.world.regions : [{ id: '', name: L('Başlangıç bölgesi', 'Starting area'), faction: undefined as string | undefined }]
+  const regions = p.world?.regions?.length ? p.world.regions : [{ id: '', name: L('Başlangıç bölgesi', 'Starting area', '起始区域'), faction: undefined as string | undefined }]
   const questRegions = new Set(cur.quests.map((q) => q.region))
   const weapons = [...cur.items, ...out.items].filter((i) => i.type === 'weapon')
   let prev = ''
@@ -166,18 +171,18 @@ export function seedGameData(p: Project): GameData {
     const targets = enemies.filter((e) => e.region === rg.id || (!rg.id && !e.region))
     if (!targets.length || questRegions.has(rg.id)) return
     const faction = p.world?.factions.find((f) => f.id === rg.faction)
-    const giver = faction ? `${faction.name} muhafızı` : L('Köy muhtarı', 'Village elder')
+    const giver = faction ? `${faction.name} muhafızı` : L('Köy muhtarı', 'Village elder', '村长')
     const qid = uniqueId(slugId(`${rg.name}_tehdidi`), used)
     const lvl = i + 1
     const objectives = targets.slice(0, 2).map((e) => {
       const count = e.behavior === 'boss' ? 1 : e.behavior === 'swarm' ? 8 : 4
-      return { type: 'kill' as const, target: e.id, count, text: L(`${count} ${e.name} yen`, `Defeat ${count} ${e.name}`) }
+      return { type: 'kill' as const, target: e.id, count, text: L(`${count} ${e.name} yen`, `Defeat ${count} ${e.name}`, `击败 ${count} 个 ${e.name}`) }
     })
     const reward = weapons[i]?.id
     const ids = { offer: uniqueId(`${qid}_offer`, used), accept: uniqueId(`${qid}_accept`, used), decline: uniqueId(`${qid}_decline`, used), done: uniqueId(`${qid}_done`, used) }
     const q: GameQuest = {
       id: qid,
-      title: L(`${rg.name} tehdidi`, `The ${rg.name} threat`),
+      title: L(`${rg.name} tehdidi`, `The ${rg.name} threat`, `${rg.name}的威胁`),
       summary: `${rg.name} çevresinde ${targets
         .slice(0, 2)
         .map((t) => t.name.toLocaleLowerCase('tr'))
@@ -197,11 +202,11 @@ export function seedGameData(p: Project): GameData {
       {
         id: ids.offer,
         speaker: giver,
-        text: L(`${q.summary} Bize yardım eder misin?`, `${q.summary} Will you help us?`),
+        text: L(`${q.summary} Bize yardım eder misin?`, `${q.summary} Will you help us?`, `${q.summary} 你会帮助我们吗？`),
         next: '',
         choices: [
-          { text: L('Kabul ediyorum.', 'I accept.'), next: ids.accept },
-          { text: L('Şimdi olmaz.', 'Not now.'), next: ids.decline }
+          { text: L('Kabul ediyorum.', 'I accept.', '我接受。'), next: ids.accept },
+          { text: L('Şimdi olmaz.', 'Not now.', '现在不行。'), next: ids.decline }
         ],
         quest: qid,
         event: ''
@@ -209,14 +214,34 @@ export function seedGameData(p: Project): GameData {
       {
         id: ids.accept,
         speaker: giver,
-        text: L(`Sağ ol. ${objectives.map((o) => o.text).join(', ')}; sonra yanıma dön.`, `Thank you. ${objectives.map((o) => o.text).join(', ')}; then come back to me.`),
+        text: L(
+          `Sağ ol. ${objectives.map((o) => o.text).join(', ')}; sonra yanıma dön.`,
+          `Thank you. ${objectives.map((o) => o.text).join(', ')}; then come back to me.`,
+          `谢谢。${objectives.map((o) => o.text).join(', ')}；然后回来找我。`
+        ),
         next: '',
         choices: [],
         quest: qid,
         event: 'quest_accept'
       },
-      { id: ids.decline, speaker: giver, text: L('Fikrini değiştirirsen buradayım.', 'I will be here if you change your mind.'), next: '', choices: [], quest: qid, event: '' },
-      { id: ids.done, speaker: giver, text: L('Başardın! Bu ödülü hak ettin.', 'You did it! You have earned this reward.'), next: '', choices: [], quest: qid, event: 'quest_complete' }
+      {
+        id: ids.decline,
+        speaker: giver,
+        text: L('Fikrini değiştirirsen buradayım.', 'I will be here if you change your mind.', '如果你改变主意，我就在这里。'),
+        next: '',
+        choices: [],
+        quest: qid,
+        event: ''
+      },
+      {
+        id: ids.done,
+        speaker: giver,
+        text: L('Başardın! Bu ödülü hak ettin.', 'You did it! You have earned this reward.', '你做到了！这是你应得的奖励。'),
+        next: '',
+        choices: [],
+        quest: qid,
+        event: 'quest_complete'
+      }
     )
   })
   return out
@@ -255,8 +280,12 @@ export function validateGameData(d: GameData, assets: AssetSpec[]): GameDataIssu
     const seen = new Set<string>()
     for (const r of rows) {
       if (!/^[a-z0-9_]+$/.test(r.id))
-        out.push({ table, id: r.id, message: L('kimlik yalnızca küçük harf, rakam ve alt çizgi içermeli', 'the id may only contain lowercase letters, digits and underscores') })
-      if (seen.has(r.id)) out.push({ table, id: r.id, message: L('kimlik tekrar ediyor', 'duplicate id') })
+        out.push({
+          table,
+          id: r.id,
+          message: L('kimlik yalnızca küçük harf, rakam ve alt çizgi içermeli', 'the id may only contain lowercase letters, digits and underscores', 'id 只能包含小写字母、数字和下划线')
+        })
+      if (seen.has(r.id)) out.push({ table, id: r.id, message: L('kimlik tekrar ediyor', 'duplicate id', 'id 重复') })
       seen.add(r.id)
     }
   }
@@ -265,7 +294,7 @@ export function validateGameData(d: GameData, assets: AssetSpec[]): GameDataIssu
   dup('quests', d.quests)
   dup('dialogue', d.dialogue)
   const asset = (table: GameDataTable, id: string, ref: string | undefined, what: string) => {
-    if (ref && !assetIds.has(ref)) out.push({ table, id, message: L(`${what} asset'i listede yok: ${ref}`, `${what} asset is not in the list: ${ref}`) })
+    if (ref && !assetIds.has(ref)) out.push({ table, id, message: L(`${what} asset'i listede yok: ${ref}`, `${what} asset is not in the list: ${ref}`, `${what} 资产不在列表中：${ref}`) })
   }
   for (const i of d.items) {
     asset('items', i.id, i.asset, 'mesh')
@@ -273,22 +302,25 @@ export function validateGameData(d: GameData, assets: AssetSpec[]): GameDataIssu
   }
   for (const e of d.enemies) {
     asset('enemies', e.id, e.asset, 'model')
-    for (const x of e.drops) if (!items.has(x)) out.push({ table: 'enemies', id: e.id, message: L(`düşürdüğü eşya yok: ${x}`, `dropped item does not exist: ${x}`) })
+    for (const x of e.drops) if (!items.has(x)) out.push({ table: 'enemies', id: e.id, message: L(`düşürdüğü eşya yok: ${x}`, `dropped item does not exist: ${x}`, `掉落物品不存在：${x}`) })
   }
   for (const q of d.quests) {
     for (const o of q.objectives) {
-      if (o.type === 'kill' && !enemies.has(o.target)) out.push({ table: 'quests', id: q.id, message: L(`hedef düşman yok: ${o.target}`, `target enemy does not exist: ${o.target}`) })
+      if (o.type === 'kill' && !enemies.has(o.target))
+        out.push({ table: 'quests', id: q.id, message: L(`hedef düşman yok: ${o.target}`, `target enemy does not exist: ${o.target}`, `目标敌人不存在：${o.target}`) })
       if ((o.type === 'collect' || o.type === 'use') && !items.has(o.target))
-        out.push({ table: 'quests', id: q.id, message: L(`hedef eşya yok: ${o.target}`, `target item does not exist: ${o.target}`) })
+        out.push({ table: 'quests', id: q.id, message: L(`hedef eşya yok: ${o.target}`, `target item does not exist: ${o.target}`, `目标物品不存在：${o.target}`) })
     }
-    for (const x of q.rewardItems) if (!items.has(x)) out.push({ table: 'quests', id: q.id, message: L(`ödül eşyası yok: ${x}`, `reward item does not exist: ${x}`) })
-    if (q.requires && !quests.has(q.requires)) out.push({ table: 'quests', id: q.id, message: L(`ön koşul görevi yok: ${q.requires}`, `prerequisite quest does not exist: ${q.requires}`) })
-    if (q.dialogue && !lines.has(q.dialogue)) out.push({ table: 'quests', id: q.id, message: L(`konuşma satırı yok: ${q.dialogue}`, `dialogue line does not exist: ${q.dialogue}`) })
+    for (const x of q.rewardItems) if (!items.has(x)) out.push({ table: 'quests', id: q.id, message: L(`ödül eşyası yok: ${x}`, `reward item does not exist: ${x}`, `奖励物品不存在：${x}`) })
+    if (q.requires && !quests.has(q.requires))
+      out.push({ table: 'quests', id: q.id, message: L(`ön koşul görevi yok: ${q.requires}`, `prerequisite quest does not exist: ${q.requires}`, `前置任务不存在：${q.requires}`) })
+    if (q.dialogue && !lines.has(q.dialogue))
+      out.push({ table: 'quests', id: q.id, message: L(`konuşma satırı yok: ${q.dialogue}`, `dialogue line does not exist: ${q.dialogue}`, `对话行不存在：${q.dialogue}`) })
   }
   for (const l of d.dialogue) {
     for (const n of [l.next, ...l.choices.map((c) => c.next)])
-      if (n && !lines.has(n)) out.push({ table: 'dialogue', id: l.id, message: L(`sonraki satır yok: ${n}`, `next line does not exist: ${n}`) })
-    if (l.quest && !quests.has(l.quest)) out.push({ table: 'dialogue', id: l.id, message: L(`görev yok: ${l.quest}`, `quest does not exist: ${l.quest}`) })
+      if (n && !lines.has(n)) out.push({ table: 'dialogue', id: l.id, message: L(`sonraki satır yok: ${n}`, `next line does not exist: ${n}`, `下一行不存在：${n}`) })
+    if (l.quest && !quests.has(l.quest)) out.push({ table: 'dialogue', id: l.id, message: L(`görev yok: ${l.quest}`, `quest does not exist: ${l.quest}`, `任务不存在：${l.quest}`) })
     asset('dialogue', l.id, l.voice, 'ses')
   }
   return out
@@ -526,37 +558,47 @@ export interface GameplayBlueprint {
 export const GAMEPLAY_BLUEPRINTS: GameplayBlueprint[] = [
   {
     name: 'BP_AF_Pickup',
-    label: L('Toplanabilir eşya', 'Pickup item'),
+    label: L('Toplanabilir eşya', 'Pickup item', '可拾取物品'),
     description: L(
       'Döner; oyuncu değince ses çalar, mesaj gösterir ve kaybolur. ItemData alanı eşya Data Asset’ine bağlanır.',
-      'Spins; when the player touches it, plays a sound, shows a message and disappears. The ItemData field is linked to the item Data Asset.'
+      'Spins; when the player touches it, plays a sound, shows a message and disappears. The ItemData field is linked to the item Data Asset.',
+      '旋转；玩家碰到时播放声音、显示消息并消失。ItemData 字段会关联到对应的物品 Data Asset。'
     ),
     vars: ['SpinSpeed', 'Amount', 'PickupMessage', 'PickupSound', 'ItemData']
   },
   {
     name: 'BP_AF_Door',
-    label: L('Otomatik kapı', 'Automatic door'),
-    description: L('Oyuncu yaklaşınca menteşe etrafında yumuşakça açılır, uzaklaşınca kapanır.', 'Swings open smoothly on its hinge when the player approaches and closes when they leave.'),
+    label: L('Otomatik kapı', 'Automatic door', '自动门'),
+    description: L(
+      'Oyuncu yaklaşınca menteşe etrafında yumuşakça açılır, uzaklaşınca kapanır.',
+      'Swings open smoothly on its hinge when the player approaches and closes when they leave.',
+      '玩家靠近时，门会绕合页平稳打开；离开后关闭。'
+    ),
     vars: ['OpenAngle', 'OpenSpeed']
   },
   {
     name: 'BP_AF_Breakable',
-    label: L('Kırılabilir obje', 'Breakable object'),
-    description: L('Hasar alır; canı bitince ses çalar ve yok olur (sandık, fıçı, vazo).', 'Takes damage; when its health runs out it plays a sound and disappears (crate, barrel, vase).'),
+    label: L('Kırılabilir obje', 'Breakable object', '可破坏物体'),
+    description: L(
+      'Hasar alır; canı bitince ses çalar ve yok olur (sandık, fıçı, vazo).',
+      'Takes damage; when its health runs out it plays a sound and disappears (crate, barrel, vase).',
+      '可受到伤害；生命值耗尽时会播放声音并消失（木箱、木桶、花瓶）。'
+    ),
     vars: ['MaxHealth', 'BreakSound']
   },
   {
     name: 'BP_AF_DamageZone',
-    label: L('Hasar alanı', 'Damage zone'),
-    description: L('İçine giren aktöre hasar verir (tuzak, diken, lav).', 'Damages any actor that enters it (trap, spikes, lava).'),
+    label: L('Hasar alanı', 'Damage zone', '伤害区域'),
+    description: L('İçine giren aktöre hasar verir (tuzak, diken, lav).', 'Damages any actor that enters it (trap, spikes, lava).', '对进入其中的任何 Actor 造成伤害（陷阱、尖刺、熔岩）。'),
     vars: ['Damage']
   },
   {
     name: 'BP_AF_EnemyBase',
-    label: L('Düşman (temel)', 'Enemy (base)'),
+    label: L('Düşman (temel)', 'Enemy (base)', '敌人（基础）'),
     description: L(
       'Durum makinesi: evinin çevresinde devriye gezer; oyuncuyu görüş konisinde (ya da çok yakınında) ve görüş hattında görünce uyarı sesiyle kovalar, menzilde saldırır (animasyon, ses, hasar). Oyuncuyu kaybederse son görüldüğü yere gider, çevrede arar, sonra eve döner. Vurulunca saldırganın peşine düşer; ölünce ses ve ölüm animasyonuyla yok olur. Seviyede NavMesh gerekir. EnemyData alanı düşman Data Asset’ine bağlanır.',
-      'State machine: patrols around its home; when it sees the player in its view cone (or very close) with line of sight, it gives chase with an alert sound and attacks in range (animation, sound, damage). If it loses the player, it goes to the last seen spot, searches around, then returns home. When hit, it goes after the attacker; on death it disappears with a sound and death animation. The level needs a NavMesh. The EnemyData field is linked to the enemy Data Asset.'
+      'State machine: patrols around its home; when it sees the player in its view cone (or very close) with line of sight, it gives chase with an alert sound and attacks in range (animation, sound, damage). If it loses the player, it goes to the last seen spot, searches around, then returns home. When hit, it goes after the attacker; on death it disappears with a sound and death animation. The level needs a NavMesh. The EnemyData field is linked to the enemy Data Asset.',
+      '状态机：在住所周围巡逻；当玩家出现在视野锥内（或距离很近）且在视线范围内时，会发出警戒声追击，并在范围内攻击（动画、声音、伤害）。跟丢玩家后，会前往最后看到的位置，在周围搜索，然后返回住所。受到攻击后会追击攻击者；死亡时播放声音和死亡动画并消失。关卡需要 NavMesh。EnemyData 字段会关联到对应敌人的 Data Asset。'
     ),
     vars: [
       'MaxHealth',

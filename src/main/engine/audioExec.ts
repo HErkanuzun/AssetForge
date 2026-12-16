@@ -71,7 +71,14 @@ async function generateTrack(ctx: ExecCtx, p: Params, text: string, secs: number
       })
     )
     const got = r.files.audio[0]
-    if (!got) throw new Error(L('ComfyUI ses döndürmedi (workflow’da Save Audio düğümü var mı?)', 'ComfyUI returned no audio (does the workflow have a Save Audio node?)'))
+    if (!got)
+      throw new Error(
+        L(
+          'ComfyUI ses döndürmedi (workflow’da Save Audio düğümü var mı?)',
+          'ComfyUI returned no audio (does the workflow have a Save Audio node?)',
+          'ComfyUI 未返回音频（工作流中是否有 Save Audio 节点？）'
+        )
+      )
     return got
   }
   const { data, ext } = await composeMusic({ prompt: text, seconds: secs, instrumental: bool(p.instrumental, true), outputFormat: musicFormat() }, ctx.signal)
@@ -88,7 +95,8 @@ export async function runMusic(ctx: ExecCtx, p: Params, inputs: Inputs): Promise
     throw new Error(
       L(
         'Müzik tarifi yok: Prompt Motoru’nu (Oyun Müziği hedefi) bağlayın ya da “Tarif” alanını doldurun',
-        'No music description: connect the Prompt Engine (Game Music target) or fill in the “Description” field'
+        'No music description: connect the Prompt Engine (Game Music target) or fill in the “Description” field',
+        '没有音乐描述：请连接提示词引擎（游戏音乐目标），或填写“描述”字段'
       )
     )
   const secs = Math.min(300, Math.max(10, num(p.seconds, 0) || pr?.duration_seconds || 60))
@@ -99,10 +107,10 @@ export async function runMusic(ctx: ExecCtx, p: Params, inputs: Inputs): Promise
   const prefix = `${ctx.bible.technical.naming.sound}MUS_${assetBaseName(ctx.asset)}`
   const fixes = ctx.feedback.length ? `, ${ctx.feedback[ctx.feedback.length - 1]}` : ''
   if (!states.length) {
-    ctx.log(L(`Müzik (${secs} sn${loop ? ', döngü' : ''}): ${base}`, `Music (${secs} s${loop ? ', loop' : ''}): ${base}`))
+    ctx.log(L(`Müzik (${secs} sn${loop ? ', döngü' : ''}): ${base}`, `Music (${secs} s${loop ? ', loop' : ''}): ${base}`, `音乐（${secs} 秒${loop ? '，循环' : ''}）：${base}`))
     const f = await generateTrack(ctx, p, base + fixes, secs, seed, path.join(ctx.dir, `${prefix}.wav`))
     ctx.progress(100)
-    ctx.log(L(`Müzik: ${path.basename(f)}`, `Music: ${path.basename(f)}`))
+    ctx.log(L(`Müzik: ${path.basename(f)}`, `Music: ${path.basename(f)}`, `音乐：${path.basename(f)}`))
     return { outputs: { audio: { kind: 'audio', files: [f], target: { seconds: secs, loop }, meta: { purpose: 'music', loop } } } }
   }
   const out: { file: string; label: string }[] = []
@@ -136,7 +144,7 @@ export function processAudio(a: Audio, o: ProcessOptions): { audio: Audio; meta:
     const before = lengthOf(cur)
     cur = trimSilence(cur)
     const cut = before - lengthOf(cur)
-    if (cut > 0.05) notes.push(L(`sessizlik kırpıldı (${cut.toFixed(2)} sn)`, `silence trimmed (${cut.toFixed(2)} s)`))
+    if (cut > 0.05) notes.push(L(`sessizlik kırpıldı (${cut.toFixed(2)} sn)`, `silence trimmed (${cut.toFixed(2)} s)`, `已裁掉静音（${cut.toFixed(2)} 秒）`))
   }
   let bpm = o.bpm
   let bars = 0
@@ -164,7 +172,8 @@ export function processAudio(a: Audio, o: ProcessOptions): { audio: Audio; meta:
     notes.push(
       L(
         `yükseklik ${n.before.toFixed(1)} → ${n.after.toFixed(1)} LUFS${n.limited ? ' (tepe sınırı)' : ''}`,
-        `loudness ${n.before.toFixed(1)} → ${n.after.toFixed(1)} LUFS${n.limited ? ' (peak limited)' : ''}`
+        `loudness ${n.before.toFixed(1)} → ${n.after.toFixed(1)} LUFS${n.limited ? ' (peak limited)' : ''}`,
+        `响度 ${n.before.toFixed(1)} → ${n.after.toFixed(1)} LUFS${n.limited ? '（峰值限制）' : ''}`
       )
     )
     lufs = n.after
@@ -175,7 +184,7 @@ export function processAudio(a: Audio, o: ProcessOptions): { audio: Audio; meta:
 export async function runProcess(ctx: ExecCtx, p: Params, inputs: Inputs): Promise<ExecResult> {
   const src = inputs.audio
   if (!src || (src.kind !== 'audio' && src.kind !== 'musicset'))
-    throw new Error(L('Ses İşleme: “Ses” girişi bağlı değil ya da ses değil', 'Audio Processing: the “Audio” input is not connected or is not audio'))
+    throw new Error(L('Ses İşleme: “Ses” girişi bağlı değil ya da ses değil', 'Audio Processing: the “Audio” input is not connected or is not audio', '音频处理：“音频”输入未连接，或输入的不是音频'))
   const pp = str(p.purpose, 'auto')
   const purpose = (pp === 'auto' ? (src.meta?.purpose ?? purposeOf(ctx.asset.kind, ctx.asset.role ?? ctx.asset.name)) : pp) as ProcessOptions['purpose']
   const loopP = str(p.loop, 'auto')
@@ -199,14 +208,20 @@ export async function runProcess(ctx: ExecCtx, p: Params, inputs: Inputs): Promi
   for (const [i, f] of files.entries()) {
     const wav = await toWav({ blenderPath: getSettings().blenderPath, input: f, outDir: path.join(ctx.dir, 'wav'), signal: ctx.signal })
     const a = readWav(fs.readFileSync(wav))
-    if (!a) throw new Error(L(`WAV okunamadı: ${path.basename(wav)}`, `Could not read WAV: ${path.basename(wav)}`))
+    if (!a) throw new Error(L(`WAV okunamadı: ${path.basename(wav)}`, `Could not read WAV: ${path.basename(wav)}`, `无法读取 WAV：${path.basename(wav)}`))
     // Durum döngüleri aynı tempo ve ölçü sayısıyla kesilir (birbirine geçiş için)
     const r = processAudio(a, { ...opts, bpm: src.kind === 'musicset' && i > 0 ? meta.bpm : undefined, bars: src.kind === 'musicset' && i > 0 && meta.bars ? meta.bars : opts.bars })
     const out = path.join(outDir, path.basename(f).replace(/\.[^.]+$/, '') + '.wav')
     fs.writeFileSync(out, writeWav(r.audio))
     done.push(out)
     if (i === 0) meta = { ...meta, ...r.meta }
-    ctx.log(L(`${path.basename(out)}: ${r.notes.join(' · ') || 'değişiklik yok'}`, `${path.basename(out)}: ${r.notes.join(' · ') || 'no changes'}`))
+    ctx.log(
+      L(
+        `${path.basename(out)}: ${r.notes.join(' · ') || 'değişiklik yok'}`,
+        `${path.basename(out)}: ${r.notes.join(' · ') || 'no changes'}`,
+        `${path.basename(out)}：${r.notes.join(' · ') || '无变化'}`
+      )
+    )
     ctx.progress(((i + 1) / files.length) * 100)
   }
   meta = { ...meta, purpose, loop }
@@ -221,7 +236,8 @@ export async function runVoiceEleven(ctx: ExecCtx, p: Params, inputs: Inputs): P
     throw new Error(
       L(
         'Seslendirilecek metin yok: Prompt Motoru’nu (Ses Satırı hedefi) bağlayın ya da “Metin” alanını doldurun',
-        'No text to voice: connect the Prompt Engine (Voice Line target) or fill in the “Text” field'
+        'No text to voice: connect the Prompt Engine (Voice Line target) or fill in the “Text” field',
+        '没有可朗读的文本：请连接提示词引擎（Voice Line 目标），或填写“文本”字段'
       )
     )
   const cast = castFor(ctx.bible, ctx.asset, ctx.parent, 'elevenlabs')

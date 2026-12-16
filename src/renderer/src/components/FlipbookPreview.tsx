@@ -21,7 +21,11 @@ export default function FlipbookPreview({ file, fb, size = 160 }: { file: string
       <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
         <div
           className="flipbook-view"
-          title={L("Önizleme: 20 kare/sn. Unreal'da kare parçacığın ömrüyle ilerler.", 'Preview: 20 frames/s. In Unreal, frames advance over the particle’s lifetime.')}
+          title={L(
+            "Önizleme: 20 kare/sn. Unreal'da kare parçacığın ömrüyle ilerler.",
+            'Preview: 20 frames/s. In Unreal, frames advance over the particle’s lifetime.',
+            '预览：20 帧/秒。在 Unreal 中，帧会随粒子生命周期推进。'
+          )}
           style={{
             width: size,
             height: size,
@@ -35,12 +39,14 @@ export default function FlipbookPreview({ file, fb, size = 160 }: { file: string
         />
         <div className="small">
           <div>
-            <b>{L(`${fb.frames} kare`, `${fb.frames} ${enPlural(fb.frames, 'frame')}`)}</b> · {fb.cols}×{fb.rows} atlas
+            <b>{L(`${fb.frames} kare`, `${fb.frames} ${enPlural(fb.frames, 'frame')}`, `${fb.frames} 帧`)}</b> · {fb.cols}×{fb.rows} {L('atlas', 'atlas', '图集')}
           </div>
           <div className="muted">Niagara: {BEHAVIOR_LABEL[fb.behavior]}</div>
-          <div className="muted">{fb.blend === 'additive' ? L('Toplamalı (parlayan) karışım', 'Additive (glowing) blend') : L('Saydam karışım', 'Translucent blend')}</div>
+          <div className="muted">
+            {fb.blend === 'additive' ? L('Toplamalı (parlayan) karışım', 'Additive (glowing) blend', '叠加（发光）混合') : L('Saydam karışım', 'Translucent blend', '半透明混合')}
+          </div>
           <button className="btn ghost small" style={{ marginTop: 6 }} onClick={() => setShowAtlas((v) => !v)}>
-            {showAtlas ? L('Atlası gizle', 'Hide atlas') : L('Atlası göster', 'Show atlas')}
+            {showAtlas ? L('Atlası gizle', 'Hide atlas', '隐藏图集') : L('Atlası göster', 'Show atlas', '显示图集')}
           </button>
         </div>
       </div>

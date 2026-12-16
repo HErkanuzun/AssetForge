@@ -196,10 +196,11 @@ export function ResizeDialog(props: {
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Tuval ve piksel yoğunluğu', 'Canvas and pixel density')}
+      title={L('Tuval ve piksel yoğunluğu', 'Canvas and pixel density', '画布与像素密度')}
       sub={L(
         'Ölçekle piksel sayısını değiştirir ve çizimi yeni boyuta taşır; Tuval boyutu çizime dokunmadan kenar ekler ya da kırpar. Bütün karelere uygulanır.',
-        'Scale changes the pixel count and carries the drawing to the new size; Canvas size adds or crops edges without touching the drawing. Applies to every frame.'
+        'Scale changes the pixel count and carries the drawing to the new size; Canvas size adds or crops edges without touching the drawing. Applies to every frame.',
+        '“缩放”会改变像素数量，并把绘图调整到新尺寸；“画布大小”只增减边缘，不改动绘图。适用于所有帧。'
       )}
       icon={<Icon name="expand" size={18} />}
       size="md"
@@ -213,7 +214,7 @@ export function ResizeDialog(props: {
           </span>
           <span className="grow" />
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
           <button
             className="btn primary"
@@ -223,7 +224,7 @@ export function ResizeDialog(props: {
               props.onClose()
             }}
           >
-            {L('Uygula', 'Apply')}
+            {L('Uygula', 'Apply', '应用')}
           </button>
         </>
       }
@@ -232,10 +233,10 @@ export function ResizeDialog(props: {
         <div className="px-rs-form">
           <div className="seg">
             <button className={mode === 'scale' ? 'on' : ''} onClick={() => setMode('scale')}>
-              {L('Ölçekle (yoğunluk)', 'Scale (density)')}
+              {L('Ölçekle (yoğunluk)', 'Scale (density)', '缩放（密度）')}
             </button>
             <button className={mode === 'canvas' ? 'on' : ''} onClick={() => setMode('canvas')}>
-              {L('Tuval boyutu', 'Canvas size')}
+              {L('Tuval boyutu', 'Canvas size', '画布大小')}
             </button>
           </div>
           {mode === 'scale' && (
@@ -255,23 +256,23 @@ export function ResizeDialog(props: {
           )}
           <div className="px-rs-wh">
             <label>
-              {L('Genişlik', 'Width')}
+              {L('Genişlik', 'Width', '宽度')}
               <input className="input" type="number" min={PIXEL_MIN} max={PIXEL_MAX} value={nw} onChange={(e) => setW(Number(e.target.value))} />
             </label>
             <span>×</span>
             <label>
-              {L('Yükseklik', 'Height')}
+              {L('Yükseklik', 'Height', '高度')}
               <input className="input" type="number" min={PIXEL_MIN} max={PIXEL_MAX} value={nh} onChange={(e) => setH(Number(e.target.value))} />
             </label>
             {mode === 'scale' && (
               <label className="lm-check">
-                <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> {L('Oranı koru', 'Keep ratio')}
+                <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> {L('Oranı koru', 'Keep ratio', '保持比例')}
               </label>
             )}
           </div>
           {mode === 'canvas' ? (
             <div className="px-rs-anchor-row">
-              <span>{L('Çizimin yeri', 'Drawing position')}</span>
+              <span>{L('Çizimin yeri', 'Drawing position', '绘图位置')}</span>
               <div className="px-anchor">
                 {ANCHORS.map((_, i) => (
                   <button key={i} type="button" className={anchor === i ? 'on' : ''} onClick={() => setAnchor(i)} aria-label={String(i)} />
@@ -282,7 +283,8 @@ export function ResizeDialog(props: {
             <p className="fx-tip">
               {L(
                 'Büyütmede her piksel bir bloğa dönüşür; ayrıntı eklemek için büyüttükten sonra yeni piksellerle işleyin. Küçültmede her hücrenin en sık rengi kalır, ince çizgiler korunur.',
-                'Scaling up turns each pixel into a block; to add detail, scale up and then rework with new pixels. Scaling down keeps the most common color of each cell and preserves thin lines.'
+                'Scaling up turns each pixel into a block; to add detail, scale up and then rework with new pixels. Scaling down keeps the most common color of each cell and preserves thin lines.',
+                '放大时，每个像素会变成一个色块；如需增加细节，请先放大，再用新像素细化。缩小时取每个单元格中最常见的颜色，并保留细线。'
               )}
             </p>
           )}
@@ -300,28 +302,37 @@ type Motion = 'breathe' | 'jump' | 'flash' | 'cycle'
 const MOTIONS: { id: Motion; label: string; hint: string; tag: string }[] = [
   {
     id: 'breathe',
-    label: L('Bekleme / nefes', 'Idle / breathing'),
-    hint: L('Üst gövde dalga halinde iner kalkar; alt kısım yerinde kalır.', 'The upper body sinks and rises in a wave; the lower part stays put.'),
+    label: L('Bekleme / nefes', 'Idle / breathing', '待机 / 呼吸'),
+    hint: L('Üst gövde dalga halinde iner kalkar; alt kısım yerinde kalır.', 'The upper body sinks and rises in a wave; the lower part stays put.', '上半身呈波浪状起伏，下半身保持不动。'),
     tag: 'idle'
   },
   {
     id: 'jump',
-    label: L('Zıplama (ezme-uzatma)', 'Jump (squash and stretch)'),
-    hint: L('Hazırlıkta ezilir, kalkışta uzar, tepede durur, konarken yine ezilir.', 'Squashes in anticipation, stretches on take-off, holds at the peak, squashes again on landing.'),
+    label: L('Zıplama (ezme-uzatma)', 'Jump (squash and stretch)', '跳跃（挤压与拉伸）'),
+    hint: L(
+      'Hazırlıkta ezilir, kalkışta uzar, tepede durur, konarken yine ezilir.',
+      'Squashes in anticipation, stretches on take-off, holds at the peak, squashes again on landing.',
+      '蓄力时挤压，起跳时拉伸，到达最高点停顿，落地时再次挤压。'
+    ),
     tag: 'jump'
   },
   {
     id: 'flash',
-    label: L('Vuruş parlaması', 'Hit flash'),
-    hint: L('Bütün dolu pikseller seçilen renge döner: hasar anı için tek kare.', 'Every filled pixel turns the chosen color: one frame for the moment of impact.'),
+    label: L('Vuruş parlaması', 'Hit flash', '受击闪白'),
+    hint: L(
+      'Bütün dolu pikseller seçilen renge döner: hasar anı için tek kare.',
+      'Every filled pixel turns the chosen color: one frame for the moment of impact.',
+      '所有已填充的像素都会变为所选颜色：用一帧表现受击瞬间。'
+    ),
     tag: 'hit'
   },
   {
     id: 'cycle',
-    label: L('Renk döngüsü', 'Color cycling'),
+    label: L('Renk döngüsü', 'Color cycling', '颜色循环'),
     hint: L(
       'Seçili renkten başlayan aralık her karede bir adım döner: su, lav, ateş, ışık için.',
-      'The range starting at the selected color rotates one step per frame: for water, lava, fire, light.'
+      'The range starting at the selected color rotates one step per frame: for water, lava, fire, light.',
+      '从所选颜色开始的区间每帧轮转一格，适用于水、熔岩、火焰、光照。'
     ),
     tag: 'cycle'
   }
@@ -378,21 +389,22 @@ export function MotionDialog(props: {
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Hareket üret', 'Generate motion')}
+      title={L('Hareket üret', 'Generate motion', '生成动作')}
       sub={L(
         'Seçili kareden animasyon kareleri üretir ve hemen arkasına ekler. Sonra kareleri elle düzeltebilirsiniz.',
-        'Builds animation frames from the selected frame and adds them right after it. You can touch them up by hand afterwards.'
+        'Builds animation frames from the selected frame and adds them right after it. You can touch them up by hand afterwards.',
+        '从所选帧生成动画帧，并紧接在该帧后插入。之后可以手动微调这些帧。'
       )}
       icon={<Icon name="anim" size={18} />}
       size="md"
       footer={
         <>
           <label className="lm-check">
-            <input type="checkbox" checked={tagIt} onChange={(e) => setTagIt(e.target.checked)} /> {L(`"${spec.tag}" etiketi ekle`, `Add a "${spec.tag}" tag`)}
+            <input type="checkbox" checked={tagIt} onChange={(e) => setTagIt(e.target.checked)} /> {L(`"${spec.tag}" etiketi ekle`, `Add a "${spec.tag}" tag`, `添加“${spec.tag}”标签`)}
           </label>
           <span className="grow" />
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
           <button
             className="btn primary"
@@ -402,7 +414,7 @@ export function MotionDialog(props: {
               props.onClose()
             }}
           >
-            {L(`${added.length} kare ekle`, `Add ${added.length} frames`)}
+            {L(`${added.length} kare ekle`, `Add ${added.length} frames`, `添加 ${added.length} 帧`)}
           </button>
         </>
       }
@@ -420,12 +432,12 @@ export function MotionDialog(props: {
           {kind === 'breathe' && (
             <div className="px-motion-opts">
               <label>
-                {L('Kare', 'Frames')}
+                {L('Kare', 'Frames', '帧数')}
                 <input type="range" min={2} max={8} value={count} onChange={(e) => setCount(Number(e.target.value))} />
                 <b>{count}</b>
               </label>
               <label>
-                {L('Genlik', 'Amplitude')}
+                {L('Genlik', 'Amplitude', '振幅')}
                 <input type="range" min={1} max={3} value={amp} onChange={(e) => setAmp(Number(e.target.value))} />
                 <b>{amp}px</b>
               </label>
@@ -434,12 +446,12 @@ export function MotionDialog(props: {
           {kind === 'jump' && (
             <div className="px-motion-opts">
               <label>
-                {L('Yükseklik', 'Height')}
+                {L('Yükseklik', 'Height', '高度')}
                 <input type="range" min={5} max={45} value={height} onChange={(e) => setHeight(Number(e.target.value))} />
                 <b>%{height}</b>
               </label>
               <label>
-                {L('Ezme', 'Squash')}
+                {L('Ezme', 'Squash', '挤压')}
                 <input type="range" min={5} max={35} value={squashAmt} onChange={(e) => setSquashAmt(Number(e.target.value))} />
                 <b>%{squashAmt}</b>
               </label>
@@ -447,7 +459,7 @@ export function MotionDialog(props: {
           )}
           {kind === 'flash' && (
             <div className="px-motion-opts">
-              <span className="px-dim">{L('Parlama rengi', 'Flash color')}</span>
+              <span className="px-dim">{L('Parlama rengi', 'Flash color', '闪光颜色')}</span>
               <div className="px-pal mini">
                 {props.palette.map((c, i) => (
                   <button key={i} type="button" className={`px-sw ${fc === i + 1 ? 'on' : ''}`} style={{ background: c }} title={c} onClick={() => setFlashColor(i + 1)} />
@@ -458,7 +470,11 @@ export function MotionDialog(props: {
           {kind === 'cycle' && (
             <div className="px-motion-opts">
               <span className="px-dim">
-                {L(`Aralık: ${from}. renkten ${to}. renge (paletten başlangıç rengini seçin)`, `Range: color ${from} to color ${to} (pick the start color in the palette)`)}
+                {L(
+                  `Aralık: ${from}. renkten ${to}. renge (paletten başlangıç rengini seçin)`,
+                  `Range: color ${from} to color ${to} (pick the start color in the palette)`,
+                  `范围：第 ${from} 色到第 ${to} 色（在调色板中选择起始颜色）`
+                )}
               </span>
               <div className="px-ai-sw">
                 {props.palette.slice(from - 1, to).map((c, i) => (
@@ -466,17 +482,17 @@ export function MotionDialog(props: {
                 ))}
               </div>
               <label>
-                {L('Uzunluk', 'Length')}
+                {L('Uzunluk', 'Length', '长度')}
                 <input type="range" min={2} max={Math.max(2, Math.min(8, props.palette.length - from + 1))} value={cycleLen} onChange={(e) => setCycleLen(Number(e.target.value))} />
                 <b>{to - from + 1}</b>
               </label>
               <label className="lm-check">
-                <input type="checkbox" checked={reverse} onChange={(e) => setReverse(e.target.checked)} /> {L('Ters yön', 'Reverse')}
+                <input type="checkbox" checked={reverse} onChange={(e) => setReverse(e.target.checked)} /> {L('Ters yön', 'Reverse', '反向')}
               </label>
             </div>
           )}
-          {empty && <div className="ai-error">{L('Seçili kare boş; önce bir şey çizin.', 'The selected frame is empty; draw something first.')}</div>}
-          {tooMany && <div className="ai-error">{L(`En çok ${props.room} kare daha eklenebilir.`, `At most ${props.room} more frames fit.`)}</div>}
+          {empty && <div className="ai-error">{L('Seçili kare boş; önce bir şey çizin.', 'The selected frame is empty; draw something first.', '所选帧为空，请先绘制一些内容。')}</div>}
+          {tooMany && <div className="ai-error">{L(`En çok ${props.room} kare daha eklenebilir.`, `At most ${props.room} more frames fit.`, `最多还能添加 ${props.room} 帧。`)}</div>}
         </div>
         <MiniAnim frames={frames} w={props.w} h={props.h} palette={props.palette} fps={kind === 'cycle' ? 8 : props.fps} size={180} />
       </div>
@@ -497,10 +513,11 @@ export function RampDialog(props: { open: boolean; onClose: () => void; base: st
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Ton rampası', 'Color ramp')}
+      title={L('Ton rampası', 'Color ramp', '色阶')}
       sub={L(
         'Seçili renkten koyudan açığa bir rampa: gölgeler maviye, ışıklar sarıya kayar. Düz koyulaştırmanın çamurlu görünümünü önleyen klasik piksel sanatı tekniği. Renkler paletin sonuna eklenir.',
-        'A dark-to-light ramp from the selected color: shadows shift toward blue, lights toward yellow. The classic pixel art technique that avoids the muddy look of plain darkening. The colors go to the end of the palette.'
+        'A dark-to-light ramp from the selected color: shadows shift toward blue, lights toward yellow. The classic pixel art technique that avoids the muddy look of plain darkening. The colors go to the end of the palette.',
+        '从所选颜色生成由暗到亮的色阶：阴影偏向蓝色，亮部偏向黄色。这是经典的像素画技法，可避免直接调暗导致的浑浊观感。新颜色会添加到调色板末尾。'
       )}
       icon={<Icon name="sliders" size={18} />}
       size="sm"
@@ -508,7 +525,7 @@ export function RampDialog(props: { open: boolean; onClose: () => void; base: st
         <>
           <span className="grow" />
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
           <button
             className="btn primary"
@@ -518,7 +535,7 @@ export function RampDialog(props: { open: boolean; onClose: () => void; base: st
               props.onClose()
             }}
           >
-            {L('Palete ekle', 'Add to palette')}
+            {L('Palete ekle', 'Add to palette', '添加到调色板')}
           </button>
         </>
       }
@@ -531,22 +548,30 @@ export function RampDialog(props: { open: boolean; onClose: () => void; base: st
         </div>
         <div className="px-motion-opts">
           <label>
-            {L('Adım', 'Steps')}
+            {L('Adım', 'Steps', '步数')}
             <input type="range" min={3} max={8} value={steps} onChange={(e) => setSteps(Number(e.target.value))} />
             <b>{steps}</b>
           </label>
           <label>
-            {L('Ton kayması', 'Hue shift')}
+            {L('Ton kayması', 'Hue shift', '色相偏移')}
             <input type="range" min={0} max={45} value={shift} onChange={(e) => setShift(Number(e.target.value))} />
             <b>{shift}°</b>
           </label>
           <label>
-            {L('Işık aralığı', 'Light range')}
+            {L('Işık aralığı', 'Light range', '亮度范围')}
             <input type="range" min={30} max={85} value={range} onChange={(e) => setRange(Number(e.target.value))} />
             <b>%{range}</b>
           </label>
         </div>
-        {!fits && <div className="ai-error">{L(`Palette ${props.room} renklik yer kaldı (en çok ${MAX_COLORS}).`, `Only ${props.room} colors fit in the palette (max ${MAX_COLORS}).`)}</div>}
+        {!fits && (
+          <div className="ai-error">
+            {L(
+              `Palette ${props.room} renklik yer kaldı (en çok ${MAX_COLORS}).`,
+              `Only ${props.room} colors fit in the palette (max ${MAX_COLORS}).`,
+              `调色板只能再容纳 ${props.room} 种颜色（最多 ${MAX_COLORS} 种）。`
+            )}
+          </div>
+        )}
       </div>
     </Modal>
   )
@@ -556,9 +581,9 @@ export function RampDialog(props: { open: boolean; onClose: () => void; base: st
 // Animasyon etiketi
 
 const DIR_LABEL: Record<TagDirection, string> = {
-  forward: L('İleri', 'Forward'),
-  reverse: L('Geri', 'Reverse'),
-  pingpong: L('Git-gel', 'Ping-pong')
+  forward: L('İleri', 'Forward', '正向'),
+  reverse: L('Geri', 'Reverse', '反向'),
+  pingpong: L('Git-gel', 'Ping-pong', '往返')
 }
 
 export function TagDialog(props: { open: boolean; onClose: () => void; n: number; tag: PixelTag | null; cur: number; onSave: (t: PixelTag) => void; onDelete?: () => void }) {
@@ -583,10 +608,11 @@ export function TagDialog(props: { open: boolean; onClose: () => void; n: number
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={props.tag ? L('Etiketi düzenle', 'Edit tag') : L('Animasyon etiketi', 'Animation tag')}
+      title={props.tag ? L('Etiketi düzenle', 'Edit tag', '编辑标签') : L('Animasyon etiketi', 'Animation tag', '动画标签')}
       sub={L(
         'Etiket bir kare aralığına ad verir (idle, walk, attack…). Önizleme etiketi oynatabilir; dışa aktarmada Aseprite frameTags olarak yazılır, oyun motorları animasyonları buradan ayırır.',
-        'A tag names a range of frames (idle, walk, attack…). The preview can play a tag; export writes it as Aseprite frameTags, which game engines use to split the animations.'
+        'A tag names a range of frames (idle, walk, attack…). The preview can play a tag; export writes it as Aseprite frameTags, which game engines use to split the animations.',
+        '标签用于为一组帧命名（idle、walk、attack……）。预览可以按标签播放；导出时会写入 Aseprite frameTags，游戏引擎据此拆分动画。'
       )}
       icon={<Icon name="list" size={18} />}
       size="sm"
@@ -600,12 +626,12 @@ export function TagDialog(props: { open: boolean; onClose: () => void; n: number
                 props.onClose()
               }}
             >
-              <Icon name="trash" size={13} /> {L('Sil', 'Delete')}
+              <Icon name="trash" size={13} /> {L('Sil', 'Delete', '删除')}
             </button>
           )}
           <span className="grow" />
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
           <button
             className="btn primary"
@@ -615,14 +641,14 @@ export function TagDialog(props: { open: boolean; onClose: () => void; n: number
               props.onClose()
             }}
           >
-            {L('Kaydet', 'Save')}
+            {L('Kaydet', 'Save', '保存')}
           </button>
         </>
       }
     >
       <div className="gen px-new">
         <label>
-          {L('Ad', 'Name')}
+          {L('Ad', 'Name', '名称')}
           <input className="input" value={name} autoFocus onChange={(e) => setName(e.target.value)} />
         </label>
         <div className="chip-row">
@@ -634,17 +660,17 @@ export function TagDialog(props: { open: boolean; onClose: () => void; n: number
         </div>
         <div className="px-rs-wh">
           <label>
-            {L('İlk kare', 'First frame')}
+            {L('İlk kare', 'First frame', '起始帧')}
             <input className="input" type="number" min={1} max={props.n} value={from} onChange={(e) => setFrom(Number(e.target.value))} />
           </label>
           <span>–</span>
           <label>
-            {L('Son kare', 'Last frame')}
+            {L('Son kare', 'Last frame', '结束帧')}
             <input className="input" type="number" min={1} max={props.n} value={to} onChange={(e) => setTo(Number(e.target.value))} />
           </label>
         </div>
         <label>
-          {L('Yön', 'Direction')}
+          {L('Yön', 'Direction', '方向')}
           <div className="seg">
             {TAG_DIRECTIONS.map((d) => (
               <button key={d} type="button" className={dir === d ? 'on' : ''} onClick={() => setDir(d)}>

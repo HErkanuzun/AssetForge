@@ -32,7 +32,7 @@ import { L } from '../../shared/i18n'
 const LAUNCHER_DAT = 'C:\\ProgramData\\Epic\\UnrealEngineLauncher\\LauncherInstalled.dat'
 
 export function readUproject(file: string): { EngineAssociation?: string; Modules?: { Name: string }[] } {
-  if (!fs.existsSync(file)) throw new Error(L(`.uproject bulunamadı: ${file}`, `.uproject not found: ${file}`))
+  if (!fs.existsSync(file)) throw new Error(L(`.uproject bulunamadı: ${file}`, `.uproject not found: ${file}`, `未找到 .uproject 文件：${file}`))
   return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
 }
 
@@ -72,7 +72,8 @@ export async function resolveEngineDir(uproject: string): Promise<string> {
     throw new Error(
       L(
         `Unreal Engine ${assoc || '(ilişkisiz)'} kurulumu bulunamadı. Projeyi Unreal editöründe açın ya da “Motor klasörü”ne motorun yolunu yazın.`,
-        `The Unreal Engine ${assoc || '(unassociated)'} install was not found. Open the project in the Unreal editor, or enter the engine path in “Engine folder”.`
+        `The Unreal Engine ${assoc || '(unassociated)'} install was not found. Open the project in the Unreal editor, or enter the engine path in “Engine folder”.`,
+        `未找到 Unreal Engine ${assoc || '(未关联)'} 的安装。请在 Unreal 编辑器中打开项目，或在“引擎文件夹”中输入引擎路径。`
       )
     )
   return path.join(root, 'Engine')
@@ -121,7 +122,13 @@ export async function ueProjectInfo(rs: ReleaseSettings = {}): Promise<UeProject
   const ed = await editorProject()
   const file = rs.uproject?.trim() || ed?.uproject
   if (!file)
-    throw new Error(L('Unreal projesi seçilmedi: .uproject yolunu girin ya da projeyi editörde açın', 'No Unreal project selected: enter the .uproject path or open the project in the editor'))
+    throw new Error(
+      L(
+        'Unreal projesi seçilmedi: .uproject yolunu girin ya da projeyi editörde açın',
+        'No Unreal project selected: enter the .uproject path or open the project in the editor',
+        '未选择 Unreal 项目：请输入 .uproject 路径，或在编辑器中打开项目'
+      )
+    )
   const same = !!ed && path.resolve(ed.uproject).toLowerCase() === path.resolve(file).toLowerCase()
   const override = rs.engineDir?.trim()
   const engineDir = override ? path.resolve(override) : same ? ed.engineDir.replace(/[\\/]+$/, '') : await resolveEngineDir(file)
@@ -166,7 +173,7 @@ function walk(dir: string): { files: number; bytes: number } {
 /** Windows'un tar.exe'si (bsdtar) ile ZIP: akışlı, büyük derlemelerde zip64 */
 function tarZip(srcDir: string, outFile: string): Promise<void> {
   const tar = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
-  if (!fs.existsSync(tar)) return Promise.reject(new Error(L('tar.exe bulunamadı (Windows 10 1803+ gerekir)', 'tar.exe not found (needs Windows 10 1803+)')))
+  if (!fs.existsSync(tar)) return Promise.reject(new Error(L('tar.exe bulunamadı (Windows 10 1803+ gerekir)', 'tar.exe not found (needs Windows 10 1803+)', '未找到 tar.exe（需要 Windows 10 1803+）')))
   fs.rmSync(outFile, { force: true })
   const entries = fs.readdirSync(srcDir)
   return new Promise((resolve, reject) =>
@@ -189,8 +196,8 @@ export function buildFolder(project: Project, version: string, config: string): 
 }
 
 export async function runBuild(project: Project, projectDir: string, rs: ReleaseSettings, o: BuildOptions, log: (line: string) => void, onStage: (s: BuildStage) => void): Promise<BuildResult> {
-  if (running) throw new Error(L('Bir derleme zaten sürüyor', 'A build is already running'))
-  if (process.platform !== 'win32') throw new Error(L('Oyun derlemesi şimdilik yalnızca Windows’ta', 'Game builds are Windows-only for now'))
+  if (running) throw new Error(L('Bir derleme zaten sürüyor', 'A build is already running', '已有构建正在运行'))
+  if (process.platform !== 'win32') throw new Error(L('Oyun derlemesi şimdilik yalnızca Windows’ta', 'Game builds are Windows-only for now', '游戏构建目前仅支持 Windows'))
   let canceled = false
   let kill: (() => void) | null = null
   running = {
@@ -233,7 +240,7 @@ async function buildInner(
   fs.rmSync(archive, { recursive: true, force: true })
   fs.mkdirSync(dir, { recursive: true })
   const uat = path.join(info.engineDir, 'Build', 'BatchFiles', 'RunUAT.bat')
-  if (!fs.existsSync(uat)) throw new Error(L(`RunUAT.bat bulunamadı: ${uat}`, `RunUAT.bat not found: ${uat}`))
+  if (!fs.existsSync(uat)) throw new Error(L(`RunUAT.bat bulunamadı: ${uat}`, `RunUAT.bat not found: ${uat}`, `未找到 RunUAT.bat：${uat}`))
   const target: BuildTarget = { uproject: info.uproject, engineDir: info.engineDir, blueprintOnly: info.blueprintOnly, gameTarget: info.gameTarget }
   const args = buildCookRunArgs(target, { ...o, version }, archive)
   const command = `"${uat}" ${args.map(quoteArg).join(' ')}`
@@ -244,7 +251,8 @@ async function buildInner(
     warnings.push(
       L(
         `Editörde kaydedilmemiş ${info.dirty.length} paket var; derleme diskteki hâli kullanır (${info.dirty.slice(0, 5).join(', ')}${info.dirty.length > 5 ? '…' : ''})`,
-        `The editor has ${info.dirty.length} unsaved packages; the build uses the version on disk (${info.dirty.slice(0, 5).join(', ')}${info.dirty.length > 5 ? '…' : ''})`
+        `The editor has ${info.dirty.length} unsaved packages; the build uses the version on disk (${info.dirty.slice(0, 5).join(', ')}${info.dirty.length > 5 ? '…' : ''})`,
+        `编辑器中有 ${info.dirty.length} 个未保存的资产包；构建将使用磁盘上的版本（${info.dirty.slice(0, 5).join(', ')}${info.dirty.length > 5 ? '…' : ''}）`
       )
     )
   const errors: string[] = []
@@ -304,11 +312,11 @@ async function buildInner(
     }
   }
   emitLine(
-    `[AssetForge] ${info.uproject} → ${archive} (${o.config}, ${version}${info.blueprintOnly ? L(', yalnızca Blueprint', ', Blueprint only') : `, ${L('C++ hedef', 'C++ target')} ${info.gameTarget ?? '?'}`})`
+    `[AssetForge] ${info.uproject} → ${archive} (${o.config}, ${version}${info.blueprintOnly ? L(', yalnızca Blueprint', ', Blueprint only', '，仅蓝图') : `, ${L('C++ hedef', 'C++ target', 'C++ 目标')} ${info.gameTarget ?? '?'}`})`
   )
   emitLine(`[AssetForge] ${command}`)
   onStage('prepare')
-  if (isCanceled()) throw new Error(L('Derleme iptal edildi', 'Build canceled'))
+  if (isCanceled()) throw new Error(L('Derleme iptal edildi', 'Build canceled', '构建已取消'))
   const code = await new Promise<number>((resolve) => {
     const proc = spawn('cmd.exe', ['/d', '/s', '/c', `"${command}"`], { windowsVerbatimArguments: true, windowsHide: true, cwd: path.dirname(uat) })
     // cmd.exe'yi öldürmek UAT / cook alt süreçlerini bırakır; ağacın tamamı
@@ -342,14 +350,14 @@ async function buildInner(
   if (stopped) {
     res.errors = [pluginIssuesMessage(stopped)]
     res.pluginIssues = stopped
-  } else if (canceled) warnings.push(L('Derleme iptal edildi', 'Build canceled'))
-  else if (!ok) warnings.push(L(`RunUAT çıkış kodu ${code}; ayrıntı: build.log`, `RunUAT exit code ${code}; details: build.log`))
+  } else if (canceled) warnings.push(L('Derleme iptal edildi', 'Build canceled', '构建已取消'))
+  else if (!ok) warnings.push(L(`RunUAT çıkış kodu ${code}; ayrıntı: build.log`, `RunUAT exit code ${code}; details: build.log`, `RunUAT 退出代码 ${code}；详情见 build.log`))
   if (ok) {
     res.exe = fs.readdirSync(gameDir).find((f) => f.toLowerCase().endsWith('.exe'))
     Object.assign(res, walk(gameDir))
     if (o.launchTest !== false && res.exe) {
       setStage('launch')
-      emitLine(L('[AssetForge] Açılış denemesi (pencere ve ses yok)…', '[AssetForge] Launch test (no window, no sound)…'))
+      emitLine(L('[AssetForge] Açılış denemesi (pencere ve ses yok)…', '[AssetForge] Launch test (no window, no sound)…', '[AssetForge] 启动测试（无窗口、无声音）…'))
       const t = await launchTest(gameDir, res.exe, { log: path.join(dir, 'launch-test.log'), shipping: o.config === 'Shipping' })
       res.launch = t
       if (t.ok)
@@ -357,15 +365,20 @@ async function buildInner(
           t.map
             ? L(
                 `[AssetForge] Oyun açıldı: ${t.map}${t.gameMode ? ` (${t.gameMode})` : ''}, ${t.seconds} sn`,
-                `[AssetForge] The game started: ${t.map}${t.gameMode ? ` (${t.gameMode})` : ''}, ${t.seconds} s`
+                `[AssetForge] The game started: ${t.map}${t.gameMode ? ` (${t.gameMode})` : ''}, ${t.seconds} s`,
+                `[AssetForge] 游戏已启动：${t.map}${t.gameMode ? ` (${t.gameMode})` : ''}，${t.seconds} 秒`
               )
-            : L(`[AssetForge] Oyun ${t.seconds} sn çökmeden açık kaldı (Shipping günlük yazmaz)`, `[AssetForge] The game stayed up for ${t.seconds} s (Shipping writes no log)`)
+            : L(
+                `[AssetForge] Oyun ${t.seconds} sn çökmeden açık kaldı (Shipping günlük yazmaz)`,
+                `[AssetForge] The game stayed up for ${t.seconds} s (Shipping writes no log)`,
+                `[AssetForge] 游戏保持了 ${t.seconds} 秒未崩溃（Shipping 版本不写日志）`
+              )
         )
       else {
         emitLine(`[AssetForge] ${t.error}`)
         res.ok = false
         res.stage = 'failed'
-        res.errors = [L(`Paketli oyun açılmıyor: ${t.error}`, `The packaged game does not start: ${t.error}`), ...errors.slice(-5)]
+        res.errors = [L(`Paketli oyun açılmıyor: ${t.error}`, `The packaged game does not start: ${t.error}`, `打包后的游戏无法启动：${t.error}`), ...errors.slice(-5)]
         const issues = (() => {
           try {
             const staged = stagedPluginIssues(info.uproject, info.engineDir, { since: t0 - 5000 })?.issues
@@ -386,7 +399,7 @@ async function buildInner(
   if (res.ok) {
     const name = path.basename(dir)
     if (o.zip) {
-      emitLine(L('[AssetForge] ZIP hazırlanıyor…', '[AssetForge] Making the ZIP…'))
+      emitLine(L('[AssetForge] ZIP hazırlanıyor…', '[AssetForge] Making the ZIP…', '[AssetForge] 正在生成 ZIP…'))
       res.zip = path.join(dir, `${name}_Win64.zip`)
       try {
         await tarZip(gameDir, res.zip)
@@ -416,7 +429,13 @@ async function buildInner(
       fs.writeFileSync(bat, steamUploadBat(vdf))
       res.steam = { vdf, bat }
     } else if (rs.steamAppId || rs.steamDepotId)
-      warnings.push(L('Steam App ID / Depot ID sayı olmalı; Steam betiği yazılmadı', 'Steam App ID / Depot ID must be numbers; the Steam script was not written'))
+      warnings.push(
+        L(
+          'Steam App ID / Depot ID sayı olmalı; Steam betiği yazılmadı',
+          'Steam App ID / Depot ID must be numbers; the Steam script was not written',
+          'Steam App ID / Depot ID 必须是数字；未写入 Steam 脚本'
+        )
+      )
     if (rs.itchTarget?.includes('/')) {
       const bat = path.join(dir, 'upload_itch.bat')
       fs.writeFileSync(bat, itchUploadBat({ dir: gameDir, target: rs.itchTarget, version }))
@@ -435,52 +454,90 @@ function buildInfoMd(project: Project, info: UeProjectInfo, o: BuildOptions, ver
   const md = [
     `# ${project.bible.projectName || project.name} — ${version} (${o.config}, Win64)`,
     '',
-    L(`- Durum: ${r.ok ? 'başarılı' : 'başarısız'} · ${r.seconds} sn`, `- Status: ${r.ok ? 'succeeded' : 'failed'} · ${r.seconds} s`),
-    L(`- Unreal projesi: \`${info.uproject}\`${info.blueprintOnly ? ' (yalnızca Blueprint)' : ''}`, `- Unreal project: \`${info.uproject}\`${info.blueprintOnly ? ' (Blueprint only)' : ''}`),
-    L('- Motor: ', '- Engine: ') + `\`${info.engineDir}\`${info.engineVersion ? ` (${info.engineVersion})` : ''}`,
-    L('- Oyun klasörü: ', '- Game folder: ') + `\`${r.gameDir}\`` + (r.ok ? L(` · ${r.files} dosya · ${mb} MB`, ` · ${r.files} files · ${mb} MB`) : ''),
-    ...(r.exe ? [L(`- Başlatılacak dosya: \`${r.exe}\``, `- File to launch: \`${r.exe}\``)] : []),
+    L(`- Durum: ${r.ok ? 'başarılı' : 'başarısız'} · ${r.seconds} sn`, `- Status: ${r.ok ? 'succeeded' : 'failed'} · ${r.seconds} s`, `- 状态：${r.ok ? '成功' : '失败'} · ${r.seconds} 秒`),
+    L(
+      `- Unreal projesi: \`${info.uproject}\`${info.blueprintOnly ? ' (yalnızca Blueprint)' : ''}`,
+      `- Unreal project: \`${info.uproject}\`${info.blueprintOnly ? ' (Blueprint only)' : ''}`,
+      `- Unreal 项目：\`${info.uproject}\`${info.blueprintOnly ? '（仅蓝图）' : ''}`
+    ),
+    L('- Motor: ', '- Engine: ', '- 引擎：') + `\`${info.engineDir}\`${info.engineVersion ? ` (${info.engineVersion})` : ''}`,
+    L('- Oyun klasörü: ', '- Game folder: ', '- 游戏文件夹：') +
+      `\`${r.gameDir}\`` +
+      (r.ok ? L(` · ${r.files} dosya · ${mb} MB`, ` · ${r.files} files · ${mb} MB`, ` · ${r.files} 个文件 · ${mb} MB`) : ''),
+    ...(r.exe ? [L(`- Başlatılacak dosya: \`${r.exe}\``, `- File to launch: \`${r.exe}\``, `- 启动文件：\`${r.exe}\``)] : []),
     ...(r.zip ? [`- ZIP: \`${path.basename(r.zip)}\``] : []),
     '',
-    L('## Mağazaya yükleme', '## Uploading to the store'),
+    L('## Mağazaya yükleme', '## Uploading to the store', '## 上传到商店'),
     '',
     '### Steam',
     '',
     r.steam
       ? L(
           `1. \`steam/upload_steam.bat\` dosyasını çalıştırın (steamcmd PATH'te olmalı ya da STEAMCMD ortam değişkeni).\n2. Steamworks → SteamPipe → Builds'ten yüklenen derlemeyi dala alın.`,
-          `1. Run \`steam/upload_steam.bat\` (steamcmd must be on PATH or set the STEAMCMD environment variable).\n2. In Steamworks → SteamPipe → Builds, set the uploaded build live on a branch.`
+          `1. Run \`steam/upload_steam.bat\` (steamcmd must be on PATH or set the STEAMCMD environment variable).\n2. In Steamworks → SteamPipe → Builds, set the uploaded build live on a branch.`,
+          '1. 运行 `steam/upload_steam.bat`（steamcmd 需位于 PATH 中，或设置 STEAMCMD 环境变量）。\n2. 在 Steamworks → SteamPipe → Builds 中将上传的构建设置为分支上的线上版本。'
         )
       : L(
           '1. Yayın sayfasına Steam App ID ve Depot ID girip yeniden derleyin; `steam/` betikleri yazılır.',
-          '1. Enter the Steam App ID and Depot ID on the Release page and build again; the `steam/` scripts are written.'
+          '1. Enter the Steam App ID and Depot ID on the Release page and build again; the `steam/` scripts are written.',
+          '1. 在发布页面填写 Steam App ID 和 Depot ID 后重新构建；将生成 `steam/` 下的脚本。'
         ),
-    L(`3. Steamworks → Installation → General: başlatma seçeneği \`${r.exe ?? '<Proje>.exe'}\`.`, `3. Steamworks → Installation → General: launch option \`${r.exe ?? '<Project>.exe'}\`.`),
-    L('4. Redistributables: "Visual C++ Redist 2015-2022" ve DirectX işaretleyin (Unreal önkoşulları).', '4. Redistributables: tick "Visual C++ Redist 2015-2022" and DirectX (Unreal prerequisites).'),
-    L('5. Mağaza sayfasında AI içerik beyanını doldurun (Yayın → Steam AI içerik beyanı).', '5. Fill in the AI content disclosure on the store page (Release → Steam AI content disclosure).'),
+    L(
+      `3. Steamworks → Installation → General: başlatma seçeneği \`${r.exe ?? '<Proje>.exe'}\`.`,
+      `3. Steamworks → Installation → General: launch option \`${r.exe ?? '<Project>.exe'}\`.`,
+      `3. Steamworks → Installation → General：启动选项 \`${r.exe ?? '<Project>.exe'}\`。`
+    ),
+    L(
+      '4. Redistributables: "Visual C++ Redist 2015-2022" ve DirectX işaretleyin (Unreal önkoşulları).',
+      '4. Redistributables: tick "Visual C++ Redist 2015-2022" and DirectX (Unreal prerequisites).',
+      '4. Redistributables：勾选“Visual C++ Redist 2015-2022”和 DirectX（Unreal 前置依赖）。'
+    ),
+    L(
+      '5. Mağaza sayfasında AI içerik beyanını doldurun (Yayın → Steam AI içerik beyanı).',
+      '5. Fill in the AI content disclosure on the store page (Release → Steam AI content disclosure).',
+      '5. 在商店页面填写 AI 内容声明（发布 → Steam AI 内容声明）。'
+    ),
     '',
     '### itch.io',
     '',
     r.itch
-      ? L('1. `upload_itch.bat` dosyasını çalıştırın (ilk kez `butler login`).', '1. Run `upload_itch.bat` (the first time, `butler login`).')
-      : L("1. Yayın sayfasına itch.io hedefini (kullanıcı/oyun) girin ya da ZIP'i elle yükleyin.", '1. Enter the itch.io target (user/game) on the Release page or upload the ZIP by hand.'),
+      ? L(
+          '1. `upload_itch.bat` dosyasını çalıştırın (ilk kez `butler login`).',
+          '1. Run `upload_itch.bat` (the first time, `butler login`).',
+          '1. 运行 `upload_itch.bat`（首次使用需先执行 `butler login`）。'
+        )
+      : L(
+          "1. Yayın sayfasına itch.io hedefini (kullanıcı/oyun) girin ya da ZIP'i elle yükleyin.",
+          '1. Enter the itch.io target (user/game) on the Release page or upload the ZIP by hand.',
+          '1. 在发布页面填写 itch.io 目标（用户/游戏），或手动上传 ZIP 压缩包。'
+        ),
     L(
       '2. Sayfa ayarlarında "This file will be played in the browser" kapalı, Windows işaretli olsun.',
-      '2. In the page settings, leave "This file will be played in the browser" off and tick Windows.'
+      '2. In the page settings, leave "This file will be played in the browser" off and tick Windows.',
+      '2. 在页面设置中保持“This file will be played in the browser”为关闭状态，并勾选 Windows。'
     ),
     '',
-    L('## Son kontroller', '## Final checks'),
+    L('## Son kontroller', '## Final checks', '## 最终检查'),
     '',
-    L('- Derlemeyi temiz bir klasörden açıp ilk açılışta harita, ses ve kaydetme işlerini deneyin.', '- Open the build from a clean folder and test maps, audio and saving on first launch.'),
-    L('- Shipping derlemede konsol kapalıdır; hata ayıklama için Development derleyin.', '- The console is off in Shipping builds; build Development for debugging.'),
+    L(
+      '- Derlemeyi temiz bir klasörden açıp ilk açılışta harita, ses ve kaydetme işlerini deneyin.',
+      '- Open the build from a clean folder and test maps, audio and saving on first launch.',
+      '- 从干净的文件夹启动构建，并在首次启动时测试地图、音频和存档功能。'
+    ),
+    L(
+      '- Shipping derlemede konsol kapalıdır; hata ayıklama için Development derleyin.',
+      '- The console is off in Shipping builds; build Development for debugging.',
+      '- Shipping 构建中控制台默认关闭；调试请构建 Development 版本。'
+    ),
     L(
       '- Lisans defterinde ticari kullanılamayan ya da koşullu asset kalmadığından emin olun (Yayın sayfası).',
-      '- Make sure no non-commercial or conditional assets remain in the license ledger (Release page).'
+      '- Make sure no non-commercial or conditional assets remain in the license ledger (Release page).',
+      '- 确保许可证清单中没有遗留的非商业或附带条件资产（发布页面）。'
     ),
     ''
   ]
-  if (r.warnings.length) md.push(L('## Uyarılar', '## Warnings'), '', ...r.warnings.map((w) => `- ${w}`), '')
-  if (r.errors.length) md.push(L('## Hata satırları (son)', '## Error lines (last)'), '', '```', ...r.errors.slice(-15), '```', '')
-  md.push(L('## Komut', '## Command'), '', '```', r.command, '```', '')
+  if (r.warnings.length) md.push(L('## Uyarılar', '## Warnings', '## 警告'), '', ...r.warnings.map((w) => `- ${w}`), '')
+  if (r.errors.length) md.push(L('## Hata satırları (son)', '## Error lines (last)', '## 错误行（最后）'), '', '```', ...r.errors.slice(-15), '```', '')
+  md.push(L('## Komut', '## Command', '## 命令'), '', '```', r.command, '```', '')
   return md.join('\n')
 }

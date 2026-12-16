@@ -47,9 +47,9 @@ function build(ctx: Omit<ToolCtx, 'source'>, onCall: (name: string) => void): Se
   }))
   s.setRequestHandler(CallToolRequestSchema, async (req) => {
     const t = tools.find((x) => x.name === req.params.name)
-    if (!t) return { content: [{ type: 'text', text: L(`Bilinmeyen araç: ${req.params.name}`, `Unknown tool: ${req.params.name}`) }], isError: true }
+    if (!t) return { content: [{ type: 'text', text: L(`Bilinmeyen araç: ${req.params.name}`, `Unknown tool: ${req.params.name}`, `未知工具：${req.params.name}`) }], isError: true }
     const parsed = t.parse(req.params.arguments ?? {})
-    if (!parsed.ok) return { content: [{ type: 'text', text: L(`Geçersiz girdi: ${parsed.error}`, `Invalid input: ${parsed.error}`) }], isError: true }
+    if (!parsed.ok) return { content: [{ type: 'text', text: L(`Geçersiz girdi: ${parsed.error}`, `Invalid input: ${parsed.error}`, `无效输入：${parsed.error}`) }], isError: true }
     onCall(t.name)
     try {
       const r = await t.run({ ...ctx, source: 'mcp' }, parsed.data)

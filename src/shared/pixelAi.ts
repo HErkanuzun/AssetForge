@@ -20,25 +20,25 @@ export type SpriteView = 'side' | 'front' | 'three-quarter' | 'top-down' | 'isom
 export type SpriteAnim = 'none' | 'idle' | 'walk' | 'run' | 'attack' | 'jump' | 'hurt' | 'death' | 'cast' | 'custom'
 
 export const SPRITE_KINDS: { id: SpriteKind; label: string; hint: string }[] = [
-  { id: 'character', label: L('Karakter', 'Character'), hint: 'a game character, full body, readable silhouette, feet resting one pixel above the bottom edge' },
-  { id: 'creature', label: L('Yaratık', 'Creature'), hint: 'a creature or enemy, full body, readable silhouette, standing on the bottom edge area' },
-  { id: 'item', label: L('Eşya / silah', 'Item / weapon'), hint: 'a single pickup item or weapon, drawn large, diagonal placement if it is long' },
-  { id: 'prop', label: L('Nesne', 'Prop'), hint: 'a level prop or object such as a chest, barrel or sign, sitting on the bottom edge area' },
+  { id: 'character', label: L('Karakter', 'Character', '角色'), hint: 'a game character, full body, readable silhouette, feet resting one pixel above the bottom edge' },
+  { id: 'creature', label: L('Yaratık', 'Creature', '生物'), hint: 'a creature or enemy, full body, readable silhouette, standing on the bottom edge area' },
+  { id: 'item', label: L('Eşya / silah', 'Item / weapon', '物品 / 武器'), hint: 'a single pickup item or weapon, drawn large, diagonal placement if it is long' },
+  { id: 'prop', label: L('Nesne', 'Prop', '道具'), hint: 'a level prop or object such as a chest, barrel or sign, sitting on the bottom edge area' },
   {
     id: 'tile',
-    label: L('Döşeme (tile)', 'Tile'),
+    label: L('Döşeme (tile)', 'Tile', '地砖'),
     hint: 'a seamless tileable terrain tile that fills the whole canvas edge to edge with no transparency and no outline; the left edge must continue the right edge and the top edge the bottom edge'
   },
-  { id: 'icon', label: L('Arayüz simgesi', 'UI icon'), hint: 'a UI icon, bold and simple shape, centered, readable at small size' },
-  { id: 'effect', label: L('Efekt', 'Effect'), hint: 'a visual effect such as a spark, explosion, slash or magic burst; bright core, darker edges, transparent around it, no outline' }
+  { id: 'icon', label: L('Arayüz simgesi', 'UI icon', 'UI 图标'), hint: 'a UI icon, bold and simple shape, centered, readable at small size' },
+  { id: 'effect', label: L('Efekt', 'Effect', '效果'), hint: 'a visual effect such as a spark, explosion, slash or magic burst; bright core, darker edges, transparent around it, no outline' }
 ]
 
 export const SPRITE_VIEWS: { id: SpriteView; label: string; hint: string }[] = [
-  { id: 'side', label: L('Yandan (platform)', 'Side (platformer)'), hint: 'side view facing right, as in a platformer' },
-  { id: 'front', label: L('Önden', 'Front'), hint: 'front view facing the viewer' },
-  { id: 'three-quarter', label: L('3/4 (RPG)', '3/4 (RPG)'), hint: 'three-quarter top-down view as in classic RPGs, facing down toward the viewer' },
-  { id: 'top-down', label: L('Tepeden', 'Top-down'), hint: 'straight top-down view' },
-  { id: 'isometric', label: L('İzometrik', 'Isometric'), hint: 'isometric view with 2:1 pixel lines' }
+  { id: 'side', label: L('Yandan (platform)', 'Side (platformer)', '侧面（平台游戏）'), hint: 'side view facing right, as in a platformer' },
+  { id: 'front', label: L('Önden', 'Front', '正面'), hint: 'front view facing the viewer' },
+  { id: 'three-quarter', label: L('3/4 (RPG)', '3/4 (RPG)', '四分之三视角（RPG）'), hint: 'three-quarter top-down view as in classic RPGs, facing down toward the viewer' },
+  { id: 'top-down', label: L('Tepeden', 'Top-down', '俯视'), hint: 'straight top-down view' },
+  { id: 'isometric', label: L('İzometrik', 'Isometric', '等距'), hint: 'isometric view with 2:1 pixel lines' }
 ]
 
 export interface SpriteDensity {
@@ -54,35 +54,35 @@ export interface SpriteDensity {
 export const SPRITE_DENSITIES: SpriteDensity[] = [
   {
     id: 'tiny',
-    label: L('Mini · 16×16 · 8 renk', 'Tiny · 16×16 · 8 colors'),
+    label: L('Mini · 16×16 · 8 renk', 'Tiny · 16×16 · 8 colors', '极小 · 16×16 · 8 色'),
     size: 16,
     colors: 8,
     hint: '8-bit era look: very few pixels, bold silhouette, only the most essential details, 1 highlight and 1 shadow tone per material'
   },
   {
     id: '16bit',
-    label: L('16-bit · 32×32 · 16 renk', '16-bit · 32×32 · 16 colors'),
+    label: L('16-bit · 32×32 · 16 renk', '16-bit · 32×32 · 16 colors', '16 位 · 32×32 · 16 色'),
     size: 32,
     colors: 16,
     hint: '16-bit console look: clear shapes, 2-3 tones per material, small details like eyes and buckles as single pixels'
   },
   {
     id: 'detailed',
-    label: L('Ayrıntılı · 48×48 · 24 renk', 'Detailed · 48×48 · 24 colors'),
+    label: L('Ayrıntılı · 48×48 · 24 renk', 'Detailed · 48×48 · 24 colors', '精细 · 48×48 · 24 色'),
     size: 48,
     colors: 24,
     hint: 'detailed modern pixel art: 3-4 tones per material, selective outline, clear material contrast'
   },
   {
     id: 'hd',
-    label: L('Yüksek · 64×64 · 32 renk', 'High · 64×64 · 32 colors'),
+    label: L('Yüksek · 64×64 · 32 renk', 'High · 64×64 · 32 colors', '高清 · 64×64 · 32 色'),
     size: 64,
     colors: 32,
     hint: 'high-resolution modern pixel art: smooth hue-shifted ramps, fine details, careful clusters'
   },
   {
     id: 'xl',
-    label: L('HD piksel · 128×128 · 48 renk', 'HD pixel · 128×128 · 48 colors'),
+    label: L('HD piksel · 128×128 · 48 renk', 'HD pixel · 128×128 · 48 colors', 'HD 像素 · 128×128 · 48 色'),
     size: 128,
     colors: 48,
     hint: 'HD pixel art illustration: rich detail with clean pixel clusters and no noise'
@@ -99,10 +99,10 @@ export interface AnimSpec {
 }
 
 export const SPRITE_ANIMS: AnimSpec[] = [
-  { id: 'none', label: L('Animasyon yok', 'No animation'), frames: 1, loop: false, guide: '' },
+  { id: 'none', label: L('Animasyon yok', 'No animation', '无动画'), frames: 1, loop: false, guide: '' },
   {
     id: 'idle',
-    label: L('Bekleme (nefes)', 'Idle (breathing)'),
+    label: L('Bekleme (nefes)', 'Idle (breathing)', '待机（呼吸）'),
     frames: 4,
     loop: true,
     guide:
@@ -110,7 +110,7 @@ export const SPRITE_ANIMS: AnimSpec[] = [
   },
   {
     id: 'walk',
-    label: L('Yürüme', 'Walk'),
+    label: L('Yürüme', 'Walk', '行走'),
     frames: 6,
     loop: true,
     guide:
@@ -118,14 +118,14 @@ export const SPRITE_ANIMS: AnimSpec[] = [
   },
   {
     id: 'run',
-    label: L('Koşma', 'Run'),
+    label: L('Koşma', 'Run', '奔跑'),
     frames: 6,
     loop: true,
     guide: 'Run cycle: torso leans forward, longer strides than a walk, at least one frame with both feet off the ground, arms bent and pumping, head bobs one or two pixels. Runs in place.'
   },
   {
     id: 'attack',
-    label: L('Saldırı', 'Attack'),
+    label: L('Saldırı', 'Attack', '攻击'),
     frames: 5,
     loop: false,
     guide:
@@ -133,7 +133,7 @@ export const SPRITE_ANIMS: AnimSpec[] = [
   },
   {
     id: 'jump',
-    label: L('Zıplama', 'Jump'),
+    label: L('Zıplama', 'Jump', '跳跃'),
     frames: 6,
     loop: false,
     guide:
@@ -141,26 +141,26 @@ export const SPRITE_ANIMS: AnimSpec[] = [
   },
   {
     id: 'hurt',
-    label: L('Hasar alma', 'Hurt'),
+    label: L('Hasar alma', 'Hurt', '受击'),
     frames: 3,
     loop: false,
     guide: 'Hurt: recoil away from the hit with the head thrown back, the first frame lighter (hit flash using the lightest palette colors), then back toward the neutral pose.'
   },
   {
     id: 'death',
-    label: L('Ölme', 'Death'),
+    label: L('Ölme', 'Death', '死亡'),
     frames: 6,
     loop: false,
     guide: 'Death: stagger, knees buckle, fall to the ground, lying flat on the bottom of the canvas in the last frames.'
   },
   {
     id: 'cast',
-    label: L('Büyü / yetenek', 'Cast / ability'),
+    label: L('Büyü / yetenek', 'Cast / ability', '施法 / 技能'),
     frames: 6,
     loop: false,
     guide: 'Cast: raise the arms or weapon (anticipation), a glowing energy appears and grows using the brightest palette colors, release, then return to the neutral pose.'
   },
-  { id: 'custom', label: L('Kendi tarifim', 'My own description'), frames: 4, loop: true, guide: '' }
+  { id: 'custom', label: L('Kendi tarifim', 'My own description', '自定义描述'), frames: 4, loop: true, guide: '' }
 ]
 
 export interface SpriteAiRequest {

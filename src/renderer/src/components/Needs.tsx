@@ -76,19 +76,20 @@ export function NeedsHost() {
       size="md"
       tone="warn"
       icon={<Icon name="alert" size={18} />}
-      title={L('Bu üretim için kurulum eksik', 'Setup is missing for this production')}
+      title={L('Bu üretim için kurulum eksik', 'Setup is missing for this production', '本次生成缺少必要配置')}
       sub={L(
         'İş kuyruğa girmeden önce söylüyoruz: aşağıdakiler olmadan yarıda kalır. Düğmeler kurulacağı yere götürür.',
-        'We are telling you before the job is queued: without these it would stop halfway. The buttons take you to where they are set up.'
+        'We are telling you before the job is queued: without these it would stop halfway. The buttons take you to where they are set up.',
+        '任务入队前先提醒你：缺少以下配置会导致任务中途停止。点击按钮可前往对应设置。'
       )}
       footer={
         <>
-          <button className="btn ghost" onClick={() => done(true)} title={L('Eksik adımlar başarısız olabilir', 'The missing steps may fail')}>
-            {L('Yine de başlat', 'Start anyway')}
+          <button className="btn ghost" onClick={() => done(true)} title={L('Eksik adımlar başarısız olabilir', 'The missing steps may fail', '缺少的步骤可能会失败')}>
+            {L('Yine de başlat', 'Start anyway', '仍然开始')}
           </button>
           <span className="grow" />
           <button className="btn" onClick={() => done(false)}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
         </>
       }
@@ -138,7 +139,7 @@ export function NeedsBar(props: { pipelines?: string[]; needs?: NeedId[]; onFix?
     <div className="needs-bar" role="status">
       <Icon name="alert" size={16} />
       <div className="needs-bar-text">
-        <b>{props.title ?? L('Bu stüdyo için kurulum eksik', 'Setup is missing for this studio')}</b>
+        <b>{props.title ?? L('Bu stüdyo için kurulum eksik', 'Setup is missing for this studio', '此页面缺少必要配置')}</b>
         <div className="muted small">
           {miss.map((m, i) => (
             <span key={m.id} title={m.why}>
@@ -156,7 +157,7 @@ export function NeedsBar(props: { pipelines?: string[]; needs?: NeedId[]; onFix?
             {miss.length > 1 && needInfo(m.id).fix.kind !== 'kimodo' ? `: ${needInfo(m.id).title}` : ''}
           </button>
         ))}
-        <button className="btn ghost icon-only" title={L('Yeniden denetle', 'Check again')} aria-label={L('Yeniden denetle', 'Check again')} onClick={() => refreshNeeds()}>
+        <button className="btn ghost icon-only" title={L('Yeniden denetle', 'Check again', '重新检查')} aria-label={L('Yeniden denetle', 'Check again', '重新检查')} onClick={() => refreshNeeds()}>
           <Icon name="refresh" size={14} />
         </button>
       </div>

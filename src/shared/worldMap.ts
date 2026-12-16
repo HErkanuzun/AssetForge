@@ -12,36 +12,51 @@ export const MAP_RESOLUTIONS = [505, 1009, 2017, 4033] as const
 export const PAINT_RES = 1024
 
 export const POI_KINDS: Record<MapPoiKind, { label: string; color: string; glyph: string; help: string }> = {
-  spawn: { label: L('Başlangıç', 'Spawn'), color: '#4ade80', glyph: '▶', help: L('Oyuncunun oyuna başladığı yer', 'Where the player starts') },
-  story: { label: L('Hikâye anı', 'Story beat'), color: '#60a5fa', glyph: '✦', help: L('Hikâyenin ilerlediği bir sahne', 'A scene where the story moves on') },
+  spawn: { label: L('Başlangıç', 'Spawn', '出生点'), color: '#4ade80', glyph: '▶', help: L('Oyuncunun oyuna başladığı yer', 'Where the player starts', '玩家开始游戏的位置') },
+  story: { label: L('Hikâye anı', 'Story beat', '剧情节点'), color: '#60a5fa', glyph: '✦', help: L('Hikâyenin ilerlediği bir sahne', 'A scene where the story moves on', '剧情推进的场景') },
   breaking: {
-    label: L('Kırılma noktası', 'Breaking point'),
+    label: L('Kırılma noktası', 'Breaking point', '转折点'),
     color: '#f43f5e',
     glyph: '⚡',
-    help: L('Ulaşılınca hikâyeyi sonraki aşamaya geçiren an: yeni alanlar açılır', 'Reaching it moves the story to the next stage: new areas open')
+    help: L('Ulaşılınca hikâyeyi sonraki aşamaya geçiren an: yeni alanlar açılır', 'Reaching it moves the story to the next stage: new areas open', '到达后剧情进入下一阶段：新区域开放')
   },
-  quest: { label: L('Görev', 'Quest'), color: '#facc15', glyph: '!', help: L('Görev verilen ya da görevin geçtiği yer', 'Where a quest is given or takes place') },
-  npc: { label: L('NPC', 'NPC'), color: '#f472b6', glyph: '☻', help: L('Hikâyedeki bir karakterin ya da görev verenin durduğu yer', 'Where a story character or quest giver stands') },
-  settlement: { label: L('Yerleşim', 'Settlement'), color: '#f59e0b', glyph: '⌂', help: L('Köy, kasaba, üs: güvenli merkez', 'Village, town, base: a safe hub') },
-  camp: { label: L('Kamp', 'Camp'), color: '#fb923c', glyph: '▲', help: L('Dinlenme ya da kayıt noktası', 'Rest or save point') },
-  dungeon: { label: L('Zindan / iç mekân', 'Dungeon / interior'), color: '#a78bfa', glyph: '◆', help: L('Mağara, bunker, zindan girişi', 'Cave, bunker, dungeon entrance') },
-  boss: { label: L('Boss', 'Boss'), color: '#ef4444', glyph: '☠', help: L('Güçlü düşman ya da boss dövüşü', 'A strong enemy or boss fight') },
-  landmark: { label: L('Simge yapı', 'Landmark'), color: '#e2e8f0', glyph: '♜', help: L('Uzaktan görünen, yön bulduran yapı', 'Seen from afar, helps the player find their way') },
-  vista: { label: L('Manzara', 'Vista'), color: '#22d3ee', glyph: '◉', help: L('Haritayı gösteren seyir noktası', 'A lookout that shows the map') },
-  travel: { label: L('Hızlı seyahat', 'Fast travel'), color: '#38bdf8', glyph: '⇄', help: L('Hızlı seyahat noktası', 'Fast travel point') },
-  resource: { label: L('Kaynak', 'Resource'), color: '#84cc16', glyph: '✚', help: L('Toplanabilir kaynak alanı', 'A gatherable resource area') },
-  secret: { label: L('Gizli', 'Secret'), color: '#c084fc', glyph: '?', help: L('Gizli alan ya da ödül', 'A hidden area or reward') }
+  quest: { label: L('Görev', 'Quest', '任务'), color: '#facc15', glyph: '!', help: L('Görev verilen ya da görevin geçtiği yer', 'Where a quest is given or takes place', '接取任务或任务发生的地点') },
+  npc: {
+    label: L('NPC', 'NPC'),
+    color: '#f472b6',
+    glyph: '☻',
+    help: L('Hikâyedeki bir karakterin ya da görev verenin durduğu yer', 'Where a story character or quest giver stands', '故事中的角色或任务发布者所在的位置')
+  },
+  settlement: { label: L('Yerleşim', 'Settlement', '聚落'), color: '#f59e0b', glyph: '⌂', help: L('Köy, kasaba, üs: güvenli merkez', 'Village, town, base: a safe hub', '村庄、城镇、基地：安全枢纽') },
+  camp: { label: L('Kamp', 'Camp', '营地'), color: '#fb923c', glyph: '▲', help: L('Dinlenme ya da kayıt noktası', 'Rest or save point', '休息或存档点') },
+  dungeon: {
+    label: L('Zindan / iç mekân', 'Dungeon / interior', '地牢 / 室内'),
+    color: '#a78bfa',
+    glyph: '◆',
+    help: L('Mağara, bunker, zindan girişi', 'Cave, bunker, dungeon entrance', '洞穴、掩体、地牢入口')
+  },
+  boss: { label: L('Boss', 'Boss', '首领'), color: '#ef4444', glyph: '☠', help: L('Güçlü düşman ya da boss dövüşü', 'A strong enemy or boss fight', '强大的敌人或首领战') },
+  landmark: {
+    label: L('Simge yapı', 'Landmark', '地标'),
+    color: '#e2e8f0',
+    glyph: '♜',
+    help: L('Uzaktan görünen, yön bulduran yapı', 'Seen from afar, helps the player find their way', '从远处就能看到，帮助玩家辨明方向')
+  },
+  vista: { label: L('Manzara', 'Vista', '观景点'), color: '#22d3ee', glyph: '◉', help: L('Haritayı gösteren seyir noktası', 'A lookout that shows the map', '能显示地图的观景点') },
+  travel: { label: L('Hızlı seyahat', 'Fast travel', '快速旅行'), color: '#38bdf8', glyph: '⇄', help: L('Hızlı seyahat noktası', 'Fast travel point', '快速旅行点') },
+  resource: { label: L('Kaynak', 'Resource', '资源'), color: '#84cc16', glyph: '✚', help: L('Toplanabilir kaynak alanı', 'A gatherable resource area', '可采集资源的区域') },
+  secret: { label: L('Gizli', 'Secret', '隐藏点'), color: '#c084fc', glyph: '?', help: L('Gizli alan ya da ödül', 'A hidden area or reward', '隐藏区域或奖励') }
 }
 
 export const POI_KIND_ORDER = Object.keys(POI_KINDS) as MapPoiKind[]
 
 export const ZONE_KINDS: Record<MapZoneKind, { label: string; color: string; help: string }> = {
-  open: { label: L('Serbest', 'Open'), color: '#4ade80', help: L('Her zaman gezilebilir', 'Always explorable') },
-  story: { label: L('Hikâyeyle açılır', 'Story-gated'), color: '#60a5fa', help: L('Seçilen aşamaya gelince açılır', 'Opens at the chosen stage') },
-  level: { label: L('Seviye alanı', 'Level area'), color: '#facc15', help: L('Önerilen seviye aralığı olan alan', 'An area with a recommended level range') },
-  safe: { label: L('Güvenli bölge', 'Safe area'), color: '#22d3ee', help: L('Düşman yok: yerleşim, üs', 'No enemies: settlement, base') },
-  danger: { label: L('Tehlikeli', 'Dangerous'), color: '#f97316', help: L('Yüksek tehdit: radyasyon, güçlü düşman', 'High threat: radiation, strong enemies') },
-  blocked: { label: L('Geçilmez', 'Impassable'), color: '#94a3b8', help: L('Harita sınırı ya da hiç girilmeyen yer', 'Map border or a place never entered') }
+  open: { label: L('Serbest', 'Open', '开放'), color: '#4ade80', help: L('Her zaman gezilebilir', 'Always explorable', '随时可以探索') },
+  story: { label: L('Hikâyeyle açılır', 'Story-gated', '剧情解锁'), color: '#60a5fa', help: L('Seçilen aşamaya gelince açılır', 'Opens at the chosen stage', '到达选定阶段后开放') },
+  level: { label: L('Seviye alanı', 'Level area', '等级区域'), color: '#facc15', help: L('Önerilen seviye aralığı olan alan', 'An area with a recommended level range', '有推荐等级范围的区域') },
+  safe: { label: L('Güvenli bölge', 'Safe area', '安全区'), color: '#22d3ee', help: L('Düşman yok: yerleşim, üs', 'No enemies: settlement, base', '没有敌人：聚落、基地') },
+  danger: { label: L('Tehlikeli', 'Dangerous', '危险'), color: '#f97316', help: L('Yüksek tehdit: radyasyon, güçlü düşman', 'High threat: radiation, strong enemies', '高威胁：辐射、强敌') },
+  blocked: { label: L('Geçilmez', 'Impassable', '不可通行'), color: '#94a3b8', help: L('Harita sınırı ya da hiç girilmeyen yer', 'Map border or a place never entered', '地图边界或从未进入的地方') }
 }
 
 export const ZONE_KIND_ORDER = Object.keys(ZONE_KINDS) as MapZoneKind[]
@@ -65,14 +80,14 @@ export const BIOME_COLOR: Record<BiomeType, [number, number, number]> = {
 
 /** Unreal Landscape boya katmanları: ad (ASCII), renk (otomatik malzeme), açıklama */
 export const GROUND_LAYERS = {
-  Grass: { color: [0.2, 0.3, 0.1], label: L('Çimen', 'Grass') },
-  Forest: { color: [0.16, 0.2, 0.09], label: L('Orman zemini', 'Forest floor') },
-  Sand: { color: [0.62, 0.52, 0.34], label: L('Kum', 'Sand') },
-  Snow: { color: [0.85, 0.88, 0.92], label: L('Kar', 'Snow') },
-  Rock: { color: [0.3, 0.29, 0.27], label: L('Kaya', 'Rock') },
-  Mud: { color: [0.2, 0.17, 0.12], label: L('Çamur', 'Mud') },
-  Gravel: { color: [0.4, 0.38, 0.35], label: L('Çakıl / yol', 'Gravel / road') },
-  Ash: { color: [0.18, 0.16, 0.15], label: L('Kül', 'Ash') }
+  Grass: { color: [0.2, 0.3, 0.1], label: L('Çimen', 'Grass', '草地') },
+  Forest: { color: [0.16, 0.2, 0.09], label: L('Orman zemini', 'Forest floor', '森林地表') },
+  Sand: { color: [0.62, 0.52, 0.34], label: L('Kum', 'Sand', '沙地') },
+  Snow: { color: [0.85, 0.88, 0.92], label: L('Kar', 'Snow', '雪') },
+  Rock: { color: [0.3, 0.29, 0.27], label: L('Kaya', 'Rock', '岩石') },
+  Mud: { color: [0.2, 0.17, 0.12], label: L('Çamur', 'Mud', '泥土') },
+  Gravel: { color: [0.4, 0.38, 0.35], label: L('Çakıl / yol', 'Gravel / road', '砾石 / 道路') },
+  Ash: { color: [0.18, 0.16, 0.15], label: L('Kül', 'Ash', '灰烬') }
 } as const satisfies Record<string, { color: [number, number, number]; label: string }>
 
 export type GroundLayer = keyof typeof GROUND_LAYERS
@@ -125,13 +140,13 @@ export function snapRes(n: number): number {
 export function newMap(name: string, o: Partial<Pick<WorldMap, 'sizeM' | 'heightM' | 'res' | 'seaM'>> = {}): WorldMap {
   return {
     id: rid('map'),
-    name: name || L('Yeni harita', 'New map'),
+    name: name || L('Yeni harita', 'New map', '新地图'),
     sizeM: o.sizeM ?? 2000,
     heightM: o.heightM ?? 300,
     res: snapRes(o.res ?? 1009),
     seaM: o.seaM,
     regionIds: [],
-    stages: [{ id: rid('st'), name: L('Başlangıç', 'Beginning') }],
+    stages: [{ id: rid('st'), name: L('Başlangıç', 'Beginning', '开始') }],
     zones: [],
     pois: [],
     paths: [],
@@ -182,13 +197,13 @@ export function normalizeMap(raw: unknown): WorldMap | null {
     })
   return {
     id: m.id,
-    name: str(m.name, 120) || L('Harita', 'Map'),
+    name: str(m.name, 120) || L('Harita', 'Map', '地图'),
     sizeM: clampNum(m.sizeM, 50, 64000, 2000),
     heightM: clampNum(m.heightM, 1, 9000, 300),
     res: snapRes(clampNum(m.res, 505, 4033, 1009)),
     ...(Number.isFinite(Number(m.seaM)) && m.seaM !== undefined && m.seaM !== null ? { seaM: clampNum(m.seaM, 0, 9000, 0) } : {}),
     regionIds: (Array.isArray(m.regionIds) ? m.regionIds : []).filter((x): x is string => typeof x === 'string').slice(0, 250),
-    stages: stages.length ? stages : [{ id: rid('st'), name: L('Başlangıç', 'Beginning') }],
+    stages: stages.length ? stages : [{ id: rid('st'), name: L('Başlangıç', 'Beginning', '开始') }],
     zones,
     pois,
     paths: (Array.isArray(m.paths) ? m.paths : [])
@@ -536,9 +551,10 @@ export function breakersOf(m: Pick<WorldMap, 'pois'>, stageId: string): MapPoi[]
 /** Alanın kısa özeti (liste ve ipucu için) */
 export function zoneSummary(m: Pick<WorldMap, 'stages'>, z: MapZone): string {
   const parts = [ZONE_KINDS[z.kind].label]
-  if (z.minLevel || z.maxLevel) parts.push(L(`Sv ${z.minLevel || '?'}–${z.maxLevel || '?'}`, `Lv ${z.minLevel || '?'}–${z.maxLevel || '?'}`))
-  if (z.opensAt) parts.push(L(`açılır: ${m.stages[stageIndex(m, z.opensAt)]?.name ?? '?'}`, `opens: ${m.stages[stageIndex(m, z.opensAt)]?.name ?? '?'}`))
-  if (z.hard && z.opensAt) parts.push(L('duvarlı', 'walled'))
+  if (z.minLevel || z.maxLevel) parts.push(L(`Sv ${z.minLevel || '?'}–${z.maxLevel || '?'}`, `Lv ${z.minLevel || '?'}–${z.maxLevel || '?'}`, `等级 ${z.minLevel || '?'}–${z.maxLevel || '?'}`))
+  if (z.opensAt)
+    parts.push(L(`açılır: ${m.stages[stageIndex(m, z.opensAt)]?.name ?? '?'}`, `opens: ${m.stages[stageIndex(m, z.opensAt)]?.name ?? '?'}`, `解锁：${m.stages[stageIndex(m, z.opensAt)]?.name ?? '?'}`))
+  if (z.hard && z.opensAt) parts.push(L('duvarlı', 'walled', '有围墙'))
   return parts.join(' · ')
 }
 

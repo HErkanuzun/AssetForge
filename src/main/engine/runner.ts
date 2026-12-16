@@ -85,16 +85,17 @@ export class Runner {
 
   start(project: Project, projectDir: string, pipelineId: string, assetIds: string[], opts: RunOptions = {}): Job[] {
     const pipeline = project.pipelines.find((p) => p.id === pipelineId)
-    if (!pipeline) throw new Error(L('Pipeline bulunamadı', 'Pipeline not found'))
+    if (!pipeline) throw new Error(L('Pipeline bulunamadı', 'Pipeline not found', '未找到管线'))
     topoSort(pipeline) // döngü kontrolü
     const assets = assetIds.map((id) => project.assets.find((a) => a.id === id)).filter((a): a is AssetSpec => !!a)
-    if (!assets.length) throw new Error(L('Çalıştırılacak asset seçilmedi', 'No asset selected to run'))
+    if (!assets.length) throw new Error(L('Çalıştırılacak asset seçilmedi', 'No asset selected to run', '未选择要运行的资产'))
     const lic = this.cfg.licenseGate?.(pipeline)
     if (lic?.blocked.length)
       throw new Error(
         L(
           `Ticari mod açık: bu hat ticari kullanılamayan servis / model içeriyor — ${lic.blocked.join('; ')}. Hattı değiştirin ya da Ayarlar’da ticari modu kapatın.`,
-          `Commercial mode is on: this pipeline contains services / models that cannot be used commercially — ${lic.blocked.join('; ')}. Change the pipeline or turn off commercial mode in Settings.`
+          `Commercial mode is on: this pipeline contains services / models that cannot be used commercially — ${lic.blocked.join('; ')}. Change the pipeline or turn off commercial mode in Settings.`,
+          `商业模式已开启：此管线包含不可商用的服务 / 模型——${lic.blocked.join('; ')}。请更换管线，或在设置中关闭商业模式。`
         )
       )
 
@@ -138,7 +139,7 @@ export class Runner {
     const i = this.queue.findIndex((q) => q.job.id === jobId)
     if (i >= 0) {
       const [q] = this.queue.splice(i, 1)
-      this.finishQueued(q.job, 'canceled', L('Başlamadan iptal edildi', 'Canceled before starting'))
+      this.finishQueued(q.job, 'canceled', L('Başlamadan iptal edildi', 'Canceled before starting', '启动前已取消'))
     }
   }
 
@@ -241,7 +242,13 @@ export class Runner {
             markRerun(branch, nodeId)
             dirty.add(nodeId)
             state.status = 'retrying'
-            state.logs.push(L(`Aday ${list.length}/${want}: puan ${score}. Sıradaki aday üretiliyor`, `Candidate ${list.length}/${want}: score ${score}. Generating the next candidate`))
+            state.logs.push(
+              L(
+                `Aday ${list.length}/${want}: puan ${score}. Sıradaki aday üretiliyor`,
+                `Candidate ${list.length}/${want}: score ${score}. Generating the next candidate`,
+                `候选 ${list.length}/${want}：评分 ${score}。正在生成下一个候选`
+              )
+            )
             return
           }
           const best = list.reduce((a, b) => (b.score > a.score ? b : a))
@@ -250,7 +257,8 @@ export class Runner {
           state.logs.push(
             L(
               `${want} aday: ${list.map((c) => c.score).join(' · ')} → ${list.indexOf(best) + 1}. aday seçildi (puan ${best.score})`,
-              `${want} candidates: ${list.map((c) => c.score).join(' · ')} → candidate ${list.indexOf(best) + 1} picked (score ${best.score})`
+              `${want} candidates: ${list.map((c) => c.score).join(' · ')} → candidate ${list.indexOf(best) + 1} picked (score ${best.score})`,
+              `${want} 个候选：${list.map((c) => c.score).join(' · ')} → 已选中第 ${list.indexOf(best) + 1} 个候选（评分 ${best.score}）`
             )
           )
           result = best.result
@@ -279,7 +287,11 @@ export class Runner {
         dirty.add(nodeId)
         state.status = 'retrying'
         state.logs.push(
-          L(`↻ Yeniden deneme ${round + 1}/${maxRetries}: prompt geri bildirimle yeniden yazılacak`, `↻ Retry ${round + 1}/${maxRetries}: the prompt will be rewritten with the feedback`)
+          L(
+            `↻ Yeniden deneme ${round + 1}/${maxRetries}: prompt geri bildirimle yeniden yazılacak`,
+            `↻ Retry ${round + 1}/${maxRetries}: the prompt will be rewritten with the feedback`,
+            `↻ 重试 ${round + 1}/${maxRetries}：提示词将根据反馈重写`
+          )
         )
         return
       }
@@ -291,22 +303,24 @@ export class Runner {
         ctx.warn(
           L(
             `Kalite eşiği ${tried.length} denemede tutmadı; en yüksek puanlı deneme (${best.score}/10, ${tried.indexOf(best) + 1}. deneme) ile devam ediliyor (${node.id})`,
-            `The quality threshold was not met in ${tried.length} tries; continuing with the best-scoring try (${best.score}/10, try ${tried.indexOf(best) + 1}) (${node.id})`
+            `The quality threshold was not met in ${tried.length} tries; continuing with the best-scoring try (${best.score}/10, try ${tried.indexOf(best) + 1}) (${node.id})`,
+            `经过 ${tried.length} 次尝试仍未达到质量阈值；将继续使用评分最高的尝试（${best.score}/10，第 ${tried.indexOf(best) + 1} 次尝试）（${node.id}）`
           )
         )
         return
       }
       setQuality(false, score)
       if (onFail === 'continue') {
-        ctx.warn(L(`Kalite kontrol geçilemedi ama hat devam ediyor (${node.id})`, `Quality check failed but the pipeline continues (${node.id})`))
+        ctx.warn(L(`Kalite kontrol geçilemedi ama hat devam ediyor (${node.id})`, `Quality check failed but the pipeline continues (${node.id})`, `质量检查未通过，但管线将继续（${node.id}）`))
         return
       }
       state.status = 'failed'
-      state.error = L('Kalite kontrol eşiği aşılamadı', 'The quality check threshold was not met')
+      state.error = L('Kalite kontrol eşiği aşılamadı', 'The quality check threshold was not met', '未达到质量检查阈值')
       throw new Error(
         L(
           `Kalite kontrol: ${tried.length} denemede eşik aşılamadı (en iyi puan ${Math.max(...tried.map((t) => t.score))}/10, eşik ${Number(node.params.min_score ?? 7)})`,
-          `Quality check: threshold not met in ${tried.length} tries (best score ${Math.max(...tried.map((t) => t.score))}/10, threshold ${Number(node.params.min_score ?? 7)})`
+          `Quality check: threshold not met in ${tried.length} tries (best score ${Math.max(...tried.map((t) => t.score))}/10, threshold ${Number(node.params.min_score ?? 7)})`,
+          `质量检查：${tried.length} 次尝试均未达到阈值（最高评分 ${Math.max(...tried.map((t) => t.score))}/10，阈值 ${Number(node.params.min_score ?? 7)}）`
         )
       )
     }
@@ -321,7 +335,13 @@ export class Runner {
       const missing = def?.inputs.filter((port) => !port.optional && !inputs[port.id]) ?? []
       if (missing.length) {
         state.status = 'skipped'
-        state.logs.push(L(`Atlandı: bağlı olmayan giriş(ler) ${missing.map((m) => m.label).join(', ')}`, `Skipped: unconnected input(s) ${missing.map((m) => m.label).join(', ')}`))
+        state.logs.push(
+          L(
+            `Atlandı: bağlı olmayan giriş(ler) ${missing.map((m) => m.label).join(', ')}`,
+            `Skipped: unconnected input(s) ${missing.map((m) => m.label).join(', ')}`,
+            `已跳过：未连接的输入 ${missing.map((m) => m.label).join(', ')}`
+          )
+        )
         this.push(job, true)
         return
       }
@@ -411,7 +431,7 @@ export class Runner {
 
     try {
       for (;;) {
-        if (abort.signal.aborted) throw new Error(L('İptal edildi', 'Canceled'))
+        if (abort.signal.aborted) throw new Error(L('İptal edildi', 'Canceled', '已取消'))
         if (!failure) {
           for (const id of order) {
             if (running.size >= maxPar) break
@@ -429,7 +449,8 @@ export class Runner {
           }
         }
         if (!running.size) {
-          if (!failure && dirty.size) throw new Error(L(`Çalıştırılamayan adımlar: ${[...dirty].join(', ')}`, `Steps that could not run: ${[...dirty].join(', ')}`))
+          if (!failure && dirty.size)
+            throw new Error(L(`Çalıştırılamayan adımlar: ${[...dirty].join(', ')}`, `Steps that could not run: ${[...dirty].join(', ')}`, `无法运行的步骤：${[...dirty].join(', ')}`))
           break
         }
         await Promise.race(running.values())
@@ -440,7 +461,7 @@ export class Runner {
         }
       }
       if (failure) throw failure
-      if (abort.signal.aborted) throw new Error(L('İptal edildi', 'Canceled'))
+      if (abort.signal.aborted) throw new Error(L('İptal edildi', 'Canceled', '已取消'))
       job.status = 'done'
     } catch (e) {
       const msg = (e as Error).message
@@ -499,7 +520,8 @@ export class Runner {
     if (!rest.length) return
     const msg = L(
       `Durduruldu: bu gruptaki son ${streak} iş üst üste kalite kontrolünü geçemedi. Kalan ${rest.length} iş kredi harcamamak için başlatılmadı — modeli ya da Ayarlar → Kalite'yi değiştirip yeniden başlatın.`,
-      `Stopped: the last ${streak} jobs in this group failed the quality check in a row. The remaining ${rest.length} were not started to save credits — change the model or Settings → Quality and start again.`
+      `Stopped: the last ${streak} jobs in this group failed the quality check in a row. The remaining ${rest.length} were not started to save credits — change the model or Settings → Quality and start again.`,
+      `本组最近 ${streak} 项任务连续未通过质量检查，已停止。为节省额度，剩余 ${rest.length} 项任务暂未启动。请更换模型或调整“设置 → 质量”后重试。`
     )
     for (const q of rest) {
       this.queue.splice(this.queue.indexOf(q), 1)

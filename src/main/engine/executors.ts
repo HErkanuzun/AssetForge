@@ -108,8 +108,9 @@ const bool = (v: ParamValue | undefined, d = false) => (v === undefined ? d : v 
 
 function need<K extends Artifact['kind']>(inputs: Inputs, port: string, kind: K): Extract<Artifact, { kind: K }> {
   const a = inputs[port]
-  if (!a) throw new Error(L(`"${port}" girişi bağlı değil veya boş`, `The "${port}" input is not connected or is empty`))
-  if (a.kind !== kind) throw new Error(L(`"${port}" girişi ${kind} bekliyor, ${a.kind} geldi`, `The "${port}" input expects ${kind} but got ${a.kind}`))
+  if (!a) throw new Error(L(`"${port}" girişi bağlı değil veya boş`, `The "${port}" input is not connected or is empty`, `“${port}”输入未连接或为空`))
+  if (a.kind !== kind)
+    throw new Error(L(`"${port}" girişi ${kind} bekliyor, ${a.kind} geldi`, `The "${port}" input expects ${kind} but got ${a.kind}`, `“${port}”输入需要 ${kind}，但收到的是 ${a.kind}`))
   return a as Extract<Artifact, { kind: K }>
 }
 
@@ -160,8 +161,8 @@ export function staticMeshSetup(
 
 function localPath(ctx: ExecCtx, v: ParamValue | undefined): string {
   const file = str(v).trim().replace(/^"|"$/g, '').replaceAll('{id}', ctx.asset.id)
-  if (!file) throw new Error(L('Dosya yolu boş', 'File path is empty'))
-  if (!fs.existsSync(file)) throw new Error(L(`Dosya bulunamadı: ${file}`, `File not found: ${file}`))
+  if (!file) throw new Error(L('Dosya yolu boş', 'File path is empty', '文件路径为空'))
+  if (!fs.existsSync(file)) throw new Error(L(`Dosya bulunamadı: ${file}`, `File not found: ${file}`, `找不到文件：${file}`))
   return file
 }
 
@@ -172,7 +173,7 @@ function poseFor(param: string, prompt?: GeneratedPrompt): string | undefined {
 
 async function meshyRun(ctx: ExecCtx, resource: MeshyResource, body: Record<string, unknown>, from: number, to: number): Promise<MeshyTask> {
   const id = await createTask(resource, body, ctx.signal)
-  ctx.log(L(`Meshy ${resource} görevi: ${id}`, `Meshy ${resource} task: ${id}`))
+  ctx.log(L(`Meshy ${resource} görevi: ${id}`, `Meshy ${resource} task: ${id}`, `Meshy ${resource} 任务：${id}`))
   let lastNote = ''
   const task = await waitTask(
     resource,
@@ -226,7 +227,8 @@ export function meshyTexture(s: string | undefined, log?: (m: string) => void): 
   log?.(
     L(
       `Doku promptu ${s.length} karakter; Meshy sınırı için ${MESHY_TEXTURE_MAX} karaktere kısaltıldı`,
-      `The texture prompt was ${s.length} characters; shortened to ${MESHY_TEXTURE_MAX} for Meshy's limit`
+      `The texture prompt was ${s.length} characters; shortened to ${MESHY_TEXTURE_MAX} for Meshy's limit`,
+      `纹理提示词长度为 ${s.length} 个字符，已按 Meshy 的限制缩短到 ${MESHY_TEXTURE_MAX} 个字符`
     )
   )
   return truncateWords(s, MESHY_TEXTURE_MAX)
@@ -236,7 +238,8 @@ function modelSource(m: Extract<Artifact, { kind: 'model' }>): Record<string, un
   if (m.meshyTaskId) return { input_task_id: m.meshyTaskId }
   const file = m.glb ?? m.file
   const size = fs.statSync(file).size
-  if (size > 95 * 1024 * 1024) throw new Error(L('Model 100 MB üstünde; Meshy data URI sınırı aşılıyor', 'The model is over 100 MB; it exceeds the Meshy data URI limit'))
+  if (size > 95 * 1024 * 1024)
+    throw new Error(L('Model 100 MB üstünde; Meshy data URI sınırı aşılıyor', 'The model is over 100 MB; it exceeds the Meshy data URI limit', '模型超过 100 MB，超出了 Meshy 的数据 URI 限制'))
   return { model_url: fileToDataUri(file) }
 }
 
@@ -250,7 +253,7 @@ async function modelArtifact(ctx: ExecCtx, task: MeshyTask, resource: MeshyResou
   const base = assetBaseName(ctx.asset)
   const d = await downloadModelTask(task, ctx.dir, base, ctx.signal)
   const file = d.glb ?? d.fbx
-  if (!file) throw new Error(L('Meshy görevi model dosyası döndürmedi', 'The Meshy task returned no model file'))
+  if (!file) throw new Error(L('Meshy görevi model dosyası döndürmedi', 'The Meshy task returned no model file', 'Meshy 任务未返回模型文件'))
   return { kind: 'model', file, glb: d.glb, meshyTaskId: task.id, meshyResource: resource, thumbnail: d.thumbnail, textures: d.textures, textured }
 }
 
@@ -282,7 +285,8 @@ async function mediaOutputs(ctx: ExecCtx, f: Record<'image' | 'model' | 'audio' 
         throw new Error(
           L(
             'BVH’yi Unreal’a aktarmak için FBX’e çevirmek gerekiyor; Ayarlar → Yerel araçlar’dan Blender yolunu girin',
-            'The BVH has to be converted to FBX for Unreal; set the Blender path under Settings → Local tools'
+            'The BVH has to be converted to FBX for Unreal; set the Blender path under Settings → Local tools',
+            '将 BVH 导入 Unreal 前需要先转换为 FBX。请在“设置 → 本地工具”中设置 Blender 路径。'
           )
         )
       const a = await runBlenderAnim({ blenderPath: s.blenderPath, bvh, out: path.join(ctx.dir, `${clip}.fbx`), rootMotion, log: ctx.log, signal: ctx.signal })
@@ -302,10 +306,15 @@ function openaiProvider(id: string): LlmProvider {
   if (found) return found
   throw new Error(
     id
-      ? L('Seçilen OpenAI uyumlu sağlayıcı artık yok; düğümde başka bir sağlayıcı seçin', 'The selected OpenAI-compatible provider no longer exists; pick another provider on the node')
+      ? L(
+          'Seçilen OpenAI uyumlu sağlayıcı artık yok; düğümde başka bir sağlayıcı seçin',
+          'The selected OpenAI-compatible provider no longer exists; pick another provider on the node',
+          '所选的 OpenAI 兼容服务商已不存在，请在节点上选择其他服务商'
+        )
       : L(
           'OpenAI uyumlu sağlayıcı yok. Ayarlar → Yapay zeka modelleri’nden ekleyin (ör. OpenAI: https://api.openai.com/v1, yerel Kokoro: http://127.0.0.1:8880/v1)',
-          'No OpenAI-compatible provider. Add one under Settings → AI models (e.g. OpenAI: https://api.openai.com/v1, local Kokoro: http://127.0.0.1:8880/v1)'
+          'No OpenAI-compatible provider. Add one under Settings → AI models (e.g. OpenAI: https://api.openai.com/v1, local Kokoro: http://127.0.0.1:8880/v1)',
+          '没有配置 OpenAI 兼容服务商。请在“设置 → AI 模型”中添加，例如 OpenAI（https://api.openai.com/v1）或本地 Kokoro（http://127.0.0.1:8880/v1）。'
         )
   )
 }
@@ -335,31 +344,46 @@ export function meshWarnings(s: NonNullable<Extract<Artifact, { kind: 'model' }>
     out.push(
       L(
         `UV’lerin %${Math.round((s.uvOverlap ?? 0) * 100)}'i üst üste biniyor: dokuda tekrar eden lekeler ve ışık haritası hataları olabilir`,
-        `${Math.round((s.uvOverlap ?? 0) * 100)}% of the UVs overlap: there may be repeated blotches in the texture and lightmap errors`
+        `${Math.round((s.uvOverlap ?? 0) * 100)}% of the UVs overlap: there may be repeated blotches in the texture and lightmap errors`,
+        `${Math.round((s.uvOverlap ?? 0) * 100)}% 的 UV 存在重叠：纹理中可能出现重复斑块，并导致光照贴图错误`
       )
     )
   if (s.uvCoverage !== undefined && s.hasUV && s.uvCoverage < 0.25)
     out.push(
       L(
         `UV alanı dokunun yalnızca %${Math.round(s.uvCoverage * 100)}'ini kullanıyor: doku çözünürlüğü boşa gidiyor`,
-        `The UVs use only ${Math.round(s.uvCoverage * 100)}% of the texture: texture resolution is wasted`
+        `The UVs use only ${Math.round(s.uvCoverage * 100)}% of the texture: texture resolution is wasted`,
+        `UV 只使用了纹理的 ${Math.round(s.uvCoverage * 100)}%：浪费了纹理分辨率`
       )
     )
   if (targetDensity > 0 && s.texelDensity && s.texelDensity < targetDensity / 2)
     out.push(
       L(
         `Texel yoğunluğu düşük: ${s.texelDensity} px/m (hedef ${targetDensity}); yakından bulanık görünür`,
-        `Low texel density: ${s.texelDensity} px/m (target ${targetDensity}); looks blurry up close`
+        `Low texel density: ${s.texelDensity} px/m (target ${targetDensity}); looks blurry up close`,
+        `纹素密度偏低：${s.texelDensity} px/m（目标 ${targetDensity}），近距离观看会模糊`
       )
     )
   if ((s.nonManifoldEdges ?? 0) > 50)
-    out.push(L(`${s.nonManifoldEdges} manifold olmayan kenar: gölge ve Nanite hatası çıkarabilir`, `${s.nonManifoldEdges} non-manifold edges: may cause shadow and Nanite errors`))
+    out.push(
+      L(
+        `${s.nonManifoldEdges} manifold olmayan kenar: gölge ve Nanite hatası çıkarabilir`,
+        `${s.nonManifoldEdges} non-manifold edges: may cause shadow and Nanite errors`,
+        `${s.nonManifoldEdges} 条非流形边：可能导致阴影和 Nanite 错误`
+      )
+    )
   return out
 }
 
 function writeReport(ctx: ExecCtx, report: QAReport): void {
   fs.writeFileSync(path.join(ctx.dir, `qa_report_${Date.now()}.json`), JSON.stringify(report, null, 2))
-  ctx.log(L(`Puan ${report.score}/10 → ${report.pass ? 'GEÇTİ' : 'KALDI'}: ${report.summary}`, `Score ${report.score}/10 → ${report.pass ? 'PASSED' : 'FAILED'}: ${report.summary}`))
+  ctx.log(
+    L(
+      `Puan ${report.score}/10 → ${report.pass ? 'GEÇTİ' : 'KALDI'}: ${report.summary}`,
+      `Score ${report.score}/10 → ${report.pass ? 'PASSED' : 'FAILED'}: ${report.summary}`,
+      `得分 ${report.score}/10 → ${report.pass ? '通过' : '未通过'}：${report.summary}`
+    )
+  )
   for (const t of report.technical ?? []) ctx.log(`  · ${t}`)
   for (const i of report.issues) ctx.log(`  • ${i}`)
 }
@@ -373,7 +397,13 @@ function reviewAnimation(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'anima
     spec = null
   }
   if (!subject.bvh || !fs.existsSync(subject.bvh)) {
-    ctx.log(L('Animasyonun BVH dosyası yok (yalnızca FBX); hareket ölçülemedi, kontrol atlandı', 'The animation has no BVH file (FBX only); motion could not be measured, check skipped'))
+    ctx.log(
+      L(
+        'Animasyonun BVH dosyası yok (yalnızca FBX); hareket ölçülemedi, kontrol atlandı',
+        'The animation has no BVH file (FBX only); motion could not be measured, check skipped',
+        '动画没有 BVH 文件（仅 FBX），无法测量运动，已跳过检查'
+      )
+    )
     return { outputs: { subject }, qa: { pass: true, feedback: '' } }
   }
   const measured = subject.motion?.measured
@@ -400,9 +430,9 @@ function reviewAnimation(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'anima
     score: qa.score,
     pass: qa.pass,
     issues: qa.issues,
-    strengths: qa.issues.length ? [] : [L('Ayaklar yerde sabit, hareket akıcı', 'Feet planted, motion smooth')],
+    strengths: qa.issues.length ? [] : [L('Ayaklar yerde sabit, hareket akıcı', 'Feet planted, motion smooth', '双脚贴地，动作流畅')],
     prompt_fix: qa.promptFix,
-    summary: qa.issues.length ? qa.issues[0] : L('Hareket teknik kontrolleri geçti', 'Motion passed the technical checks'),
+    summary: qa.issues.length ? qa.issues[0] : L('Hareket teknik kontrolleri geçti', 'Motion passed the technical checks', '动作通过技术检查'),
     technical: qa.technical
   }
   writeReport(ctx, report)
@@ -443,7 +473,8 @@ function reviewAudio(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'audio' | 
     technical.push(
       L(
         `${skipped} dosya WAV değil (ör. MP3); ölçülmedi. Ayarlar → Genel ve proje’den PCM biçimini seçersen hepsi incelenir.`,
-        `${skipped} files are not WAV (e.g. MP3) and were not measured. Pick the PCM format under Settings → General and project to check them all.`
+        `${skipped} files are not WAV (e.g. MP3) and were not measured. Pick the PCM format under Settings → General and project to check them all.`,
+        `有 ${skipped} 个文件为 MP3 等非 WAV 格式，未参与测量。请在“设置 → 常规与项目”中选择 PCM 格式，以检查所有文件。`
       )
     )
   // Varyasyonlu SFX'te en iyi dosya, motor katmanlarında en kötü katman belirleyicidir (hepsi kullanılır)
@@ -453,9 +484,9 @@ function reviewAudio(ctx: ExecCtx, subject: Extract<Artifact, { kind: 'audio' | 
     score,
     pass,
     issues,
-    strengths: issues.length ? [] : [L('Seviye, süre ve dikişler temiz', 'Level, duration and seams are clean')],
+    strengths: issues.length ? [] : [L('Seviye, süre ve dikişler temiz', 'Level, duration and seams are clean', '电平、时长和接缝都很干净')],
     prompt_fix: [...fixes].join(', '),
-    summary: !scores.length ? 'Ölçülebilir WAV dosyası yok' : issues.length ? issues[0] : L('Ses teknik kontrolleri geçti', 'Audio passed the technical checks'),
+    summary: !scores.length ? 'Ölçülebilir WAV dosyası yok' : issues.length ? issues[0] : L('Ses teknik kontrolleri geçti', 'Audio passed the technical checks', '音频通过技术检查'),
     technical
   }
   writeReport(ctx, report)
@@ -468,18 +499,18 @@ const executors: Record<string, Executor> = {
   'model.file': async (ctx, p) => {
     const file = localPath(ctx, p.file)
     const ext = path.extname(file).toLowerCase()
-    if (!['.glb', '.gltf', '.fbx', '.obj'].includes(ext)) throw new Error(L(`Desteklenmeyen model formatı: ${ext}`, `Unsupported model format: ${ext}`))
+    if (!['.glb', '.gltf', '.fbx', '.obj'].includes(ext)) throw new Error(L(`Desteklenmeyen model formatı: ${ext}`, `Unsupported model format: ${ext}`, `不支持的模型格式：${ext}`))
     ctx.log(`Yerel model: ${file}`)
     // Yanındaki dokular (ör. önceki bir Meshy çıktısı: T_<ad>_BaseColor.png…) Unreal malzemesine gitsin; yoksa
     // Unreal FBX'teki eski Phong malzemesini kurar, pürüzlülük kaybolur
     const textures = siblingTextures(file)
-    if (Object.keys(textures).length) ctx.log(L(`Dokular: ${Object.keys(textures).join(', ')}`, `Textures: ${Object.keys(textures).join(', ')}`))
+    if (Object.keys(textures).length) ctx.log(L(`Dokular: ${Object.keys(textures).join(', ')}`, `Textures: ${Object.keys(textures).join(', ')}`, `纹理：${Object.keys(textures).join(', ')}`))
     return { outputs: { model: { kind: 'model', file, glb: ext === '.glb' ? file : undefined, rigged: bool(p.rigged), textured: true, textures } } }
   },
 
   'image.file': async (ctx, p) => {
     const file = localPath(ctx, p.file)
-    ctx.log(L(`Yerel görsel: ${file}`, `Local image: ${file}`))
+    ctx.log(L(`Yerel görsel: ${file}`, `Local image: ${file}`, `本地图像：${file}`))
     return { outputs: { image: { kind: 'image', files: [file] } } }
   },
 
@@ -495,7 +526,7 @@ const executors: Record<string, Executor> = {
     ctx.log(`Prompt (${data.prompt.length} kr): ${data.prompt}`)
     if (data.texture_prompt) ctx.log(`Doku promptu: ${data.texture_prompt}`)
     if (data.negative_prompt) ctx.log(`Negatif: ${data.negative_prompt}`)
-    ctx.log(L(`Gerekçe: ${data.rationale}`, `Rationale: ${data.rationale}`))
+    ctx.log(L(`Gerekçe: ${data.rationale}`, `Rationale: ${data.rationale}`, `理由：${data.rationale}`))
     fs.writeFileSync(path.join(ctx.dir, 'prompt.json'), JSON.stringify(data, null, 2))
     return { outputs: { prompt: { kind: 'prompt', prompt: data } } }
   },
@@ -510,7 +541,7 @@ const executors: Record<string, Executor> = {
     const bgLine = `Background: plain seamless ${bg.name} (${bg.hex}), clearly separated from the object; every surface of the object is solid.`
     const prompt = `${pr.prompt.slice(0, Math.max(200, 1500 - bgLine.length - 1))}
 ${bgLine}`
-    if (!multi) ctx.log(L(`En-boy ${aspect} · zemin ${bg.hex}`, `Aspect ${aspect} · background ${bg.hex}`))
+    if (!multi) ctx.log(L(`En-boy ${aspect} · zemin ${bg.hex}`, `Aspect ${aspect} · background ${bg.hex}`, `宽高比 ${aspect} · 背景 ${bg.hex}`))
     const task = await meshyRun(
       ctx,
       'text-to-image',
@@ -525,7 +556,7 @@ ${bgLine}`
       95
     )
     const urls = task.image_urls ?? []
-    if (!urls.length) throw new Error(L('Meshy görsel döndürmedi', 'Meshy returned no image'))
+    if (!urls.length) throw new Error(L('Meshy görsel döndürmedi', 'Meshy returned no image', 'Meshy 未返回图像'))
     const base = assetBaseName(ctx.asset)
     const files: string[] = []
     for (const [i, u] of urls.entries()) files.push(await downloadTo(u, path.join(ctx.dir, `${base}_ref_${i + 1}.png`), ctx.signal))
@@ -540,7 +571,14 @@ ${bgLine}`
       baseName: assetBaseName(ctx.asset),
       progress: ctx.progress
     })
-    if (!r.files.image.length) throw new Error(L('ComfyUI görsel döndürmedi (workflow’da Save Image düğümü var mı?)', 'ComfyUI returned no image (does the workflow have a Save Image node?)'))
+    if (!r.files.image.length)
+      throw new Error(
+        L(
+          'ComfyUI görsel döndürmedi (workflow’da Save Image düğümü var mı?)',
+          'ComfyUI returned no image (does the workflow have a Save Image node?)',
+          'ComfyUI 未返回图像（工作流中是否有 Save Image 节点？）'
+        )
+      )
     return { outputs: { image: { kind: 'image', files: r.files.image } } }
   },
 
@@ -549,13 +587,19 @@ ${bgLine}`
     const text = pr?.prompt || str(p.text).trim() || undefined
     const backend = str(p.backend).trim()
     const url = backend ? await ensureBackend(backend, ctx.log, ctx.signal) : normalizeComfyUrl(str(p.url))
-    if (!url) throw new Error(L('Gradio Uygulaması: bir özel arka uç seçin ya da uygulamanın adresini girin', 'Gradio App: pick a custom backend or enter the app’s address'))
+    if (!url)
+      throw new Error(
+        L('Gradio Uygulaması: bir özel arka uç seçin ya da uygulamanın adresini girin', 'Gradio App: pick a custom backend or enter the app’s address', 'Gradio App：请选择自定义后端，或输入应用地址')
+      )
     let overrides: Record<string, unknown> | undefined
     if (str(p.values).trim()) {
       try {
         overrides = JSON.parse(str(p.values)) as Record<string, unknown>
       } catch (e) {
-        throw new Error(L(`“Sabit değerler” geçerli JSON değil: ${(e as Error).message}`, `“Fixed values” is not valid JSON: ${(e as Error).message}`), { cause: e })
+        throw new Error(
+          L(`“Sabit değerler” geçerli JSON değil: ${(e as Error).message}`, `“Fixed values” is not valid JSON: ${(e as Error).message}`, `“固定值”不是有效的 JSON：${(e as Error).message}`),
+          { cause: e }
+        )
       }
     }
     const img = inputs.image
@@ -591,8 +635,8 @@ ${bgLine}`
     if (f.audio.length) outputs.audio = { kind: 'audio', files: f.audio, target: seconds ? { seconds, loop: pr?.loop } : undefined }
     if (!Object.keys(outputs).length)
       throw new Error(
-        L('Gradio uygulaması görsel, model ya da ses döndürmedi', 'The Gradio app returned no image, model or sound') +
-          (r.text.length ? L(` (metin: ${r.text[0].slice(0, 120)})`, ` (text: ${r.text[0].slice(0, 120)})`) : '')
+        L('Gradio uygulaması görsel, model ya da ses döndürmedi', 'The Gradio app returned no image, model or sound', 'Gradio 应用没有返回图像、模型或声音') +
+          (r.text.length ? L(` (metin: ${r.text[0].slice(0, 120)})`, ` (text: ${r.text[0].slice(0, 120)})`, `（文本：${r.text[0].slice(0, 120)}）`) : '')
       )
     return { outputs }
   },
@@ -617,18 +661,19 @@ ${bgLine}`
       progress: (v) => ctx.progress(Math.min(90, v * 0.9)),
       timeoutMin: num(p.timeout, 30)
     })
-    if (r.skipped.length) ctx.log(L(`Tanınmayan çıktılar atlandı: ${r.skipped.join(', ')}`, `Unrecognized outputs skipped: ${r.skipped.join(', ')}`))
+    if (r.skipped.length) ctx.log(L(`Tanınmayan çıktılar atlandı: ${r.skipped.join(', ')}`, `Unrecognized outputs skipped: ${r.skipped.join(', ')}`, `已跳过无法识别的输出：${r.skipped.join(', ')}`))
     const f = r.files
     const outputs = await mediaOutputs(ctx, f, { seconds, loop: pr?.loop })
     if (!Object.keys(outputs).length)
       throw new Error(
         L(
           'ComfyUI çıktı vermedi. Workflow’da Save Image / Save Audio / Save 3D gibi bir kaydetme düğümü olmalı.',
-          'ComfyUI gave no output. The workflow needs a save node such as Save Image / Save Audio / Save 3D.'
+          'ComfyUI gave no output. The workflow needs a save node such as Save Image / Save Audio / Save 3D.',
+          'ComfyUI 没有产生输出。工作流中需要包含 Save Image、Save Audio 或 Save 3D 之类的保存节点。'
         )
       )
     ctx.log(
-      L('Çıktılar: ', 'Outputs: ') +
+      L('Çıktılar: ', 'Outputs: ', '输出：') +
         Object.entries(f)
           .filter(([, v]) => v.length)
           .map(([k, v]) => `${k} ×${v.length}`)
@@ -643,7 +688,13 @@ ${bgLine}`
     const provider = openaiProvider(str(p.provider))
     const src = inputs.image?.kind === 'image' ? inputs.image.files[0] : undefined
     const model = str(p.model).trim() || 'gpt-image-1'
-    ctx.log(L(`${provider.name} · ${model}${src ? ' · görselden düzenleme' : ''}`, `${provider.name} · ${model}${src ? ' · edit from image' : ''}`))
+    ctx.log(
+      L(
+        `${provider.name} · ${model}${src ? ' · görselden düzenleme' : ''}`,
+        `${provider.name} · ${model}${src ? ' · edit from image' : ''}`,
+        `${provider.name} · ${model}${src ? ' · 基于图像编辑' : ''}`
+      )
+    )
     ctx.progress(10)
     const files = await openaiImage({
       provider,
@@ -668,7 +719,8 @@ ${bgLine}`
       throw new Error(
         L(
           'Seslendirilecek metin yok: Prompt Motoru’nu (Ses Satırı hedefi) bağlayın ya da “Metin” alanını doldurun',
-          'No text to voice: connect the Prompt Engine (Voice Line target) or fill in the “Text” field'
+          'No text to voice: connect the Prompt Engine (Voice Line target) or fill in the “Text” field',
+          '没有可配音的文本：请连接提示词引擎（语音台词目标），或填写“文本”字段'
         )
       )
     const provider = openaiProvider(str(p.provider))
@@ -706,7 +758,10 @@ ${bgLine}`
     const seconds = pr?.duration_seconds || undefined
     const authId = str(p.auth)
     const authProvider = authId ? allProviders().find((x) => x.id === authId) : undefined
-    if (authId && !authProvider) ctx.warn(L(`Kimlik sağlayıcısı bulunamadı (${authId}); anahtarsız gönderiliyor`, `Credentials provider not found (${authId}); sending without a key`))
+    if (authId && !authProvider)
+      ctx.warn(
+        L(`Kimlik sağlayıcısı bulunamadı (${authId}); anahtarsız gönderiliyor`, `Credentials provider not found (${authId}); sending without a key`, `未找到凭据服务商（${authId}），将不使用密钥发送`)
+      )
     const files = await httpRun({
       method: str(p.method) === 'GET' ? 'GET' : 'POST',
       url: str(p.url),
@@ -738,7 +793,9 @@ ${bgLine}`
       log: ctx.log,
       signal: ctx.signal
     })
-    ctx.log(L(`İndirildi: ${files.map((f) => path.basename(f)).join(', ')}`, `Downloaded: ${files.map((f) => path.basename(f)).join(', ')}`))
+    ctx.log(
+      L(`İndirildi: ${files.map((f) => path.basename(f)).join(', ')}`, `Downloaded: ${files.map((f) => path.basename(f)).join(', ')}`, `已下载：${files.map((f) => path.basename(f)).join(', ')}`)
+    )
     const byKind: Record<HttpKind, string[]> = { image: [], model: [], audio: [], anim: [] }
     byKind[kind] = files
     const outputs = await mediaOutputs(ctx, byKind, { seconds, loop: pr?.loop })
@@ -752,7 +809,13 @@ ${bgLine}`
     const pr = promptOf(inputs)
     const task = str(p.task).trim().replaceAll('{asset}', ctx.asset.name)
     if (!task && !pr)
-      throw new Error(L('Görev boş: düğümün "Görev" alanına ne yapacağını yaz ya da bir Prompt bağla', 'The task is empty: write what to do in the node’s "Task" field or connect a Prompt'))
+      throw new Error(
+        L(
+          'Görev boş: düğümün "Görev" alanına ne yapacağını yaz ya da bir Prompt bağla',
+          'The task is empty: write what to do in the node’s "Task" field or connect a Prompt',
+          '任务为空：请在节点的“任务”字段中填写要求，或连接一个提示词'
+        )
+      )
 
     // Denetleyici 1: onay sormadan dış araç / terminal yalnızca bu bilgisayarda bu içerik için izin verilmişse
     const servers = getSettings().mcpServers
@@ -765,8 +828,11 @@ ${bgLine}`
     let intake: AssetIntake | undefined
     const skillId = str(p.skill)
     if (skillId) {
-      if (skillId !== 'asset-intake') throw new Error(L(`Bu düğümde ön kontrol olarak kullanılamayan beceri: ${skillId}`, `This skill cannot be used as a pre-check in this node: ${skillId}`))
-      ctx.log(L(`Ön kontrol becerisi: ${skillId}`, `Pre-check skill: ${skillId}`))
+      if (skillId !== 'asset-intake')
+        throw new Error(
+          L(`Bu düğümde ön kontrol olarak kullanılamayan beceri: ${skillId}`, `This skill cannot be used as a pre-check in this node: ${skillId}`, `此技能不能在此节点中用作预检查：${skillId}`)
+        )
+      ctx.log(L(`Ön kontrol becerisi: ${skillId}`, `Pre-check skill: ${skillId}`, `预检查技能：${skillId}`))
       const run = await runProjectSkill(skillId, loadProject(ctx.projectDir), ctx.projectDir, ctx.asset)
       record.skill = run.record
       ctx.harness?.(record)
@@ -774,15 +840,20 @@ ${bgLine}`
       ctx.log(skillRunText(run))
       if (!run.ok || !run.output)
         throw new Error(
-          L(`Ön kontrol geçmedi, ajan çalıştırılmadı: ${run.record.validation.errors.join('; ')}`, `The pre-check did not pass, so the agent did not run: ${run.record.validation.errors.join('; ')}`)
+          L(
+            `Ön kontrol geçmedi, ajan çalıştırılmadı: ${run.record.validation.errors.join('; ')}`,
+            `The pre-check did not pass, so the agent did not run: ${run.record.validation.errors.join('; ')}`,
+            `预检查未通过，智能体未运行：${run.record.validation.errors.join('; ')}`
+          )
         )
       intake = run.output as AssetIntake
       if (!intake.ready) {
-        const miss = intake.missing.map((m) => `${m.field} (${L('öneri', 'suggestion')}: ${m.suggestion})`).join('; ')
+        const miss = intake.missing.map((m) => `${m.field} (${L('öneri', 'suggestion', '建议')}: ${m.suggestion})`).join('; ')
         throw new Error(
           L(
             `Asset üretime hazır değil (ön kontrol): ${miss}. Asset’in tanımını tamamla ya da düğümde ön kontrolü kapat.`,
-            `The asset is not ready for production (pre-check): ${miss}. Complete the asset's description or turn the pre-check off in the node.`
+            `The asset is not ready for production (pre-check): ${miss}. Complete the asset's description or turn the pre-check off in the node.`,
+            `该资产尚未就绪，暂不能进入生成（预检查）：${miss}。请补全资产描述，或在节点中关闭预检查。`
           )
         )
       }
@@ -863,7 +934,14 @@ ${bgLine}`
     record.output = { ok: check.ok, accepted: check.accepted.length, errors: check.errors, warnings: check.warnings }
     ctx.harness?.(record)
     for (const w of check.warnings) ctx.log(`⚠ ${w}`)
-    if (!check.ok) throw new Error(L(`Ajanın çıktısı doğrulamadan geçmedi: ${check.errors.join('; ')}`, `The agent's output did not pass validation: ${check.errors.join('; ')}`))
+    if (!check.ok)
+      throw new Error(
+        L(
+          `Ajanın çıktısı doğrulamadan geçmedi: ${check.errors.join('; ')}`,
+          `The agent's output did not pass validation: ${check.errors.join('; ')}`,
+          `智能体的输出未通过验证：${check.errors.join('; ')}`
+        )
+      )
     const made = check.accepted
     const byKind = (k: string) => made.filter((f) => kindOfFile(f) === k).sort()
     const images = byKind('image')
@@ -877,17 +955,27 @@ ${bgLine}`
     }
     if (images.length) outputs.image = { kind: 'image', files: images }
     if (audios.length) outputs.audio = { kind: 'audio', files: audios }
-    ctx.log(L(`Üretilen dosyalar: ${made.map((f) => path.basename(f)).join(', ') || 'yok'}`, `Files made: ${made.map((f) => path.basename(f)).join(', ') || 'none'}`))
+    ctx.log(
+      L(
+        `Üretilen dosyalar: ${made.map((f) => path.basename(f)).join(', ') || 'yok'}`,
+        `Files made: ${made.map((f) => path.basename(f)).join(', ') || 'none'}`,
+        `已生成：${made.map((f) => path.basename(f)).join('、') || '无'}`
+      )
+    )
     if (expect !== 'any' && !outputs[expect]) {
-      const name = ({ model: '3D model (.glb/.fbx)', image: 'görsel', audio: 'ses' } as Record<string, string>)[expect] ?? expect
+      const name =
+        ({ model: L('3D model (.glb/.fbx)', '3D model (.glb/.fbx)', '3D 模型（.glb/.fbx）'), image: L('görsel', 'image', '图像'), audio: L('ses', 'audio', '音频') } as Record<string, string>)[
+          expect
+        ] ?? expect
       throw new Error(
         L(
           `Ajan beklenen ${name} dosyasını çıktı klasörüne kaydetmedi. Son mesajı: ${truncateWords(summary || '(yok)', 60)}`,
-          `The agent did not save the expected ${name} file to the output folder. Its last message: ${truncateWords(summary || '(none)', 60)}`
+          `The agent did not save the expected ${name} file to the output folder. Its last message: ${truncateWords(summary || '(none)', 60)}`,
+          `智能体未将所需的 ${name} 文件保存到输出文件夹。最后一条消息：${truncateWords(summary || '（无）', 60)}`
         )
       )
     }
-    if (!Object.keys(outputs).length) throw new Error(L('Ajan hiç dosya üretmedi', 'The agent made no files'))
+    if (!Object.keys(outputs).length) throw new Error(L('Ajan hiç dosya üretmedi', 'The agent made no files', '智能体没有生成任何文件'))
     ctx.progress(100)
     return { outputs }
   },
@@ -909,7 +997,8 @@ ${bgLine}`
       ctx.log(
         L(
           `Montaj: ${parts.length} parça (${parts.map((x) => x.name).join(', ') || '—'}), ${(res.sockets as unknown[])?.length ?? 0} soket, ${(res.damage as unknown[])?.length ?? 0} ezilme bölgesi, ${(res.clips as unknown[])?.length ?? 0} klip`,
-          `Assembly: ${parts.length} parts (${parts.map((x) => x.name).join(', ') || '—'}), ${(res.sockets as unknown[])?.length ?? 0} sockets, ${(res.damage as unknown[])?.length ?? 0} crush zones, ${(res.clips as unknown[])?.length ?? 0} clips`
+          `Assembly: ${parts.length} parts (${parts.map((x) => x.name).join(', ') || '—'}), ${(res.sockets as unknown[])?.length ?? 0} sockets, ${(res.damage as unknown[])?.length ?? 0} crush zones, ${(res.clips as unknown[])?.length ?? 0} clips`,
+          `装配：${parts.length} 个部件（${parts.map((x) => x.name).join(', ') || '—'}），${(res.sockets as unknown[])?.length ?? 0} 个插槽，${(res.damage as unknown[])?.length ?? 0} 个碰撞变形部位，${(res.clips as unknown[])?.length ?? 0} 个片段`
         )
       )
       ctx.progress(100)
@@ -947,7 +1036,9 @@ ${bgLine}`
       try {
         plan = JSON.parse(manual)
       } catch (e) {
-        throw new Error(L(`Elle plan geçerli JSON değil: ${(e as Error).message}`, `The manual plan is not valid JSON: ${(e as Error).message}`), { cause: e })
+        throw new Error(L(`Elle plan geçerli JSON değil: ${(e as Error).message}`, `The manual plan is not valid JSON: ${(e as Error).message}`, `手动方案不是有效的 JSON：${(e as Error).message}`), {
+          cause: e
+        })
       }
       const dir = path.join(ctx.dir, 'build')
       return finish(await blender('build', dir, { plan }), dir)
@@ -1002,13 +1093,17 @@ ${bgLine}`
       })
       if (summary) ctx.log(`Ajan: ${truncateWords(summary, 80)}`)
       const file = path.join(buildDir, 'assembly.json')
-      if (!fs.existsSync(file)) throw new Error(L('Ajan montajı tamamlamadı (assembly.json yok)', 'The agent did not finish the assembly (no assembly.json)'))
+      if (!fs.existsSync(file))
+        throw new Error(L('Ajan montajı tamamlamadı (assembly.json yok)', 'The agent did not finish the assembly (no assembly.json)', '智能体未完成装配（缺少 assembly.json）。'))
       return finish(JSON.parse(fs.readFileSync(file, 'utf8')), buildDir)
     }
 
     const providerId = str(p.provider)
     const provider = providerId ? allProviders().find((x) => x.id === providerId) : undefined
-    if (providerId && !provider) throw new Error(L('Seçilen LLM sağlayıcısı bulunamadı (Ayarlar → Yapay zeka modelleri)', 'The selected LLM provider was not found (Settings → AI models)'))
+    if (providerId && !provider)
+      throw new Error(
+        L('Seçilen LLM sağlayıcısı bulunamadı (Ayarlar → Yapay zeka modelleri)', 'The selected LLM provider was not found (Settings → AI models)', '未找到所选的 LLM 服务商（设置 → AI 模型）。')
+      )
     const kitRoles = loadProject(ctx.projectDir)
       .assets.filter((a) => a.parentId === ctx.asset.id && a.role)
       .map((a) => a.role!)
@@ -1032,7 +1127,7 @@ ${bgLine}`
     let plan: LlmPlan = await ask()
     if (plan.front !== front) {
       // Ön başka yöne bakıyormuş: görünüşleri doğru yönle yeniden çıkar, koordinatları yeniden okut
-      ctx.log(L(`Modelin önü ${plan.front} yönünde; görünüşler yeniden çıkarılıyor`, `The model faces ${plan.front}; rendering the views again`))
+      ctx.log(L(`Modelin önü ${plan.front} yönünde; görünüşler yeniden çıkarılıyor`, `The model faces ${plan.front}; rendering the views again`, `模型正面朝向 ${plan.front}，正在重新渲染视图`))
       front = plan.front
       analysis = await blender('analyze', path.join(ctx.dir, 'analyze_2'), { front })
       plan = await ask()
@@ -1055,7 +1150,7 @@ ${bgLine}`
       usd += rv.usd
       ctx.cost({ usd: rv.usd })
       if (rv.data.ok) {
-        ctx.log(L(`Kontrol ${round + 1}: onaylandı`, `Check ${round + 1}: approved`))
+        ctx.log(L(`Kontrol ${round + 1}: onaylandı`, `Check ${round + 1}: approved`, `检查 ${round + 1}：已通过`))
         break
       }
       ctx.log(`Kontrol ${round + 1}: ${rv.data.problems.join(' · ')}`)
@@ -1182,7 +1277,7 @@ ${bgLine}`
     const base = assetBaseName(ctx.asset)
     const fbx = r.rigged_character_fbx_url ? await downloadTo(r.rigged_character_fbx_url, path.join(ctx.dir, `${base}_rigged.fbx`), ctx.signal) : undefined
     const glb = r.rigged_character_glb_url ? await downloadTo(r.rigged_character_glb_url, path.join(ctx.dir, `${base}_rigged.glb`), ctx.signal) : undefined
-    if (!fbx && !glb) throw new Error(L('Meshy rig sonucu dosya döndürmedi', 'The Meshy rig result returned no file'))
+    if (!fbx && !glb) throw new Error(L('Meshy rig sonucu dosya döndürmedi', 'The Meshy rig result returned no file', 'Meshy 绑定结果没有返回文件'))
     const animations: Record<string, string> = {}
     for (const [k, url] of Object.entries(r.basic_animations ?? {})) {
       if (url && k.endsWith('_fbx_url')) {
@@ -1217,7 +1312,8 @@ ${bgLine}`
     ctx.log(
       L(
         `Üçgen ${s.tris} (orijinal ${s.originalTris}) · ölçü ${s.dims.join('×')} m · UV ${s.hasUV ? 'var' : 'YOK'}${s.collisionHulls ? ` · ${s.collisionHulls} çarpışma parçası` : ''}`,
-        `Triangles ${s.tris} (original ${s.originalTris}) · size ${s.dims.join('×')} m · UVs ${s.hasUV ? 'yes' : 'NONE'}${s.collisionHulls ? ` · ${s.collisionHulls} collision hulls` : ''}`
+        `Triangles ${s.tris} (original ${s.originalTris}) · size ${s.dims.join('×')} m · UVs ${s.hasUV ? 'yes' : 'NONE'}${s.collisionHulls ? ` · ${s.collisionHulls} collision hulls` : ''}`,
+        `三角面 ${s.tris}（原始 ${s.originalTris}）· 尺寸 ${s.dims.join('×')} m · UV ${s.hasUV ? '有' : '无'}${s.collisionHulls ? ` · ${s.collisionHulls} 个碰撞凸包` : ''}`
       )
     )
     return {
@@ -1230,7 +1326,7 @@ ${bgLine}`
   'texture.pbr': async (ctx, p, inputs) => {
     const img = need(inputs, 'image', 'image')
     const src = img.maps?.BaseColor ?? img.files[0]
-    if (!src) throw new Error(L('PBR için görsel yok', 'No image for PBR'))
+    if (!src) throw new Error(L('PBR için görsel yok', 'No image for PBR', '没有可用于 PBR 的图像'))
     const seam = str(p.seamless, 'auto')
     const name = `${ctx.bible.technical.naming.texture}${assetBaseName(ctx.asset)}`
     const r = await runBlenderPbr({
@@ -1248,7 +1344,9 @@ ${bgLine}`
     })
     ctx.log(
       `PBR: ${Object.keys(r.files).join(', ')} · ${r.size.join('×')} px` +
-        (r.seamless ? L(` · döşenebilir yapıldı (dikiş ${r.seamBefore} → ${r.seamAfter})`, ` · made tileable (seam ${r.seamBefore} → ${r.seamAfter})`) : '')
+        (r.seamless
+          ? L(` · döşenebilir yapıldı (dikiş ${r.seamBefore} → ${r.seamAfter})`, ` · made tileable (seam ${r.seamBefore} → ${r.seamAfter})`, ` · 已设为可平铺（接缝 ${r.seamBefore} → ${r.seamAfter}）`)
+          : '')
     )
     ctx.progress(100)
     return { outputs: { image: { kind: 'image', files: [r.files.BaseColor, r.files.Normal], maps: r.files } } }
@@ -1262,7 +1360,7 @@ ${bgLine}`
 
   'qa.review': async (ctx, p, inputs) => {
     const subject = inputs.subject
-    if (!subject) throw new Error(L('İncelenecek girdi yok', 'Nothing to review'))
+    if (!subject) throw new Error(L('İncelenecek girdi yok', 'Nothing to review', '没有可审查的内容'))
     const minScore = num(p.min_score, 7)
     const technical: string[] = []
     const hardFails: string[] = []
@@ -1284,7 +1382,8 @@ ${bgLine}`
         if (s.texelDensity) technical.push(`Texel density: ${s.texelDensity} px/m`)
         if (s.boundaryEdges !== undefined) technical.push(`Open edges: ${s.boundaryEdges}, non-manifold edges: ${s.nonManifoldEdges ?? 0}`)
         if (s.collisionHulls !== undefined && !s.rigged) technical.push(`Collision hulls: ${s.collisionHulls}`)
-        if (s.tris > budget * 1.5) hardFails.push(L(`Üçgen sayısı bütçenin çok üstünde (${s.tris} > ${budget})`, `Triangle count far over budget (${s.tris} > ${budget})`))
+        if (s.tris > budget * 1.5)
+          hardFails.push(L(`Üçgen sayısı bütçenin çok üstünde (${s.tris} > ${budget})`, `Triangle count far over budget (${s.tris} > ${budget})`, `三角面数量远超预算（${s.tris} > ${budget}）`))
         if (!s.hasUV) hardFails.push('UV yok')
         for (const w of meshWarnings(s, ctx.bible.technical.texelDensity ?? 0)) ctx.warn(w)
       }
@@ -1305,7 +1404,11 @@ ${bgLine}`
     const report: QAReport = { ...rest, issues: [...hardFails, ...data.issues], pass, technical, fixable: prompt_fixable && !hardFails.length, tags }
     fs.writeFileSync(path.join(ctx.dir, `qa_report_${Date.now()}.json`), JSON.stringify(report, null, 2))
     ctx.log(
-      L(`Puan ${data.score}/10 (eşik ${minScore}) → ${pass ? 'GEÇTİ' : 'KALDI'}: ${data.summary}`, `Score ${data.score}/10 (threshold ${minScore}) → ${pass ? 'PASSED' : 'FAILED'}: ${data.summary}`)
+      L(
+        `Puan ${data.score}/10 (eşik ${minScore}) → ${pass ? 'GEÇTİ' : 'KALDI'}: ${data.summary}`,
+        `Score ${data.score}/10 (threshold ${minScore}) → ${pass ? 'PASSED' : 'FAILED'}: ${data.summary}`,
+        `得分 ${data.score}/10（阈值 ${minScore}）→ ${pass ? '通过' : '未通过'}：${data.summary}`
+      )
     )
     for (const i of report.issues) ctx.log(`  • ${i}`)
     const feedback = [data.prompt_fix, ...hardFails].filter(Boolean).join(' ')
@@ -1316,11 +1419,13 @@ ${bgLine}`
         hardFails.length
           ? L(
               'Teknik hata prompt’la düzelmez: yeniden denenmeyecek (hat ayarını değiştirin: hedef üçgen, sadeleştirme, UV)',
-              'A technical failure is not fixed by the prompt: no retry (change the pipeline settings: target triangles, decimation, UVs)'
+              'A technical failure is not fixed by the prompt: no retry (change the pipeline settings: target triangles, decimation, UVs)',
+              '技术错误无法通过提示词修复，不会重试（请修改管线设置：目标三角面数、减面、UV）'
             )
           : L(
               'Denetçi: bu sorun üreticinin sınırı, prompt’la düzelmez — yeniden denenmeyecek. Başka bir model deneyin.',
-              'Reviewer: this is a limit of the generator, not fixable by the prompt — no retry. Try another model.'
+              'Reviewer: this is a limit of the generator, not fixable by the prompt — no retry. Try another model.',
+              '审核意见：这是生成器的限制，无法通过提示词修复，不会重试。请尝试其他模型。'
             )
       )
     return { outputs: { subject, report: { kind: 'report', report } }, qa: { pass, feedback, retry } }
@@ -1419,7 +1524,7 @@ ${bgLine}`
     if (retry && texts.length) {
       const fix = ctx.feedback[retry - 1]
       texts = texts.map((t) => `${t.replace(/[.,\s]+$/, '')}, ${fix}.`)
-      ctx.log(L(`Kalite kontrol düzeltmesi prompta eklendi: ${fix}`, `Quality check fix added to the prompt: ${fix}`))
+      ctx.log(L(`Kalite kontrol düzeltmesi prompta eklendi: ${fix}`, `Quality check fix added to the prompt: ${fix}`, `质量检查的修正已加入提示词：${fix}`))
     }
     if (!texts.length) {
       const { data, usd } = await generatePrompt({ bible: ctx.bible, asset: ctx.asset, targetId: 'kimodo_motion', extra: str(p.extra), feedback: ctx.feedback })
@@ -1435,7 +1540,7 @@ ${bgLine}`
     try {
       spec = ctx.asset.extra['KimodoSpec'] ? (JSON.parse(ctx.asset.extra['KimodoSpec']) as KimodoSpec) : null
     } catch {
-      ctx.warn(L('KimodoSpec okunamadı; düz üretim yapılıyor', 'Could not read KimodoSpec; generating without it'))
+      ctx.warn(L('KimodoSpec okunamadı; düz üretim yapılıyor', 'Could not read KimodoSpec; generating without it', '无法读取 KimodoSpec，将不使用它继续生成'))
     }
     const seedP = num(p.seed, -1)
     const fixedSeed = spec?.seed !== undefined && spec.seed >= 0 ? spec.seed : seedP
@@ -1447,22 +1552,26 @@ ${bgLine}`
     if (spec) {
       const from = loadMotion(ctx.projectDir, spec.fromAssetId)?.poses?.last
       const to = loadMotion(ctx.projectDir, spec.toAssetId)?.poses?.first
-      if (spec.fromAssetId && !from) ctx.warn(L('Başlangıç pozu kaynağı henüz üretilmemiş; poz eşleme atlandı', 'The start pose source is not generated yet; pose matching skipped'))
-      if (spec.toAssetId && !to) ctx.warn(L('Bitiş pozu kaynağı henüz üretilmemiş; poz eşleme atlandı', 'The end pose source is not generated yet; pose matching skipped'))
+      if (spec.fromAssetId && !from)
+        ctx.warn(L('Başlangıç pozu kaynağı henüz üretilmemiş; poz eşleme atlandı', 'The start pose source is not generated yet; pose matching skipped', '起始姿势的来源尚未生成，已跳过姿势匹配'))
+      if (spec.toAssetId && !to)
+        ctx.warn(L('Bitiş pozu kaynağı henüz üretilmemiş; poz eşleme atlandı', 'The end pose source is not generated yet; pose matching skipped', '结束姿势的来源尚未生成，已跳过姿势匹配'))
       const g = buildKimodoRequest(spec, texts, durations, { from, to })
       Object.assign(req, { durations: g.durations, loop: g.loop, loop_min: g.loop_min, loop_max: g.loop_max, loop_keep_turn: g.loop_keep_turn, constraints: g.constraints })
       const kinds = g.constraints.map((c) => String(c.type))
       ctx.log(
         L(
           `Sistem klibi (${spec.role}${spec.loop ? ', döngü' : ''}): hedef ${spec.speed}${spec.speedEnd !== undefined && spec.speedEnd !== spec.speed ? '→' + spec.speedEnd : ''} m/sn, yön ${spec.moveDir}°, dönüş ${spec.turn}° · kısıtlar: ${kinds.join(', ') || 'yok'}`,
-          `System clip (${spec.role}${spec.loop ? ', loop' : ''}): target ${spec.speed}${spec.speedEnd !== undefined && spec.speedEnd !== spec.speed ? '→' + spec.speedEnd : ''} m/s, direction ${spec.moveDir}°, turn ${spec.turn}° · constraints: ${kinds.join(', ') || 'none'}`
+          `System clip (${spec.role}${spec.loop ? ', loop' : ''}): target ${spec.speed}${spec.speedEnd !== undefined && spec.speedEnd !== spec.speed ? '→' + spec.speedEnd : ''} m/s, direction ${spec.moveDir}°, turn ${spec.turn}° · constraints: ${kinds.join(', ') || 'none'}`,
+          `系统片段（${spec.role}${spec.loop ? '，循环' : ''}）：目标 ${spec.speed}${spec.speedEnd !== undefined && spec.speedEnd !== spec.speed ? '→' + spec.speedEnd : ''} m/s，方向 ${spec.moveDir}°，转向 ${spec.turn}° · 约束：${kinds.join('、') || '无'}`
         )
       )
     }
     ctx.log(
       L(
         `Kimodo: ${texts.length} segment, ${req.durations.reduce((a, b) => a + b, 0).toFixed(1)} sn üretim`,
-        `Kimodo: ${texts.length} segments, ${req.durations.reduce((a, b) => a + b, 0).toFixed(1)} s of motion`
+        `Kimodo: ${texts.length} segments, ${req.durations.reduce((a, b) => a + b, 0).toFixed(1)} s of motion`,
+        `Kimodo：${texts.length} 个片段，共 ${req.durations.reduce((a, b) => a + b, 0).toFixed(1)} 秒动作`
       )
     )
     ctx.progress(5)
@@ -1473,20 +1582,37 @@ ${bgLine}`
       res = await kimodoGenerate(req, ctx.signal)
     } catch (e) {
       if (!req.constraints?.length || ctx.signal.aborted) throw e
-      ctx.warn(L(`Kısıtlı üretim başarısız (${(e as Error).message}); kısıtsız tekrar deneniyor`, `Constrained generation failed (${(e as Error).message}); retrying without constraints`))
+      ctx.warn(
+        L(
+          `Kısıtlı üretim başarısız (${(e as Error).message}); kısıtsız tekrar deneniyor`,
+          `Constrained generation failed (${(e as Error).message}); retrying without constraints`,
+          `带约束的生成失败（${(e as Error).message}），正在改用无约束重试`
+        )
+      )
       res = await kimodoGenerate({ ...req, constraints: [] }, ctx.signal)
     }
-    ctx.log(L(`Kimodo üretti: ${res.frames[0]} kare @ ${res.fps} fps (${res.seconds} sn sürdü)`, `Kimodo generated ${res.frames[0]} frames @ ${res.fps} fps (took ${res.seconds} s)`))
+    ctx.log(
+      L(
+        `Kimodo üretti: ${res.frames[0]} kare @ ${res.fps} fps (${res.seconds} sn sürdü)`,
+        `Kimodo generated ${res.frames[0]} frames @ ${res.fps} fps (took ${res.seconds} s)`,
+        `Kimodo 已生成 ${res.frames[0]} 帧 @ ${res.fps} fps（耗时 ${res.seconds} 秒）`
+      )
+    )
     const motion = (res.motion?.[0] ?? null) as StoredMotion | null
     if (motion) {
       const m = motion.measured
       ctx.log(
         L(
           `Ölçüm: ${m.seconds.toFixed(2)} sn, hız ${m.speed.toFixed(2)} m/sn, yön ${m.direction}°, dönüş ${m.turn}°`,
-          `Measured: ${m.seconds.toFixed(2)} s, speed ${m.speed.toFixed(2)} m/s, direction ${m.direction}°, turn ${m.turn}°`
+          `Measured: ${m.seconds.toFixed(2)} s, speed ${m.speed.toFixed(2)} m/s, direction ${m.direction}°, turn ${m.turn}°`,
+          `测量：${m.seconds.toFixed(2)} 秒，速度 ${m.speed.toFixed(2)} m/s，方向 ${m.direction}°，转向 ${m.turn}°`
         ) +
           (motion.loop ? ` · döngü ${motion.loop.start}→${motion.loop.end}. kare (fark ${motion.loop.cost})` : '') +
-          L(` · basışlar L ${motion.markers.L.length} / R ${motion.markers.R.length}`, ` · foot plants L ${motion.markers.L.length} / R ${motion.markers.R.length}`)
+          L(
+            ` · basışlar L ${motion.markers.L.length} / R ${motion.markers.R.length}`,
+            ` · foot plants L ${motion.markers.L.length} / R ${motion.markers.R.length}`,
+            ` · 落脚 L ${motion.markers.L.length} / R ${motion.markers.R.length}`
+          )
       )
     }
     ctx.progress(70)
@@ -1524,19 +1650,25 @@ ${bgLine}`
     if (subject.kind === 'model' && subject.assembly && fs.existsSync(subject.assembly)) {
       // Montajlı model: araç / hareketli obje olarak kur (mesh + ezilme + klipler + kit sesleri + fizik + Blueprint)
       const dest = ue.own
-      ctx.log(L(`Export klasörü: ${exportDir}`, `Export folder: ${exportDir}`))
+      ctx.log(L(`Export klasörü: ${exportDir}`, `Export folder: ${exportDir}`, `导出文件夹：${exportDir}`))
       if (!bool(p.auto_import, true)) {
         fs.copyFileSync(subject.assembly, path.join(exportDir, 'assembly.json'))
-        ctx.warn(L('Montajlı model yalnızca otomatik import ile kurulabilir (açık Unreal Editor gerekir)', 'An assembled model can only be set up with auto import (needs an open Unreal Editor)'))
+        ctx.warn(
+          L(
+            'Montajlı model yalnızca otomatik import ile kurulabilir (açık Unreal Editor gerekir)',
+            'An assembled model can only be set up with auto import (needs an open Unreal Editor)',
+            '装配好的模型只能通过自动导入完成设置（需要打开 Unreal 编辑器）'
+          )
+        )
         return { outputs: {} }
       }
       try {
         const r = await exportAssemblyToUe(ctx, { assemblyFile: subject.assembly, exportDir, dest, name: base, template: str(p.template), kitWaitMin: num(p.kit_wait, 20) })
         for (const n of r.notes) logNote(ctx, base, n)
-        ctx.log(r.blueprint ? `Unreal'da hazır: ${r.blueprint}` : L(`Unreal'a aktarıldı → ${dest}`, `Imported into Unreal → ${dest}`))
+        ctx.log(r.blueprint ? `Unreal'da hazır: ${r.blueprint}` : L(`Unreal'a aktarıldı → ${dest}`, `Imported into Unreal → ${dest}`, `已导入到 Unreal → ${dest}`))
       } catch (e) {
         if (ctx.signal.aborted) throw e
-        ctx.warn(L(`Unreal kurulumu tamamlanamadı: ${(e as Error).message}`, `Unreal setup could not finish: ${(e as Error).message}`))
+        ctx.warn(L(`Unreal kurulumu tamamlanamadı: ${(e as Error).message}`, `Unreal setup could not finish: ${(e as Error).message}`, `无法完成 Unreal 设置：${(e as Error).message}`))
       }
       return { outputs: {} }
     }
@@ -1568,7 +1700,8 @@ ${bgLine}`
       ctx.log(
         L(
           `Modüler kit: ${subject.parts.length} parça → ${kitDest}${g ? ` · ızgara ${g.module} m (Unreal’da Grid Snap ${Math.round(g.module * 100)}), yükseklik ${g.height} m` : ''}${hasTex ? ` · materyal ${mi}` : ''}`,
-          `Modular kit: ${subject.parts.length} parts → ${kitDest}${g ? ` · grid ${g.module} m (Grid Snap ${Math.round(g.module * 100)} in Unreal), height ${g.height} m` : ''}${hasTex ? ` · material ${mi}` : ''}`
+          `Modular kit: ${subject.parts.length} parts → ${kitDest}${g ? ` · grid ${g.module} m (Grid Snap ${Math.round(g.module * 100)} in Unreal), height ${g.height} m` : ''}${hasTex ? ` · material ${mi}` : ''}`,
+          `模块化套件：${subject.parts.length} 个部件 → ${kitDest}${g ? ` · 网格 ${g.module} m（Unreal 中 Grid Snap ${Math.round(g.module * 100)}），高度 ${g.height} m` : ''}${hasTex ? ` · 材质 ${mi}` : ''}`
         )
       )
     } else if (subject.kind === 'model') {
@@ -1579,7 +1712,13 @@ ${bgLine}`
       const file = copy(subject.file, name)
       // GLB'nin "Material_0" gibi ortak adları aynı klasördeki başka asset'in materyalini ezmesin
       if (renameGltfAssets(file, base, { material: 'M_', texture: t.naming.texture }))
-        ctx.log(L(`GLB materyal / doku adları: M_${base}, ${t.naming.texture}${base}_…`, `GLB material / texture names: M_${base}, ${t.naming.texture}${base}_…`))
+        ctx.log(
+          L(
+            `GLB materyal / doku adları: M_${base}, ${t.naming.texture}${base}_…`,
+            `GLB material / texture names: M_${base}, ${t.naming.texture}${base}_…`,
+            `GLB 材质/纹理名称：M_${base}、${t.naming.texture}${base}_…`
+          )
+        )
       const item: Record<string, unknown> = {
         file,
         dest: contentPath,
@@ -1597,7 +1736,8 @@ ${bgLine}`
         ctx.log(
           L(
             `Arazi: Nanite statik mesh, karmaşık çarpışma${tr.water ? ', deniz seviyesi z = 0' : ''}. Landscape için: ${path.basename(hm)} → Landscape modu › Import from File, çözünürlük ${l.resolution}, ölçek X/Y ${l.scaleXyCm} · Z ${l.scaleZ}, konum Z ${l.locationZCm} cm`,
-            `Terrain: Nanite static mesh, complex collision${tr.water ? ', sea level z = 0' : ''}. For Landscape: ${path.basename(hm)} → Landscape mode › Import from File, resolution ${l.resolution}, scale X/Y ${l.scaleXyCm} · Z ${l.scaleZ}, location Z ${l.locationZCm} cm`
+            `Terrain: Nanite static mesh, complex collision${tr.water ? ', sea level z = 0' : ''}. For Landscape: ${path.basename(hm)} → Landscape mode › Import from File, resolution ${l.resolution}, scale X/Y ${l.scaleXyCm} · Z ${l.scaleZ}, location Z ${l.locationZCm} cm`,
+            `地形：Nanite 静态网格体，复杂碰撞${tr.water ? '，海平面 z = 0' : ''}。如需使用 Landscape：${path.basename(hm)} → Landscape 模式 › Import from File，分辨率 ${l.resolution}，缩放 X/Y ${l.scaleXyCm} · Z ${l.scaleZ}，位置 Z ${l.locationZCm} cm`
           )
         )
       } else if (!subject.rigged) {
@@ -1622,7 +1762,13 @@ ${bgLine}`
     } else if (subject.kind === 'audioset') {
       const layers = subject.layers.map((l, i) => ({ file: copy(l.file, `SW_${base}_L${i}`), name: `SW_${base}_L${i}`, base_rpm: l.baseRpm }))
       items.push({ type: 'dynamic_sound', name: `MS_${base}`, dest: contentPath, file: '', layers, inputs: { idle: subject.dynamic.idleRpm, max: subject.dynamic.maxRpm } })
-      ctx.log(L(`Dinamik ses: ${layers.length} katman → MS_${base} (girişler: RPM, Throttle)`, `Dynamic sound: ${layers.length} layers → MS_${base} (inputs: RPM, Throttle)`))
+      ctx.log(
+        L(
+          `Dinamik ses: ${layers.length} katman → MS_${base} (girişler: RPM, Throttle)`,
+          `Dynamic sound: ${layers.length} layers → MS_${base} (inputs: RPM, Throttle)`,
+          `动态声音：${layers.length} 层 → MS_${base}（输入：RPM、Throttle）`
+        )
+      )
     } else if (subject.kind === 'animation') {
       const fbx = copy(subject.fbx, subject.clip)
       const targets: { mesh: string; base: string }[] = []
@@ -1645,7 +1791,11 @@ ${bgLine}`
       ctx.log(
         targets.length
           ? `Animasyon → ${targets[0].base} karakterine retarget edilecek`
-          : L('Animasyon ortak SOMA iskeletine aktarılacak (bağlı karakter yok)', 'The animation will be imported onto the shared SOMA skeleton (no character linked)')
+          : L(
+              'Animasyon ortak SOMA iskeletine aktarılacak (bağlı karakter yok)',
+              'The animation will be imported onto the shared SOMA skeleton (no character linked)',
+              '动画将导入到共享的 SOMA 骨架上（未关联角色）'
+            )
       )
     } else if (subject.kind === 'image' && subject.flipbook) {
       // VFX: atlas → flipbook materyali (MI) → Niagara sistemi
@@ -1657,7 +1807,8 @@ ${bgLine}`
       ctx.log(
         L(
           `VFX: ${tex} → ${mi} → NS_${base} (${fb.frames} kare, ${fb.blend === 'additive' ? 'toplamalı' : 'saydam'})`,
-          `VFX: ${tex} → ${mi} → NS_${base} (${fb.frames} frames, ${fb.blend === 'additive' ? 'additive' : 'translucent'})`
+          `VFX: ${tex} → ${mi} → NS_${base} (${fb.frames} frames, ${fb.blend === 'additive' ? 'additive' : 'translucent'})`,
+          `特效：${tex} → ${mi} → NS_${base}（${fb.frames} 帧，${fb.blend === 'additive' ? '叠加' : '半透明'}）`
         )
       )
     } else if (subject.kind === 'image' && subject.ui) {
@@ -1673,7 +1824,8 @@ ${bgLine}`
         ctx.log(
           L(
             `İkon: ${subject.files.length} boyut${ui.sizes ? ` (${ui.sizes.join(', ')} px)` : ''} → UI dokusu`,
-            `Icon: ${subject.files.length} size${subject.files.length === 1 ? '' : 's'}${ui.sizes ? ` (${ui.sizes.join(', ')} px)` : ''} → UI texture`
+            `Icon: ${subject.files.length} size${subject.files.length === 1 ? '' : 's'}${ui.sizes ? ` (${ui.sizes.join(', ')} px)` : ''} → UI texture`,
+            `图标：${subject.files.length} 个尺寸${ui.sizes ? `（${ui.sizes.join('、')} px）` : ''} → UI 纹理`
           )
         )
       } else if (ui.use === 'ui') {
@@ -1691,7 +1843,8 @@ ${bgLine}`
         ctx.log(
           L(
             `Arayüz öğesi: ${tex}${ui.nine ? ` + 9-slice fırça SB_${base} (kenarlar ${ui.nine.join('/')} px)` : ''}`,
-            `UI element: ${tex}${ui.nine ? ` + 9-slice brush SB_${base} (borders ${ui.nine.join('/')} px)` : ''}`
+            `UI element: ${tex}${ui.nine ? ` + 9-slice brush SB_${base} (borders ${ui.nine.join('/')} px)` : ''}`,
+            `UI 元素：${tex}${ui.nine ? ` + 九宫格画刷 SB_${base}（边距 ${ui.nine.join('/')} px）` : ''}`
           )
         )
       } else if (ui.use === 'sprite') {
@@ -1699,7 +1852,13 @@ ${bgLine}`
         ctx.log(`Paper2D sprite: SPR_${base}`)
       } else {
         items.push({ type: 'paper_tileset', file: copy(subject.files[0], tex), name: tex, dest: contentPath, tileset: `TS_${base}`, tile: ui.tile ?? 32, pixel })
-        ctx.log(L(`Paper2D tileset: TS_${base} (${ui.cols}×${ui.rows} karo, ${ui.tile} px)`, `Paper2D tileset: TS_${base} (${ui.cols}×${ui.rows} tiles, ${ui.tile} px)`))
+        ctx.log(
+          L(
+            `Paper2D tileset: TS_${base} (${ui.cols}×${ui.rows} karo, ${ui.tile} px)`,
+            `Paper2D tileset: TS_${base} (${ui.cols}×${ui.rows} tiles, ${ui.tile} px)`,
+            `Paper2D 瓦片集：TS_${base}（${ui.cols}×${ui.rows} 个瓦片，${ui.tile} px）`
+          )
+        )
       }
     } else if (subject.kind === 'image' && subject.maps && Object.keys(subject.maps).length) {
       // PBR seti → dokular + master materyalden instance (Height yalnız doku olarak gelir)
@@ -1737,14 +1896,15 @@ ${bgLine}`
         ctx.log(
           L(
             `Varyasyon seti: ${names.length} ses → MS_${base} (rastgele seçim, hafif perde/ses farkı)`,
-            `Variation set: ${names.length} sounds → MS_${base} (random pick, slight pitch/volume variation)`
+            `Variation set: ${names.length} sounds → MS_${base} (random pick, slight pitch/volume variation)`,
+            `变体集：${names.length} 个声音 → MS_${base}（随机选择，轻微的音高/音量变化）`
           )
         )
       }
     } else if (subject.kind === 'musicset') {
       const states = subject.states.map((st, i) => ({ file: copy(st.file, `${t.naming.sound}MUS_${base}_S${i}`), name: `${t.naming.sound}MUS_${base}_S${i}`, label: st.label }))
       items.push({ type: 'music_states', name: `MS_MUS_${base}`, dest: contentPath, file: '', states, bpm: subject.meta?.bpm ?? 0 })
-      ctx.log(L('Uyarlanabilir müzik: ', 'Adaptive music: ') + `${states.map((x, i) => `${i}=${x.label}`).join(', ')} → MS_MUS_${base} (` + L('giriş', 'input') + ': State)')
+      ctx.log(L('Uyarlanabilir müzik: ', 'Adaptive music: ', '自适应音乐：') + `${states.map((x, i) => `${i}=${x.label}`).join(', ')} → MS_MUS_${base} (` + L('giriş', 'input', '输入') + ': State)')
     } else {
       throw new Error(`Export desteklenmiyor: ${subject.kind}`)
     }
@@ -1766,7 +1926,8 @@ ${bgLine}`
       ctx.log(
         L(
           `Mobil hedef: dokular en çok ${MOBILE.maxTextureSize} px${n ? `, ${n} mesh'te Nanite yerine LOD ${MOBILE.lods.map((x) => `${Math.round(x * 100)}%`).join('/')}` : ''}${sounds ? ', sesler mobil yükleme ve sıkıştırmayla' : ''}`,
-          `Mobile target: textures at most ${MOBILE.maxTextureSize} px${n ? `, LOD ${MOBILE.lods.map((x) => `${Math.round(x * 100)}%`).join('/')} instead of Nanite on ${n} mesh(es)` : ''}${sounds ? ', sounds with mobile loading and compression' : ''}`
+          `Mobile target: textures at most ${MOBILE.maxTextureSize} px${n ? `, LOD ${MOBILE.lods.map((x) => `${Math.round(x * 100)}%`).join('/')} instead of Nanite on ${n} mesh(es)` : ''}${sounds ? ', sounds with mobile loading and compression' : ''}`,
+          `移动端目标：纹理最大 ${MOBILE.maxTextureSize} px${n ? `，对 ${n} 个网格使用 LOD ${MOBILE.lods.map((x) => `${Math.round(x * 100)}%`).join('/')} 代替 Nanite` : ''}${sounds ? '，声音采用移动端加载与压缩' : ''}`
         )
       )
     }
@@ -1774,13 +1935,14 @@ ${bgLine}`
     const script = importScript({ master_material: t.masterMaterial, forge_root: root, items, meta, mobile: mobileManifest(ctx.bible), collections })
     const scriptFile = path.join(exportDir, `ue_import_${ctx.job.id}.py`)
     fs.writeFileSync(scriptFile, script)
-    ctx.log(L(`Export klasörü: ${exportDir}`, `Export folder: ${exportDir}`))
+    ctx.log(L(`Export klasörü: ${exportDir}`, `Export folder: ${exportDir}`, `导出文件夹：${exportDir}`))
 
     if (bool(p.auto_import, true)) {
       try {
         const r = await runInUe(script)
         const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-        if (!r.success) ctx.warn(L(`Unreal import hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`))
+        if (!r.success)
+          ctx.warn(L(`Unreal import hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`, `Unreal 导入错误：${r.result || r.output.slice(-400)}`))
         else {
           ctx.log(`Unreal'a import edildi → ${contentPath}`)
           try {
@@ -1802,13 +1964,14 @@ ${bgLine}`
           } catch {
             /* editör meşgul / bağlantı koptu */
           }
-          if (saved.length) ctx.log(L(`  ✓ kaydedildi: ${saved.join(', ')}`, `  ✓ saved: ${saved.join(', ')}`))
+          if (saved.length) ctx.log(L(`  ✓ kaydedildi: ${saved.join(', ')}`, `  ✓ saved: ${saved.join(', ')}`, `  ✓ 已保存：${saved.join(', ')}`))
         }
       } catch (e) {
         ctx.warn(
           L(
             `Unreal'a otomatik import yapılamadı (${(e as Error).message}). Elle: Unreal → File → Execute Python Script → ${scriptFile}`,
-            `Auto import into Unreal failed (${(e as Error).message}). By hand: Unreal → File → Execute Python Script → ${scriptFile}`
+            `Auto import into Unreal failed (${(e as Error).message}). By hand: Unreal → File → Execute Python Script → ${scriptFile}`,
+            `自动导入到 Unreal 失败（${(e as Error).message}）。可手动执行：Unreal → File → Execute Python Script → ${scriptFile}`
           )
         )
       }
@@ -1827,7 +1990,13 @@ export function logNote(ctx: Pick<ExecCtx, 'log' | 'warn'>, name: string, n: str
 async function setupNiagara(ctx: ExecCtx, ns: { system: string; created: boolean }, fx: { mi: string; behavior: VfxBehavior }, base: string): Promise<void> {
   const sys = ns.system.split('/').pop()?.split('.')[0] ?? ns.system
   if (!ns.created) {
-    ctx.log(L(`  · ${sys} zaten vardı; emitter eklenmedi (yeniden kurmak için Unreal’da silin)`, `  · ${sys} already existed; no emitter added (delete it in Unreal to rebuild)`))
+    ctx.log(
+      L(
+        `  · ${sys} zaten vardı; emitter eklenmedi (yeniden kurmak için Unreal’da silin)`,
+        `  · ${sys} already existed; no emitter added (delete it in Unreal to rebuild)`,
+        `  · ${sys} 已存在，未添加发射器（如需重建，请在 Unreal 中删除它）`
+      )
+    )
     return
   }
   try {
@@ -1837,7 +2006,8 @@ async function setupNiagara(ctx: ExecCtx, ns: { system: string; created: boolean
     ctx.warn(
       L(
         `Niagara emitter’ı kurulamadı (${(e as Error).message.slice(0, 200)}). Elle: ${sys} → emitter ekle “${tpl}” → Sprite Renderer → Material = ${fx.mi.split('.').pop()}`,
-        `Could not set up the Niagara emitter (${(e as Error).message.slice(0, 200)}). By hand: ${sys} → add emitter “${tpl}” → Sprite Renderer → Material = ${fx.mi.split('.').pop()}`
+        `Could not set up the Niagara emitter (${(e as Error).message.slice(0, 200)}). By hand: ${sys} → add emitter “${tpl}” → Sprite Renderer → Material = ${fx.mi.split('.').pop()}`,
+        `无法设置 Niagara 发射器（${(e as Error).message.slice(0, 200)}）。可手动操作：${sys} → 添加发射器“${tpl}” → Sprite Renderer → Material = ${fx.mi.split('.').pop()}`
       )
     )
   }

@@ -62,10 +62,14 @@ export interface PluginIssue {
 }
 
 export function describePluginIssue(i: PluginIssue): string {
-  const why = i.source === 'default' ? L('varsayılan açık', 'enabled by default') : L('.uproject’te açık', 'enabled in the .uproject')
+  const why = i.source === 'default' ? L('varsayılan açık', 'enabled by default', '默认启用') : L('.uproject’te açık', 'enabled in the .uproject', '在 .uproject 中启用')
   return i.missing === i.plugin
-    ? L(`${i.plugin} (${why}) pakette yok`, `${i.plugin} (${why}) is not in the build`)
-    : L(`${i.chain.join(' → ')} (${why}): “${i.missing}” pakette yok`, `${i.chain.join(' → ')} (${why}): “${i.missing}” is not in the build`)
+    ? L(`${i.plugin} (${why}) pakette yok`, `${i.plugin} (${why}) is not in the build`, `${i.plugin}（${why}）未包含在构建中`)
+    : L(
+        `${i.chain.join(' → ')} (${why}): “${i.missing}” pakette yok`,
+        `${i.chain.join(' → ')} (${why}): “${i.missing}” is not in the build`,
+        `${i.chain.join(' → ')}（${why}）：“${i.missing}”未包含在构建中。`
+      )
 }
 
 /** Derlemeden sonra paketli oyunun kısa açılış denemesi (-nullrhi, pencere yok) */
@@ -171,15 +175,15 @@ export function quoteArg(a: string): string {
 
 export type BuildStage = 'prepare' | 'build' | 'cook' | 'stage' | 'package' | 'archive' | 'launch' | 'done' | 'failed'
 export const STAGE_LABEL: Record<BuildStage, string> = {
-  prepare: L('Hazırlık', 'Preparing'),
-  build: L('Derleme', 'Compiling'),
-  cook: L('Pişirme (cook)', 'Cooking'),
-  stage: L('Sahneleme', 'Staging'),
-  package: L('Paketleme', 'Packaging'),
-  archive: L('Arşivleme', 'Archiving'),
-  launch: L('Açılış denemesi', 'Launch test'),
-  done: L('Bitti', 'Done'),
-  failed: L('Başarısız', 'Failed')
+  prepare: L('Hazırlık', 'Preparing', '准备中'),
+  build: L('Derleme', 'Compiling', '编译中'),
+  cook: L('Pişirme (cook)', 'Cooking', '烘焙中'),
+  stage: L('Sahneleme', 'Staging', '暂存中'),
+  package: L('Paketleme', 'Packaging', '打包中'),
+  archive: L('Arşivleme', 'Archiving', '归档中'),
+  launch: L('Açılış denemesi', 'Launch test', '启动测试'),
+  done: L('Bitti', 'Done', '完成'),
+  failed: L('Başarısız', 'Failed', '失败')
 }
 
 /** UAT satırından aşama (yoksa null). "********** COOK COMMAND STARTED **********" biçimi. */

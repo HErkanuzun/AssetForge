@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Project } from '../src/shared/types'
+import { getLang, setLang } from '../src/shared/i18n'
 import { merge3, loadSynced, saveSynced } from '../src/main/projectSync'
 import { createInvite, createSession, endSession, inviteInfo, join, login, removeUser, resetAccessCache, sessionUser, setOwner, setRole } from '../src/main/web/access'
 import { allowed, foreignPath, shellEscalation } from '../src/main/web/policy'
@@ -214,6 +215,22 @@ describe('web sunucusu (HTTP)', () => {
     const r = await fetch(base + '/', { headers: { Cookie: viewerCookie } })
     expect(r.status).toBe(200)
     expect(await r.text()).toContain('<title>AF</title>')
+  })
+
+  it('serves the sign-in and invitation forms in Simplified Chinese', async () => {
+    const previous = getLang()
+    setLang('zh-CN')
+    try {
+      const login = await (await fetch(`${base}/login`)).text()
+      expect(login).toContain('<html lang="zh-CN">')
+      expect(login).toContain('<h1>登录</h1>')
+      const invite = createInvite('viewer')
+      const join = await (await fetch(`${base}/join/${invite.token}`)).text()
+      expect(join).toContain('<h1>加入项目</h1>')
+      expect(join).toContain('<b>查看者</b>')
+    } finally {
+      setLang(previous)
+    }
   })
 
   it('işlem çağrısı rol ile denetlenir ve çağıranı bilir', async () => {

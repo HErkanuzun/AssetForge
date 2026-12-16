@@ -40,7 +40,7 @@ export const NUDGE_PY = `import unreal\n${NUDGE}`
 
 function forgeResult<T>(r: { output: string; result: string }): T {
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
+  if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run', 'Unreal 脚本未运行'))
   return JSON.parse(line.slice(13)) as T
 }
 
@@ -123,11 +123,18 @@ export async function captureScreenshots(projectDir: string, o: ShotOptions): Pr
     warnings.push(
       L(
         'Seviyede kamera yok: mevcut görünüm yakalandı. Steam en az 5 görüntü ister; seviyeye CameraActor yerleştirip tekrar deneyin.',
-        'No camera in the level: the current view was captured. Steam needs at least 5 screenshots; place CameraActors in the level and try again.'
+        'No camera in the level: the current view was captured. Steam needs at least 5 screenshots; place CameraActors in the level and try again.',
+        '关卡中没有相机：已截取当前视图。Steam 至少需要 5 张截图；请在关卡中放置 CameraActor 后重试。'
       )
     )
   else if (info.cameras.length > cams.length)
-    warnings.push(L(`${info.cameras.length} kameradan ilk ${cams.length} tanesi kullanıldı`, `Used the first ${cams.length} of ${info.cameras.length} cameras`))
+    warnings.push(
+      L(
+        `${info.cameras.length} kameradan ilk ${cams.length} tanesi kullanıldı`,
+        `Used the first ${cams.length} of ${info.cameras.length} cameras`,
+        `已使用 ${info.cameras.length} 个相机中的前 ${cams.length} 个`
+      )
+    )
   const stamp = Date.now().toString(36)
   const files: ShotResult['files'] = []
   try {
@@ -145,7 +152,8 @@ export async function captureScreenshots(projectDir: string, o: ShotOptions): Pr
         warnings.push(
           L(
             `${t.label}: görüntü dosyası oluşmadı (Unreal penceresi küçültülmüş olabilir; açıp yeniden deneyin)`,
-            `${t.label}: no image file was made (the Unreal window may be minimized; restore it and try again)`
+            `${t.label}: no image file was made (the Unreal window may be minimized; restore it and try again)`,
+            `${t.label}：没有生成图像文件（Unreal 窗口可能已最小化；请恢复后重试）`
           )
         )
         continue
@@ -160,12 +168,24 @@ export async function captureScreenshots(projectDir: string, o: ShotOptions): Pr
       try {
         forgeResult(await runInUe(restorePy(cams.length ? info.view : null, info.throttle), 30000))
       } catch (e) {
-        warnings.push(L(`Görünüm / editör ayarı geri konamadı: ${(e as Error).message}`, `Could not restore the view / editor setting: ${(e as Error).message}`))
+        warnings.push(
+          L(
+            `Görünüm / editör ayarı geri konamadı: ${(e as Error).message}`,
+            `Could not restore the view / editor setting: ${(e as Error).message}`,
+            `无法恢复视图或编辑器设置：${(e as Error).message}`
+          )
+        )
       }
     }
     sweepTemp(info.saved)
   }
   if (files.length && files.length < 5)
-    warnings.push(L(`${files.length} görüntü var; Steam mağaza sayfası en az 5 ister`, `There are ${files.length} screenshots; the Steam store page needs at least 5`))
+    warnings.push(
+      L(
+        `${files.length} görüntü var; Steam mağaza sayfası en az 5 ister`,
+        `There are ${files.length} screenshots; the Steam store page needs at least 5`,
+        `共有 ${files.length} 张截图；Steam 商店页面至少需要 5 张`
+      )
+    )
   return { dir, files, cameras: info.cameras.length, warnings }
 }

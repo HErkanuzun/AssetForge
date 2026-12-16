@@ -15,7 +15,7 @@ import { L } from '../shared/i18n'
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | { error: string }> {
   return Promise.race([
     p.catch((e: Error) => ({ error: e.message })),
-    new Promise<{ error: string }>((r) => setTimeout(() => r({ error: L(`${ms / 1000} sn içinde yanıt yok`, `No reply within ${ms / 1000} s`) }), ms))
+    new Promise<{ error: string }>((r) => setTimeout(() => r({ error: L(`${ms / 1000} sn içinde yanıt yok`, `No reply within ${ms / 1000} s`, `在 ${ms / 1000} 秒内没有响应`) }), ms))
   ])
 }
 
@@ -102,7 +102,7 @@ export async function saveDiagnostics(win: BrowserWindow | null): Promise<string
   const text = await buildDiagnostics()
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
   const opts = {
-    title: L('Tanılama dosyasını kaydet', 'Save diagnostics file'),
+    title: L('Tanılama dosyasını kaydet', 'Save diagnostics file', '保存诊断文件'),
     defaultPath: path.join(app.getPath('desktop'), `AssetForge-tanilama-${stamp}.txt`),
     filters: [{ name: 'Metin', extensions: ['txt'] }]
   }

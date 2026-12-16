@@ -153,7 +153,7 @@ export function Modal(props: {
             <h2>{props.title}</h2>
             {props.sub && <p>{props.sub}</p>}
           </div>
-          <button className="ov-x" onClick={onClose} aria-label={L('Kapat', 'Close')} title={L('Kapat (Esc)', 'Close (Esc)')}>
+          <button className="ov-x" onClick={onClose} aria-label={L('Kapat', 'Close', '关闭')} title={L('Kapat (Esc)', 'Close (Esc)', '关闭（Esc）')}>
             <Icon name="x" size={16} />
           </button>
         </header>
@@ -221,10 +221,10 @@ export function ConfirmHost() {
       footer={
         <>
           <button className="btn ghost" onClick={() => done(false)}>
-            {o?.cancel ?? L('Vazgeç', 'Cancel')}
+            {o?.cancel ?? L('Vazgeç', 'Cancel', '取消')}
           </button>
           <button className={`btn ${o?.danger ? 'danger-solid' : 'primary'}`} autoFocus onClick={() => done(true)}>
-            {o?.ok ?? (o?.danger ? L('Sil', 'Delete') : L('Tamam', 'OK'))}
+            {o?.ok ?? (o?.danger ? L('Sil', 'Delete', '删除') : L('Tamam', 'OK', '确定'))}
           </button>
         </>
       }

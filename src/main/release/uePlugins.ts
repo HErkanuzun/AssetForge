@@ -275,18 +275,20 @@ export function pluginIssuesMessage(issues: PluginIssue[]): string {
   const fix = [...new Set(issues.filter((i) => i.editorOnly).map((i) => i.plugin))]
   const other = issues.filter((i) => !i.editorOnly)
   return [
-    L('Paketli oyun açılışta kapanır (“Unable to load plugin”):', 'The packaged game would close at startup (“Unable to load plugin”):'),
+    L('Paketli oyun açılışta kapanır (“Unable to load plugin”):', 'The packaged game would close at startup (“Unable to load plugin”):', '打包后的游戏会在启动时关闭（“Unable to load plugin”）：'),
     ...issues.map((i) => `- ${describePluginIssue(i)}`),
     fix.length
       ? L(
           `Düzeltme: “.uproject’i düzelt” ${fix.join(', ')} eklentilerini editörle sınırlar (yedek alınır, editörde açık kalırlar).`,
-          `Fix: “Fix the .uproject” limits ${fix.join(', ')} to the editor (a backup is kept; they stay on in the editor).`
+          `Fix: “Fix the .uproject” limits ${fix.join(', ')} to the editor (a backup is kept; they stay on in the editor).`,
+          `修复：选择“Fix the .uproject”可将 ${fix.join(', ')} 限制为仅在编辑器中启用（会保留备份；这些插件在编辑器中仍保持启用）。`
         )
       : '',
     other.length
       ? L(
           `${[...new Set(other.map((i) => i.plugin))].join(', ')} oyunda da çalışan bir eklenti: eksik bağımlılığı .uproject’te açın ya da eklentiyi kapatın.`,
-          `${[...new Set(other.map((i) => i.plugin))].join(', ')} also runs in the game: enable the missing dependency in the .uproject or turn the plugin off.`
+          `${[...new Set(other.map((i) => i.plugin))].join(', ')} also runs in the game: enable the missing dependency in the .uproject or turn the plugin off.`,
+          `${[...new Set(other.map((i) => i.plugin))].join(', ')} 也会在游戏中运行：请在 .uproject 中启用缺失的依赖项，或关闭该插件。`
         )
       : ''
   ]

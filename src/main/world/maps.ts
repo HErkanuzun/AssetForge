@@ -20,7 +20,7 @@ import { resourcePath } from '../util'
 const ID = /^[A-Za-z0-9_-]{1,64}$/
 
 export function mapFolder(dir: string, id: string): string {
-  if (!ID.test(id)) throw new Error(L('Geçersiz harita kimliği', 'Invalid map id'))
+  if (!ID.test(id)) throw new Error(L('Geçersiz harita kimliği', 'Invalid map id', '无效的地图 ID'))
   return path.join(dir, 'maps', id)
 }
 
@@ -41,7 +41,7 @@ export function loadMapRasters(dir: string, id: string): MapRasters {
   let res = 0
   if (fs.existsSync(hf)) {
     const p = readPng(hf)
-    if (p.channels !== 1 || p.width !== p.height) throw new Error(L('height.png kare ve gri olmalı', 'height.png must be square and grayscale'))
+    if (p.channels !== 1 || p.width !== p.height) throw new Error(L('height.png kare ve gri olmalı', 'height.png must be square and grayscale', 'height.png 必须是正方形灰度图'))
     res = p.width
     height = p.bits === 16 ? (p.data as Uint16Array) : Uint16Array.from(p.data, (v) => v * 257)
   }
@@ -61,11 +61,12 @@ export function saveMapRasters(dir: string, id: string, res: number, height: Uin
   const folder = mapFolder(dir, id)
   fs.mkdirSync(folder, { recursive: true })
   if (height) {
-    if (!(height instanceof Uint16Array) || height.length !== res * res) throw new Error(L('Yükseklik verisi çözünürlükle uyuşmuyor', 'Height data does not match the resolution'))
+    if (!(height instanceof Uint16Array) || height.length !== res * res)
+      throw new Error(L('Yükseklik verisi çözünürlükle uyuşmuyor', 'Height data does not match the resolution', '高度数据与分辨率不符'))
     writePng(path.join(folder, 'height.png'), res, res, 16, 1, height)
   }
   if (paint) {
-    if (!(paint instanceof Uint8Array) || paint.length !== paintSize * paintSize) throw new Error(L('Boya verisi boyutla uyuşmuyor', 'Paint data does not match its size'))
+    if (!(paint instanceof Uint8Array) || paint.length !== paintSize * paintSize) throw new Error(L('Boya verisi boyutla uyuşmuyor', 'Paint data does not match its size', '绘制数据与尺寸不符'))
     writePng(path.join(folder, 'regions.png'), paintSize, paintSize, 8, 1, paint)
   }
 }
@@ -97,7 +98,7 @@ export function decodeImage(file: string): DecodedImage {
   if (ext === '.r16' || ext === '.raw') {
     const b = fs.readFileSync(file)
     const n = Math.round(Math.sqrt(b.length / 2))
-    if (n * n * 2 !== b.length) throw new Error(L('RAW dosyası kare 16 bit bir yükseklik haritası değil', 'The RAW file is not a square 16-bit heightmap'))
+    if (n * n * 2 !== b.length) throw new Error(L('RAW dosyası kare 16 bit bir yükseklik haritası değil', 'The RAW file is not a square 16-bit heightmap', 'RAW 文件不是正方形的 16 位高度图'))
     const data = new Uint16Array(n * n)
     for (let i = 0; i < data.length; i++) data[i] = b.readUInt16LE(i * 2)
     return { width: n, height: n, channels: 1, bits: 16, data }
@@ -123,7 +124,7 @@ export function decodeImage(file: string): DecodedImage {
     }
   }
   const img = nativeImage.createFromPath(file)
-  if (img.isEmpty()) throw new Error(L('Görsel açılamadı', 'Could not open the image'))
+  if (img.isEmpty()) throw new Error(L('Görsel açılamadı', 'Could not open the image', '无法打开图像'))
   const { width, height } = img.getSize()
   const bgra = img.toBitmap()
   const out = new Uint8Array(width * height * 4)
@@ -207,10 +208,16 @@ export interface ExportedMap {
 export function exportMap(dir: string, project: Project, id: string, o: MapUeOptions = {}): ExportedMap {
   const raw = (project.maps ?? []).find((m) => m.id === id)
   const map = raw ? normalizeMap(raw) : null
-  if (!map) throw new Error(L('Harita bulunamadı', 'Map not found'))
+  if (!map) throw new Error(L('Harita bulunamadı', 'Map not found', '找不到地图'))
   const r = loadMapRasters(dir, id)
   if (!r.height || r.res !== map.res)
-    throw new Error(L('Haritanın yüksekliği yok: önce bir arazi oluşturun ya da içe aktarın, sonra kaydedin.', 'The map has no heights yet: create or import a terrain first, then save.'))
+    throw new Error(
+      L(
+        'Haritanın yüksekliği yok: önce bir arazi oluşturun ya da içe aktarın, sonra kaydedin.',
+        'The map has no heights yet: create or import a terrain first, then save.',
+        '地图还没有高度：请先创建或导入地形，然后保存。'
+      )
+    )
   const options: Required<MapUeOptions> = { landscape: true, meshFallback: false, water: true, zones: true, pois: true, paths: true, rebuild: true, target: 'own', openLevel: '', ...o }
   const name = asciiName(map.name, 'Map')
   const folder = path.join(mapFolder(dir, id), 'ue')
@@ -550,18 +557,25 @@ async function mapLevel(project: Project, map: WorldMap, action: LevelAction): P
   const script = `import base64, json\nLV = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_map_level.py'), 'utf8')
   const r = await runInUe(script, action === 'status' ? 60_000 : 10 * 60 * 1000)
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(r.result || r.output.slice(-600) || L('Unreal yanıt vermedi', 'Unreal did not answer'))
+  if (!line) throw new Error(r.result || r.output.slice(-600) || L('Unreal yanıt vermedi', 'Unreal did not answer', 'Unreal 没有响应'))
   return JSON.parse(line.slice(13))
 }
 
 function findMap(project: Project, id: string): WorldMap {
   const raw = (project.maps ?? []).find((m) => m.id === id)
   const map = raw ? normalizeMap(raw) : null
-  if (!map) throw new Error(L('Harita bulunamadı', 'Map not found'))
+  if (!map) throw new Error(L('Harita bulunamadı', 'Map not found', '找不到地图'))
   return map
 }
 
-const playingError = () => new Error(L("Unreal'da oyun çalışıyor (Play). Önce durdurun, sonra yeniden deneyin.", 'The game is running in Unreal (Play). Stop it first, then try again.'))
+const playingError = () =>
+  new Error(
+    L(
+      "Unreal'da oyun çalışıyor (Play). Önce durdurun, sonra yeniden deneyin.",
+      'The game is running in Unreal (Play). Stop it first, then try again.',
+      'Unreal 中正在运行游戏（Play）。请先停止，然后重试。'
+    )
+  )
 
 /** Açık seviyeyi anlatır (hiçbir şeyi değiştirmez) ve haritanın kendi seviyesinin yolunu verir */
 export async function mapLevelStatus(project: Project, id: string): Promise<MapLevelState & { own: string }> {
@@ -587,7 +601,13 @@ export async function sendMapToUe(dir: string, project: Project, id: string, o: 
   const own = o.target !== 'open'
   const before = own ? null : await mapLevel(project, map, 'status')
   if (before && o.openLevel && before.level !== o.openLevel)
-    throw new Error(L(`Unreal'da açık seviye değişti: şimdi ${before.name} açık. Hiçbir şey kurulmadı.`, `The open level in Unreal has changed: ${before.name} is open now. Nothing was built.`))
+    throw new Error(
+      L(
+        `Unreal'da açık seviye değişti: şimdi ${before.name} açık. Hiçbir şey kurulmadı.`,
+        `The open level in Unreal has changed: ${before.name} is open now. Nothing was built.`,
+        `Unreal 中打开的关卡已变化：现在打开的是 ${before.name}。未执行任何构建。`
+      )
+    )
   const ex = exportMap(dir, project, id, o)
   const lv = await mapLevel(project, map, own ? 'own' : 'here')
   if (lv.result === 'playing') throw playingError()
@@ -595,7 +615,8 @@ export async function sendMapToUe(dir: string, project: Project, id: string, o: 
     throw new Error(
       L(
         `Unreal'da açık olan ${lv.name} seviyesinde kaydedilmemiş değişiklikler var. Haritanın kendi seviyesini açmak onları silerdi; hiçbir şey yapılmadı. Önce o seviyeyi kaydedin, sonra yeniden gönderin.`,
-        `The level open in Unreal, ${lv.name}, has unsaved changes. Opening the map's own level would lose them; nothing was done. Save that level first, then send again.`
+        `The level open in Unreal, ${lv.name}, has unsaved changes. Opening the map's own level would lose them; nothing was done. Save that level first, then send again.`,
+        `Unreal 中打开的关卡 ${lv.name} 有未保存的更改。打开地图自己的关卡会丢失这些更改，因此未执行任何操作。请先保存该关卡，然后重新发送。`
       )
     )
   const other = lv.overlap.filter((x) => x !== id)
@@ -604,7 +625,8 @@ export async function sendMapToUe(dir: string, project: Project, id: string, o: 
     throw new Error(
       L(
         `${lv.name} seviyesinde zaten başka bir harita var: ${names}. Haritalar aynı yere kurulur ve üst üste biner; hiçbir şey kurulmadı. Bu haritayı kendi seviyesine gönderin.`,
-        `The level ${lv.name} already holds another map: ${names}. Maps are built in the same place and would overlap; nothing was built. Send this map to its own level.`
+        `The level ${lv.name} already holds another map: ${names}. Maps are built in the same place and would overlap; nothing was built. Send this map to its own level.`,
+        `${lv.name} 关卡中已有另一张地图：${names}。地图会构建在同一位置并相互重叠，因此未执行任何构建。请将这张地图发送到它自己的关卡。`
       )
     )
   }
@@ -614,7 +636,7 @@ export async function sendMapToUe(dir: string, project: Project, id: string, o: 
   const script = `import base64, json\nMP = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_map.py'), 'utf8')
   const r = await runInUe(script, 30 * 60 * 1000)
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(r.result || r.output.slice(-600) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
+  if (!line) throw new Error(r.result || r.output.slice(-600) || L('Unreal betiği çalışmadı', 'The Unreal script did not run', 'Unreal 脚本未运行'))
   const out = JSON.parse(line.slice(13)) as Pick<MapUeResult, 'notes' | 'errors' | 'landscape' | 'helper' | 'actors'>
   await saveDirtyIn([ex.plan.content, `${ex.plan.content}/Layers`]).catch(() => [])
   const saved = !keepUnsaved && (await mapLevel(project, map, 'save').catch(() => null))?.saved === true
@@ -657,7 +679,7 @@ export async function helperStatus(): Promise<HelperStatus> {
   ].join('\n')
   const r = await runInUe(code, 60_000)
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(r.result || L('Unreal yanıt vermedi', 'Unreal did not answer'))
+  if (!line) throw new Error(r.result || L('Unreal yanıt vermedi', 'Unreal did not answer', 'Unreal 没有响应'))
   const d = JSON.parse(line.slice(13)) as { version: number; native?: boolean; project: string; engine: string }
   const projDir = d.project ? path.dirname(d.project) : ''
   return {
@@ -673,14 +695,18 @@ export async function helperStatus(): Promise<HelperStatus> {
 /** Eklentiyi açık projenin Plugins/ klasörüne kopyalar; editör yeniden başlatılınca yüklenir */
 export async function installHelper(): Promise<{ project: string; folder: string; prebuilt: boolean }> {
   const st = await helperStatus()
-  if (!st.project) throw new Error(L('Açık Unreal projesi bulunamadı', 'No open Unreal project found'))
+  if (!st.project) throw new Error(L('Açık Unreal projesi bulunamadı', 'No open Unreal project found', '未找到已打开的 Unreal 项目'))
   // Hazır derlenmiş eklenti Unreal 5.8 içindir; 5.9+ Landscape'i kendisi kurar, eklentiyi kopyalamak açılışta derleme ister
   if (st.native)
     throw new Error(
-      L(`Unreal ${st.engine.split('-')[0]} Landscape’i kendisi kurabiliyor: eklenti gerekmez`, `Unreal ${st.engine.split('-')[0]} can build the Landscape itself: the plugin is not needed`)
+      L(
+        `Unreal ${st.engine.split('-')[0]} Landscape’i kendisi kurabiliyor: eklenti gerekmez`,
+        `Unreal ${st.engine.split('-')[0]} can build the Landscape itself: the plugin is not needed`,
+        `Unreal ${st.engine.split('-')[0]} 可以自行构建地形，无需插件`
+      )
     )
   const src = resourcePath('unreal', HELPER)
-  if (!fs.existsSync(path.join(src, `${HELPER}.uplugin`))) throw new Error(L('Eklenti dosyaları bulunamadı', 'The plugin files are missing'))
+  if (!fs.existsSync(path.join(src, `${HELPER}.uplugin`))) throw new Error(L('Eklenti dosyaları bulunamadı', 'The plugin files are missing', '缺少插件文件'))
   const dest = path.join(path.dirname(st.project), 'Plugins', HELPER)
   copyDir(src, dest)
   const prebuilt = fs.existsSync(path.join(dest, 'Binaries', 'Win64', `UnrealEditor-${HELPER}.dll`))

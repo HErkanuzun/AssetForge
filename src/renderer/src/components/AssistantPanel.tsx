@@ -9,42 +9,56 @@ import Markdown from './Markdown'
 
 import { L } from '../../../shared/i18n'
 const TOOL_LABEL: Record<string, [string, IconName]> = {
-  project_overview: [L('Projeye baktı', 'Looked at the project'), 'gauge'],
-  list_assets: [L('Kütüphaneyi taradı', 'Scanned the library'), 'library'],
-  get_asset: [L('Asset’i inceledi', 'Inspected an asset'), 'cube'],
-  view_asset: [L('Önizlemelere baktı', 'Looked at previews'), 'image'],
-  upsert_asset: [L('Asset yazdı', 'Wrote an asset'), 'plus'],
-  delete_asset: [L('Asset sildi', 'Deleted an asset'), 'trash'],
-  get_bible: [L('Proje Kitabı’nı okudu', 'Read the Project Bible'), 'book'],
-  update_bible: [L('Proje Kitabı’nı güncelledi', 'Updated the Project Bible'), 'book'],
-  list_pipelines: [L('Hatlara baktı', 'Looked at pipelines'), 'flow'],
-  run_pipeline: [L('Üretim başlattı', 'Started generation'), 'bolt'],
-  list_jobs: [L('İşlere baktı', 'Looked at jobs'), 'jobs'],
-  get_job: [L('İşi inceledi', 'Inspected a job'), 'jobs'],
-  wait_for_job: [L('İşin bitmesini bekledi', 'Waited for a job'), 'jobs'],
-  cancel_job: [L('İşi iptal etti', 'Canceled a job'), 'x'],
-  generate_animation: [L('Animasyon üretti', 'Generated an animation'), 'anim'],
-  list_briefs: [L('Brief’lere baktı', 'Looked at briefs'), 'chat'],
-  get_brief: [L('Brief’i okudu', 'Read a brief'), 'chat'],
-  kimodo_status: [L('Kimodo’yu kontrol etti', 'Checked Kimodo'), 'anim'],
-  unreal_status: [L('Unreal’ı aradı', 'Looked for Unreal'), 'cube'],
-  unreal_python: [L('Unreal’da Python çalıştırdı', 'Ran Python in Unreal'), 'terminal'],
-  web_search: [L('Web’de araştırdı', 'Searched the web'), 'search']
+  project_overview: [L('Projeye baktı', 'Looked at the project', '查看了项目'), 'gauge'],
+  list_assets: [L('Kütüphaneyi taradı', 'Scanned the library', '浏览了资产库'), 'library'],
+  get_asset: [L('Asset’i inceledi', 'Inspected an asset', '检查了资产'), 'cube'],
+  view_asset: [L('Önizlemelere baktı', 'Looked at previews', '查看了预览'), 'image'],
+  upsert_asset: [L('Asset yazdı', 'Wrote an asset', '写入了资产'), 'plus'],
+  delete_asset: [L('Asset sildi', 'Deleted an asset', '删除了资产'), 'trash'],
+  get_bible: [L('Proje Kitabı’nı okudu', 'Read the Project Bible', '读取了项目设定集'), 'book'],
+  update_bible: [L('Proje Kitabı’nı güncelledi', 'Updated the Project Bible', '更新了项目设定集'), 'book'],
+  list_pipelines: [L('Hatlara baktı', 'Looked at pipelines', '查看了管线'), 'flow'],
+  run_pipeline: [L('Üretim başlattı', 'Started generation', '启动了生成'), 'bolt'],
+  list_jobs: [L('İşlere baktı', 'Looked at jobs', '查看了任务'), 'jobs'],
+  get_job: [L('İşi inceledi', 'Inspected a job', '检查了任务'), 'jobs'],
+  wait_for_job: [L('İşin bitmesini bekledi', 'Waited for a job', '等待任务完成'), 'jobs'],
+  cancel_job: [L('İşi iptal etti', 'Canceled a job', '取消了任务'), 'x'],
+  generate_animation: [L('Animasyon üretti', 'Generated an animation', '生成了动画'), 'anim'],
+  list_briefs: [L('Brief’lere baktı', 'Looked at briefs', '查看了简报'), 'chat'],
+  get_brief: [L('Brief’i okudu', 'Read a brief', '读取了简报'), 'chat'],
+  kimodo_status: [L('Kimodo’yu kontrol etti', 'Checked Kimodo', '检查了 Kimodo'), 'anim'],
+  unreal_status: [L('Unreal’ı aradı', 'Looked for Unreal', '查找了 Unreal'), 'cube'],
+  unreal_python: [L('Unreal’da Python çalıştırdı', 'Ran Python in Unreal', '在 Unreal 中执行了 Python'), 'terminal'],
+  web_search: [L('Web’de araştırdı', 'Searched the web', '搜索了网络'), 'search']
 }
 
 const SUGGEST = [
-  L('Projeye bak, eksikleri ve sıradaki adımları söyle', 'Look at the project and tell me what is missing and what comes next'),
-  L('Seçtiğim asset’leri üret, sonuçları kontrol edip düzelt', 'Generate the assets I selected, check the results and fix them'),
-  L('Gerçekçi bir çöl kasabası için asset listesi çıkar ve kütüphaneye ekle', 'Draw up an asset list for a realistic desert town and add it to the library'),
-  L('Karakterim için motion matching’e uygun lokomosyon animasyon seti üret', 'Generate a motion-matching-ready locomotion animation set for my character'),
-  L('Unreal’da açık sahneyi incele ve ışığı gerçekçi hale getir', 'Inspect the open level in Unreal and make the lighting realistic')
+  L('Projeye bak, eksikleri ve sıradaki adımları söyle', 'Look at the project and tell me what is missing and what comes next', '查看项目，告诉我缺少什么以及接下来的步骤'),
+  L('Seçtiğim asset’leri üret, sonuçları kontrol edip düzelt', 'Generate the assets I selected, check the results and fix them', '生成我选中的资产，检查结果并修正问题'),
+  L(
+    'Gerçekçi bir çöl kasabası için asset listesi çıkar ve kütüphaneye ekle',
+    'Draw up an asset list for a realistic desert town and add it to the library',
+    '为一个写实的沙漠小镇起草一份资产清单，并添加到资产库'
+  ),
+  L(
+    'Karakterim için motion matching’e uygun lokomosyon animasyon seti üret',
+    'Generate a motion-matching-ready locomotion animation set for my character',
+    '为我的角色生成一套适用于运动匹配的移动动画集'
+  ),
+  L('Unreal’da açık sahneyi incele ve ışığı gerçekçi hale getir', 'Inspect the open level in Unreal and make the lighting realistic', '检查 Unreal 中打开的关卡，让光照更真实')
 ]
 
 function ToolCard({ t, convId }: { t: Extract<AgentViewItem, { kind: 'tool' }>; convId: string }) {
   const [open, setOpen] = useState(false)
   const ext = t.name.includes('__')
   const [label, icon] = TOOL_LABEL[t.name] ?? [ext ? t.name.replace('__', ' → ') : t.name, 'link' as IconName]
-  const st = { running: L('çalışıyor', 'running'), done: '', error: L('hata', 'error'), awaiting: L('onay bekliyor', 'awaiting approval'), denied: L('reddedildi', 'denied') }[t.status]
+  const st = {
+    running: L('çalışıyor', 'running', '运行中'),
+    done: '',
+    error: L('hata', 'error', '错误'),
+    awaiting: L('onay bekliyor', 'awaiting approval', '等待批准'),
+    denied: L('reddedildi', 'denied', '已拒绝')
+  }[t.status]
   return (
     <div className={`tcard ${t.status}`}>
       <div className="tcard-head" onClick={() => setOpen(!open)}>
@@ -61,21 +75,21 @@ function ToolCard({ t, convId }: { t: Extract<AgentViewItem, { kind: 'tool' }>; 
           <pre>{t.ask}</pre>
           <div className="row">
             <button className="btn primary" onClick={() => window.forge.agent.approve(convId, t.id, true)}>
-              <Icon name="check" size={14} /> {L('Onayla', 'Approve')}
+              <Icon name="check" size={14} /> {L('Onayla', 'Approve', '批准')}
             </button>
             <button className="btn" onClick={() => window.forge.agent.approve(convId, t.id, false)}>
-              {L('Reddet', 'Deny')}
+              {L('Reddet', 'Deny', '拒绝')}
             </button>
           </div>
         </div>
       )}
       {open && (
         <div className="tcard-body">
-          <div className="dim small">{L('Girdi', 'Input')}</div>
+          <div className="dim small">{L('Girdi', 'Input', '输入')}</div>
           <pre>{JSON.stringify(t.input, null, 1)}</pre>
           {t.result && (
             <>
-              <div className="dim small">{L('Sonuç', 'Result')}</div>
+              <div className="dim small">{L('Sonuç', 'Result', '结果')}</div>
               <pre>{t.result}</pre>
             </>
           )}
@@ -119,7 +133,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
         setConvs(l)
         if (l[0]) return window.forge.agent.get(l[0].id).then(setConv)
       })
-      .catch((e: Error) => toast(L('Sohbetler yüklenemedi: ', 'Could not load the conversations: ') + e.message, 'error'))
+      .catch((e: Error) => toast(L('Sohbetler yüklenemedi: ', 'Could not load the conversations: ', '无法加载对话：') + e.message, 'error'))
     return window.forge.agent.onEvent((e) => {
       if (e.type === 'conv') {
         setConvs((l) => [e.conv, ...l.filter((c) => c.id !== e.conv.id)])
@@ -174,28 +188,28 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
 
   const ctxLabel = [
     {
-      home: L('Atölye', 'Workshop'),
-      library: L('Kütüphane', 'Library'),
-      anim: L('Animasyon', 'Animation'),
-      sound: L('Ses Stüdyosu', 'Sound Studio'),
-      texture: L('Doku Laboratuvarı', 'Texture Lab'),
-      vfx: L('VFX Laboratuvarı', 'VFX Lab'),
-      music: L('Müzik Odası', 'Music Room'),
-      uistudio: L('Arayüz Stüdyosu', 'UI Studio'),
-      pixel: L('Piksel Atölyesi', 'Pixel Studio'),
-      pipeline: L('Hatlar', 'Pipelines'),
-      jobs: L('Üretim', 'Production'),
-      design: L('Oyun Tasarımı', 'Game Design'),
-      story: L('Hikâye Odası', 'Story Room'),
-      world: L('Evren', 'World'),
-      map: L('Harita Masası', 'Map Table'),
-      gamedata: L('Oyun Verisi', 'Game Data'),
-      release: L('Yayın', 'Release'),
-      bible: L('Proje Kitabı', 'Project Bible'),
-      settings: L('Ayarlar', 'Settings')
+      home: L('Atölye', 'Workshop', '工作台'),
+      library: L('Kütüphane', 'Library', '资产库'),
+      anim: L('Animasyon', 'Animation', '动画'),
+      sound: L('Ses Stüdyosu', 'Sound Studio', '音频'),
+      texture: L('Doku Laboratuvarı', 'Texture Lab', '纹理'),
+      vfx: L('VFX Laboratuvarı', 'VFX Lab', '特效'),
+      music: L('Müzik Odası', 'Music Room', '音乐'),
+      uistudio: L('Arayüz Stüdyosu', 'UI Studio', '界面'),
+      pixel: L('Piksel Atölyesi', 'Pixel Studio', '像素画'),
+      pipeline: L('Hatlar', 'Pipelines', '管线'),
+      jobs: L('Üretim', 'Production', '生成队列'),
+      design: L('Oyun Tasarımı', 'Game Design', '游戏设计'),
+      story: L('Hikâye Odası', 'Story Room', '故事'),
+      world: L('Evren', 'World', '世界'),
+      map: L('Harita Masası', 'Map Table', '地图'),
+      gamedata: L('Oyun Verisi', 'Game Data', '游戏数据'),
+      release: L('Yayın', 'Release', '发布'),
+      bible: L('Proje Kitabı', 'Project Bible', '项目设定集'),
+      settings: L('Ayarlar', 'Settings', '设置')
     }[nav.page],
-    nav.briefId ? L('brief açık', 'brief open') : '',
-    selectedAssets.length ? L(`${selectedAssets.length} seçili asset`, `${selectedAssets.length} selected assets`) : ''
+    nav.briefId ? L('brief açık', 'brief open', '已打开简报') : '',
+    selectedAssets.length ? L(`${selectedAssets.length} seçili asset`, `${selectedAssets.length} selected assets`, `${selectedAssets.length} 个已选资产`) : ''
   ]
     .filter(Boolean)
     .join(' · ')
@@ -214,26 +228,30 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
         const files = [...e.dataTransfer.files].filter((f) => /\.(png|jpe?g|webp)$/i.test(f.name))
         Promise.all(files.map(async (f) => ({ path: await window.forge.dropFile(f), preview: URL.createObjectURL(f) }))).then(
           (list) => setImages((cur) => [...cur, ...list]),
-          (err: Error) => toast(L('Görsel eklenemedi: ', 'Could not add image: ') + err.message, 'error')
+          (err: Error) => toast(L('Görsel eklenemedi: ', 'Could not add image: ', '无法添加图像：') + err.message, 'error')
         )
       }}
     >
       <div className="as-head">
         <ForgeMark size={26} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <b>{L('Yapımcı', 'Producer')}</b>
+          <b>{L('Yapımcı', 'Producer', '制作人')}</b>
           <div className="dim small ellipsis">
-            {prov ? `${prov.name} · ${prov.model}` : conv ? L(`${conv.model} (sağlayıcı silinmiş — yeni sohbet aç)`, `${conv.model} (provider deleted — start a new chat)`) : '—'}
+            {prov
+              ? `${prov.name} · ${prov.model}`
+              : conv
+                ? L(`${conv.model} (sağlayıcı silinmiş — yeni sohbet aç)`, `${conv.model} (provider deleted — start a new chat)`, `${conv.model}（服务商已删除，请新建对话）`)
+                : '—'}
             {conv && conv.costUsd > 0 ? ` · $${conv.costUsd.toFixed(3)}` : ''}
           </div>
         </div>
-        <button className="btn ghost" title={L('Sohbetler', 'Chats')} onClick={() => setShowList(!showList)}>
+        <button className="btn ghost" title={L('Sohbetler', 'Chats', '对话')} onClick={() => setShowList(!showList)}>
           <Icon name="list" size={15} />
         </button>
-        <button className="btn ghost" title={L('Yeni sohbet', 'New chat')} onClick={newChat}>
+        <button className="btn ghost" title={L('Yeni sohbet', 'New chat', '新建对话')} onClick={newChat}>
           <Icon name="plus" size={15} />
         </button>
-        <button className="btn ghost" title={L('Kapat (Ctrl+J)', 'Close (Ctrl+J)')} onClick={onClose}>
+        <button className="btn ghost" title={L('Kapat (Ctrl+J)', 'Close (Ctrl+J)', '关闭（Ctrl+J）')} onClick={onClose}>
           <Icon name="x" size={15} />
         </button>
       </div>
@@ -241,7 +259,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
       {showList && (
         <div className="as-list">
           <div className="row" style={{ marginBottom: 8 }}>
-            <span className="dim small">{L('Yeni sohbet modeli', 'New chat model')}</span>
+            <span className="dim small">{L('Yeni sohbet modeli', 'New chat model', '新对话模型')}</span>
             <select className="input" style={{ flex: 1, height: 30, padding: '0 8px' }} value={providerId || defaultProvider} onChange={(e) => setProviderId(e.target.value)}>
               {providers.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -260,14 +278,14 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
               }}
             >
               <span className="ellipsis" style={{ flex: 1 }}>
-                {c.title}
+                {c.title === 'Yeni sohbet' && !c.view.length ? L('Yeni sohbet', 'New chat', '新建对话') : c.title}
               </span>
               {c.busy && <span className="pulse" />}
               <button
                 className="btn ghost"
                 style={{ height: 22, padding: '0 4px' }}
-                title={L('Sohbeti sil', 'Delete the conversation')}
-                aria-label={L('Sohbeti sil', 'Delete the conversation')}
+                title={L('Sohbeti sil', 'Delete the conversation', '删除对话')}
+                aria-label={L('Sohbeti sil', 'Delete the conversation', '删除对话')}
                 onClick={async (e) => {
                   e.stopPropagation()
                   await window.forge.agent.remove(c.id)
@@ -279,7 +297,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
               </button>
             </div>
           ))}
-          {!convs.length && <div className="dim small">{L('Henüz sohbet yok.', 'No chats yet.')}</div>}
+          {!convs.length && <div className="dim small">{L('Henüz sohbet yok.', 'No chats yet.', '还没有对话。')}</div>}
         </div>
       )}
 
@@ -287,11 +305,12 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
         {!conv?.view.length && (
           <div className="as-empty">
             <ForgeMark size={48} />
-            <h3>{L('Oyununu birlikte yapalım', 'Let’s make your game together')}</h3>
+            <h3>{L('Oyununu birlikte yapalım', 'Let’s make your game together', '让我们一起来做游戏吧')}</h3>
             <p className="muted small">
               {L(
                 'Asset üretir, sonuçlara bakıp eleştiririm, animasyon çıkarırım, Unreal’da sahne kurarım. Para harcayan ya da geri alınamayan her adımda önce onay isterim.',
-                'I generate assets, review the results, make animations and build scenes in Unreal. I ask for approval first on every step that costs money or cannot be undone.'
+                'I generate assets, review the results, make animations and build scenes in Unreal. I ask for approval first on every step that costs money or cannot be undone.',
+                '我会生成资产、检查结果、制作动画，并在 Unreal 中搭建场景。对于每个会花钱或无法撤销的步骤，我都会先征求你的批准。'
               )}
             </p>
             {SUGGEST.map((s) => (
@@ -337,7 +356,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
           <div className="typing" style={{ marginLeft: 0 }}>
             <i />
             <i />
-            <i /> {thinking ? L('Düşünüyor…', 'Thinking…') : L('Çalışıyor…', 'Working…')}
+            <i /> {thinking ? L('Düşünüyor…', 'Thinking…', '正在思考…') : L('Çalışıyor…', 'Working…', '正在处理…')}
           </div>
         )}
       </div>
@@ -345,7 +364,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
       <div className="as-input">
         {ctxLabel && (
           <div className="dim small" style={{ marginBottom: 6 }}>
-            <Icon name="link" size={11} /> {L('Bağlam', 'Context')}: {ctxLabel}
+            <Icon name="link" size={11} /> {L('Bağlam', 'Context', '上下文')}: {ctxLabel}
           </div>
         )}
         {images.length > 0 && (
@@ -354,8 +373,8 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
               <div key={i} className="pa">
                 {im.preview ? <img src={im.preview} alt="" /> : <Icon name="image" size={18} />}
                 <button
-                  title={L('Görseli kaldır', 'Remove the image')}
-                  aria-label={L('Görseli kaldır', 'Remove the image')}
+                  title={L('Görseli kaldır', 'Remove the image', '移除图像')}
+                  aria-label={L('Görseli kaldır', 'Remove the image', '移除图像')}
                   className="btn ghost"
                   style={{ height: 22, padding: '0 4px' }}
                   onClick={() => setImages(images.filter((_, j) => j !== i))}
@@ -369,9 +388,9 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
         <div className="composer" style={{ maxWidth: 'none', padding: '6px 6px 6px 8px' }}>
           <button
             className="btn ghost"
-            title={L('Görsel ekle', 'Add image')}
+            title={L('Görsel ekle', 'Add image', '添加图像')}
             onClick={async () => {
-              const f = await window.forge.pickFiles([{ name: L('Görseller', 'Images'), extensions: ['png', 'jpg', 'jpeg', 'webp'] }], true)
+              const f = await window.forge.pickFiles([{ name: L('Görseller', 'Images', '图像'), extensions: ['png', 'jpg', 'jpeg', 'webp'] }], true)
               setImages((cur) => [...cur, ...f.map((p) => ({ path: p }))])
             }}
           >
@@ -380,7 +399,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
           <textarea
             rows={1}
             value={text}
-            placeholder={busy ? L('Çalışıyor…', 'Working…') : L('Ne yapalım?', 'What shall we do?')}
+            placeholder={busy ? L('Çalışıyor…', 'Working…', '正在处理…') : L('Ne yapalım?', 'What shall we do?', '要做什么？')}
             disabled={busy}
             onChange={(e) => {
               setText(e.target.value)
@@ -395,14 +414,14 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
             }}
           />
           {busy ? (
-            <button className="btn" title={L('Durdur', 'Stop')} onClick={() => conv && window.forge.agent.stop(conv.id)}>
+            <button className="btn" title={L('Durdur', 'Stop', '停止')} onClick={() => conv && window.forge.agent.stop(conv.id)}>
               <Icon name="pause" size={14} />
             </button>
           ) : (
             <button
               className="btn primary"
-              title={L('Gönder (Enter)', 'Send (Enter)')}
-              aria-label={L('Gönder (Enter)', 'Send (Enter)')}
+              title={L('Gönder (Enter)', 'Send (Enter)', '发送（Enter）')}
+              aria-label={L('Gönder (Enter)', 'Send (Enter)', '发送（Enter）')}
               disabled={!text.trim() && !images.length}
               onClick={() => send()}
             >
@@ -411,7 +430,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-      {drag && <div className="dropzone">{L('Görseli bırak', 'Drop the image')}</div>}
+      {drag && <div className="dropzone">{L('Görseli bırak', 'Drop the image', '将图像拖放到此处')}</div>}
     </aside>
   )
 }

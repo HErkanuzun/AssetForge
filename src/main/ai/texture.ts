@@ -27,7 +27,7 @@ The name and the note are in ${aiLang()}; JSON keys and enum values stay English
 
 export async function texAi(o: TexAiRequest): Promise<TexAiResult> {
   const prompt = (o.prompt ?? '').trim()
-  if (!prompt) throw new Error(L('Nasıl bir yüzey istediğinizi yazın', 'Describe the surface you want'))
+  if (!prompt) throw new Error(L('Nasıl bir yüzey istediğinizi yazın', 'Describe the surface you want', '描述你想要的表面'))
   const shape: Record<string, z.ZodTypeAny> = {
     name: z.string().describe('short texture name'),
     pattern: z.enum(TEX_PATTERNS as [string, ...string[]])
@@ -41,7 +41,7 @@ export async function texAi(o: TexAiRequest): Promise<TexAiResult> {
   const res = await structured(schema, [{ type: 'text', text: SYSTEM() }], [{ type: 'text', text: task }], 'low', 3000, 'prompts', providerOf(o.engine))
   const d = res.data as Record<string, unknown>
   return {
-    name: String(d.name ?? '').slice(0, 60) || L('Doku', 'Texture'),
+    name: String(d.name ?? '').slice(0, 60) || L('Doku', 'Texture', '纹理'),
     params: normalizeTex({ ...d, seed: o.base?.seed ?? Math.floor(Math.random() * 1e9) + 1 }),
     note: String(d.note ?? ''),
     usd: res.usd
