@@ -49,7 +49,8 @@ export async function aiPlaceStory(o: { project: Project; digest: string; engine
     throw new Error(
       L(
         'Yerleştirilecek hikâye yok: Oyun Tasarımı’nda perde, Hikâye Odası’nda bölüm ya da Oyun Verisi’nde görev ekleyin.',
-        'No story to place: add acts in Game Design, chapters in the Story Room or quests in Game Data.'
+        'No story to place: add acts in Game Design, chapters in the Story Room or quests in Game Data.',
+        '没有可放置的故事：请在游戏设计中添加幕，在故事中添加章节，或在游戏数据中添加任务。'
       )
     )
   const prompt = [

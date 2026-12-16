@@ -10,7 +10,7 @@ import { getSettings } from '../settings'
 import { L } from '../../shared/i18n'
 
 /** Tanıtım asset'lerinin kategorisi (Türkçe ya da İngilizce arayüzle oluşturulmuş) */
-const PROMO_CATS = new Set([L('Tanıtım', 'Promo'), 'Promo'])
+const PROMO_CATS = new Set([L('Tanıtım', 'Promo', '宣传素材'), 'Promo'])
 
 /** Üretilmiş görseller (her asset'in son başarılı işinden), en yeni önce */
 export function producedImages(project: Project, jobs: Job[]): { assetId: string; name: string; file: string; category: string }[] {
@@ -31,9 +31,12 @@ export function producedImages(project: Project, jobs: Job[]): { assetId: string
 }
 
 export async function runPromo(project: Project, projectDir: string, o: PromoOptions, log: (m: string) => void = () => undefined): Promise<PromoResult> {
-  if (!o.keyArt || !fs.existsSync(o.keyArt)) throw new Error(L('Anahtar görsel seçilmedi ya da bulunamadı', 'No key art selected or found'))
-  if (o.logo && !fs.existsSync(o.logo)) throw new Error(L(`Logo bulunamadı: ${o.logo}`, `Logo not found: ${o.logo}`))
-  if (!o.title.trim() && !o.logo) throw new Error(L('Oyun adı ya da logo PNG gerekli (kapsüllerde logo zorunlu)', 'A game name or logo PNG is needed (capsules require a logo)'))
+  if (!o.keyArt || !fs.existsSync(o.keyArt)) throw new Error(L('Anahtar görsel seçilmedi ya da bulunamadı', 'No key art selected or found', '未选择或找不到主视觉图'))
+  if (o.logo && !fs.existsSync(o.logo)) throw new Error(L(`Logo bulunamadı: ${o.logo}`, `Logo not found: ${o.logo}`, `找不到 Logo：${o.logo}`))
+  if (!o.title.trim() && !o.logo)
+    throw new Error(
+      L('Oyun adı ya da logo PNG gerekli (kapsüllerde logo zorunlu)', 'A game name or logo PNG is needed (capsules require a logo)', '需要游戏名称或 Logo PNG（商店胶囊图必须提供 Logo）')
+    )
   const stores: StoreId[] = o.stores?.length ? o.stores : isMobile(project.bible) ? ['gplay', 'appstore'] : ['steam', 'itch']
   const spec = STORE_ASSETS.filter((a) => stores.includes(a.store))
   const dir = path.join(projectDir, 'release', 'store')
@@ -65,7 +68,7 @@ export async function runPromo(project: Project, projectDir: string, o: PromoOpt
       script: 'blender_promo.py',
       args,
       stats: path.join(dir, '_stats.json'),
-      what: L('Mağaza görselleri', 'Store art'),
+      what: L('Mağaza görselleri', 'Store art', '商店素材'),
       log,
       timeoutMs: 10 * 60 * 1000
     })
@@ -76,7 +79,10 @@ export async function runPromo(project: Project, projectDir: string, o: PromoOpt
     const warnings = [...st.warnings]
     for (const f of files) {
       const a = STORE_ASSETS.find((x) => x.id === f.id)!
-      if (a.logo !== 'only' && (f.w !== a.w || f.h !== a.h)) warnings.push(L(`${a.label} ${f.w}×${f.h} çıktı, ${a.w}×${a.h} bekleniyordu`, `${a.label} came out ${f.w}×${f.h}, expected ${a.w}×${a.h}`))
+      if (a.logo !== 'only' && (f.w !== a.w || f.h !== a.h))
+        warnings.push(
+          L(`${a.label} ${f.w}×${f.h} çıktı, ${a.w}×${a.h} bekleniyordu`, `${a.label} came out ${f.w}×${f.h}, expected ${a.w}×${a.h}`, `${a.label} 实际输出 ${f.w}×${f.h}，预期 ${a.w}×${a.h}`)
+        )
     }
     // iOS: Xcode'un okuduğu simge seti tanımı (tek 1024 görsel)
     const ios = files.find((f) => f.id === 'appstore_icon')

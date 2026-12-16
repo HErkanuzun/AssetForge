@@ -28,7 +28,8 @@ export class ProjectTooNewError extends Error {
     super(
       L(
         `Bu proje AssetForge'un daha yeni bir sürümüyle kaydedilmiş (proje biçimi ${format}, bu sürüm ${PROJECT_FORMAT}'e kadar okur). Dosyayı korumak için açılmadı: AssetForge'u güncelle ya da başka bir proje klasörü seç.`,
-        `This project was saved by a newer AssetForge (project format ${format}; this version reads up to ${PROJECT_FORMAT}). It was not opened, to keep the file safe: update AssetForge or choose another project folder.`
+        `This project was saved by a newer AssetForge (project format ${format}; this version reads up to ${PROJECT_FORMAT}). It was not opened, to keep the file safe: update AssetForge or choose another project folder.`,
+        `此项目由更新版本的造物工坊保存（项目格式 ${format}；当前版本最高支持读取到 ${PROJECT_FORMAT}）。为保护文件安全，未打开该项目：请更新造物工坊，或选择其他项目文件夹。`
       )
     )
     this.name = 'ProjectTooNewError'
@@ -43,7 +44,7 @@ export function formatOf(raw: unknown): number {
 
 /** Biçimi PROJECT_FORMAT'a yükseltir; daha yeniyse ProjectTooNewError */
 export function upgradeProject(raw: unknown): { project: Project; from: number; upgraded: boolean } {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(L('Proje dosyası bir JSON nesnesi değil', 'The project file is not a JSON object'))
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(L('Proje dosyası bir JSON nesnesi değil', 'The project file is not a JSON object', '项目文件不是 JSON 对象'))
   const p = raw as Raw
   const from = formatOf(p)
   if (from > PROJECT_FORMAT) throw new ProjectTooNewError(from)

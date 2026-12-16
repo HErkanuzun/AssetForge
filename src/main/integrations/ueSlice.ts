@@ -55,7 +55,7 @@ export async function buildSlice(project: Project, o: SliceOptions = {}, deps: S
   const b64 = Buffer.from(JSON.stringify(manifest), 'utf8').toString('base64')
   const script = `import base64, json\nSL = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_slice.py'), 'utf8')
   const r = await run(script, 5 * 60 * 1000)
-  const res = forgeResult<Omit<SliceResult, 'nav' | 'via'>>(r, L('Unreal deneme haritası betiği çalışmadı', 'The Unreal test level script did not run'))
+  const res = forgeResult<Omit<SliceResult, 'nav' | 'via'>>(r, L('Unreal deneme haritası betiği çalışmadı', 'The Unreal test level script did not run', 'Unreal 测试关卡脚本未运行'))
   const out: SliceResult = { ...res, nav: false, via: r.via }
   if (!res.status) return out
 
@@ -68,7 +68,7 @@ export async function buildSlice(project: Project, o: SliceOptions = {}, deps: S
       if (!s.same) break
       if (s.ok) {
         out.nav = true
-        if (!s.saved) out.errors.push(L('Seviye gezinme ağıyla kaydedilemedi', 'Could not save the level with its navigation mesh'))
+        if (!s.saved) out.errors.push(L('Seviye gezinme ağıyla kaydedilemedi', 'Could not save the level with its navigation mesh', '无法将关卡及其导航网格一起保存'))
         break
       }
     }
@@ -77,7 +77,8 @@ export async function buildSlice(project: Project, o: SliceOptions = {}, deps: S
     out.notes.push(
       L(
         'Gezinme ağı (NavMesh) kurulamadı: düşman devriye gezmez. Unreal’da Build → Build Paths, ardından seviyeyi kaydedin.',
-        'The navigation mesh (NavMesh) was not built: the enemy will not patrol. In Unreal use Build → Build Paths, then save the level.'
+        'The navigation mesh (NavMesh) was not built: the enemy will not patrol. In Unreal use Build → Build Paths, then save the level.',
+        '未构建导航网格（NavMesh）：敌人不会巡逻。请在 Unreal 中执行 Build → Build Paths，然后保存关卡。'
       )
     )
   return out

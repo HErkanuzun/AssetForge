@@ -36,7 +36,8 @@ export async function downloadTo(url: string, dest: string, signal?: AbortSignal
     try {
       const res = await fetch(url, { signal })
       if (res.status >= 500 && attempt < 4) throw Object.assign(new Error(`HTTP ${res.status}`), { code: 'ECONNRESET' })
-      if (!res.ok) throw new Error(L(`İndirme başarısız (${res.status}): ${url.slice(0, 120)}`, `Download failed (${res.status}): ${url.slice(0, 120)}`))
+      if (!res.ok)
+        throw new Error(L(`İndirme başarısız (${res.status}): ${url.slice(0, 120)}`, `Download failed (${res.status}): ${url.slice(0, 120)}`, `下载失败（${res.status}）：${url.slice(0, 120)}`))
       const buf = Buffer.from(await res.arrayBuffer())
       ensureDir(path.dirname(dest))
       fs.writeFileSync(dest, buf)
@@ -76,13 +77,13 @@ export function sniffImage(buf: Buffer): ImageMedia | null {
 
 export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(new Error(L('İptal edildi', 'Canceled')))
+    if (signal?.aborted) return reject(new Error(L('İptal edildi', 'Canceled', '已取消')))
     const t = setTimeout(resolve, ms)
     signal?.addEventListener(
       'abort',
       () => {
         clearTimeout(t)
-        reject(new Error(L('İptal edildi', 'Canceled')))
+        reject(new Error(L('İptal edildi', 'Canceled', '已取消')))
       },
       { once: true }
     )

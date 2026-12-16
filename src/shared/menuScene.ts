@@ -10,30 +10,33 @@ import { L } from './i18n'
 export type V3 = [number, number, number]
 
 export const SCENE_SETS: Record<SceneSet, { label: string; help: string }> = {
-  hangar: { label: L('Hangar / gemi içi', 'Hangar / ship interior'), help: L('Işık şeritli metal bir salon, ortada bir araç', 'A metal hall with light strips and a craft in the middle') },
-  campfire: { label: L('Kamp ateşi', 'Campfire'), help: L('Gece, ağaçların arasında bir ateş, yıldızlar', 'Night, a fire among trees, stars') },
-  hall: { label: L('Taht salonu', 'Throne hall'), help: L('Sütunlar, sancaklar ve meşaleler', 'Columns, banners and torches') },
-  orbit: { label: L('Yörünge', 'Orbit'), help: L('Uzayda bir gezegen ve atmosferi', 'A planet and its atmosphere in space') },
-  map: { label: L('Harita Masası haritası', 'Map Table map'), help: L('Kendi haritanızın üstünde uçuş', 'A flight over your own map') }
+  hangar: {
+    label: L('Hangar / gemi içi', 'Hangar / ship interior', '机库 / 飞船内部'),
+    help: L('Işık şeritli metal bir salon, ortada bir araç', 'A metal hall with light strips and a craft in the middle', '金属大厅，配有灯带，中央停放着一架飞行器')
+  },
+  campfire: { label: L('Kamp ateşi', 'Campfire', '营火'), help: L('Gece, ağaçların arasında bir ateş, yıldızlar', 'Night, a fire among trees, stars', '夜晚，树林间燃着篝火，头顶是星空') },
+  hall: { label: L('Taht salonu', 'Throne hall', '王座大厅'), help: L('Sütunlar, sancaklar ve meşaleler', 'Columns, banners and torches', '立柱、旗帜和火炬') },
+  orbit: { label: L('Yörünge', 'Orbit', '轨道'), help: L('Uzayda bir gezegen ve atmosferi', 'A planet and its atmosphere in space', '太空中一颗行星及其大气层') },
+  map: { label: L('Harita Masası haritası', 'Map Table map', '自建地图'), help: L('Kendi haritanızın üstünde uçuş', 'A flight over your own map', '在你自己的地图上空飞行') }
 }
 
 export const SHOT_MOVES: Record<ShotMove, { label: string; help: string; ms: number }> = {
-  fly: { label: L('Uç', 'Fly'), help: L('Yükselip kavis çizerek uçar', 'Rises and flies along an arc'), ms: 1600 },
-  dolly: { label: L('Kay', 'Dolly'), help: L('Düz bir çizgide kayar', 'Slides in a straight line'), ms: 900 },
-  orbit: { label: L('Dön', 'Orbit'), help: L('Odağın etrafında döner', 'Circles around the focus'), ms: 1300 },
-  whip: { label: L('Savur', 'Whip pan'), help: L('Bulanıklaşarak hızla döner', 'Turns fast with a blur'), ms: 450 },
-  fade: { label: L('Karart', 'Fade'), help: L('Kararıp yeni çekimde açılır', 'Fades to black and opens on the new shot'), ms: 900 },
-  cut: { label: L('Kes', 'Cut'), help: L('Anında geçer', 'Switches at once'), ms: 0 }
+  fly: { label: L('Uç', 'Fly', '飞行'), help: L('Yükselip kavis çizerek uçar', 'Rises and flies along an arc', '沿弧线升起并飞行'), ms: 1600 },
+  dolly: { label: L('Kay', 'Dolly', '推拉'), help: L('Düz bir çizgide kayar', 'Slides in a straight line', '沿直线平移'), ms: 900 },
+  orbit: { label: L('Dön', 'Orbit', '环绕'), help: L('Odağın etrafında döner', 'Circles around the focus', '围绕焦点旋转'), ms: 1300 },
+  whip: { label: L('Savur', 'Whip pan', '甩镜'), help: L('Bulanıklaşarak hızla döner', 'Turns fast with a blur', '快速旋转并带有动态模糊'), ms: 450 },
+  fade: { label: L('Karart', 'Fade', '淡入淡出'), help: L('Kararıp yeni çekimde açılır', 'Fades to black and opens on the new shot', '渐隐至黑场，再在新镜头中淡入'), ms: 900 },
+  cut: { label: L('Kes', 'Cut', '硬切'), help: L('Anında geçer', 'Switches at once', '瞬间切换'), ms: 0 }
 }
 
 export const SHOT_IDLES: Record<ShotIdle, string> = {
-  still: L('Sabit', 'Still'),
-  drift: L('Süzülme', 'Drift'),
-  orbit: L('Yavaş dönüş', 'Slow orbit'),
-  sway: L('Elde çekim', 'Handheld')
+  still: L('Sabit', 'Still', '静止'),
+  drift: L('Süzülme', 'Drift', '漂移'),
+  orbit: L('Yavaş dönüş', 'Slow orbit', '缓慢环绕'),
+  sway: L('Elde çekim', 'Handheld', '手持')
 }
 
-export const MENU_SIDES: Record<MenuSide, string> = { left: L('Solda', 'Left'), center: L('Ortada', 'Centre'), right: L('Sağda', 'Right') }
+export const MENU_SIDES: Record<MenuSide, string> = { left: L('Solda', 'Left', '左'), center: L('Ortada', 'Centre', '中间'), right: L('Sağda', 'Right', '右') }
 
 export type ShotRole = 'title' | 'main' | 'settings' | 'character' | 'inventory' | 'map' | 'loading' | 'credits' | 'pause' | 'other'
 
@@ -172,47 +175,53 @@ export function sampleMenuScreens(): UiScreen[] {
   return [
     {
       id: title,
-      name: L('Başlık ekranı', 'Title screen'),
-      purpose: L('Oyunun açılışı', 'The game opens'),
-      when: L('Oyun açılınca', 'On launch'),
+      name: L('Başlık ekranı', 'Title screen', '标题画面'),
+      purpose: L('Oyunun açılışı', 'The game opens', '游戏启动'),
+      when: L('Oyun açılınca', 'On launch', '启动时'),
       layer: 'menu',
-      widgets: [btn(L('Ana menü', 'Main menu'))],
+      widgets: [btn(L('Ana menü', 'Main menu', '主菜单'))],
       next: [main]
     },
     {
       id: main,
-      name: L('Ana menü', 'Main menu'),
-      purpose: L('Oyuna başla, ayarlar, karakter', 'Start, settings, character'),
-      when: L('Başlıktan sonra', 'After the title'),
+      name: L('Ana menü', 'Main menu', '主菜单'),
+      purpose: L('Oyuna başla, ayarlar, karakter', 'Start, settings, character', '开始、设置、角色'),
+      when: L('Başlıktan sonra', 'After the title', '标题画面之后'),
       layer: 'menu',
-      widgets: [btn(L('Oyna', 'Play')), btn(L('Karakter', 'Character')), btn(L('Ayarlar', 'Settings')), btn(L('Emeği geçenler', 'Credits')), btn(L('Çıkış', 'Quit'))],
+      widgets: [
+        btn(L('Oyna', 'Play', '开始游戏')),
+        btn(L('Karakter', 'Character', '角色')),
+        btn(L('Ayarlar', 'Settings', '设置')),
+        btn(L('Emeği geçenler', 'Credits', '制作人员')),
+        btn(L('Çıkış', 'Quit', '退出'))
+      ],
       next: [character, settings, credits]
     },
     {
       id: settings,
-      name: L('Ayarlar', 'Settings'),
-      purpose: L('Görüntü ve ses', 'Video and audio'),
-      when: L('Ana menüden', 'From the main menu'),
+      name: L('Ayarlar', 'Settings', '设置'),
+      purpose: L('Görüntü ve ses', 'Video and audio', '视频和音频'),
+      when: L('Ana menüden', 'From the main menu', '从主菜单'),
       layer: 'menu',
-      widgets: [btn(L('Geri', 'Back'))],
+      widgets: [btn(L('Geri', 'Back', '返回'))],
       next: []
     },
     {
       id: character,
-      name: L('Karakter', 'Character'),
-      purpose: L('Karakteri ve ekipmanı seç', 'Pick the character and gear'),
-      when: L('Ana menüden', 'From the main menu'),
+      name: L('Karakter', 'Character', '角色'),
+      purpose: L('Karakteri ve ekipmanı seç', 'Pick the character and gear', '选择角色和装备'),
+      when: L('Ana menüden', 'From the main menu', '从主菜单'),
       layer: 'menu',
-      widgets: [btn(L('Geri', 'Back'))],
+      widgets: [btn(L('Geri', 'Back', '返回'))],
       next: []
     },
     {
       id: credits,
-      name: L('Emeği geçenler', 'Credits'),
-      purpose: L('Yapanlar', 'Who made it'),
-      when: L('Ana menüden', 'From the main menu'),
+      name: L('Emeği geçenler', 'Credits', '制作人员'),
+      purpose: L('Yapanlar', 'Who made it', '制作人员'),
+      when: L('Ana menüden', 'From the main menu', '从主菜单'),
       layer: 'menu',
-      widgets: [btn(L('Geri', 'Back'))],
+      widgets: [btn(L('Geri', 'Back', '返回'))],
       next: []
     }
   ]

@@ -23,7 +23,7 @@ import type { ParamDef } from '../../../shared/nodes'
 import type { Pipeline, PipelineEdge, PipelineNode, RemoteDevice, SettingsPublic } from '../../../shared/types'
 import { REMOTE_MAX_ASSETS } from '../../../shared/remote'
 import { ForgeNode, RunStateCtx, type ForgeRFNode } from '../components/ForgeNode'
-import { Field, NumberInput, Select, TextArea, TextInput, Toggle, AsyncButton } from '../components/ui'
+import { Field, NumberInput, Select, TextArea, TextInput, Toggle, AsyncButton, jobStatusLabel } from '../components/ui'
 import { useStore } from '../store'
 import { Modal, confirmDialog } from '../components/overlay'
 import { Icon } from '../components/icons'
@@ -59,13 +59,16 @@ function paramOptions(pd: ParamDef, settings: SettingsPublic | null, current = '
     const lib = settings?.comfyWorkflows ?? []
     const def = lib.find((w) => w.id === settings?.comfyDefaultWorkflow)
     const list = [
-      { value: '', label: L(`Varsayılan (${def?.name ?? 'yerleşik SDXL'})`, `Default (${def?.name ?? 'built-in SDXL'})`) },
+      { value: '', label: L(`Varsayılan (${def?.name ?? 'yerleşik SDXL'})`, `Default (${def?.name ?? 'built-in SDXL'})`, `默认（${def?.name ?? '内置 SDXL'}）`) },
       ...lib.map((w) => ({ value: w.id, label: w.produces.length ? `${w.name} · ${w.produces.map((k) => KIND_LABEL[k]).join(', ')}` : w.name })),
       ...BUILTIN_WORKFLOWS.map((w) => ({ value: w.id, label: `${w.name} · ${KIND_LABEL[w.kind]}` }))
     ]
     // Eski sürümlerde yazılmış dosya yolu ya da silinmiş bir workflow
     if (current && !lib.some((w) => w.id === current) && !current.startsWith('builtin:'))
-      list.push({ value: current, label: /[\\/]/.test(current) ? L(`Dosya: ${current}`, `File: ${current}`) : L('(silinmiş workflow)', '(deleted workflow)') })
+      list.push({
+        value: current,
+        label: /[\\/]/.test(current) ? L(`Dosya: ${current}`, `File: ${current}`, `文件：${current}`) : L('(silinmiş workflow)', '(deleted workflow)', '（已删除的工作流）')
+      })
     return list
   }
   if (pd.source === 'openaiProvider') {
@@ -76,44 +79,52 @@ function paramOptions(pd: ParamDef, settings: SettingsPublic | null, current = '
         value: '',
         label:
           pd.id === 'auth'
-            ? L('Kimlik yok', 'No credentials')
+            ? L('Kimlik yok', 'No credentials', '无凭据')
             : all.length
-              ? L(`İlk OpenAI uyumlu (${all[0].name})`, `First OpenAI-compatible (${all[0].name})`)
-              : L('Yok — Ayarlar → Yapay zeka modelleri’nden ekleyin', 'None — add one in Settings → AI models')
+              ? L(`İlk OpenAI uyumlu (${all[0].name})`, `First OpenAI-compatible (${all[0].name})`, `第一个 OpenAI 兼容（${all[0].name}）`)
+              : L('Yok — Ayarlar → Yapay zeka modelleri’nden ekleyin', 'None — add one in Settings → AI models', '无——请在“设置 → AI 模型”中添加')
       },
-      ...all.map((l) => ({ value: l.id, label: `${l.name}${l.baseUrl ? ` · ${l.baseUrl.replace(/^https?:\/\//, '').slice(0, 40)}` : ''}${l.hasKey ? '' : L(' (anahtarsız)', ' (no key)')}` })),
-      ...(current && !all.some((l) => l.id === current) ? [{ value: current, label: L('(silinmiş sağlayıcı)', '(deleted provider)') }] : [])
+      ...all.map((l) => ({
+        value: l.id,
+        label: `${l.name}${l.baseUrl ? ` · ${l.baseUrl.replace(/^https?:\/\//, '').slice(0, 40)}` : ''}${l.hasKey ? '' : L(' (anahtarsız)', ' (no key)', ' （无密钥）')}`
+      })),
+      ...(current && !all.some((l) => l.id === current) ? [{ value: current, label: L('(silinmiş sağlayıcı)', '(deleted provider)', '（已删除的服务商）') }] : [])
     ]
   }
   if (pd.source === 'backend') {
     const list = settings?.customBackends ?? []
     return [
-      { value: '', label: L('Yok (adresi aşağıya yazın)', 'None (type the address below)') },
+      { value: '', label: L('Yok (adresi aşağıya yazın)', 'None (type the address below)', '无（在下方输入地址）') },
       ...list.map((b) => ({ value: b.id, label: `${b.name} · ${b.recipe.api === 'gradio' ? 'Gradio' : 'HTTP'}` })),
-      ...(current && !list.some((b) => b.id === current) ? [{ value: current, label: L('(kaldırılmış arka uç)', '(removed backend)') }] : [])
+      ...(current && !list.some((b) => b.id === current) ? [{ value: current, label: L('(kaldırılmış arka uç)', '(removed backend)', '（后端已移除）') }] : [])
     ]
   }
   if (pd.source === 'comfyServer') {
     const servers = settings?.comfyServers ?? []
     const def = servers.find((x) => x.id === settings?.comfyDefaultServer)
     return [
-      { value: '', label: L(`Workflow’un / Ayarlar’ın seçimi (${def?.name ?? 'Otomatik'})`, `Workflow / Settings choice (${def?.name ?? 'Automatic'})`) },
-      { value: 'auto', label: L('Otomatik', 'Automatic') },
-      ...servers.map((x) => ({ value: x.id, label: x.enabled ? x.name : L(`${x.name} (kapalı)`, `${x.name} (off)`) })),
-      ...(current && current !== 'auto' && !servers.some((x) => x.id === current) ? [{ value: current, label: L('(silinmiş sunucu → Otomatik)', '(deleted server → Automatic)') }] : [])
+      {
+        value: '',
+        label: L(`Workflow’un / Ayarlar’ın seçimi (${def?.name ?? 'Otomatik'})`, `Workflow / Settings choice (${def?.name ?? 'Automatic'})`, `工作流 / 设置中的选择（${def?.name ?? '自动'}）`)
+      },
+      { value: 'auto', label: L('Otomatik', 'Automatic', '自动') },
+      ...servers.map((x) => ({ value: x.id, label: x.enabled ? x.name : L(`${x.name} (kapalı)`, `${x.name} (off)`, `${x.name}（已停用）`) })),
+      ...(current && current !== 'auto' && !servers.some((x) => x.id === current)
+        ? [{ value: current, label: L('(silinmiş sunucu → Otomatik)', '(deleted server → Automatic)', '（服务器已删除 → 自动）') }]
+        : [])
     ]
   }
   if (pd.source === 'llm')
     return [
-      { value: '', label: L('Yapımcı asistanının modeli', 'Producer assistant’s model') },
+      { value: '', label: L('Yapımcı asistanının modeli', 'Producer assistant’s model', '制作人助手的模型') },
       { value: 'claude', label: 'Claude (Anthropic)' },
       ...(settings?.llmProviders ?? []).map((l) => ({ value: l.id, label: `${l.name} · ${l.model}` }))
     ]
   if (pd.source === 'mcp')
     return [
-      { value: '', label: L('Tüm etkin sunucular', 'All enabled servers') },
-      { value: 'none', label: L('Hiçbiri', 'None') },
-      ...(settings?.mcpServers ?? []).map((m) => ({ value: m.id, label: m.enabled ? m.name : L(`${m.name} (kapalı)`, `${m.name} (off)`) }))
+      { value: '', label: L('Tüm etkin sunucular', 'All enabled servers', '所有已启用的服务器') },
+      { value: 'none', label: L('Hiçbiri', 'None', '无') },
+      ...(settings?.mcpServers ?? []).map((m) => ({ value: m.id, label: m.enabled ? m.name : L(`${m.name} (kapalı)`, `${m.name} (off)`, `${m.name}（已停用）`) }))
     ]
   return pd.options ?? []
 }
@@ -246,8 +257,8 @@ function Editor({ goJobs }: { goJobs: () => void }) {
   const createFrom = (tplId: string) => {
     const tpl = tplId === 'empty' ? null : (PIPELINE_TEMPLATES.find((t) => t.id === tplId) ?? p.pipelines.find((t) => t.id === tplId))
     const pl: Pipeline = tpl
-      ? { ...structuredClone(tpl), id: newPipelineId(), name: tpl.name + L(' (kopya)', ' (copy)') }
-      : { id: newPipelineId(), name: L('Yeni hat', 'New pipeline'), description: '', nodes: [{ id: 'asset', type: 'asset.input', position: { x: 40, y: 150 }, params: {} }], edges: [] }
+      ? { ...structuredClone(tpl), id: newPipelineId(), name: tpl.name + L(' (kopya)', ' (copy)', '（副本）') }
+      : { id: newPipelineId(), name: L('Yeni hat', 'New pipeline', '新建管线'), description: '', nodes: [{ id: 'asset', type: 'asset.input', position: { x: 40, y: 150 }, params: {} }], edges: [] }
     update((pr) => ({ ...pr, pipelines: [...pr.pipelines, pl] }))
     setPipelineId(pl.id)
   }
@@ -273,7 +284,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
     const linked = edges.filter((x) => ids.includes(x.source) || ids.includes(x.target)).length
     openContextMenu(e, [
       ids.length === 1 && {
-        label: L('Ayarlar', 'Settings'),
+        label: L('Ayarlar', 'Settings', '设置'),
         icon: 'sliders',
         hint: def?.label,
         onSelect: () => {
@@ -282,7 +293,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
         }
       },
       ids.length === 1 && {
-        label: L('Kopyasını oluştur', 'Duplicate'),
+        label: L('Kopyasını oluştur', 'Duplicate', '复制'),
         icon: 'copy',
         onSelect: () => {
           const id = `${n.data.defType.split('.').pop()}_${Math.random().toString(36).slice(2, 6)}`
@@ -296,7 +307,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
       },
       'sep',
       {
-        label: L('Bağlantılarını kes', 'Disconnect'),
+        label: L('Bağlantılarını kes', 'Disconnect', '断开连接'),
         icon: 'link',
         disabled: !linked,
         hint: linked ? String(linked) : undefined,
@@ -306,10 +317,10 @@ function Editor({ goJobs }: { goJobs: () => void }) {
         }
       },
       {
-        label: ids.length > 1 ? L(`${ids.length} düğümü sil`, `Delete ${ids.length} nodes`) : L('Sil', 'Delete'),
+        label: ids.length > 1 ? L(`${ids.length} düğümü sil`, `Delete ${ids.length} nodes`, `删除 ${ids.length} 个节点`) : L('Sil', 'Delete', '删除'),
         icon: 'trash',
         danger: true,
-        hint: L('Sil tuşu', 'Del'),
+        hint: L('Sil tuşu', 'Del', 'Del'),
         onSelect: () => removeNodes(ids)
       }
     ])
@@ -318,7 +329,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
     const at = { x: e.clientX, y: e.clientY }
     const entries: MenuEntry[] = [
       {
-        label: L('Buraya düğüm ekle', 'Add a node here'),
+        label: L('Buraya düğüm ekle', 'Add a node here', '在此添加节点'),
         icon: 'plus',
         items: grouped.map(([cat, defs]) => ({
           label: CATEGORY_META[cat].label,
@@ -326,18 +337,18 @@ function Editor({ goJobs }: { goJobs: () => void }) {
           items: defs.map((d) => ({ label: d.label, onSelect: () => addNode(d.type, at) }))
         }))
       },
-      { label: L('Tümünü sığdır', 'Fit everything'), icon: 'expand', onSelect: () => rf.fitView({ padding: 0.2, duration: 250 }) },
+      { label: L('Tümünü sığdır', 'Fit everything', '适应全部'), icon: 'expand', onSelect: () => rf.fitView({ padding: 0.2, duration: 250 }) },
       'sep',
-      pipeline && { label: L('Bu hattın kopyasını oluştur', 'Duplicate this pipeline'), icon: 'copy', onSelect: () => createFrom(pipeline.id) },
+      pipeline && { label: L('Bu hattın kopyasını oluştur', 'Duplicate this pipeline', '复制此管线'), icon: 'copy', onSelect: () => createFrom(pipeline.id) },
       pipeline &&
         p.pipelines.length > 1 && {
-          label: L('Bu hattı sil', 'Delete this pipeline'),
+          label: L('Bu hattı sil', 'Delete this pipeline', '删除此管线'),
           icon: 'trash',
           danger: true,
           onSelect: async () =>
             (await confirmDialog({
-              title: L(`“${pipeline.name}” silinsin mi?`, `Delete “${pipeline.name}”?`),
-              message: L('Bu hatla yapılmış işler Üretim’de kalır.', 'Jobs made with this pipeline stay in Production.'),
+              title: L(`“${pipeline.name}” silinsin mi?`, `Delete “${pipeline.name}”?`, `删除“${pipeline.name}”？`),
+              message: L('Bu hatla yapılmış işler Üretim’de kalır.', 'Jobs made with this pipeline stay in Production.', '使用此管线生成的任务仍会保留在“生成队列”中。'),
               danger: true
             })) && removePipeline()
         }
@@ -347,7 +358,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
   const edgeMenu = (e: React.MouseEvent, edge: Edge) =>
     openContextMenu(e, [
       {
-        label: L('Bağlantıyı sil', 'Delete the connection'),
+        label: L('Bağlantıyı sil', 'Delete the connection', '删除连接'),
         icon: 'trash',
         danger: true,
         onSelect: () => {
@@ -369,7 +380,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
     return [...m.entries()]
   }, [])
 
-  if (!pipeline) return <div className="empty">{L('Pipeline yok', 'No pipeline')}</div>
+  if (!pipeline) return <div className="empty">{L('Pipeline yok', 'No pipeline', '无管线')}</div>
 
   return (
     <div className="pipeline">
@@ -382,16 +393,16 @@ function Editor({ goJobs }: { goJobs: () => void }) {
           onChange={(e) => update((pr) => ({ ...pr, pipelines: pr.pipelines.map((pl) => (pl.id === pipelineId ? { ...pl, name: e.target.value } : pl)) }))}
         />
         <button className="btn" onClick={() => setNewOpen(true)}>
-          <Icon name="plus" size={14} /> {L('Yeni hat', 'New pipeline')}
+          <Icon name="plus" size={14} /> {L('Yeni hat', 'New pipeline', '新建管线')}
         </button>
         <button
           className="btn ghost danger"
           disabled={p.pipelines.length <= 1}
-          title={p.pipelines.length <= 1 ? L('Son hat silinemez', 'The last pipeline cannot be deleted') : undefined}
+          title={p.pipelines.length <= 1 ? L('Son hat silinemez', 'The last pipeline cannot be deleted', '最后一个管线无法删除') : undefined}
           onClick={async () =>
             (await confirmDialog({
-              title: L(`“${pipeline.name}” silinsin mi?`, `Delete “${pipeline.name}”?`),
-              message: L('Bu hatla yapılmış işler Üretim’de kalır.', 'Jobs made with this pipeline stay in Production.'),
+              title: L(`“${pipeline.name}” silinsin mi?`, `Delete “${pipeline.name}”?`, `删除“${pipeline.name}”？`),
+              message: L('Bu hatla yapılmış işler Üretim’de kalır.', 'Jobs made with this pipeline stay in Production.', '使用此管线生成的任务仍会保留在“生成队列”中。'),
               danger: true
             })) && removePipeline()
           }
@@ -403,14 +414,14 @@ function Editor({ goJobs }: { goJobs: () => void }) {
           onClose={() => setNewOpen(false)}
           size="lg"
           icon={<Icon name="flow" size={18} />}
-          title={L('Yeni hat', 'New pipeline')}
-          sub={L('Bir şablondan başlayın; sonra düğümleri istediğiniz gibi değiştirin.', 'Start from a template, then change the nodes as you like.')}
+          title={L('Yeni hat', 'New pipeline', '新建管线')}
+          sub={L('Bir şablondan başlayın; sonra düğümleri istediğiniz gibi değiştirin.', 'Start from a template, then change the nodes as you like.', '从模板开始，然后按需修改节点。')}
         >
           <div className="pick-grid">
             {[
-              { id: 'empty', name: L('Boş hat', 'Empty pipeline'), description: L('Yalnız asset girdisiyle başlar.', 'Starts with just the asset input.') },
+              { id: 'empty', name: L('Boş hat', 'Empty pipeline', '空管线'), description: L('Yalnız asset girdisiyle başlar.', 'Starts with just the asset input.', '从资产输入开始。') },
               ...PIPELINE_TEMPLATES,
-              { id: pipelineId, name: L('Bu hattı kopyala', 'Copy this pipeline'), description: pipeline.name }
+              { id: pipelineId, name: L('Bu hattı kopyala', 'Copy this pipeline', '复制此管线'), description: pipeline.name }
             ].map((t) => (
               <button
                 key={t.id}
@@ -427,16 +438,18 @@ function Editor({ goJobs }: { goJobs: () => void }) {
           </div>
         </Modal>
         <div className="spacer" />
-        {pipelineJobs.length > 0 && <Select value={shownJob?.id ?? ''} onChange={setJobId} options={pipelineJobs.slice(0, 30).map((j) => ({ value: j.id, label: `${j.assetName} — ${j.status}` }))} />}
+        {pipelineJobs.length > 0 && (
+          <Select value={shownJob?.id ?? ''} onChange={setJobId} options={pipelineJobs.slice(0, 30).map((j) => ({ value: j.id, label: `${j.assetName} — ${jobStatusLabel(j.status)}` }))} />
+        )}
         <button
           className="btn primary"
           onClick={() => setShowRun(true)}
-          title={cloud ? L('İşi bu hesapla açık masaüstüne gönderir', 'Sends the job to the desktop signed in with this account') : undefined}
+          title={cloud ? L('İşi bu hesapla açık masaüstüne gönderir', 'Sends the job to the desktop signed in with this account', '把任务发送到使用此账号登录的桌面应用') : undefined}
         >
-          {cloud ? <Icon name="monitor" size={15} /> : '▶'} {cloud ? L('Masaüstünde üret', 'Produce on desktop') : L('Çalıştır', 'Run')}
+          {cloud ? <Icon name="monitor" size={15} /> : '▶'} {cloud ? L('Masaüstünde üret', 'Produce on desktop', '在桌面端生成') : L('Çalıştır', 'Run', '运行')}
         </button>
       </div>
-      <NeedsBar pipelines={[pipeline.id]} title={L('Bu hat için kurulum eksik', 'Setup is missing for this pipeline')} />
+      <NeedsBar pipelines={[pipeline.id]} title={L('Bu hat için kurulum eksik', 'Setup is missing for this pipeline', '此管线缺少设置')} />
       <p className="pl-desc muted">{pipeline.description}</p>
 
       <div className="pl-body">
@@ -461,6 +474,31 @@ function Editor({ goJobs }: { goJobs: () => void }) {
               fitView
               fitViewOptions={OPEN_FIT}
               proOptions={{ hideAttribution: true }}
+              ariaLabelConfig={{
+                'controls.ariaLabel': L('Kontrol paneli', 'Control panel', '控制面板'),
+                'controls.zoomIn.ariaLabel': L('Yakınlaştır', 'Zoom in', '放大'),
+                'controls.zoomOut.ariaLabel': L('Uzaklaştır', 'Zoom out', '缩小'),
+                'controls.fitView.ariaLabel': L('Görünüme sığdır', 'Fit view', '适应视图'),
+                'controls.interactive.ariaLabel': L('Etkileşimi aç veya kapat', 'Toggle interactivity', '切换交互状态'),
+                'minimap.ariaLabel': L('Mini harita', 'Mini map', '小地图'),
+                'handle.ariaLabel': L('Bağlantı noktası', 'Connection handle', '连接端口'),
+                'node.a11yDescription.default': L(
+                  'Düğümü Enter veya boşluk ile seçin, Delete ile silin, Esc ile iptal edin.',
+                  'Use Enter or Space to select a node, Delete to remove it and Esc to cancel.',
+                  '按 Enter 或空格选择节点，按 Delete 删除，按 Esc 取消。'
+                ),
+                'node.a11yDescription.keyboardDisabled': L(
+                  'Düğümü Enter veya boşluk ile seçin. Ok tuşlarıyla taşıyın, Delete ile silin, Esc ile iptal edin.',
+                  'Use Enter or Space to select a node. Move it with the arrow keys, remove it with Delete and cancel with Esc.',
+                  '按 Enter 或空格选择节点。用方向键移动，按 Delete 删除，按 Esc 取消。'
+                ),
+                'node.a11yDescription.ariaLiveMessage': ({ x, y }) => L(`Düğüm taşındı. Yeni konum: x ${x}, y ${y}`, `Node moved. New position: x ${x}, y ${y}`, `已移动节点。新位置：x ${x}，y ${y}`),
+                'edge.a11yDescription.default': L(
+                  'Bağlantıyı Enter veya boşluk ile seçin, Delete ile silin, Esc ile iptal edin.',
+                  'Use Enter or Space to select an edge, Delete to remove it and Esc to cancel.',
+                  '按 Enter 或空格选择连线，按 Delete 删除，按 Esc 取消。'
+                )
+              }}
             >
               <Background gap={20} size={1} />
               <Controls />
@@ -506,23 +544,25 @@ function Editor({ goJobs }: { goJobs: () => void }) {
             <div className="muted small">
               {cloud && (
                 <div className="pl-remote">
-                  <h4>{L('Masaüstüne gönderilen işler', 'Jobs sent to a desktop')}</h4>
+                  <h4>{L('Masaüstüne gönderilen işler', 'Jobs sent to a desktop', '已发送到桌面的任务')}</h4>
                   <RemoteDeviceLine devices={remote.devices} onSignUp={signUp} error={remote.error} />
                   {!guest && <RemoteJobList jobs={remote.jobs} onChanged={() => void remote.refresh()} limit={6} />}
                 </div>
               )}
-              <p>{L('Bir node seçin ya da soldaki listeden ekleyin.', 'Select a node or add one from the list on the left.')}</p>
+              <p>{L('Bir node seçin ya da soldaki listeden ekleyin.', 'Select a node or add one from the list on the left.', '选择一个节点，或从左侧列表添加。')}</p>
               <p>
                 {L(
                   'Portları sürükleyerek bağlayın. Renkler veri tipini gösterir; uyumsuz portlar bağlanmaz. Silmek için ',
-                  'Drag between ports to connect them. Colors show the data type; incompatible ports do not connect. To delete, press '
+                  'Drag between ports to connect them. Colors show the data type; incompatible ports do not connect. To delete, press ',
+                  '在端口之间拖动即可连接。颜色表示数据类型，不兼容的端口无法连接。要删除，请按 '
                 )}
-                <b>Delete</b>.
+                <b>{L('Delete', 'Delete', 'Delete')}</b>.
               </p>
               <p>
                 {L(
                   'Kalite Kontrol node’u başarısız olursa kendisine en yakın Prompt Motoru’na geri bildirim gönderir ve aradaki adımlar yeniden çalışır.',
-                  'If a Quality Check node fails, it sends feedback to the nearest Prompt Engine and the steps in between run again.'
+                  'If a Quality Check node fails, it sends feedback to the nearest Prompt Engine and the steps in between run again.',
+                  '如果质量检查节点失败，它会向最近的提示词引擎发送反馈，并重新运行中间步骤。'
                 )}
               </p>
             </div>
@@ -550,8 +590,12 @@ function Editor({ goJobs }: { goJobs: () => void }) {
               const d = job.deviceName ?? remote.devices?.find((x) => x.accepts && x.online)?.name
               toast(
                 d
-                  ? L(`${ids.length} asset masaüstüne gönderildi (${d})`, `${ids.length} asset(s) sent to the desktop (${d})`)
-                  : L(`${ids.length} asset sıraya kondu; masaüstü açılınca üretilir`, `${ids.length} asset(s) queued; produced when a desktop opens`),
+                  ? L(`${ids.length} asset masaüstüne gönderildi (${d})`, `${ids.length} asset(s) sent to the desktop (${d})`, `${ids.length} 个资产已发送到桌面（${d}）`)
+                  : L(
+                      `${ids.length} asset sıraya kondu; masaüstü açılınca üretilir`,
+                      `${ids.length} asset(s) queued; produced when a desktop opens`,
+                      `${ids.length} 个资产已排队，桌面应用上线后会自动生成`
+                    ),
                 'ok'
               )
               setShowRun(false)
@@ -560,7 +604,7 @@ function Editor({ goJobs }: { goJobs: () => void }) {
             }
             if (!(await ensureNeeds({ pipelineIds: [pipelineId] }))) return
             const started = await window.forge.run.start(pipelineId, ids)
-            toast(L(`${started.length} iş başladı`, `${started.length} jobs started`), 'ok')
+            toast(L(`${started.length} iş başladı`, `${started.length} jobs started`, `${started.length} 个任务已开始`), 'ok')
             setJobId(started[0]?.id ?? '')
             setShowRun(false)
             if (started.length > 1) goJobs()
@@ -596,9 +640,9 @@ function RunDialog({
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h2>{L('Hangi asset(ler) üretilsin?', 'Which asset(s) should be generated?')}</h2>
+        <h2>{L('Hangi asset(ler) üretilsin?', 'Which asset(s) should be generated?', '要生成哪些资产？')}</h2>
         {remote !== undefined && <RemoteDeviceLine devices={remote} onSignUp={onSignUp} error={remoteError} />}
-        <input className="input" autoFocus placeholder={L('Ara…', 'Search…')} value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input" autoFocus placeholder={L('Ara…', 'Search…', '搜索…')} value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="modal-list">
           {assets.map((a) => (
             <label key={a.id} className="modal-row">
@@ -609,24 +653,30 @@ function RunDialog({
           {!assets.length && (
             <p className="muted" style={{ padding: '8px 10px' }}>
               {project!.assets.length
-                ? L(`“${q}” ile eşleşen asset yok.`, `No asset matches “${q}”.`)
-                : L("Asset yok — önce Asset Listesi'nden içe aktarın.", 'No assets — import some in the Asset List first.')}
+                ? L(`“${q}” ile eşleşen asset yok.`, `No asset matches “${q}”.`, `没有与“${q}”匹配的资产。`)
+                : L("Asset yok — önce Asset Listesi'nden içe aktarın.", 'No assets — import some in the Asset List first.', '暂无资产——请先在资产列表中导入。')}
             </p>
           )}
           {matches.length > assets.length && (
             <p className="muted small" style={{ padding: '8px 10px' }}>
-              {L(`İlk ${assets.length} gösteriliyor (${matches.length} eşleşme) — aramayla daraltın.`, `Showing the first ${assets.length} of ${matches.length} — narrow it down with the search.`)}
+              {L(
+                `İlk ${assets.length} gösteriliyor (${matches.length} eşleşme) — aramayla daraltın.`,
+                `Showing the first ${assets.length} of ${matches.length} — narrow it down with the search.`,
+                `仅显示前 ${assets.length} 个（共 ${matches.length} 个匹配）——请用搜索缩小范围。`
+              )}
             </p>
           )}
         </div>
         <div className="row between">
           <span className="muted">
-            {L(`${ids.length} seçili`, `${ids.length} selected`)}
-            {remote !== undefined && ids.length > REMOTE_MAX_ASSETS && L(` · bir seferde en çok ${REMOTE_MAX_ASSETS}`, ` · at most ${REMOTE_MAX_ASSETS} at a time`)}
+            {L(`${ids.length} seçili`, `${ids.length} selected`, `已选 ${ids.length} 项`)}
+            {remote !== undefined &&
+              ids.length > REMOTE_MAX_ASSETS &&
+              L(` · bir seferde en çok ${REMOTE_MAX_ASSETS}`, ` · at most ${REMOTE_MAX_ASSETS} at a time`, ` · 每次最多 ${REMOTE_MAX_ASSETS} 项`)}
           </span>
           <div className="row">
             <button className="btn ghost" onClick={onClose}>
-              {L('Vazgeç', 'Cancel')}
+              {L('Vazgeç', 'Cancel', '取消')}
             </button>
             {onSignUp ? (
               <button
@@ -636,11 +686,11 @@ function RunDialog({
                   onSignUp()
                 }}
               >
-                {L('Ücretsiz hesap aç', 'Open a free account')}
+                {L('Ücretsiz hesap aç', 'Open a free account', '创建免费账号')}
               </button>
             ) : (
               <AsyncButton className="primary" disabled={!ids.length || (remote !== undefined && ids.length > REMOTE_MAX_ASSETS)} onClick={() => onRun(ids)}>
-                {remote !== undefined ? L('Masaüstüne gönder', 'Send to desktop') : `▶ ${L('Başlat', 'Start')}`}
+                {remote !== undefined ? L('Masaüstüne gönder', 'Send to desktop', '发送到桌面') : `▶ ${L('Başlat', 'Start', '开始')}`}
               </AsyncButton>
             )}
           </div>
@@ -681,9 +731,9 @@ function NodePalette({ grouped, onAdd }: { grouped: [NodeCategory, (typeof NODE_
     <div className="palette">
       <div className="palette-search">
         <Icon name="search" size={13} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Node ara…', 'Search nodes…')} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Node ara…', 'Search nodes…', '搜索节点…')} />
         {q && (
-          <button className="lm-x" onClick={() => setQ('')} aria-label={L('Temizle', 'Clear')}>
+          <button className="lm-x" onClick={() => setQ('')} aria-label={L('Temizle', 'Clear', '清除')}>
             <Icon name="x" size={11} />
           </button>
         )}
@@ -707,7 +757,7 @@ function NodePalette({ grouped, onAdd }: { grouped: [NodeCategory, (typeof NODE_
           </div>
         )
       })}
-      {!shown.length && <p className="palette-none">{L('Eşleşen node yok', 'No matching node')}</p>}
+      {!shown.length && <p className="palette-none">{L('Eşleşen node yok', 'No matching node', '没有匹配的节点')}</p>}
     </div>
   )
 }

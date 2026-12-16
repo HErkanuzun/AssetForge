@@ -70,30 +70,30 @@ function LineNode({ data, selected }: NodeProps<Node<LineData>>) {
       <Handle type="target" position={Position.Left} className="dlg-in" />
       <div className="dlg-head">
         <span className="dlg-dot" />
-        <b>{l.speaker || L('Konuşmacı yok', 'No speaker')}</b>
-        {data.start && <span className="dlg-tag start">{L('Başlangıç', 'Start')}</span>}
-        {data.orphan && <span className="dlg-tag warn">{L('Ulaşılamaz', 'Unreachable')}</span>}
+        <b>{l.speaker || L('Konuşmacı yok', 'No speaker', '无说话人')}</b>
+        {data.start && <span className="dlg-tag start">{L('Başlangıç', 'Start', '起点')}</span>}
+        {data.orphan && <span className="dlg-tag warn">{L('Ulaşılamaz', 'Unreachable', '不可达')}</span>}
       </div>
-      <p className="dlg-text">{l.text || <i>{L('Boş satır', 'Empty line')}</i>}</p>
+      <p className="dlg-text">{l.text || <i>{L('Boş satır', 'Empty line', '空台词')}</i>}</p>
       {(l.event || data.quest || l.voice) && (
         <div className="dlg-badges">
-          {data.quest && <span title={L('Görev', 'Quest')}>📜 {data.quest}</span>}
-          {l.event && <span title={L('Olay', 'Event')}>⚡ {l.event}</span>}
-          {l.voice && <span title={L('Seslendirme', 'Voice')}>🔊</span>}
+          {data.quest && <span title={L('Görev', 'Quest', '任务')}>📜 {data.quest}</span>}
+          {l.event && <span title={L('Olay', 'Event', '事件')}>⚡ {l.event}</span>}
+          {l.voice && <span title={L('Seslendirme', 'Voice', '配音')}>🔊</span>}
         </div>
       )}
       {l.choices.length ? (
         <ul className="dlg-choices">
           {l.choices.map((c, i) => (
             <li key={i} className={c.next ? 'linked' : ''}>
-              <span>{c.text || <i>{L('boş seçenek', 'empty choice')}</i>}</span>
+              <span>{c.text || <i>{L('boş seçenek', 'empty choice', '空选项')}</i>}</span>
               <Handle type="source" position={Position.Right} id={`c${i}`} className="dlg-out" />
             </li>
           ))}
         </ul>
       ) : (
         <div className={`dlg-next ${l.next ? 'linked' : ''}`}>
-          <span>{l.next ? L('Sonra', 'Next') : L('Biter · sürükle: devam', 'Ends · drag to continue')}</span>
+          <span>{l.next ? L('Sonra', 'Next', '下一句') : L('Biter · sürükle: devam', 'Ends · drag to continue', '结束 · 拖动可继续')}</span>
           <Handle type="source" position={Position.Right} id="next" className="dlg-out" />
         </div>
       )}
@@ -226,17 +226,21 @@ function MapInner({ lines, quests, onChange, onRenamed }: Props) {
       <div className="dlg-canvas">
         <div className="dlg-tools">
           <button className="btn small" onClick={addLine}>
-            <Icon name="plus" size={13} /> {L('Satır', 'Line')}
+            <Icon name="plus" size={13} /> {L('Satır', 'Line', '新建台词')}
           </button>
-          <button className="btn small ghost" onClick={tidy} title={L('Konuşmaları soldan sağa, birbirinin altına dizer', 'Lays conversations out left to right, one under another')}>
-            <Icon name="grid" size={13} /> {L('Otomatik düzen', 'Tidy up')}
+          <button
+            className="btn small ghost"
+            onClick={tidy}
+            title={L('Konuşmaları soldan sağa, birbirinin altına dizer', 'Lays conversations out left to right, one under another', '将对话从左到右排列，逐行向下展开')}
+          >
+            <Icon name="grid" size={13} /> {L('Otomatik düzen', 'Tidy up', '整理')}
           </button>
           <button className="btn small primary" disabled={!lines.length} onClick={() => setPlay(sel || firstStart || null)}>
-            <Icon name="play" size={13} /> {sel ? L('Buradan dene', 'Play from here') : L('Dene', 'Play')}
+            <Icon name="play" size={13} /> {sel ? L('Buradan dene', 'Play from here', '从这句开始试演') : L('Dene', 'Play', '试演')}
           </button>
           <span className="dlg-count">
-            {L(`${starts.size} başlangıç · ${lines.length} satır`, `${starts.size} starts · ${lines.length} lines`)}
-            {orphans.size > 0 && <b> · {L(`${orphans.size} ulaşılamaz`, `${orphans.size} unreachable`)}</b>}
+            {L(`${starts.size} başlangıç · ${lines.length} satır`, `${starts.size} starts · ${lines.length} lines`, `${starts.size} 个起点 · ${lines.length} 句台词`)}
+            {orphans.size > 0 && <b> · {L(`${orphans.size} ulaşılamaz`, `${orphans.size} unreachable`, `${orphans.size} 句不可达`)}</b>}
           </span>
         </div>
         <ReactFlow
@@ -261,7 +265,8 @@ function MapInner({ lines, quests, onChange, onRenamed }: Props) {
           <div className="dlg-empty">
             {L(
               'Henüz satır yok. “+ Satır” ile başlayın; bir kartın sağındaki noktadan sürükleyip boş yere bırakınca sonraki satır açılır.',
-              'No lines yet. Start with “+ Line”; drag from the dot on the right of a card and drop it on an empty spot to open the next line.'
+              'No lines yet. Start with “+ Line”; drag from the dot on the right of a card and drop it on an empty spot to open the next line.',
+              '还没有台词。点击“+ 新建台词”开始；从卡片右侧的圆点拖动，在空白处松开即可新建下一句。'
             )}
           </div>
         )}
@@ -288,13 +293,19 @@ function MapInner({ lines, quests, onChange, onRenamed }: Props) {
         />
       ) : (
         <aside className="dlg-side dlg-help">
-          <h4>{L('Diyalog haritası', 'Dialogue map')}</h4>
-          <p>{L('Bir kartı seçince burada düzenlenir.', 'Select a card to edit it here.')}</p>
+          <h4>{L('Diyalog haritası', 'Dialogue map', '对话地图')}</h4>
+          <p>{L('Bir kartı seçince burada düzenlenir.', 'Select a card to edit it here.', '选择一张卡片即可在此编辑。')}</p>
           <ul>
-            <li>{L('Kartın sağındaki noktadan başka bir karta sürükleyin: bağlanır.', 'Drag from the dot on the right of a card onto another card to link them.')}</li>
-            <li>{L('Boş bir yere bırakın: yeni satır açılır.', 'Drop it on an empty spot to open a new line.')}</li>
-            <li>{L('Bir oku ya da kartı seçip Delete ile silin.', 'Select an arrow or a card and press Delete to remove it.')}</li>
-            <li>{L('“Dene” konuşmayı oyuncu gibi oynatır.', '“Play” runs the conversation as the player sees it.')}</li>
+            <li>
+              {L(
+                'Kartın sağındaki noktadan başka bir karta sürükleyin: bağlanır.',
+                'Drag from the dot on the right of a card onto another card to link them.',
+                '从卡片右侧的圆点拖到另一张卡片上，即可建立连接。'
+              )}
+            </li>
+            <li>{L('Boş bir yere bırakın: yeni satır açılır.', 'Drop it on an empty spot to open a new line.', '在空白处松开，即可新建一句台词。')}</li>
+            <li>{L('Bir oku ya da kartı seçip Delete ile silin.', 'Select an arrow or a card and press Delete to remove it.', '选择箭头或卡片，按 Delete 键即可删除。')}</li>
+            <li>{L('“Dene” konuşmayı oyuncu gibi oynatır.', '“Play” runs the conversation as the player sees it.', '“试演”会以玩家视角播放整段对话。')}</li>
           </ul>
         </aside>
       )}
@@ -327,26 +338,29 @@ function Inspector(props: {
   const { line: l, lines, onPatch } = props
   const [idText, setIdText] = useState(l.id)
   const speakers = useMemo(() => [...new Set(lines.map((x) => x.speaker.trim()).filter(Boolean))].sort(), [lines])
-  const targets = [{ value: '', label: L('— (biter)', '— (ends)') }, ...lines.filter((x) => x.id !== l.id).map((x) => ({ value: x.id, label: `${x.id}${x.speaker ? ` · ${x.speaker}` : ''}` }))]
+  const targets = [
+    { value: '', label: L('— (biter)', '— (ends)', '—（结束）') },
+    ...lines.filter((x) => x.id !== l.id).map((x) => ({ value: x.id, label: `${x.id}${x.speaker ? ` · ${x.speaker}` : ''}` }))
+  ]
   return (
     <aside className="dlg-side">
       <div className="dlg-side-head">
         <span className="dlg-dot" style={{ ['--hue' as string]: String(speakerHue(l.speaker || '?')) }} />
-        <h4>{L('Satır', 'Line')}</h4>
+        <h4>{L('Satır', 'Line', '台词')}</h4>
         <span className="grow" />
-        <button className="lm-x" title={L('Buradan dene', 'Play from here')} onClick={props.onPlay}>
+        <button className="lm-x" title={L('Buradan dene', 'Play from here', '从这句开始试演')} onClick={props.onPlay}>
           <Icon name="play" size={12} />
         </button>
-        <button className="lm-x" title={L('Satırı sil', 'Delete the line')} onClick={props.onDelete}>
+        <button className="lm-x" title={L('Satırı sil', 'Delete the line', '删除这句台词')} onClick={props.onDelete}>
           <Icon name="trash" size={12} />
         </button>
       </div>
       <label>
-        {L('Kimlik', 'ID')}
+        {L('Kimlik', 'ID', 'ID')}
         <input className="gd-in" value={idText} onChange={(e) => setIdText(e.target.value)} onBlur={() => props.onRename(idText)} onKeyDown={(e) => e.key === 'Enter' && props.onRename(idText)} />
       </label>
       <label>
-        {L('Konuşmacı', 'Speaker')}
+        {L('Konuşmacı', 'Speaker', '说话人')}
         <input className="gd-in" list="dlg-speakers" value={l.speaker} onChange={(e) => onPatch({ speaker: e.target.value })} />
         <datalist id="dlg-speakers">
           {speakers.map((s) => (
@@ -355,24 +369,24 @@ function Inspector(props: {
         </datalist>
       </label>
       <label>
-        {L('Metin', 'Text')}
+        {L('Metin', 'Text', '文本')}
         <textarea className="gd-in" rows={4} value={l.text} onChange={(e) => onPatch({ text: e.target.value })} />
       </label>
       {l.choices.length ? (
         <div className="dlg-side-choices">
-          <span className="dlg-label">{L('Seçenekler', 'Choices')}</span>
+          <span className="dlg-label">{L('Seçenekler', 'Choices', '选项')}</span>
           {l.choices.map((c, i) => (
             <div key={i} className="dlg-choice-row">
               <input
                 className="gd-in"
-                placeholder={L('Oyuncunun cevabı', 'The player’s reply')}
+                placeholder={L('Oyuncunun cevabı', 'The player’s reply', '玩家的回复')}
                 value={c.text}
                 onChange={(e) => onPatch({ choices: l.choices.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)) })}
               />
               <div className="row" style={{ gap: 6 }}>
                 <span className="small muted">→</span>
                 <TargetSelect targets={targets} value={c.next} onPick={(v) => onPatch({ choices: l.choices.map((x, j) => (j === i ? { ...x, next: v } : x)) })} />
-                <button className="lm-x" title={L('Seçeneği sil', 'Remove the choice')} onClick={() => onPatch({ choices: l.choices.filter((_, j) => j !== i) })}>
+                <button className="lm-x" title={L('Seçeneği sil', 'Remove the choice', '删除选项')} onClick={() => onPatch({ choices: l.choices.filter((_, j) => j !== i) })}>
                   <Icon name="x" size={11} />
                 </button>
               </div>
@@ -381,16 +395,16 @@ function Inspector(props: {
         </div>
       ) : (
         <label>
-          {L('Sonra', 'Next')}
+          {L('Sonra', 'Next', '下一句')}
           <TargetSelect targets={targets} value={l.next} onPick={(v) => onPatch({ next: v })} />
         </label>
       )}
       <button className="btn ghost small" onClick={() => onPatch(l.choices.length ? { choices: [...l.choices, { text: '', next: '' }] } : { choices: [{ text: '', next: l.next }], next: '' })}>
-        {L('+ Seçenek', '+ Choice')}
+        {L('+ Seçenek', '+ Choice', '+ 选项')}
       </button>
       <div className="grid2 dlg-side-meta">
         <label>
-          {L('Görev', 'Quest')}
+          {L('Görev', 'Quest', '任务')}
           <select className="gd-in" value={l.quest} onChange={(e) => onPatch({ quest: e.target.value })}>
             <option value="">—</option>
             {props.quests.map((q) => (
@@ -401,7 +415,7 @@ function Inspector(props: {
           </select>
         </label>
         <label>
-          {L('Olay', 'Event')}
+          {L('Olay', 'Event', '事件')}
           <select className="gd-in" value={l.event} onChange={(e) => onPatch({ event: e.target.value })}>
             <option value="">—</option>
             {DIALOGUE_EVENTS.map((x) => (
@@ -451,13 +465,13 @@ function PlayDialog(props: { lines: Lines; starts: string[]; start: string | nul
     <Modal
       open={props.start !== null}
       onClose={props.onClose}
-      title={L('Konuşmayı dene', 'Play the conversation')}
-      sub={L('Oyuncunun göreceği gibi: seçeneklere tıklayın.', 'As the player sees it: click the choices.')}
+      title={L('Konuşmayı dene', 'Play the conversation', '试演对话')}
+      sub={L('Oyuncunun göreceği gibi: seçeneklere tıklayın.', 'As the player sees it: click the choices.', '以玩家视角呈现；点击选项继续。')}
       icon={<Icon name="chat" size={18} />}
       size="md"
       footer={
         <>
-          <select className="gd-in" value={log[0]?.id ?? cur} onChange={(e) => restart(e.target.value)} title={L('Başlangıç', 'Start')}>
+          <select className="gd-in" value={log[0]?.id ?? cur} onChange={(e) => restart(e.target.value)} title={L('Başlangıç', 'Start', '起点')}>
             {[...new Set([...(props.start ? [props.start] : []), ...props.starts])].map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -466,10 +480,10 @@ function PlayDialog(props: { lines: Lines; starts: string[]; start: string | nul
           </select>
           <span className="grow" />
           <button className="btn ghost" onClick={() => restart(log[0]?.id ?? props.start ?? '')}>
-            <Icon name="refresh" size={13} /> {L('Baştan', 'Restart')}
+            <Icon name="refresh" size={13} /> {L('Baştan', 'Restart', '重新开始')}
           </button>
           <button className="btn" onClick={props.onClose}>
-            {L('Kapat', 'Close')}
+            {L('Kapat', 'Close', '关闭')}
           </button>
         </>
       }
@@ -488,13 +502,13 @@ function PlayDialog(props: { lines: Lines; starts: string[]; start: string | nul
               {step.options.map((o, i) => (
                 <button key={i} className={`dlg-option ${o.next ? '' : 'end'}`} onClick={() => choose(i)}>
                   {o.text}
-                  {!o.next && step.line.choices.length > 0 && <small>{L(' · biter', ' · ends')}</small>}
+                  {!o.next && step.line.choices.length > 0 && <small>{L(' · biter', ' · ends', ' · 结束')}</small>}
                 </button>
               ))}
             </div>
           </>
         ) : (
-          <div className="dlg-end">{L('Konuşma bitti.', 'The conversation ended.')}</div>
+          <div className="dlg-end">{L('Konuşma bitti.', 'The conversation ended.', '对话结束。')}</div>
         )}
       </div>
     </Modal>
@@ -504,8 +518,8 @@ function PlayDialog(props: { lines: Lines; starts: string[]; start: string | nul
 function Bubble({ speaker, text, event }: { speaker: string; text: string; event: string }) {
   return (
     <div className="dlg-bubble" style={{ ['--hue' as string]: String(speakerHue(speaker || '?')) }}>
-      <b>{speaker || L('Konuşmacı yok', 'No speaker')}</b>
-      <p>{text || <i>{L('Boş satır', 'Empty line')}</i>}</p>
+      <b>{speaker || L('Konuşmacı yok', 'No speaker', '无说话人')}</b>
+      <p>{text || <i>{L('Boş satır', 'Empty line', '空台词')}</i>}</p>
       {event && <span className="dlg-event">⚡ {event}</span>}
     </div>
   )

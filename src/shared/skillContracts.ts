@@ -29,14 +29,17 @@ export const RISK_CAPS: Record<SkillRisk, readonly SkillCap[]> = {
 export const SKILL_OUTPUTS = ['asset-intake', 'pipeline-plan'] as const
 export type SkillOutputKind = (typeof SKILL_OUTPUTS)[number]
 
-const Bilingual = (max: number) => z.object({ tr: z.string().trim().min(1).max(max), en: z.string().trim().min(1).max(max) }).strict()
+const LocalizedText = (max: number) => {
+  const text = z.string().trim().min(1).max(max)
+  return z.object({ tr: text, en: text, 'zh-CN': text.optional() }).strict()
+}
 
 export const SkillManifestSchema = z
   .object({
     id: z.string().regex(/^[a-z][a-z0-9-]{1,40}$/),
     version: z.string().regex(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/),
-    title: Bilingual(80),
-    summary: Bilingual(600),
+    title: LocalizedText(80),
+    summary: LocalizedText(600),
     risk: z.enum(SKILL_RISKS),
     capabilities: z.array(z.enum(SKILL_CAPS)).min(1).max(SKILL_CAPS.length),
     /** v1: tek bir asset (projenin Proje Kitabı, hatları ve bağlantılarıyla birlikte) */

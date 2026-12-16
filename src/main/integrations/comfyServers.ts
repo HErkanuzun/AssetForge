@@ -45,7 +45,7 @@ export const serverStates = (): Promise<ComfyServerState[]> => Promise.all(listS
 export async function testServer(id: string, draft?: { url?: string; token?: string }): Promise<string> {
   const s = findServer(id)
   const url = normalizeComfyUrl(draft?.url ?? s?.url ?? '')
-  if (!url) throw new Error(L('Adres boş', 'The address is empty'))
+  if (!url) throw new Error(L('Adres boş', 'The address is empty', '地址为空'))
   return comfyInfo(url, draft?.token || s?.token)
 }
 
@@ -99,7 +99,8 @@ export function describeFit(f: ComfyFit): string {
     parts.push(
       L(
         `eksik düğüm: ${f.missingNodes.slice(0, 4).join(', ')}${f.missingNodes.length > 4 ? '…' : ''}`,
-        `missing nodes: ${f.missingNodes.slice(0, 4).join(', ')}${f.missingNodes.length > 4 ? '…' : ''}`
+        `missing nodes: ${f.missingNodes.slice(0, 4).join(', ')}${f.missingNodes.length > 4 ? '…' : ''}`,
+        `缺少节点：${f.missingNodes.slice(0, 4).join(', ')}${f.missingNodes.length > 4 ? '…' : ''}`
       )
     )
   if (f.missingModels.length) parts.push(`eksik model: ${f.missingModels.slice(0, 3).join(', ')}${f.missingModels.length > 3 ? '…' : ''}`)
@@ -135,17 +136,26 @@ async function chooseServer(o: ServerChoice): Promise<ResolvedServer> {
       throw new Error(
         L(
           `ComfyUI sunucusu “${s.name}” Ayarlar’da kapalı. Açın ya da düğümde başka bir sunucu seçin.`,
-          `ComfyUI server “${s.name}” is turned off in Settings. Turn it on or pick another server on the node.`
+          `ComfyUI server “${s.name}” is turned off in Settings. Turn it on or pick another server on the node.`,
+          `ComfyUI 服务器“${s.name}”已在设置中关闭。请将其打开，或在节点上选择其他服务器。`
         )
       )
     if (s.managed) await ensureComfy(o.log, o.signal)
     const f = await fitOn(s, source)
-    if (!f.online) throw new Error(L(`ComfyUI sunucusu “${s.name}” yanıt vermiyor (${s.url}). ${f.error ?? ''}`, `ComfyUI server “${s.name}” is not responding (${s.url}). ${f.error ?? ''}`).trim())
+    if (!f.online)
+      throw new Error(
+        L(
+          `ComfyUI sunucusu “${s.name}” yanıt vermiyor (${s.url}). ${f.error ?? ''}`,
+          `ComfyUI server “${s.name}” is not responding (${s.url}). ${f.error ?? ''}`,
+          `ComfyUI 服务器“${s.name}”没有响应（${s.url}）。${f.error ?? ''}`
+        ).trim()
+      )
     if (!f.ok)
       throw new Error(
         L(
           `“${s.name}” bu workflow’u çalıştıramaz — ${describeFit(f)}. ComfyUI Manager’dan eksikleri kurun ya da düğümde başka bir sunucu / Otomatik seçin.`,
-          `“${s.name}” cannot run this workflow — ${describeFit(f)}. Install what is missing with ComfyUI Manager, or pick another server / Automatic on the node.`
+          `“${s.name}” cannot run this workflow — ${describeFit(f)}. Install what is missing with ComfyUI Manager, or pick another server / Automatic on the node.`,
+          `“${s.name}”无法运行此工作流 — ${describeFit(f)}。请用 ComfyUI Manager 安装缺少的组件，或在节点上选择其他服务器 / 自动。`
         )
       )
     if (f.error) o.log(f.error)
@@ -155,7 +165,11 @@ async function chooseServer(o: ServerChoice): Promise<ResolvedServer> {
   const enabled = listServers().filter((s) => s.enabled)
   if (!enabled.length)
     throw new Error(
-      L('Etkin ComfyUI sunucusu yok. Ayarlar → Yerel araçlar → ComfyUI’dan bir sunucu ekleyin ya da açın.', 'No ComfyUI server is enabled. Add or enable one under Settings → Local tools → ComfyUI.')
+      L(
+        'Etkin ComfyUI sunucusu yok. Ayarlar → Yerel araçlar → ComfyUI’dan bir sunucu ekleyin ya da açın.',
+        'No ComfyUI server is enabled. Add or enable one under Settings → Local tools → ComfyUI.',
+        '尚未启用 ComfyUI 服务器。请前往“设置 → 本地工具 → ComfyUI”添加或启用一个。'
+      )
     )
   let fits = await Promise.all(enabled.map((s) => fitOn(s, source)))
   const ranked = () => rankServers(fits.map((f): ServerCandidate => ({ id: f.serverId, online: f.online, fits: f.ok, queue: f.queue ?? 0, inflight: inflight.get(f.serverId) ?? 0 })))
@@ -170,11 +184,12 @@ async function chooseServer(o: ServerChoice): Promise<ResolvedServer> {
   }
   if (!best) {
     const why = fits.map((f) => `${f.serverName}: ${describeFit(f)}`).join(' · ')
-    throw new Error(L(`Bu workflow’u çalıştırabilecek ComfyUI sunucusu yok — ${why}`, `No ComfyUI server can run this workflow — ${why}`))
+    throw new Error(L(`Bu workflow’u çalıştırabilecek ComfyUI sunucusu yok — ${why}`, `No ComfyUI server can run this workflow — ${why}`, `没有可运行此工作流的 ComfyUI 服务器 — ${why}`))
   }
   const chosen = enabled.find((s) => s.id === best.id)!
   const skipped = fits.filter((f) => f.serverId !== chosen.id && !(f.online && f.ok))
-  for (const f of skipped) o.log(L(`ComfyUI: ${f.serverName} atlandı (${describeFit(f)})`, `ComfyUI: ${f.serverName} skipped (${describeFit(f)})`))
+  for (const f of skipped)
+    o.log(L(`ComfyUI: ${f.serverName} atlandı (${describeFit(f)})`, `ComfyUI: ${f.serverName} skipped (${describeFit(f)})`, `ComfyUI：已跳过 ${f.serverName}（${describeFit(f)}）`))
   const cf = fits.find((f) => f.serverId === chosen.id)
   if (cf?.error) o.log(cf.error)
   return chosen

@@ -37,9 +37,9 @@ function checkMeta(v: unknown): MusicMeta {
 }
 
 export function saveMusic(dir: string, name: string, wav: Uint8Array, meta: unknown): MusicSaved {
-  if (!(wav instanceof Uint8Array) || wav.byteLength < 44 || wav.byteLength > 512 * 1024 * 1024) throw new Error(L('Geçersiz ses verisi', 'Invalid audio data'))
+  if (!(wav instanceof Uint8Array) || wav.byteLength < 44 || wav.byteLength > 512 * 1024 * 1024) throw new Error(L('Geçersiz ses verisi', 'Invalid audio data', '无效的音频数据'))
   const head = Buffer.from(wav.buffer, wav.byteOffset, 12).toString('latin1')
-  if (head.slice(0, 4) !== 'RIFF' || head.slice(8, 12) !== 'WAVE') throw new Error(L('WAV değil', 'Not a WAV file'))
+  if (head.slice(0, 4) !== 'RIFF' || head.slice(8, 12) !== 'WAVE') throw new Error(L('WAV değil', 'Not a WAV file', '不是 WAV 文件'))
   const base = musicBase(String(name ?? ''))
   const folder = path.join(dir, 'audio', 'music', base)
   fs.mkdirSync(folder, { recursive: true })
@@ -52,14 +52,15 @@ export function saveMusic(dir: string, name: string, wav: Uint8Array, meta: unkn
 function checkItem(dir: string, v: unknown): MusicUeItem {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   const abs = path.resolve(String(o.file ?? ''))
-  if (!isInside(path.join(dir, 'audio', 'music'), abs) || !/\.wav$/i.test(abs) || !fs.existsSync(abs)) throw new Error(L('Önce parçayı WAV olarak yazın', 'Write the cue as a WAV first'))
+  if (!isInside(path.join(dir, 'audio', 'music'), abs) || !/\.wav$/i.test(abs) || !fs.existsSync(abs))
+    throw new Error(L('Önce parçayı WAV olarak yazın', 'Write the cue as a WAV first', '请先将乐曲保存为 WAV'))
   const m = checkMeta(o)
   return { file: abs, name: musicBase(String(o.name ?? path.basename(abs, '.wav'))), role: m.role, loop: m.loop, bpm: m.bpm, bars: m.bars }
 }
 
 export async function sendMusicToUe(dir: string, project: Project, list: unknown): Promise<MusicUeResult> {
   const raw = Array.isArray(list) ? list.slice(0, 4) : []
-  if (!raw.length) throw new Error(L('Gönderilecek parça yok', 'No cue to send'))
+  if (!raw.length) throw new Error(L('Gönderilecek parça yok', 'No cue to send', '没有可发送的乐曲'))
   const items = raw.map((x) => checkItem(dir, x))
   const t = project.bible.technical
   const root = (t.ueContentRoot || '/Game/AssetForge').replace(/\/$/, '')
@@ -83,7 +84,10 @@ export async function sendMusicToUe(dir: string, project: Project, list: unknown
   }
   const script = importScript(projectManifest(project, manifestItems, 'music'))
   const r = await runInUe(script)
-  if (!r.success) throw new Error(L(`Unreal içe aktarma hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`))
+  if (!r.success)
+    throw new Error(
+      L(`Unreal içe aktarma hatası: ${r.result || r.output.slice(-400)}`, `Unreal import error: ${r.result || r.output.slice(-400)}`, `Unreal 导入错误：${r.result || r.output.slice(-400)}`)
+    )
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
   const res = JSON.parse(line ? line.slice(13) : '[]') as { errors: string[]; notes?: string[] }[]
   const notes: string[] = []
@@ -93,7 +97,13 @@ export async function sendMusicToUe(dir: string, project: Project, list: unknown
     warnings.push(...e.errors)
   }
   if (items.length > 1 && !metasound)
-    warnings.push(L('Parçaların temposu, uzunluğu ya da döngüsü farklı: ayrı SoundWave olarak gönderildi', 'The cues differ in tempo, length or looping: sent as separate SoundWaves'))
+    warnings.push(
+      L(
+        'Parçaların temposu, uzunluğu ya da döngüsü farklı: ayrı SoundWave olarak gönderildi',
+        'The cues differ in tempo, length or looping: sent as separate SoundWaves',
+        '各乐曲的速度、长度或循环设置不同：已作为单独的 SoundWave 发送'
+      )
+    )
   try {
     await saveDirtyIn([dest])
   } catch {

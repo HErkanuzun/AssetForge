@@ -42,7 +42,7 @@ export function listFiles(dir: string, prefix = ''): { file: string; name: strin
 }
 
 export function writeZip(outFile: string, entries: { file: string; name: string }[]): { files: number; bytes: number } {
-  if (entries.length > 0xffff) throw new Error(L('ZIP: çok fazla dosya (65535 üstü)', 'ZIP: too many files (over 65535)'))
+  if (entries.length > 0xffff) throw new Error(L('ZIP: çok fazla dosya (65535 üstü)', 'ZIP: too many files (over 65535)', 'ZIP：文件过多（超过 65535 个）'))
   fs.mkdirSync(path.dirname(outFile), { recursive: true })
   const fd = fs.openSync(outFile, 'w')
   const central: Buffer[] = []
@@ -60,7 +60,7 @@ export function writeZip(outFile: string, entries: { file: string; name: string 
       const crc = crc32(data)
       const name = Buffer.from(e.name.replace(/\\/g, '/'), 'utf8')
       const { time, date } = dosTime(fs.statSync(e.file).mtime)
-      if (offset + body.length + 30 + name.length > 0xffffffff) throw new Error(L('ZIP: 4 GB sınırı aşıldı', 'ZIP: 4 GB limit exceeded'))
+      if (offset + body.length + 30 + name.length > 0xffffffff) throw new Error(L('ZIP: 4 GB sınırı aşıldı', 'ZIP: 4 GB limit exceeded', 'ZIP：超出 4 GB 限制'))
       const local = Buffer.alloc(30)
       local.writeUInt32LE(0x04034b50, 0)
       local.writeUInt16LE(20, 4)

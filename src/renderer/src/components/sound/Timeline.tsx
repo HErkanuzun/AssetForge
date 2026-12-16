@@ -163,7 +163,7 @@ export function Timeline(props: {
   return (
     <div className="tl" style={{ ['--head' as string]: `${HEAD_W}px` }}>
       <div className="tl-corner" style={{ height: RULER_H }}>
-        <span>{L('Kanallar', 'Tracks')}</span>
+        <span>{L('Kanallar', 'Tracks', '音轨')}</span>
       </div>
       <div
         className="tl-ruler"
@@ -240,10 +240,10 @@ export function Timeline(props: {
                 {c.fadeIn > 0 && <path d={`M0 ${h} L${c.fadeIn * pps} 0 L0 0 Z`} />}
                 {c.fadeOut > 0 && <path d={`M${w} ${h} L${w - c.fadeOut * pps} 0 L${w} 0 Z`} />}
               </svg>
-              <span className="edge left" onPointerDown={(e) => down(e, c, 'left')} title={L('Baştan kırp', 'Trim the start')} />
-              <span className="edge right" onPointerDown={(e) => down(e, c, 'right')} title={L('Sondan kırp', 'Trim the end')} />
-              <span className="fade-h in" style={{ left: Math.max(2, c.fadeIn * pps - 5) }} onPointerDown={(e) => down(e, c, 'fadeIn')} title={L('Giriş fade’i', 'Fade in')} />
-              <span className="fade-h out" style={{ right: Math.max(2, c.fadeOut * pps - 5) }} onPointerDown={(e) => down(e, c, 'fadeOut')} title={L('Çıkış fade’i', 'Fade out')} />
+              <span className="edge left" onPointerDown={(e) => down(e, c, 'left')} title={L('Baştan kırp', 'Trim the start', '从开头裁剪')} />
+              <span className="edge right" onPointerDown={(e) => down(e, c, 'right')} title={L('Sondan kırp', 'Trim the end', '从结尾裁剪')} />
+              <span className="fade-h in" style={{ left: Math.max(2, c.fadeIn * pps - 5) }} onPointerDown={(e) => down(e, c, 'fadeIn')} title={L('Giriş fade’i', 'Fade in', '淡入')} />
+              <span className="fade-h out" style={{ right: Math.max(2, c.fadeOut * pps - 5) }} onPointerDown={(e) => down(e, c, 'fadeOut')} title={L('Çıkış fade’i', 'Fade out', '淡出')} />
             </div>
           )
         })}
@@ -270,13 +270,13 @@ function TrackHead({ t, open, toggle, set, remove, soloOn }: { t: MixTrack; open
       <div className="th-top">
         <span className="th-color" />
         <input className="th-name" value={t.name} onChange={(e) => set({ name: e.target.value })} />
-        <button className={`ms ${t.mute ? 'on m' : ''}`} title={L('Sustur', 'Mute')} onClick={() => set({ mute: !t.mute })}>
+        <button className={`ms ${t.mute ? 'on m' : ''}`} title={L('Sustur', 'Mute', '静音')} onClick={() => set({ mute: !t.mute })}>
           M
         </button>
-        <button className={`ms ${t.solo ? 'on s' : ''}`} title={L('Solo', 'Solo')} onClick={() => set({ solo: !t.solo })}>
+        <button className={`ms ${t.solo ? 'on s' : ''}`} title={L('Solo', 'Solo', '独奏')} onClick={() => set({ solo: !t.solo })}>
           S
         </button>
-        <button className={`ms fx ${open ? 'on' : ''}`} title={L('EQ ve yankı', 'EQ and reverb')} onClick={toggle}>
+        <button className={`ms fx ${open ? 'on' : ''}`} title={L('EQ ve yankı', 'EQ and reverb', 'EQ 与混响')} onClick={toggle}>
           FX
         </button>
       </div>
@@ -295,7 +295,7 @@ function TrackHead({ t, open, toggle, set, remove, soloOn }: { t: MixTrack; open
         />
         <span className="th-db">{t.volume <= -60 ? '−∞' : t.volume.toFixed(1)}</span>
         <Knob
-          label="Pan"
+          label={L('Pan', 'Pan', '声像')}
           value={t.pan}
           min={-1}
           max={1}
@@ -309,11 +309,11 @@ function TrackHead({ t, open, toggle, set, remove, soloOn }: { t: MixTrack; open
       </div>
       {open && (
         <div className="th-fx">
-          <Knob label={L('Bas', 'Low')} value={t.low} min={-18} max={18} step={0.5} color={t.color} fmt={db} onChange={(v) => set({ low: v })} />
-          <Knob label={L('Orta', 'Mid')} value={t.mid} min={-18} max={18} step={0.5} color={t.color} fmt={db} onChange={(v) => set({ mid: v })} />
-          <Knob label={L('Tiz', 'High')} value={t.high} min={-18} max={18} step={0.5} color={t.color} fmt={db} onChange={(v) => set({ high: v })} />
-          <Knob label={L('Yankı', 'Reverb')} value={t.reverb} min={0} max={1} step={0.01} color={t.color} fmt={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set({ reverb: v })} />
-          <button className="nm-btn th-del" title={L('Kanalı sil', 'Delete the track')} onClick={remove}>
+          <Knob label={L('Bas', 'Low', '低频')} value={t.low} min={-18} max={18} step={0.5} color={t.color} fmt={db} onChange={(v) => set({ low: v })} />
+          <Knob label={L('Orta', 'Mid', '中频')} value={t.mid} min={-18} max={18} step={0.5} color={t.color} fmt={db} onChange={(v) => set({ mid: v })} />
+          <Knob label={L('Tiz', 'High', '高频')} value={t.high} min={-18} max={18} step={0.5} color={t.color} fmt={db} onChange={(v) => set({ high: v })} />
+          <Knob label={L('Yankı', 'Reverb', '混响')} value={t.reverb} min={0} max={1} step={0.01} color={t.color} fmt={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set({ reverb: v })} />
+          <button className="nm-btn th-del" title={L('Kanalı sil', 'Delete the track', '删除音轨')} onClick={remove}>
             <Icon name="trash" size={13} />
           </button>
         </div>

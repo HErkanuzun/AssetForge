@@ -91,6 +91,6 @@ describe('paket', () => {
   })
 
   it('Chromium dil paketleri arayüz dilleriyle aynı (tr, en)', () => {
-    expect([...b.electronLanguages].sort()).toEqual(['en-US', 'tr'])
+    expect([...b.electronLanguages].sort()).toEqual(['en-US', 'tr', 'zh-CN'])
   })
 })

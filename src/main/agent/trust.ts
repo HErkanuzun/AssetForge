@@ -144,28 +144,36 @@ export function describeTrust(items: TrustItem[]): string {
   return items
     .map((it) => {
       const what = [
-        it.servers.length ? L(`dış araçlar: ${it.servers.join(', ')}`, `external tools: ${it.servers.join(', ')}`) : '',
-        it.shell ? L('terminal (bu bilgisayarda komut çalıştırma)', 'terminal (running commands on this computer)') : ''
+        it.servers.length ? L(`dış araçlar: ${it.servers.join(', ')}`, `external tools: ${it.servers.join(', ')}`, `外部工具：${it.servers.join(', ')}`) : '',
+        it.shell ? L('terminal (bu bilgisayarda komut çalıştırma)', 'terminal (running commands on this computer)', '终端（在这台电脑上运行命令）') : ''
       ]
         .filter(Boolean)
         .join(' · ')
-      const task = it.task.length > 400 ? it.task.slice(0, 400) + '…' : it.task || L('(görev boş: Prompt girişinden gelir)', '(empty task: comes from the Prompt input)')
-      return `• ${it.pipelineName} → ${it.nodeId}\n  ${what}\n  ${L('Görev', 'Task')}: ${task}`
+      const task =
+        it.task.length > 400 ? it.task.slice(0, 400) + '…' : it.task || L('(görev boş: Prompt girişinden gelir)', '(empty task: comes from the Prompt input)', '（任务为空：来自提示词输入）')
+      return `• ${it.pipelineName} → ${it.nodeId}\n  ${what}\n  ${L('Görev', 'Task', '任务')}: ${task}`
     })
     .join('\n\n')
 }
 
 export function untrustedError(power: AgentPower): Error {
   const what = [
-    power.servers.length ? L(`dış araçları (${power.servers.map((s) => s.name).join(', ')})`, `external tools (${power.servers.map((s) => s.name).join(', ')})`) : '',
-    power.shell ? L('terminali', 'the terminal') : ''
+    power.servers.length
+      ? L(
+          `dış araçları (${power.servers.map((s) => s.name).join(', ')})`,
+          `external tools (${power.servers.map((s) => s.name).join(', ')})`,
+          `外部工具（${power.servers.map((s) => s.name).join(', ')}）`
+        )
+      : '',
+    power.shell ? L('terminali', 'the terminal', '终端') : ''
   ]
     .filter(Boolean)
-    .join(L(' ve ', ' and '))
+    .join(L(' ve ', ' and ', '和'))
   return new Error(
     L(
       `Bu Ajan Görevi ${what} onay sormadan kullanacak, ama bu bilgisayarda bu proje için izin verilmedi ya da izin verildikten sonra görev, araçlar veya terminal ayarı değişti. Hattı masaüstünde başlatınca izin sorulur; ya da Hatlar’da düğümü seçip “İzin ver”e bas.`,
-      `This Agent Task would use ${what} without asking, but it has no permission on this computer for this project, or the task, tools or terminal setting changed after permission was given. Start the pipeline on the desktop to be asked, or select the node in Pipelines and press “Allow”.`
+      `This Agent Task would use ${what} without asking, but it has no permission on this computer for this project, or the task, tools or terminal setting changed after permission was given. Start the pipeline on the desktop to be asked, or select the node in Pipelines and press “Allow”.`,
+      `此智能体任务会不经询问就使用${what}，但它在这台电脑上没有此项目的权限，或者授权后任务、工具或终端设置发生了变化。在桌面端启动管线时会询问权限；也可以在“管线”中选择该节点并按“允许”。`
     )
   )
 }

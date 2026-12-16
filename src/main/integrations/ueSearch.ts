@@ -38,6 +38,13 @@ export async function makeUeSearchable(project: Pick<Project, 'bible'>): Promise
   const helper = fs.readFileSync(resourcePath('python', 'ue_search.py'), 'utf8')
   const r = await runInUe(searchScript(root, helper), 300_000)
   const line = r.output.split('\n').find((l) => l.startsWith('OUT '))
-  if (!r.success || !line) throw new Error(L(`Unreal'da arama açılamadı: ${r.result || r.output.slice(-300)}`, `Could not turn on search in Unreal: ${r.result || r.output.slice(-300)}`))
+  if (!r.success || !line)
+    throw new Error(
+      L(
+        `Unreal'da arama açılamadı: ${r.result || r.output.slice(-300)}`,
+        `Could not turn on search in Unreal: ${r.result || r.output.slice(-300)}`,
+        `无法在 Unreal 中启用搜索：${r.result || r.output.slice(-300)}`
+      )
+    )
   return JSON.parse(line.slice(4)) as UeSearchResult
 }

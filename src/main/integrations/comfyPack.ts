@@ -44,12 +44,13 @@ export interface DownloadProgress {
 /** Eksik model dosyalarını indirir (.part'a yazıp bitince adlandırır; yarım kalan indirme baştan başlar) */
 export async function downloadPack(id: string, log: (m: string) => void, progress: (p: DownloadProgress) => void, signal?: AbortSignal): Promise<void> {
   const b = builtinById(id)
-  if (!b) throw new Error(L(`Hazır workflow yok: ${id}`, `No ready workflow: ${id}`))
+  if (!b) throw new Error(L(`Hazır workflow yok: ${id}`, `No ready workflow: ${id}`, `没有现成的工作流：${id}`))
   if (!fs.existsSync(path.join(getSettings().comfyHome, 'ComfyUI', 'main.py')))
     throw new Error(
       L(
         'Bu bilgisayarda AssetForge’un kurduğu ComfyUI yok (Ayarlar → Yerel araçlar → ComfyUI → Kur). Başka bir sunucu için modelleri o bilgisayara indirin.',
-        'There is no AssetForge-installed ComfyUI on this computer (Settings → Local tools → ComfyUI → Install). For another server, download the models on that computer.'
+        'There is no AssetForge-installed ComfyUI on this computer (Settings → Local tools → ComfyUI → Install). For another server, download the models on that computer.',
+        '本机没有造物工坊安装的 ComfyUI（设置 → 本地工具 → ComfyUI → 安装）。如果使用其他服务器，请在那台电脑上下载模型。'
       )
     )
   const token = getSecret('huggingface')
@@ -68,7 +69,8 @@ export async function downloadPack(id: string, log: (m: string) => void, progres
         res.status === 401 || res.status === 403
           ? L(
               ' (bu model için Hugging Face hesabı ve lisans onayı gerekebilir: Ayarlar → Hesaplar ve API → Hugging Face)',
-              ' (this model may need a Hugging Face account and licence approval: Settings → Accounts and API → Hugging Face)'
+              ' (this model may need a Hugging Face account and licence approval: Settings → Accounts and API → Hugging Face)',
+              '（此模型可能需要 Hugging Face 账号并接受许可证：设置 → 账号与 API → Hugging Face）'
             )
           : ''
       throw new Error(`${m.name} indirilemedi: HTTP ${res.status}${hint}`)
@@ -99,5 +101,11 @@ export async function downloadPack(id: string, log: (m: string) => void, progres
     progress({ id, file: m.name, done: total || done, total: total || done })
     log(`✓ ${m.name} (${((total || done) / 1e9).toFixed(2)} GB)`)
   }
-  log(L(`${b.name}: modeller hazır. ComfyUI açıksa model listesini tazelemek için yeniden başlatın.`, `${b.name}: models ready. If ComfyUI is running, restart it to refresh the model list.`))
+  log(
+    L(
+      `${b.name}: modeller hazır. ComfyUI açıksa model listesini tazelemek için yeniden başlatın.`,
+      `${b.name}: models ready. If ComfyUI is running, restart it to refresh the model list.`,
+      `${b.name}: 模型已就绪。如果 ComfyUI 正在运行，请重启它以刷新模型列表。`
+    )
+  )
 }

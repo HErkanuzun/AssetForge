@@ -21,7 +21,8 @@ export function topoSort(p: Pipeline): string[] {
       if (d === 0) queue.push(e.target)
     }
   }
-  if (order.length !== p.nodes.length) throw new Error(L('Pipeline döngü içeriyor (bir node kendine geri bağlanmış)', 'The pipeline has a cycle (a node is connected back to itself)'))
+  if (order.length !== p.nodes.length)
+    throw new Error(L('Pipeline döngü içeriyor (bir node kendine geri bağlanmış)', 'The pipeline has a cycle (a node is connected back to itself)', '管线中存在循环（某个节点连接回自己）'))
   return order
 }
 

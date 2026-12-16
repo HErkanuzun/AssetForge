@@ -55,12 +55,21 @@ export function newer(a: string, b: string): boolean {
 export function friendlyError(e: unknown): string {
   const m = (e as Error)?.message ?? String(e)
   if (/latest\.yml|Cannot find .*in the latest release|404/i.test(m))
-    return L('Sunucuda güncelleme bilgisi yok (sürüm henüz yayımlanmamış olabilir)', 'No update information on the server (the release may not be published yet)')
+    return L(
+      'Sunucuda güncelleme bilgisi yok (sürüm henüz yayımlanmamış olabilir)',
+      'No update information on the server (the release may not be published yet)',
+      '服务器上没有更新信息（可能尚未发布）'
+    )
   if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ERR_INTERNET_DISCONNECTED|net::/i.test(m))
-    return L('Sunucuya ulaşılamadı (internet bağlantını kontrol et)', 'Could not reach the server (check your internet connection)')
+    return L('Sunucuya ulaşılamadı (internet bağlantını kontrol et)', 'Could not reach the server (check your internet connection)', '无法连接到服务器（请检查你的网络连接）')
   if (/sha512 checksum mismatch/i.test(m))
-    return L('İndirilen dosya doğrulanamadı (bozuk ya da değiştirilmiş); kurulmadı', 'The downloaded file failed verification (corrupt or altered); not installed')
-  if (/not signed|publisherName|signature/i.test(m)) return L('İndirilen kurulumun imzası doğrulanamadı; kurulmadı', 'The downloaded installer signature could not be verified; not installed')
+    return L(
+      'İndirilen dosya doğrulanamadı (bozuk ya da değiştirilmiş); kurulmadı',
+      'The downloaded file failed verification (corrupt or altered); not installed',
+      '下载的文件未通过校验（已损坏或被篡改），未安装'
+    )
+  if (/not signed|publisherName|signature/i.test(m))
+    return L('İndirilen kurulumun imzası doğrulanamadı; kurulmadı', 'The downloaded installer signature could not be verified; not installed', '无法验证下载的安装程序签名，未安装')
   return m.split('\n')[0].slice(0, 300)
 }
 
@@ -101,7 +110,7 @@ async function load(): Promise<AppUpdater | null> {
   // CommonJS paketi: autoUpdater bir getter olduğu için ESM içe aktarmada adıyla görünmeyebilir (default altında gelir)
   const mod = (await import('electron-updater')) as typeof import('electron-updater') & { default?: typeof import('electron-updater') }
   const autoUpdater = mod.autoUpdater ?? mod.default?.autoUpdater
-  if (!autoUpdater) throw new Error(L('Güncelleyici yüklenemedi (electron-updater)', 'The updater could not be loaded (electron-updater)'))
+  if (!autoUpdater) throw new Error(L('Güncelleyici yüklenemedi (electron-updater)', 'The updater could not be loaded (electron-updater)', '无法加载更新器（electron-updater）'))
   autoUpdater.autoDownload = false
   // İndirildiyse ve kullanıcı "şimdi kur" demediyse uygulama kapanırken kurulur (deneme beslemesinde asla)
   autoUpdater.autoInstallOnAppQuit = state.mode === 'installed' && !dryRun()
@@ -155,7 +164,7 @@ export function initUpdater(d: Deps, o: { auto: () => boolean }): void {
 /** Yeni sürümü denetler. quiet: otomatik denetim (hata yalnızca günlüğe) */
 export async function checkUpdates(quiet = false): Promise<UpdateState> {
   const u = await load()
-  if (!u) throw new Error(L('Geliştirme sürümünde güncelleme denetlenmez', 'Updates are not checked in a development build'))
+  if (!u) throw new Error(L('Geliştirme sürümünde güncelleme denetlenmez', 'Updates are not checked in a development build', '开发构建中不检查更新'))
   if (state.status === 'downloading' || state.status === 'ready') return state
   const before = state
   try {
@@ -173,9 +182,15 @@ export async function checkUpdates(quiet = false): Promise<UpdateState> {
 
 export async function downloadUpdate(): Promise<void> {
   const u = await load()
-  if (!u || state.status !== 'available') throw new Error(L('İndirilecek güncelleme yok', 'There is no update to download'))
+  if (!u || state.status !== 'available') throw new Error(L('İndirilecek güncelleme yok', 'There is no update to download', '没有要下载的更新'))
   if (state.mode === 'portable')
-    throw new Error(L('Taşınabilir sürüm kendini güncelleyemez; yeni sürümü sürüm sayfasından indir', 'The portable version cannot update itself; download the new version from the release page'))
+    throw new Error(
+      L(
+        'Taşınabilir sürüm kendini güncelleyemez; yeni sürümü sürüm sayfasından indir',
+        'The portable version cannot update itself; download the new version from the release page',
+        '便携版无法自动更新；请从发布页面下载新版本'
+      )
+    )
   set({ status: 'downloading', percent: 0 })
   try {
     await u.downloadUpdate()
@@ -188,13 +203,21 @@ export async function downloadUpdate(): Promise<void> {
 /** İndirilen sürümü kurar: uygulama kapanır, kurulum sessiz çalışır ve uygulama yeniden açılır */
 export async function installUpdate(): Promise<void> {
   const u = await load()
-  if (!u || state.status !== 'ready') throw new Error(L('Kurulacak güncelleme yok', 'There is no update to install'))
-  if (dryRun()) throw new Error(L('Deneme beslemesi (FORGE_UPDATE_URL): güncelleme indirildi ama kurulmadı', 'Test feed (FORGE_UPDATE_URL): the update was downloaded but not installed'))
+  if (!u || state.status !== 'ready') throw new Error(L('Kurulacak güncelleme yok', 'There is no update to install', '没有要安装的更新'))
+  if (dryRun())
+    throw new Error(
+      L(
+        'Deneme beslemesi (FORGE_UPDATE_URL): güncelleme indirildi ama kurulmadı',
+        'Test feed (FORGE_UPDATE_URL): the update was downloaded but not installed',
+        '测试更新源（FORGE_UPDATE_URL）：更新已下载但未安装'
+      )
+    )
   if (deps?.busy())
     throw new Error(
       L(
         'Bir iş, derleme ya da fragman sürüyor. Bitince kur ya da uygulamayı kapat; güncelleme kapanırken kurulur.',
-        'A job, build or trailer is running. Install when it finishes, or close the app; the update installs on exit.'
+        'A job, build or trailer is running. Install when it finishes, or close the app; the update installs on exit.',
+        '有任务、构建或预告片正在运行。请等它完成后再安装，或关闭应用；更新会在退出时安装。'
       )
     )
   deps?.log('info', `[update] v${state.version} kuruluyor, uygulama yeniden açılacak`)

@@ -74,7 +74,7 @@ const SettingsPage = lazy(PAGE_LOADERS.SettingsPage)
 function preloadPages() {
   for (const load of Object.values(PAGE_LOADERS)) void load().catch(() => undefined)
 }
-const ROLE_LABEL: Record<WebRole, string> = { owner: L('Sahip', 'Owner'), editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
+const ROLE_LABEL: Record<WebRole, string> = { owner: L('Sahip', 'Owner', '所有者'), editor: L('Editör', 'Editor', '编辑者'), viewer: L('İzleyici', 'Viewer', '查看者') }
 
 export type Page =
   | 'home'
@@ -114,25 +114,25 @@ const NavCtx = createContext<Nav | null>(null)
 export const useNav = (): Nav => useContext(NavCtx)!
 
 const TITLES: Record<Page, string> = {
-  home: import.meta.env.VITE_FORGE_CLOUD ? L('Başlangıç', 'Start') : L('Atölye', 'Workshop'),
-  library: L('Kütüphane', 'Library'),
-  anim: L('Animasyon Stüdyosu', 'Animation Studio'),
-  sound: L('Ses Stüdyosu', 'Sound Studio'),
-  texture: L('Doku Laboratuvarı', 'Texture Lab'),
-  vfx: L('VFX Laboratuvarı', 'VFX Lab'),
-  music: L('Müzik Odası', 'Music Room'),
-  uistudio: L('Arayüz Stüdyosu', 'UI Studio'),
-  pixel: L('Piksel Atölyesi', 'Pixel Studio'),
-  pipeline: L('Üretim Hatları', 'Production Pipelines'),
-  jobs: L('Üretim Kuyruğu', 'Production Queue'),
-  design: L('Oyun Tasarımı', 'Game Design'),
-  story: L('Hikâye Odası', 'Story Room'),
-  world: L('Evren', 'World'),
-  map: L('Harita Masası', 'Map Table'),
-  gamedata: L('Oyun Verisi', 'Game Data'),
-  release: L('Yayın', 'Release'),
-  bible: L('Proje Kitabı', 'Project Bible'),
-  settings: L('Ayarlar', 'Settings')
+  home: import.meta.env.VITE_FORGE_CLOUD ? L('Başlangıç', 'Start', '开始') : L('Atölye', 'Workshop', '工作台'),
+  library: L('Kütüphane', 'Library', '资产库'),
+  anim: L('Animasyon Stüdyosu', 'Animation Studio', '动画'),
+  sound: L('Ses Stüdyosu', 'Sound Studio', '音频'),
+  texture: L('Doku Laboratuvarı', 'Texture Lab', '纹理'),
+  vfx: L('VFX Laboratuvarı', 'VFX Lab', '特效'),
+  music: L('Müzik Odası', 'Music Room', '音乐'),
+  uistudio: L('Arayüz Stüdyosu', 'UI Studio', '界面'),
+  pixel: L('Piksel Atölyesi', 'Pixel Studio', '像素画'),
+  pipeline: L('Üretim Hatları', 'Production Pipelines', '生成管线'),
+  jobs: L('Üretim Kuyruğu', 'Production Queue', '生成队列'),
+  design: L('Oyun Tasarımı', 'Game Design', '游戏设计'),
+  story: L('Hikâye Odası', 'Story Room', '故事'),
+  world: L('Evren', 'World', '世界'),
+  map: L('Harita Masası', 'Map Table', '地图'),
+  gamedata: L('Oyun Verisi', 'Game Data', '游戏数据'),
+  release: L('Yayın', 'Release', '发布'),
+  bible: L('Proje Kitabı', 'Project Bible', '项目设定集'),
+  settings: L('Ayarlar', 'Settings', '设置')
 }
 
 // Herkese açık web sürümü: projeyi düzenleyen sayfalar çalışır; masaüstüne kalanlar (üretim, kütüphane, stüdyolar,
@@ -284,7 +284,8 @@ export default function App() {
       toast(
         L(
           `AssetForge v${readyVersion} indirildi: uygulamayı kapattığında kurulur. Hemen kurmak için üstteki düğmeye tıkla.`,
-          `AssetForge v${readyVersion} is downloaded: it installs when you close the app. Click the button at the top to install now.`
+          `AssetForge v${readyVersion} is downloaded: it installs when you close the app. Click the button at the top to install now.`,
+          `造物工坊 v${readyVersion} 已下载，将在关闭应用时安装。点击顶部按钮可立即安装。`
         ),
         'info'
       )
@@ -358,24 +359,26 @@ export default function App() {
       icon,
       hint,
       keywords,
-      section: L('Eylemler', 'Actions'),
+      section: L('Eylemler', 'Actions', '操作'),
       boost: 5,
       run
     })
     const actions: Command[] = [
-      act('brief', L('Yeni brief başlat', 'Start a new brief'), 'chat', () => show('home'), L('Atölye', 'Workshop'), 'yeni asset üret generate'),
-      act('menu', L('Menüyü daralt / genişlet', 'Collapse / expand the menu'), 'chevron', () => window.dispatchEvent(new Event('forge:side-toggle')), 'Ctrl+B', 'sidebar kenar'),
-      act('help', L('Bu sayfanın yardımı', 'Help for this page'), 'book', () => window.open(docsUrl(page), '_blank'), undefined, 'docs belge kılavuz guide')
+      act('brief', L('Yeni brief başlat', 'Start a new brief', '新建需求简报'), 'chat', () => show('home'), L('Atölye', 'Workshop', '工作台'), 'yeni asset üret generate'),
+      act('menu', L('Menüyü daralt / genişlet', 'Collapse / expand the menu', '折叠 / 展开菜单'), 'chevron', () => window.dispatchEvent(new Event('forge:side-toggle')), 'Ctrl+B', 'sidebar kenar'),
+      act('help', L('Bu sayfanın yardımı', 'Help for this page', '本页帮助'), 'book', () => window.open(docsUrl(page), '_blank'), undefined, 'docs belge kılavuz guide')
     ]
     if (!cloud) {
       actions.splice(
         1,
         0,
-        act('producer', L('Yapımcı asistanını aç / kapat', 'Toggle the Producer assistant'), 'spark', () => setAssistant((x) => !x), 'Ctrl+J', 'assistant ajan agent')
+        act('producer', L('Yapımcı asistanını aç / kapat', 'Toggle the Producer assistant', '打开或关闭制作人助手'), 'spark', () => setAssistant((x) => !x), 'Ctrl+J', 'assistant ajan agent')
       )
       if (settings?.projectDir) {
         const dir = settings.projectDir
-        actions.push(act('folder', L('Proje klasörünü aç', 'Open the project folder'), 'folder', () => void window.forge.openPath(dir).catch(() => undefined), undefined, 'explorer gezgin'))
+        actions.push(
+          act('folder', L('Proje klasörünü aç', 'Open the project folder', '打开项目文件夹'), 'folder', () => void window.forge.openPath(dir).catch(() => undefined), undefined, 'explorer gezgin')
+        )
       }
     }
     return buildCommands({
@@ -408,7 +411,7 @@ export default function App() {
     body = (
       <div className="stage-empty">
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, maxWidth: 620 }}>
-          <b style={{ color: 'var(--text)', fontSize: 16 }}>{L('Proje açılamadı', 'Could not open the project')}</b>
+          <b style={{ color: 'var(--text)', fontSize: 16 }}>{L('Proje açılamadı', 'Could not open the project', '无法打开项目')}</b>
           <span className="small">{loadError}</span>
           <code className="small">{settings?.projectDir}</code>
           {canSettings && (
@@ -422,18 +425,19 @@ export default function App() {
                     .catch((e: Error) => toast(e.message, 'error'))
                 }
               >
-                {L('Başka proje klasörü seç', 'Choose another project folder')}
+                {L('Başka proje klasörü seç', 'Choose another project folder', '选择其他项目文件夹')}
               </button>
               <button className="btn ghost" onClick={openUpdate}>
-                {L('Güncellemeleri denetle', 'Check for updates')}
+                {L('Güncellemeleri denetle', 'Check for updates', '检查更新')}
               </button>
             </div>
           )}
         </div>
       </div>
     )
-  else if (!project && !settingsOnly) body = <div className="stage-empty">{L('Yükleniyor…', 'Loading…')}</div>
-  else if (page === 'settings' && !canSettings) body = <div className="stage-empty">{L('Ayarlar yalnızca proje sahibine açık.', 'Only the project owner can open Settings.')}</div>
+  else if (!project && !settingsOnly) body = <div className="stage-empty">{L('Yükleniyor…', 'Loading…', '正在加载…')}</div>
+  else if (page === 'settings' && !canSettings)
+    body = <div className="stage-empty">{L('Ayarlar yalnızca proje sahibine açık.', 'Only the project owner can open Settings.', '仅项目所有者可打开设置。')}</div>
   else if (desktopOnly(page)) body = <DesktopPreview key={page} page={page} title={TITLES[page]} onPipelines={() => setPage('pipeline')} />
   else if (page === 'home' && cloud) body = <WebHome go={nav.go} />
   else if (page === 'home') body = brief ? <BriefPage key={brief.id} id={brief.id} firstMessage={brief.first} onBack={() => setBrief(null)} /> : <HomePage />
@@ -530,7 +534,7 @@ export default function App() {
                       .then((p) => {
                         if (!p) return
                         reload()
-                        toast(L('Proje açıldı: ', 'Project opened: ') + p.name, 'ok')
+                        toast(L('Proje açıldı: ', 'Project opened: ', '项目已打开： ') + p.name, 'ok')
                       })
                       .catch((e: Error) => toast(e.message, 'error'))
                 : undefined
@@ -541,10 +545,10 @@ export default function App() {
           <header className="topbar">
             <span className="crumb">
               {groupOf(page)?.label && <span className="crumb-group">{groupOf(page)!.label}</span>}
-              {page === 'home' && brief ? L('Atölye · Brief', 'Workshop · Brief') : TITLES[page]}
+              {page === 'home' && brief ? L('Atölye · Brief', 'Workshop · Brief', '工作台 · 需求简报') : TITLES[page]}
             </span>
             {cloud ? (
-              <button className="proj proj-btn" onClick={() => setProjectsOpen(true)} title={L('Projelerim: aç, yeni proje, sil', 'My projects: open, new, delete')}>
+              <button className="proj proj-btn" onClick={() => setProjectsOpen(true)} title={L('Projelerim: aç, yeni proje, sil', 'My projects: open, new, delete', '我的项目：打开、新建、删除')}>
                 <Icon name="cloud" size={14} />
                 <span className="proj-name">{project?.bible.projectName || project?.name || '…'}</span>
                 <Icon name="chevron" size={12} className="proj-caret" />
@@ -560,16 +564,17 @@ export default function App() {
                 wide
                 text={L(
                   'Web sürümü: Oyun Tasarımı, Evren, Oyun Verisi, Proje Kitabı ve Hatlar burada düzenlenir ve hesabınıza kaydedilir. Üretim (Blender, Unreal, ComfyUI, Meshy, ElevenLabs), yapay zekâ ile doldurma, Kütüphane, Animasyon ve Yayın masaüstü uygulamasındadır: aynı hesapla giriş yapınca proje oraya gelir.',
-                  'Web version: Game Design, World, Game Data, Project Bible and Pipelines are edited here and saved to your account. Production (Blender, Unreal, ComfyUI, Meshy, ElevenLabs), AI fill-in, Library, Animation and Release are in the desktop app: sign in with the same account and the project is there.'
+                  'Web version: Game Design, World, Game Data, Project Bible and Pipelines are edited here and saved to your account. Production (Blender, Unreal, ComfyUI, Meshy, ElevenLabs), AI fill-in, Library, Animation and Release are in the desktop app: sign in with the same account and the project is there.',
+                  '网页版：游戏设计、世界、游戏数据、项目设定集和生成管线可在这里编辑，并保存到你的账号。生成（Blender、Unreal、ComfyUI、Meshy、ElevenLabs）、AI 填充、资产库、动画和发布都在桌面应用中：用同一账号登录后就能看到项目。'
                 )}
               >
                 <span className="chip cyan web-badge">Web</span>
               </Tip>
             )}
             <span className="spacer" />
-            <button className="cmdk-trigger" onClick={() => setCmdk(true)} title={L('Komut paleti (Ctrl+K)', 'Command palette (Ctrl+K)')}>
+            <button className="cmdk-trigger" onClick={() => setCmdk(true)} title={L('Komut paleti (Ctrl+K)', 'Command palette (Ctrl+K)', '命令面板（Ctrl+K）')}>
               <Icon name="search" size={13} />
-              <span>{L('Ara ya da git…', 'Search or jump to…')}</span>
+              <span>{L('Ara ya da git…', 'Search or jump to…', '搜索或跳转到…')}</span>
               <kbd>Ctrl K</kbd>
             </button>
             <span className="spacer" />
@@ -579,18 +584,18 @@ export default function App() {
               href={docsUrl(page)}
               target="_blank"
               rel="noreferrer"
-              title={L('Bu sayfanın yardımı (kurulu sürümün belgesi)', 'Help for this page (docs for your version)')}
+              title={L('Bu sayfanın yardımı (kurulu sürümün belgesi)', 'Help for this page (docs for your version)', '本页帮助（对应当前版本的文档）')}
             >
               <Icon name="book" size={14} />
-              {L('Yardım', 'Help')}
+              {L('Yardım', 'Help', '帮助')}
             </a>
             {canSettings && updatePending(update) && (
-              <button className="btn ghost small" onClick={openUpdate} title={L('Ayarlar → Hakkında → Güncellemeler', 'Settings → About → Updates')}>
+              <button className="btn ghost small" onClick={openUpdate} title={L('Ayarlar → Hakkında → Güncellemeler', 'Settings → About → Updates', '设置 → 关于 → 更新')}>
                 {update!.status === 'ready'
-                  ? L(`v${update!.version} kurulmaya hazır`, `v${update!.version} ready to install`)
+                  ? L(`v${update!.version} kurulmaya hazır`, `v${update!.version} ready to install`, `v${update!.version} 已可安装`)
                   : update!.status === 'downloading'
-                    ? L(`v${update!.version} iniyor %${update!.percent ?? 0}`, `Downloading v${update!.version} ${update!.percent ?? 0}%`)
-                    : L(`Yeni sürüm: v${update!.version}`, `New version: v${update!.version}`)}
+                    ? L(`v${update!.version} iniyor %${update!.percent ?? 0}`, `Downloading v${update!.version} ${update!.percent ?? 0}%`, `正在下载 v${update!.version}，${update!.percent ?? 0}%`)
+                    : L(`Yeni sürüm: v${update!.version}`, `New version: v${update!.version}`, `新版本：v${update!.version}`)}
               </button>
             )}
             {readOnly && (
@@ -598,22 +603,27 @@ export default function App() {
                 className="chip pink"
                 title={L(
                   'Proje sahibi size izleyici rolü verdi: değişiklikler kaydedilmez, üretim başlatılamaz',
-                  'The project owner gave you the viewer role: changes are not saved and production cannot be started'
+                  'The project owner gave you the viewer role: changes are not saved and production cannot be started',
+                  '项目所有者已将你设为查看者：更改不会保存，也无法启动生成。'
                 )}
               >
-                {L('Yalnızca görüntüleme', 'View only')}
+                {L('Yalnızca görüntüleme', 'View only', '仅查看')}
               </span>
             )}
             {(running > 0 || deferredCount > 0) && (
               <span className="queue-chip" onClick={() => setPage('jobs')}>
                 <span className="pulse" />
-                {L(`${running} iş üretimde`, `${running} in production`)}
-                {deferredCount ? L(` · ${deferredCount} bekliyor`, ` · ${deferredCount} waiting`) : ''}
+                {L(`${running} iş üretimde`, `${running} in production`, `${running} 项正在生成`)}
+                {deferredCount ? L(` · ${deferredCount} bekliyor`, ` · ${deferredCount} waiting`, ` · ${deferredCount} 项等待中`) : ''}
               </span>
             )}
             {!cloud && (
-              <button className={`as-toggle ${assistant ? 'on' : ''}`} onClick={() => setAssistant(!assistant)} title={L('Yapımcı asistanı (Ctrl+J)', 'Producer assistant (Ctrl+J)')}>
-                <Icon name="spark" size={15} /> {L('Yapımcı', 'Producer')}
+              <button
+                className={`as-toggle ${assistant ? 'on' : ''}`}
+                onClick={() => setAssistant(!assistant)}
+                title={L('Yapımcı asistanı (Ctrl+J)', 'Producer assistant (Ctrl+J)', '制作人助手（Ctrl+J）')}
+              >
+                <Icon name="spark" size={15} /> {L('Yapımcı', 'Producer', '制作人')}
               </button>
             )}
             {account?.status === 'offline' && (
@@ -621,26 +631,27 @@ export default function App() {
                 className="chip pink"
                 title={L(
                   `Üyelik sunucusuna ulaşılamıyor; AssetForge ${account.offlineDaysLeft ?? 0} gün daha çevrimdışı açılır`,
-                  `The account server cannot be reached; AssetForge keeps opening offline for ${account.offlineDaysLeft ?? 0} more days`
+                  `The account server cannot be reached; AssetForge keeps opening offline for ${account.offlineDaysLeft ?? 0} more days`,
+                  `无法连接账号服务器。造物工坊仍可离线启动 ${account.offlineDaysLeft ?? 0} 天。`
                 )}
               >
-                {L('Çevrimdışı', 'Offline')}
+                {L('Çevrimdışı', 'Offline', '离线')}
               </span>
             )}
             {account?.user && !me?.web && (
-              <button className="web-user account-chip" onClick={openAccount} title={L(`${account.user.email} · Hesabım`, `${account.user.email} · My account`)}>
+              <button className="web-user account-chip" onClick={openAccount} title={L(`${account.user.email} · Hesabım`, `${account.user.email} · My account`, `${account.user.email} · 我的账号`)}>
                 <span className="web-avatar">{(account.user.name || account.user.email).slice(0, 1).toLocaleUpperCase('tr')}</span>
                 <span className="small">{account.user.name || account.user.email}</span>
               </button>
             )}
             {me?.web && (
-              <span className="web-user" title={L(`Tarayıcıdan bağlısınız (${ROLE_LABEL[me.role]})`, `Connected from a browser (${ROLE_LABEL[me.role]})`)}>
+              <span className="web-user" title={L(`Tarayıcıdan bağlısınız (${ROLE_LABEL[me.role]})`, `Connected from a browser (${ROLE_LABEL[me.role]})`, `已从浏览器连接（${ROLE_LABEL[me.role]}）`)}>
                 <span className="web-avatar">{me.name.slice(0, 1).toLocaleUpperCase('tr')}</span>
                 <span className="small">
                   {me.name} · <span className="muted">{ROLE_LABEL[me.role]}</span>
                 </span>
                 <a className="btn ghost" href="/logout">
-                  {L('Çıkış', 'Sign out')}
+                  {L('Çıkış', 'Sign out', '退出登录')}
                 </a>
               </span>
             )}
@@ -649,7 +660,7 @@ export default function App() {
             {/* Sayfa değişince yumuşak geçiş (anahtar değişir → giriş animasyonu yeniden oynar) */}
             <div key={page + (page === 'home' && brief ? ':' + brief.id : '')} className="page-anim">
               <PageBoundary resetKey={page + (page === 'home' && brief ? ':' + brief.id : '')}>
-                <Suspense fallback={<div className="stage-empty">{L('Yükleniyor…', 'Loading…')}</div>}>
+                <Suspense fallback={<div className="stage-empty">{L('Yükleniyor…', 'Loading…', '正在加载…')}</div>}>
                   <Fragment key={remount}>{body}</Fragment>
                 </Suspense>
               </PageBoundary>
@@ -667,9 +678,9 @@ export default function App() {
         <div className="toasts">
           {closePending && (
             <div className="toast info close-pending">
-              <span>{L('İşler bitince AssetForge kapanacak', 'AssetForge will close when the work is done')}</span>
+              <span>{L('İşler bitince AssetForge kapanacak', 'AssetForge will close when the work is done', '任务完成后，造物工坊将关闭')}</span>
               <button className="btn ghost sm" onClick={() => void window.forge.closing.cancel()}>
-                {L('Vazgeç', 'Cancel')}
+                {L('Vazgeç', 'Cancel', '取消')}
               </button>
             </div>
           )}
@@ -680,7 +691,7 @@ export default function App() {
                 <span>{t.text}</span>
                 {section && (
                   <button className="btn ghost sm" onClick={() => openSettingsSection(section)}>
-                    {L('Ayarları aç', 'Open settings')}
+                    {L('Ayarları aç', 'Open settings', '打开设置')}
                   </button>
                 )}
               </div>

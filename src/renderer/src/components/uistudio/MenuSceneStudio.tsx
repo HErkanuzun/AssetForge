@@ -60,9 +60,9 @@ const ROLE_GLYPH: Record<ShotRole, string> = {
 
 const SET_ORDER: SceneSet[] = ['hangar', 'campfire', 'hall', 'orbit', 'map']
 const TIMES: { value: MenuScene['time']; label: string }[] = [
-  { value: 'day', label: L('Gündüz', 'Day') },
-  { value: 'sunset', label: L('Gün batımı', 'Sunset') },
-  { value: 'night', label: L('Gece', 'Night') }
+  { value: 'day', label: L('Gündüz', 'Day', '白天') },
+  { value: 'sunset', label: L('Gün batımı', 'Sunset', '日落') },
+  { value: 'night', label: L('Gece', 'Night', '夜晚') }
 ]
 
 /** Yansıma ortamının gücü: kapalı ve gece setlerde az */
@@ -417,13 +417,13 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
     }
     if (a === 'start' || a === 'restart') {
       play('confirm')
-      setNotice(L('Oyun başlıyor… (Unreal’da kamera oyuncuya döner)', 'The game starts… (in Unreal the camera returns to the player)'))
+      setNotice(L('Oyun başlıyor… (Unreal’da kamera oyuncuya döner)', 'The game starts… (in Unreal the camera returns to the player)', '游戏开始…（在 Unreal 中相机会切回玩家）'))
       setTimeout(() => setNotice(''), 1800)
       return
     }
     if (a === 'quit') {
       play('back')
-      setNotice(L('Oyundan çıkılır', 'The game quits'))
+      setNotice(L('Oyundan çıkılır', 'The game quits', '游戏退出'))
       setTimeout(() => setNotice(''), 1500)
       return
     }
@@ -473,7 +473,7 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
     setShot({ pos: [r2(x.camera.position.x), r2(x.camera.position.y), r2(x.camera.position.z)], look: [r2(x.controls.target.x), r2(x.controls.target.y), r2(x.controls.target.z)] })
     last.current = { ...camOf({ ...shot!, pos: [x.camera.position.x, x.camera.position.y, x.camera.position.z], look: [x.controls.target.x, x.controls.target.y, x.controls.target.z] }) }
     setFree(false)
-    toast(L('Açı çekime kaydedildi', 'The angle is saved to the shot'), 'ok')
+    toast(L('Açı çekime kaydedildi', 'The angle is saved to the shot', '已将角度保存到镜头'), 'ok')
   }
   const replay = () => {
     const i = menus.findIndex((m) => m.id === curId)
@@ -491,11 +491,12 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
   if (!menus.length)
     return (
       <div className="mss-intro">
-        <b>{L('Henüz menü ekranı yok', 'No menu screens yet')}</b>
+        <b>{L('Henüz menü ekranı yok', 'No menu screens yet', '还没有菜单界面')}</b>
         <p className="muted small">
           {L(
             'Sahneli menü, Oyun Tasarımı → Arayüz’deki menü ekranlarını kullanır. Orada ekran ekleyin ya da burada örnek bir menü setiyle başlayın.',
-            'The scene menu uses the menu screens from Game Design → UI. Add screens there or start here with a sample menu set.'
+            'The scene menu uses the menu screens from Game Design → UI. Add screens there or start here with a sample menu set.',
+            '场景菜单会使用“游戏设计 → 界面”中的菜单界面。可以在那里添加界面，或在这里用一组示例菜单开始。'
           )}
         </p>
         <button
@@ -508,7 +509,7 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
             })
           }
         >
-          <Icon name="plus" size={14} /> {L('Örnek menü ekranları ekle', 'Add sample menu screens')}
+          <Icon name="plus" size={14} /> {L('Örnek menü ekranları ekle', 'Add sample menu screens', '添加示例菜单界面')}
         </button>
       </div>
     )
@@ -516,11 +517,12 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
   if (!scene)
     return (
       <div className="mss-intro">
-        <b>{L('Menünüzün arkasında bir sahne', 'A scene behind your menu')}</b>
+        <b>{L('Menünüzün arkasında bir sahne', 'A scene behind your menu', '菜单背后的场景')}</b>
         <p className="muted small">
           {L(
             `${menus.length} menü ekranının her biri bir kamera çekimi alır; ekranlar arasında kamera sahnede uçar. Bir set seçin:`,
-            `Each of the ${menus.length} menu screens gets a camera shot; the camera flies through the scene between screens. Pick a set:`
+            `Each of the ${menus.length} menu screens gets a camera shot; the camera flies through the scene between screens. Pick a set:`,
+            `${menus.length} 个菜单界面各自配有一个镜头；切换界面时，相机会在场景中飞向对应镜头。请选择一个场景：`
           )}
         </p>
         <div className="mss-sets">
@@ -535,7 +537,7 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
               }}
             >
               <b>{SCENE_SETS[k].label}</b>
-              <small>{k === 'map' && !maps.length ? L('Önce Harita Masası’nda bir harita yapın', 'Make a map in the Map Table first') : SCENE_SETS[k].help}</small>
+              <small>{k === 'map' && !maps.length ? L('Önce Harita Masası’nda bir harita yapın', 'Make a map in the Map Table first', '请先创建一张地图') : SCENE_SETS[k].help}</small>
             </button>
           ))}
         </div>
@@ -555,7 +557,7 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
           <div ref={fadeEl} className="mss-fade" />
           {cpLoading && (
             <div className="mss-loading" role="status">
-              <span className="spinner" /> {L('Model yükleniyor…', 'Loading the model…')}
+              <span className="spinner" /> {L('Model yükleniyor…', 'Loading the model…', '正在加载模型…')}
             </div>
           )}
           {!free && sp && (
@@ -585,19 +587,19 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
           {notice && <div className="mss-notice">{notice}</div>}
           {free && (
             <div className="mss-freebar">
-              <span>{L('Sürükle: döndür · Sağ tık: kaydır · Tekerlek: yaklaş', 'Drag: rotate · Right-drag: pan · Wheel: zoom')}</span>
+              <span>{L('Sürükle: döndür · Sağ tık: kaydır · Tekerlek: yaklaş', 'Drag: rotate · Right-drag: pan · Wheel: zoom', '拖动：旋转 · 右键拖动：平移 · 滚轮：缩放')}</span>
               <button className="btn primary small" onClick={saveAngle}>
-                <Icon name="check" size={13} /> {L('Bu açıyı kaydet', 'Save this angle')}
+                <Icon name="check" size={13} /> {L('Bu açıyı kaydet', 'Save this angle', '保存此角度')}
               </button>
               <button className="btn ghost small" onClick={() => setFree(false)}>
-                {L('Vazgeç', 'Cancel')}
+                {L('Vazgeç', 'Cancel', '取消')}
               </button>
             </div>
           )}
         </div>
         <div className="mss-strip">
-          <button className={`btn small ${touring ? 'primary' : ''}`} onClick={() => setTouring((v) => !v)} title={L('Bütün ekranları sırayla gez', 'Visit every screen in turn')}>
-            <Icon name={touring ? 'pause' : 'play'} size={13} /> {L('Tur', 'Tour')}
+          <button className={`btn small ${touring ? 'primary' : ''}`} onClick={() => setTouring((v) => !v)} title={L('Bütün ekranları sırayla gez', 'Visit every screen in turn', '依次浏览所有界面')}>
+            <Icon name={touring ? 'pause' : 'play'} size={13} /> {L('Tur', 'Tour', '巡览')}
           </button>
           {menus.map((m) => {
             const s = scene.shots.find((x) => x.screen === m.id)
@@ -612,7 +614,7 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
       </div>
 
       <aside className="mss-side">
-        <h5>{L('Sahne', 'Scene')}</h5>
+        <h5>{L('Sahne', 'Scene', '场景')}</h5>
         <div className="mss-sets small">
           {SET_ORDER.map((k) => (
             <button
@@ -642,20 +644,25 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
         )}
         {slot && (
           <label className="mss-row">
-            <span>{L('Odaktaki model', 'Centerpiece')}</span>
+            <span>{L('Odaktaki model', 'Centerpiece', '中心模型')}</span>
             <Select
               value={scene.centerpiece ?? ''}
               onChange={(v) => save((s) => ({ ...s, centerpiece: v || undefined }))}
-              options={[{ value: '', label: slot.replaces ? L('Setin kendi aracı', 'The set’s own craft') : L('Yok', 'None') }, ...models.map((m) => ({ value: m.assetId, label: m.name }))]}
+              options={[
+                { value: '', label: slot.replaces ? L('Setin kendi aracı', 'The set’s own craft', '场景自带的飞行器') : L('Yok', 'None', '无') },
+                ...models.map((m) => ({ value: m.assetId, label: m.name }))
+              ]}
             />
           </label>
         )}
         {slot && !models.length && (
-          <p className="muted small">{L('Projede üretilmiş bir 3B model olunca buraya koyabilirsiniz.', 'Once the project has a produced 3D model, you can place it here.')}</p>
+          <p className="muted small">
+            {L('Projede üretilmiş bir 3B model olunca buraya koyabilirsiniz.', 'Once the project has a produced 3D model, you can place it here.', '项目中有已生成的 3D 模型后，就可以放在这里。')}
+          </p>
         )}
         {cpErr && (
           <p className="small warn-text">
-            {L('Model açılamadı', 'The model could not be opened')}: {cpErr}
+            {L('Model açılamadı', 'The model could not be opened', '无法打开模型')}: {cpErr}
           </p>
         )}
         {scene.set !== 'orbit' && (
@@ -671,10 +678,10 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
         {shot && (
           <>
             <h5>
-              {L('Çekim', 'Shot')}: {menus.find((m) => m.id === curId)?.name}
+              {L('Çekim', 'Shot', '镜头')}: {menus.find((m) => m.id === curId)?.name}
             </h5>
             <label className="mss-row">
-              <span>{L('Menü', 'Menu')}</span>
+              <span>{L('Menü', 'Menu', '菜单')}</span>
               <div className="seg">
                 {(Object.keys(MENU_SIDES) as (keyof typeof MENU_SIDES)[]).map((k) => (
                   <button key={k} className={shot.side === k ? 'on' : ''} onClick={() => setShot({ side: k })}>
@@ -684,7 +691,7 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
               </div>
             </label>
             <div className="mss-row col">
-              <span>{L('Buraya geçiş', 'Transition here')}</span>
+              <span>{L('Buraya geçiş', 'Transition here', '此处的过渡')}</span>
               <div className="seg wrap">
                 {(Object.keys(SHOT_MOVES) as (keyof typeof SHOT_MOVES)[]).map((k) => (
                   <button key={k} className={shot.move === k ? 'on' : ''} title={SHOT_MOVES[k].help} onClick={() => setShot({ move: k, ms: SHOT_MOVES[k].ms })}>
@@ -695,23 +702,23 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
             </div>
             {shot.move !== 'cut' && (
               <label className="mss-row">
-                <span>{L('Süre', 'Duration')}</span>
+                <span>{L('Süre', 'Duration', '时长')}</span>
                 <input type="range" min={200} max={4000} step={50} value={shot.ms} onChange={(e) => setShot({ ms: Number(e.target.value) })} />
                 <small>{(shot.ms / 1000).toFixed(2)} s</small>
               </label>
             )}
             <label className="mss-row">
-              <span>{L('Görüş açısı', 'Field of view')}</span>
+              <span>{L('Görüş açısı', 'Field of view', '视野角度')}</span>
               <input type="range" min={20} max={90} step={1} value={shot.fov} onChange={(e) => setShot({ fov: Number(e.target.value) })} />
               <small>{shot.fov}°</small>
             </label>
             <label className="mss-row">
-              <span>{L('Arka plan bulanıklığı', 'Background blur')}</span>
+              <span>{L('Arka plan bulanıklığı', 'Background blur', '背景模糊')}</span>
               <input type="range" min={0} max={1} step={0.05} value={shot.blur} onChange={(e) => setShot({ blur: Number(e.target.value) })} />
               <small>{Math.round(shot.blur * 100)}%</small>
             </label>
             <label className="mss-row">
-              <span>{L('Beklerken', 'While idle')}</span>
+              <span>{L('Beklerken', 'While idle', '空闲时')}</span>
               <Select
                 value={shot.idle}
                 onChange={(v) => setShot({ idle: v as MenuShot['idle'] })}
@@ -720,10 +727,14 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
             </label>
             <div className="mss-actions">
               <button className={`btn small ${free ? 'primary' : ''}`} onClick={() => setFree((v) => !v)}>
-                <Icon name="move" size={13} /> {L('Açıyı ayarla', 'Frame the shot')}
+                <Icon name="move" size={13} /> {L('Açıyı ayarla', 'Frame the shot', '调整取景')}
               </button>
-              <button className="btn ghost small" onClick={replay} title={L('Bir önceki ekrandan bu çekime geçişi yeniden oynat', 'Replay the transition from the previous screen')}>
-                <Icon name="play" size={13} /> {L('Geçişi oynat', 'Replay')}
+              <button
+                className="btn ghost small"
+                onClick={replay}
+                title={L('Bir önceki ekrandan bu çekime geçişi yeniden oynat', 'Replay the transition from the previous screen', '重放从上一个界面到这里的过渡')}
+              >
+                <Icon name="play" size={13} /> {L('Geçişi oynat', 'Replay', '重放')}
               </button>
             </div>
           </>
@@ -733,18 +744,19 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
           onClick={async () => {
             if (
               await confirmDialog({
-                title: L('Çekimler yeniden önerilsin mi?', 'Suggest the shots again?'),
+                title: L('Çekimler yeniden önerilsin mi?', 'Suggest the shots again?', '要重新推荐镜头吗？'),
                 message: L(
                   'Kamera konumları sahneye göre yeniden hesaplanır; seçtiğiniz geçişler ve menü yerleri kalır.',
-                  'Camera positions are worked out again for the scene; your transitions and menu sides stay.'
+                  'Camera positions are worked out again for the scene; your transitions and menu sides stay.',
+                  '会根据场景重新计算相机位置；你选择的过渡方式和菜单所在侧会保留。'
                 ),
-                ok: L('Yeniden öner', 'Suggest again')
+                ok: L('Yeniden öner', 'Suggest again', '重新推荐')
               })
             )
               refitShots(frame)
           }}
         >
-          {L('Çekimleri yeniden öner', 'Suggest the shots again')}
+          {L('Çekimleri yeniden öner', 'Suggest the shots again', '重新推荐镜头')}
         </button>
 
         <h5>Unreal</h5>
@@ -752,18 +764,21 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
           {scene.set === 'map'
             ? L(
                 'Çekimler açık seviyeye sinema kamerası olarak yerleşir; harita Landscape’iyle aynı yerdedir.',
-                'The shots are placed in the open level as cine cameras, in the same place as the map’s Landscape.'
+                'The shots are placed in the open level as cine cameras, in the same place as the map’s Landscape.',
+                '镜头会作为电影摄影机放入当前打开的关卡，位置与地图的 Landscape 一致。'
               )
             : L(
                 'Çekimler açık seviyeye, sahnenin ortası dünya merkezinde olacak şekilde sinema kamerası olarak yerleşir; arkasına kendi setinizi (ör. gemi içi) kurun.',
-                'The shots are placed in the open level as cine cameras around the world origin; build your own set (for example a ship interior) behind them.'
+                'The shots are placed in the open level as cine cameras around the world origin; build your own set (for example a ship interior) behind them.',
+                '镜头会作为电影摄影机放进当前打开的关卡，场景中心位于世界原点；请自行搭建背景场景（例如飞船内部）。'
               )}
         </p>
-        <Toggle value={rebuild} onChange={setRebuild} label={L('Menü widget’larını yeniden kur', 'Rebuild the menu widgets')} />
+        <Toggle value={rebuild} onChange={setRebuild} label={L('Menü widget’larını yeniden kur', 'Rebuild the menu widgets', '重建菜单控件')} />
         <p className="muted small">
           {L(
             'Geçişler menü düğmelerine bağlanır (görüş, çekimin kamerasına süresi ve eğrisiyle karışır). Widget’larda elle yaptığınız değişiklikler silinir; kapalıyken yalnız kameralar güncellenir.',
-            'The transitions are wired into the menu buttons (the view blends to the shot’s camera with its duration and curve). Changes you made to the widgets by hand are lost; when off only the cameras are updated.'
+            'The transitions are wired into the menu buttons (the view blends to the shot’s camera with its duration and curve). Changes you made to the widgets by hand are lost; when off only the cameras are updated.',
+            '过渡会接入菜单按钮（界面会按所设时长和曲线过渡到该镜头的相机）。你手动修改的控件内容会丢失；关闭此项时只更新相机。'
           )}
         </p>
         <AsyncButton
@@ -772,26 +787,39 @@ export function MenuSceneStudio(props: { theme: UiTheme; skin: Skin; play: (e: U
             const r = await window.forge.menuScene.ue({ rebuildMenus: rebuild })
             setUe(r)
             toast(
-              L(`Unreal: ${r.cameras} kamera${r.umg ? `, ${r.umg.widgets.length} widget` : ''}`, `Unreal: ${r.cameras} cameras${r.umg ? `, ${r.umg.widgets.length} widgets` : ''}`),
+              L(
+                `Unreal: ${r.cameras} kamera${r.umg ? `, ${r.umg.widgets.length} widget` : ''}`,
+                `Unreal: ${r.cameras} cameras${r.umg ? `, ${r.umg.widgets.length} widgets` : ''}`,
+                `Unreal：${r.cameras} 个镜头${r.umg ? `，${r.umg.widgets.length} 个控件` : ''}`
+              ),
               r.errors.length ? 'info' : 'ok'
             )
           }}
         >
-          <Icon name="send" size={13} /> {L('Unreal’a gönder', 'Send to Unreal')}
+          <Icon name="send" size={13} /> {L('Unreal’a gönder', 'Send to Unreal', '发送到 Unreal')}
         </AsyncButton>
         {ue && (
           <div className="mss-ue small">
             <div>
-              ✓ {L(`${ue.created} kamera eklendi, ${ue.updated} güncellendi`, `${ue.created} cameras added, ${ue.updated} updated`)}
-              {ue.removed > 0 && L(`, ${ue.removed} kaldırıldı`, `, ${ue.removed} removed`)} {ue.level && <span className="muted">· {ue.level}</span>}
+              ✓ {L(`${ue.created} kamera eklendi, ${ue.updated} güncellendi`, `${ue.created} cameras added, ${ue.updated} updated`, `新增 ${ue.created} 个镜头，更新 ${ue.updated} 个`)}
+              {ue.removed > 0 && L(`, ${ue.removed} kaldırıldı`, `, ${ue.removed} removed`, `，移除 ${ue.removed} 个`)} {ue.level && <span className="muted">· {ue.level}</span>}
             </div>
-            {ue.centerpiece && <div>✓ {L(`Odaktaki model: ${ue.centerpiece.asset.split('/').pop()}`, `Centerpiece: ${ue.centerpiece.asset.split('/').pop()}`)}</div>}
-            {ue.centerpiece === null && scene.centerpiece && slot && (
-              <div className="warn">
-                ! {L('Odaktaki model Unreal projesinde bulunamadı: önce asset’i Unreal’a aktarın', 'The centerpiece was not found in the Unreal project: send the asset to Unreal first')}
+            {ue.centerpiece && (
+              <div>
+                ✓ {L(`Odaktaki model: ${ue.centerpiece.asset.split('/').pop()}`, `Centerpiece: ${ue.centerpiece.asset.split('/').pop()}`, `中心模型：${ue.centerpiece.asset.split('/').pop()}`)}
               </div>
             )}
-            {ue.umg && <div>✓ {L(`${ue.umg.widgets.length} menü widget’ı yeniden kuruldu`, `${ue.umg.widgets.length} menu widgets rebuilt`)}</div>}
+            {ue.centerpiece === null && scene.centerpiece && slot && (
+              <div className="warn">
+                !{' '}
+                {L(
+                  'Odaktaki model Unreal projesinde bulunamadı: önce asset’i Unreal’a aktarın',
+                  'The centerpiece was not found in the Unreal project: send the asset to Unreal first',
+                  '在 Unreal 项目中找不到中心模型：请先把资产发送到 Unreal'
+                )}
+              </div>
+            )}
+            {ue.umg && <div>✓ {L(`${ue.umg.widgets.length} menü widget’ı yeniden kuruldu`, `${ue.umg.widgets.length} menu widgets rebuilt`, `${ue.umg.widgets.length} 个菜单控件已重建`)}</div>}
             {[...ue.errors, ...(ue.umg?.errors ?? [])].map((e, i) => (
               <div key={i} className="warn">
                 ! {e}

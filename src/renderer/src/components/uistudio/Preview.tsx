@@ -178,7 +178,7 @@ interface PreviewProps {
   onScreen?: (s: Screen) => void
 }
 
-const DIFF = () => [L('Kolay', 'Easy'), L('Normal', 'Normal'), L('Zor', 'Hard')]
+const DIFF = () => [L('Kolay', 'Easy', '简单'), L('Normal', 'Normal', '普通'), L('Zor', 'Hard', '困难')]
 
 export default function UiPreview(props: PreviewProps) {
   const { theme, skin, play } = props
@@ -213,10 +213,10 @@ export default function UiPreview(props: PreviewProps) {
   }, [screen, onScreen])
 
   const menu = [
-    { id: 'new', label: L('Yeni oyun', 'New game') },
-    { id: 'continue', label: L('Devam et', 'Continue'), off: true },
-    { id: 'settings', label: L('Ayarlar', 'Settings') },
-    { id: 'quit', label: L('Çıkış', 'Quit') }
+    { id: 'new', label: L('Yeni oyun', 'New game', '新游戏') },
+    { id: 'continue', label: L('Devam et', 'Continue', '继续'), off: true },
+    { id: 'settings', label: L('Ayarlar', 'Settings', '设置') },
+    { id: 'quit', label: L('Çıkış', 'Quit', '退出') }
   ]
   const items: Record<Screen, string[]> = {
     menu: menu.map((m) => m.id),
@@ -301,7 +301,7 @@ export default function UiPreview(props: PreviewProps) {
       {(screen === 'menu' || screen === 'quit') && (
         <div className="uip-menu">
           <h1 className="uip-title">{props.title}</h1>
-          <p className="uip-sub">{L('Bir tuşa basın ya da seçin', 'Press a key or choose')}</p>
+          <p className="uip-sub">{L('Bir tuşa basın ya da seçin', 'Press a key or choose', '按任意键或选择')}</p>
           {menu.map((m, i) =>
             screen === 'menu' ? (
               btn(m.id, m.label, i, { off: m.off })
@@ -313,12 +313,12 @@ export default function UiPreview(props: PreviewProps) {
       )}
       {screen === 'settings' && (
         <div className="uip-panel">
-          <h2>{L('Ayarlar', 'Settings')}</h2>
-          <UiSlider label={L('Müzik', 'Music')} value={props.musicVol} focus={focus === 0} skin={skin} onHover={() => hover(0)} onChange={(v) => sliderSet('music', v)} />
-          <UiSlider label={L('Efektler', 'Effects')} value={props.uiVol} focus={focus === 1} skin={skin} onHover={() => hover(1)} onChange={(v) => sliderSet('sfx', v)} />
-          <UiCheck label={L('Altyazılar', 'Subtitles')} on={subs} focus={focus === 2} skin={skin} onHover={() => hover(2)} onToggle={() => act('subs')} />
+          <h2>{L('Ayarlar', 'Settings', '设置')}</h2>
+          <UiSlider label={L('Müzik', 'Music', '音乐')} value={props.musicVol} focus={focus === 0} skin={skin} onHover={() => hover(0)} onChange={(v) => sliderSet('music', v)} />
+          <UiSlider label={L('Efektler', 'Effects', '音效')} value={props.uiVol} focus={focus === 1} skin={skin} onHover={() => hover(1)} onChange={(v) => sliderSet('sfx', v)} />
+          <UiCheck label={L('Altyazılar', 'Subtitles', '字幕')} on={subs} focus={focus === 2} skin={skin} onHover={() => hover(2)} onToggle={() => act('subs')} />
           <div className={`uip-row ${focus === 3 ? 'focus' : ''}`} onPointerEnter={() => hover(3)}>
-            <span className="uip-row-label">{L('Zorluk', 'Difficulty')}</span>
+            <span className="uip-row-label">{L('Zorluk', 'Difficulty', '难度')}</span>
             <div className="uip-tabs">
               {DIFF().map((d, i) => (
                 <UiBtn
@@ -341,25 +341,25 @@ export default function UiPreview(props: PreviewProps) {
               ))}
             </div>
           </div>
-          <div className="uip-foot">{btn('back', L('Geri', 'Back'), 4, { small: true })}</div>
+          <div className="uip-foot">{btn('back', L('Geri', 'Back', '返回'), 4, { small: true })}</div>
         </div>
       )}
       {screen === 'quit' && (
         <>
           <div className="uip-dim" />
           <div className="uip-panel uip-dialog">
-            <h2>{L('Oyundan çıkılsın mı?', 'Quit the game?')}</h2>
-            <p>{L('Kaydedilmemiş ilerleme kaybolur.', 'Unsaved progress will be lost.')}</p>
+            <h2>{L('Oyundan çıkılsın mı?', 'Quit the game?', '要退出游戏吗？')}</h2>
+            <p>{L('Kaydedilmemiş ilerleme kaybolur.', 'Unsaved progress will be lost.', '未保存的进度会丢失。')}</p>
             <div className="uip-foot">
-              {btn('yes', L('Evet', 'Yes'), 0, { small: true })}
-              {btn('no', L('Hayır', 'No'), 1, { small: true })}
+              {btn('yes', L('Evet', 'Yes', '是'), 0, { small: true })}
+              {btn('no', L('Hayır', 'No', '否'), 1, { small: true })}
             </div>
           </div>
         </>
       )}
       {screen === 'loading' && (
         <div className="uip-loading">
-          <h2>{L('Yükleniyor…', 'Loading…')}</h2>
+          <h2>{L('Yükleniyor…', 'Loading…', '正在加载…')}</h2>
           <div className="uip-slider static">
             <div className="uip-track" />
             <div className="uip-fill" style={{ width: `calc(var(--s-edge) + (100% - var(--s-edge)) * ${load})` }} />

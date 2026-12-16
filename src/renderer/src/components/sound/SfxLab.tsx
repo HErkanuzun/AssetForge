@@ -161,11 +161,11 @@ export function SfxLab(props: { tracks: MixTrack[]; defaultTrack?: string; onRen
     })
   const save = (asNew: boolean) => {
     const id = !asNew && d.id && bank.some((b) => b.id === d.id) ? d.id : newId('sfx')
-    if (id !== d.id && bank.length >= MAX_SFX) return toast(L(`Bankada en fazla ${MAX_SFX} ses`, `At most ${MAX_SFX} sounds in the bank`), 'info')
+    if (id !== d.id && bank.length >= MAX_SFX) return toast(L(`Bankada en fazla ${MAX_SFX} ses`, `At most ${MAX_SFX} sounds in the bank`, `音效库中最多可保存 ${MAX_SFX} 个音效`), 'info')
     const item: SfxDesign = { id, name: d.name.trim() || KIND_LABEL(d.kind), kind: d.kind, params: d.params, at: Date.now() }
     setBank((b) => (b.some((x) => x.id === id) ? b.map((x) => (x.id === id ? item : x)) : [item, ...b]))
     setD((x) => ({ ...x, id }))
-    toast(L(`"${item.name}" bankaya kaydedildi`, `"${item.name}" saved to the bank`), 'ok')
+    toast(L(`"${item.name}" bankaya kaydedildi`, `"${item.name}" saved to the bank`, `“${item.name}”已保存到音效库`), 'ok')
   }
 
   const writeOne = async (name: string, p: SfxParams) => window.forge.sound.saveSfx(name, writeWav({ sampleRate: SFX_RATE, channels: [renderSfx(p)] }))
@@ -186,7 +186,7 @@ export function SfxLab(props: { tracks: MixTrack[]; defaultTrack?: string; onRen
   return (
     <div className="fx">
       <aside className="fx-side">
-        <h4>{L('Üret', 'Generate')}</h4>
+        <h4>{L('Üret', 'Generate', '生成')}</h4>
         <div className="fx-kinds">
           {SFX_KINDS.map((k) => (
             <button key={k} className={`fx-kind ${d.kind === k ? 'on' : ''}`} onClick={() => make(k)}>
@@ -209,18 +209,24 @@ export function SfxLab(props: { tracks: MixTrack[]; defaultTrack?: string; onRen
             }}
           >
             <span>±</span>
-            {L('Biraz değiştir', 'Mutate')}
+            {L('Biraz değiştir', 'Mutate', '随机微调')}
           </button>
         </div>
         <button className="btn ai-fill-btn fx-ai" onClick={() => setAiOpen(true)}>
-          <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI')}
+          <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI', '向 AI 描述')}
         </button>
-        <p className="fx-tip">{L('Her tıklama yeni bir varyasyon üretir ve çalar. Boşluk: yeniden dinlet.', 'Every click makes and plays a new variation. Space: play again.')}</p>
+        <p className="fx-tip">
+          {L(
+            'Her tıklama yeni bir varyasyon üretir ve çalar. Boşluk: yeniden dinlet.',
+            'Every click makes and plays a new variation. Space: play again.',
+            '每次点击都会生成并播放一个新变体。空格：再次播放。'
+          )}
+        </p>
       </aside>
 
       <section className="fx-main">
         <div className="fx-hero">
-          <button className="tp-play" onClick={commit} title={L('Dinle (Boşluk)', 'Play (Space)')}>
+          <button className="tp-play" onClick={commit} title={L('Dinle (Boşluk)', 'Play (Space)', '播放（空格键）')}>
             <Icon name="play" size={16} />
           </button>
           <div className="fx-title">
@@ -233,15 +239,15 @@ export function SfxLab(props: { tracks: MixTrack[]; defaultTrack?: string; onRen
           {d.id && bank.some((b) => b.id === d.id) ? (
             <>
               <button className="btn ghost" onClick={() => save(true)}>
-                {L('Kopya kaydet', 'Save a copy')}
+                {L('Kopya kaydet', 'Save a copy', '保存副本')}
               </button>
               <button className="btn" onClick={() => save(false)}>
-                <Icon name="check" size={14} /> {L('Kaydet', 'Save')}
+                <Icon name="check" size={14} /> {L('Kaydet', 'Save', '保存')}
               </button>
             </>
           ) : (
             <button className="btn" onClick={() => save(true)}>
-              <Icon name="plus" size={14} /> {L('Bankaya kaydet', 'Save to bank')}
+              <Icon name="plus" size={14} /> {L('Bankaya kaydet', 'Save to bank', '保存到音效库')}
             </button>
           )}
         </div>
@@ -298,29 +304,33 @@ export function SfxLab(props: { tracks: MixTrack[]; defaultTrack?: string; onRen
             onClick={() =>
               run(async () => {
                 const f = await writeOne(d.name || KIND_LABEL(d.kind), d.params)
-                toast(L(`WAV yazıldı: ${f.split(/[\\/]/).pop()}`, `WAV written: ${f.split(/[\\/]/).pop()}`), 'ok')
+                toast(L(`WAV yazıldı: ${f.split(/[\\/]/).pop()}`, `WAV written: ${f.split(/[\\/]/).pop()}`, `已导出 WAV：${f.split(/[\\/]/).pop()}`), 'ok')
               })
             }
           >
-            <Icon name="download" size={14} /> {L('WAV yaz', 'Write WAV')}
+            <Icon name="download" size={14} /> {L('WAV yaz', 'Write WAV', '导出 WAV')}
           </button>
           <button
             className="btn ghost"
             disabled={busy}
-            title={L('Aynı sesin dört hafif farklı hali: oyunda tekrar hissini önler', 'Four slightly different takes of the same sound, so it does not feel repetitive in game')}
+            title={L(
+              'Aynı sesin dört hafif farklı hali: oyunda tekrar hissini önler',
+              'Four slightly different takes of the same sound, so it does not feel repetitive in game',
+              '同一音效的 4 个细微变体，避免游戏中反复播放时显得单调'
+            )}
             onClick={() =>
               run(async () => {
                 const base = d.name || KIND_LABEL(d.kind)
                 for (let i = 1; i <= 4; i++) await writeOne(`${base} ${String(i).padStart(2, '0')}`, i === 1 ? d.params : mutate(d.params, d.params.seed + i * 7919, 0.04))
-                toast(L(`4 varyasyon yazıldı (audio/sfx)`, `4 variations written (audio/sfx)`), 'ok')
+                toast(L(`4 varyasyon yazıldı (audio/sfx)`, `4 variations written (audio/sfx)`, '已导出 4 个变体（audio/sfx）'), 'ok')
               })
             }
           >
-            <Icon name="list" size={14} /> {L('4 varyasyon', '4 variations')}
+            <Icon name="list" size={14} /> {L('4 varyasyon', '4 variations', '导出 4 个变体')}
           </button>
           <span className="grow" />
           <label className="lm-inline">
-            {L('Kanal', 'Track')}
+            {L('Kanal', 'Track', '音轨')}
             <select value={trackId} onChange={(e) => setTrackId(e.target.value)}>
               {props.tracks.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -336,31 +346,32 @@ export function SfxLab(props: { tracks: MixTrack[]; defaultTrack?: string; onRen
               run(async () => {
                 const f = await writeOne(d.name || KIND_LABEL(d.kind), d.params)
                 await props.onRendered(f, trackId)
-                toast(L(`"${d.name}" miksin kanalına eklendi`, `"${d.name}" added to the mix`), 'ok')
+                toast(L(`"${d.name}" miksin kanalına eklendi`, `"${d.name}" added to the mix`, `“${d.name}”已添加到混音`), 'ok')
               })
             }
           >
-            {busy ? <span className="spinner" /> : <Icon name="plus" size={14} />} {L('Mikse ekle', 'Add to the mix')}
+            {busy ? <span className="spinner" /> : <Icon name="plus" size={14} />} {L('Mikse ekle', 'Add to the mix', '添加到混音')}
           </button>
         </div>
       </section>
 
       <aside className="fx-bank">
         <h4>
-          {L('Ses bankası', 'Sound bank')} <span>{bank.length}</span>
+          {L('Ses bankası', 'Sound bank', '音效库')} <span>{bank.length}</span>
         </h4>
         {!bank.length && (
           <p className="fx-tip">
             {L(
               'Beğendiğiniz sesleri "Bankaya kaydet" ile saklayın; proje dosyasında kalırlar, sonra yeniden ayarlanabilirler.',
-              'Keep the sounds you like with "Save to bank"; they stay in the project file and can be tweaked later.'
+              'Keep the sounds you like with "Save to bank"; they stay in the project file and can be tweaked later.',
+              '用“保存到音效库”保留你喜欢的声音；它们会留在项目文件中，之后还可以重新调整。'
             )}
           </p>
         )}
         <div className="fx-list">
           {bank.map((b) => (
             <div key={b.id} className={`fx-item ${d.id === b.id ? 'on' : ''}`}>
-              <button className="sb-play" onClick={() => play(renderSfx(b.params))} aria-label={L('Dinle', 'Listen')}>
+              <button className="sb-play" onClick={() => play(renderSfx(b.params))} aria-label={L('Dinle', 'Listen', '试听')}>
                 <Icon name="play" size={10} />
               </button>
               <button
@@ -377,14 +388,14 @@ export function SfxLab(props: { tracks: MixTrack[]; defaultTrack?: string; onRen
               </button>
               <button
                 className="lm-x"
-                title={L('Sil', 'Delete')}
+                title={L('Sil', 'Delete', '删除')}
                 onClick={async () => {
                   if (
                     await confirmDialog({
-                      title: L(`"${b.name}" silinsin mi?`, `Delete "${b.name}"?`),
-                      message: L('Yazılmış WAV dosyaları kalır.', 'WAV files already written stay.'),
+                      title: L(`"${b.name}" silinsin mi?`, `Delete "${b.name}"?`, `删除“${b.name}”？`),
+                      message: L('Yazılmış WAV dosyaları kalır.', 'WAV files already written stay.', '已导出的 WAV 文件会保留。'),
                       danger: true,
-                      ok: L('Sil', 'Delete')
+                      ok: L('Sil', 'Delete', '删除')
                     })
                   )
                     setBank((x) => x.filter((y) => y.id !== b.id))
@@ -411,11 +422,11 @@ export function SfxLab(props: { tracks: MixTrack[]; defaultTrack?: string; onRen
 }
 
 const AI_EXAMPLES = [
-  L('Kristal toplanınca çıkan parlak, iki notalı çınlama', 'A bright two-note chime for collecting a crystal'),
-  L('Uzaktan gelen boğuk top atışı', 'A muffled cannon shot in the distance'),
-  L('Robotun hasar alınca çıkardığı cızırtılı ses', 'A crackly robot taking damage'),
-  L('Menüde imleç gezinirken yumuşak tık', 'A soft tick for moving through a menu'),
-  L('Kalkan açılırken yükselen büyülü uğultu', 'A rising magical hum as a shield powers up')
+  L('Kristal toplanınca çıkan parlak, iki notalı çınlama', 'A bright two-note chime for collecting a crystal', '收集水晶时响起的明亮双音提示音'),
+  L('Uzaktan gelen boğuk top atışı', 'A muffled cannon shot in the distance', '远处传来的沉闷炮声'),
+  L('Robotun hasar alınca çıkardığı cızırtılı ses', 'A crackly robot taking damage', '机器人受伤时的电流杂音'),
+  L('Menüde imleç gezinirken yumuşak tık', 'A soft tick for moving through a menu', '在菜单中移动光标时的轻柔咔哒声'),
+  L('Kalkan açılırken yükselen büyülü uğultu', 'A rising magical hum as a shield powers up', '护盾充能时逐渐升高的魔法嗡鸣')
 ]
 
 function SfxAiDialog(props: { open: boolean; onClose: () => void; base: SfxParams; onResult: (r: { name: string; kind: SfxKind; params: SfxParams }) => void }) {
@@ -451,16 +462,17 @@ function SfxAiDialog(props: { open: boolean; onClose: () => void; base: SfxParam
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Yapay zekâya tarif et', 'Describe it to AI')}
+      title={L('Yapay zekâya tarif et', 'Describe it to AI', '向 AI 描述')}
       sub={L(
         'Duymak istediğiniz sesi anlatın; Claude sentez ayarlarını seçer, ses hemen çalar. İstediğiniz kadar deneyin.',
-        'Describe the sound you want to hear; Claude picks the synth settings and it plays right away. Try as often as you like.'
+        'Describe the sound you want to hear; Claude picks the synth settings and it plays right away. Try as often as you like.',
+        '描述你想听到的声音；Claude 会选择合成参数并立即播放。想试多少次都可以。'
       )}
       icon={<Icon name="wand" size={18} />}
       size="md"
       footer={
         <>
-          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine')}>
+          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine', 'AI 引擎')}>
             <Icon name="bolt" size={13} />
             <select
               value={engine}
@@ -478,10 +490,10 @@ function SfxAiDialog(props: { open: boolean; onClose: () => void; base: SfxParam
           </label>
           <span className="grow" />
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Kapat', 'Close')}
+            {L('Kapat', 'Close', '关闭')}
           </button>
           <button className="btn primary" disabled={busy || !text.trim()} onClick={() => void go()}>
-            {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {note ? L('Yeniden dene', 'Try again') : L('Üret', 'Make it')}
+            {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {note ? L('Yeniden dene', 'Try again', '重试') : L('Üret', 'Make it', '生成')}
           </button>
         </>
       }
@@ -492,7 +504,7 @@ function SfxAiDialog(props: { open: boolean; onClose: () => void; base: SfxParam
           rows={3}
           autoFocus
           value={text}
-          placeholder={L('Nasıl bir ses? Ne zaman çalıyor, neye benziyor…', 'What sound? When does it play, what is it like…')}
+          placeholder={L('Nasıl bir ses? Ne zaman çalıyor, neye benziyor…', 'What sound? When does it play, what is it like…', '想要什么声音？什么时候播放，听感如何……')}
           onChange={(e) => setText(e.target.value)}
         />
         <div className="chip-row">
@@ -504,11 +516,11 @@ function SfxAiDialog(props: { open: boolean; onClose: () => void; base: SfxParam
         </div>
         <label className="lm-check">
           <input type="checkbox" checked={useBase} onChange={(e) => setUseBase(e.target.checked)} />
-          {L('Açık olan sesi temel al (istenen yönde değiştirilir)', 'Start from the open sound (changed as asked)')}
+          {L('Açık olan sesi temel al (istenen yönde değiştirilir)', 'Start from the open sound (changed as asked)', '以当前声音为基础（按描述修改）')}
         </label>
         {busy && (
           <div className="lm-ai-wait">
-            <span className="spinner" /> {L('Ses tasarlanıyor…', 'Designing the sound…')}
+            <span className="spinner" /> {L('Ses tasarlanıyor…', 'Designing the sound…', '正在设计声音…')}
           </div>
         )}
         {error && <div className="ai-error">{error}</div>}

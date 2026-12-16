@@ -172,8 +172,6 @@ import type { WebRole, WebStatus } from '../shared/types'
 import { L } from '../shared/i18n'
 import { trialCost } from '../shared/trial'
 
-// Geliştirme/deneme: ayrı ayar klasörü (gerçek ayarlara dokunmadan ikinci bir örnek)
-if (process.env.FORGE_USER_DATA) app.setPath('userData', path.resolve(process.env.FORGE_USER_DATA))
 // Deneme: web'den gelen işlerin indirdiği projeler gerçek Belgeler klasörü yerine buraya
 if (process.env.FORGE_DOCUMENTS_DIR) app.setPath('documents', path.resolve(process.env.FORGE_DOCUMENTS_DIR))
 
@@ -290,12 +288,15 @@ async function askClose(items: BusyItem[], canWait: boolean): Promise<CloseChoic
     if (r === 'cancel' || r === 'wait' || r === 'close') return r
     if (r === 'gone') return 'cancel'
   }
-  const buttons = canWait ? [L('Vazgeç', 'Cancel'), L('İşler bitince kapat', 'Close when done'), L('Yine de kapat', 'Close anyway')] : [L('Vazgeç', 'Cancel'), L('Yine de kapat', 'Close anyway')]
+  const buttons = canWait
+    ? [L('Vazgeç', 'Cancel', '取消'), L('İşler bitince kapat', 'Close when done', '任务完成后关闭'), L('Yine de kapat', 'Close anyway', '仍要关闭')]
+    : [L('Vazgeç', 'Cancel', '取消'), L('Yine de kapat', 'Close anyway', '仍要关闭')]
   const opts = {
     type: 'warning' as const,
-    title: 'AssetForge',
-    message: L('Üretim sürüyor. AssetForge kapatılsın mı?', 'Work is still running. Close AssetForge?'),
-    detail: items.map((l) => `• ${l.text}`).join('\n') + '\n\n' + L('Kapatırsanız süren işler yarıda kalır.', 'If you close now, running work stops halfway.'),
+    title: L('AssetForge', 'AssetForge', '造物工坊'),
+    message: L('Üretim sürüyor. AssetForge kapatılsın mı?', 'Work is still running. Close AssetForge?', '仍有任务在运行。要关闭造物工坊吗？'),
+    detail:
+      items.map((l) => `• ${l.text}`).join('\n') + '\n\n' + L('Kapatırsanız süren işler yarıda kalır.', 'If you close now, running work stops halfway.', '如果现在关闭，正在运行的任务会中途停止。'),
     buttons,
     defaultId: 0,
     cancelId: 0,
@@ -316,24 +317,26 @@ async function askAgentTrust(project: Project, projectDir: string, pipelineIds: 
   if (currentCaller().kind !== 'desktop') return
   const items = pendingTrust(project, projectDir, pipelineIds, getSettings().mcpServers)
   if (!items.length) return
-  const denied = L('Başlatılmadı: Ajan Görevi’ne izin verilmedi', 'Not started: the Agent Task was not given permission')
+  const denied = L('Başlatılmadı: Ajan Görevi’ne izin verilmedi', 'Not started: the Agent Task was not given permission', '未启动：智能体任务未获得授权')
   const now = Date.now()
   if (items.every((it) => now - (trustDenied.get(it.key) ?? 0) < 60_000)) throw new Error(denied)
   const opts = {
     type: 'warning' as const,
-    title: 'AssetForge',
+    title: L('AssetForge', 'AssetForge', '造物工坊'),
     message: L(
       'Bu hattaki Ajan Görevi onay sormadan dış araç ya da terminal kullanacak. İzin verilsin mi?',
-      'An Agent Task in this pipeline will use external tools or the terminal without asking. Allow it?'
+      'An Agent Task in this pipeline will use external tools or the terminal without asking. Allow it?',
+      '此管线中的智能体任务将不经询问直接使用外部工具或终端。是否允许？'
     ),
     detail:
       describeTrust(items) +
       '\n\n' +
       L(
         'İzin bu bilgisayarda bu proje için verilir. Görev, araçlar ya da terminal ayarı değişirse yeniden sorulur. Hatlar’da düğümü seçip izni kaldırabilirsin.',
-        'Permission is given on this computer for this project. If the task, the tools or the terminal setting change, you are asked again. You can remove it by selecting the node in Pipelines.'
+        'Permission is given on this computer for this project. If the task, the tools or the terminal setting change, you are asked again. You can remove it by selecting the node in Pipelines.',
+        '授权仅适用于此电脑上的当前项目。任务、工具或终端设置发生变化时，会再次询问你。在“生成管线”中选择该节点即可撤销授权。'
       ),
-    buttons: [L('Vazgeç', 'Cancel'), L('İzin ver ve başlat', 'Allow and start')],
+    buttons: [L('Vazgeç', 'Cancel', '取消'), L('İzin ver ve başlat', 'Allow and start', '允许并启动')],
     defaultId: 0,
     cancelId: 0,
     noLink: true
@@ -422,7 +425,7 @@ function createWindow(): void {
     minWidth: 1100,
     minHeight: 700,
     backgroundColor: '#07080c',
-    title: 'AssetForge',
+    title: L('AssetForge', 'AssetForge', '造物工坊'),
     autoHideMenuBar: true,
     // Launcher görünümü: çerçevesiz, Windows pencere düğmeleri üst şeride bindirilir
     titleBarStyle: 'hidden',
@@ -538,7 +541,7 @@ function handle<T extends unknown[], R>(channel: string, raw: (...args: T) => R 
   registry.set(channel, fn as unknown as Handler)
   ipcMain.handle(channel, async (_e, ...args) => {
     // Üyelik açıksa girişten önce yalnızca hesap, güncelleme ve tanılama işlemleri
-    if (!accountAllows(channel)) return { ok: false, error: L('Önce AssetForge hesabınızla giriş yapın', 'Sign in with your AssetForge account first') }
+    if (!accountAllows(channel)) return { ok: false, error: L('Önce AssetForge hesabınızla giriş yapın', 'Sign in with your AssetForge account first', '请先登录造物工坊账号') }
     // Süren istekler kapanış sorusunda listelenir (yapay zekâ, Unreal, ComfyUI…)
     const done = beginCall(channel)
     try {
@@ -567,8 +570,9 @@ function registerIpc(): void {
     if (patch.mcpExpose) await startMcp()
     if (patch.web) await startWeb()
     // Dil değişti: ana süreçteki sabit metinler (yapay zekâ istemleri, düğüm adları) açılışta oluştuğu için
-    // iş yoksa uygulama yeni dille yeniden başlar; iş sürüyorsa yalnızca arayüz yenilenir
-    if (patch.language && getLang() !== BOOT_LANG && currentCaller().role === 'owner' && !runner.busy() && !buildRunning() && !trailerRunning()) {
+    // iş yoksa uygulama yeni dille yeniden başlar; iş sürüyorsa yalnızca arayüz yenilenir.
+    // Geliştirme sunucusu Electron ile birlikte durur, bu yüzden geliştirmede yalnızca arayüz yenilenir.
+    if (patch.language && getLang() !== BOOT_LANG && currentCaller().role === 'owner' && !process.env.ELECTRON_RENDERER_URL && !runner.busy() && !buildRunning() && !trailerRunning()) {
       writeLog('info', `[app] dil değişti (${BOOT_LANG} → ${getLang()}), yeniden başlatılıyor`)
       setTimeout(() => {
         app.relaunch()
@@ -591,7 +595,7 @@ function registerIpc(): void {
     return { rev: r.rev, project: r.merged ? r.project : undefined }
   })
   handle('project:pickDir', async () => {
-    const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], title: L('Proje klasörü seç', 'Choose project folder') })
+    const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], title: L('Proje klasörü seç', 'Choose project folder', '选择项目文件夹') })
     if (r.canceled || !r.filePaths[0]) return null
     setSettings({ projectDir: r.filePaths[0] })
     void syncCloud()
@@ -714,7 +718,7 @@ function registerIpc(): void {
     }
   })
   handle('release:fixPlugins', async (rs: ReleaseSettings, names: string[]) => {
-    if (buildRunning()) throw new Error(L('Derleme sürerken .uproject değiştirilmez', 'The .uproject is not changed while a build is running'))
+    if (buildRunning()) throw new Error(L('Derleme sürerken .uproject değiştirilmez', 'The .uproject is not changed while a build is running', '构建运行期间无法修改 .uproject'))
     const info = await ueProjectInfo(rs)
     return { uproject: info.uproject, ...restrictPluginsToEditor(info.uproject, names) }
   })
@@ -798,7 +802,7 @@ function registerIpc(): void {
   handle('ue:show', (paths: string[]) => showInUe(paths))
   handle('world:env', async (regionId: string) => {
     const region = loadProject(dir()).world?.regions.find((r) => r.id === regionId)
-    if (!region) throw new Error(L('Bölge bulunamadı', 'Region not found'))
+    if (!region) throw new Error(L('Bölge bulunamadı', 'Region not found', '找不到区域'))
     return applyEnvironment(region)
   })
   handle('world:scatter', (regionId: string, o?: ScatterOptions) => runScatter(loadProject(dir()), listJobs(dir(), 100000), regionId, o))
@@ -873,7 +877,7 @@ function registerIpc(): void {
   handle('brief:send', (id: string, input: BriefInput) => sendBrief(dir(), loadProject(dir()), id, input, (ev) => emit('brief:event', ev)))
   handle('brief:patch', (id: string, patch: Partial<Pick<Brief, 'title' | 'kit' | 'status' | 'committedAssetIds' | 'mode'>>) => {
     const b = loadBrief(dir(), id)
-    if (!b) throw new Error(L('Brief bulunamadı', 'Brief not found'))
+    if (!b) throw new Error(L('Brief bulunamadı', 'Brief not found', '找不到需求简报'))
     // Yalnız bilinen alanlar: sohbet geçmişi ve maliyet arayüzden değiştirilemez
     const { title, kit, status, committedAssetIds, mode } = patch
     Object.assign(b, Object.fromEntries(Object.entries({ title, kit, status, committedAssetIds }).filter(([, v]) => v !== undefined)), mode ? { mode: mode === 'auto' ? 'auto' : 'guided' } : {}, {
@@ -885,7 +889,7 @@ function registerIpc(): void {
   handle('brief:delete', (id: string) => deleteBrief(dir(), id))
   handle('brief:toAssets', (id: string) => {
     const b = loadBrief(dir(), id)
-    if (!b) throw new Error(L('Brief bulunamadı', 'Brief not found'))
+    if (!b) throw new Error(L('Brief bulunamadı', 'Brief not found', '找不到需求简报'))
     const p = loadProject(dir())
     // Oyun türünün tercih ettiği hazır hat (ör. 2D oyunda karakter → 2D sprite hattı), yoksa genel öneri
     return briefToAssets(b, p.assets, (a) => (a.dynamic ? undefined : genrePipeline(p.bible, a.kind)) ?? suggestPipeline(a))
@@ -972,7 +976,7 @@ function registerIpc(): void {
   // Sağlayıcılar ve MCP
   handle('llm:test', async (providerId: string) => {
     const p = allProviders().find((x) => x.id === providerId)
-    if (!p) throw new Error(L('Sağlayıcı bulunamadı', 'Provider not found'))
+    if (!p) throw new Error(L('Sağlayıcı bulunamadı', 'Provider not found', '找不到服务商'))
     if (p.kind === 'openai') return oaTest(p)
     if (p.kind === 'cli') return cliTest(p)
     if (p.builtin) return testClaude()
@@ -991,7 +995,7 @@ function registerIpc(): void {
     return list
   })
   handle('llm:selectCli', (engine: CliEngine) => {
-    if (engine !== 'claude' && engine !== 'codex') throw new Error(L('Bilinmeyen CLI', 'Unknown CLI'))
+    if (engine !== 'claude' && engine !== 'codex') throw new Error(L('Bilinmeyen CLI', 'Unknown CLI', '未知的 CLI'))
     selectCli(engine)
     return publicSettings()
   })
@@ -1007,7 +1011,7 @@ function registerIpc(): void {
   // Elle girilen anahtar: önce servise sorulur, sonra kaydedilir
   handle('keys:save', (name: KeyService, value: string) => saveKey(name, value))
   handle('llm:cliLogin', (engine: CliEngine) => {
-    if (engine !== 'claude' && engine !== 'codex') throw new Error(L('Bilinmeyen CLI', 'Unknown CLI'))
+    if (engine !== 'claude' && engine !== 'codex') throw new Error(L('Bilinmeyen CLI', 'Unknown CLI', '未知的 CLI'))
     cliLogin(engine)
   })
   // Üyelik (yalnızca bu bilgisayarda; web'den bağlananlar ana bilgisayarın hesabını görmez)
@@ -1038,7 +1042,11 @@ function registerIpc(): void {
   handle('remote:cancel', (id: string) => remoteCancel(String(id ?? '')))
   handle('remote:send', () => {
     throw new Error(
-      L('Masaüstünde üretimi doğrudan başlatın; masaüstüne iş göndermek web sürümünden yapılır', 'Start production directly on the desktop; sending work to a desktop is done from the web version')
+      L(
+        'Masaüstünde üretimi doğrudan başlatın; masaüstüne iş göndermek web sürümünden yapılır',
+        'Start production directly on the desktop; sending work to a desktop is done from the web version',
+        '请直接在桌面端开始生成；向桌面端发送任务需在网页版中操作'
+      )
     )
   })
   handle('cloud:state', () => cloudState())
@@ -1048,12 +1056,19 @@ function registerIpc(): void {
   // Masaüstünde yeni proje bir klasördür (Ayarlar → Genel ve proje); boş bulut projesi yalnız web sürümünde açılır
   handle('cloud:create', () => {
     throw new Error(
-      L('Masaüstünde yeni proje için Ayarlar → Genel ve proje’den boş bir klasör seçin', 'On the desktop, choose an empty folder in Settings → General and project to start a new project')
+      L(
+        'Masaüstünde yeni proje için Ayarlar → Genel ve proje’den boş bir klasör seçin',
+        'On the desktop, choose an empty folder in Settings → General and project to start a new project',
+        '要新建项目，请在桌面端打开“设置 → 常规与项目”，选择一个空文件夹。'
+      )
     )
   })
   // Bulut projesini boş bir klasöre indirir ve onu açar
   handle('cloud:download', async (id: string) => {
-    const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], title: L('Projenin indirileceği boş klasör', 'Empty folder for the project') })
+    const r = await dialog.showOpenDialog(win!, {
+      properties: ['openDirectory', 'createDirectory'],
+      title: L('Projenin indirileceği boş klasör', 'Empty folder for the project', '用于下载项目的空文件夹')
+    })
     if (r.canceled || !r.filePaths[0]) return null
     const p = await downloadCloudProject(String(id), r.filePaths[0])
     setSettings({ projectDir: r.filePaths[0] })
@@ -1113,7 +1128,7 @@ function registerIpc(): void {
   })
   // Pencereyi kapat, sunucu bildirim alanında çalışmaya devam etsin
   handle('web:headless', () => {
-    if (!webRunning()) throw new Error(L('Önce web sunucusunu açın', 'Turn on the web server first'))
+    if (!webRunning()) throw new Error(L('Önce web sunucusunu açın', 'Turn on the web server first', '请先启动 Web 服务器'))
     ensureTray()
     setTimeout(() => win?.close(), 100)
   })
@@ -1153,18 +1168,27 @@ let tray: Tray | null = null
 function trayMenu(): Menu {
   const urls = webRunning() ? webUrls() : []
   return Menu.buildFromTemplate([
-    { label: L('AssetForge’u aç', 'Open AssetForge'), click: () => showWindow() },
+    { label: L('AssetForge’u aç', 'Open AssetForge', '打开造物工坊'), click: () => showWindow() },
     { type: 'separator' },
-    { label: webRunning() ? `Web sunucusu açık · ${onlineClients().length} bağlı` : L('Web sunucusu kapalı', 'Web server is off'), enabled: false },
-    ...urls.map((u) => ({ label: `Kopyala: ${u}`, click: () => clipboard.writeText(u) })),
+    {
+      label: webRunning()
+        ? L(`Web sunucusu açık · ${onlineClients().length} bağlı`, `Web server is on · ${onlineClients().length} connected`, `Web 服务器已开启 · ${onlineClients().length} 个连接`)
+        : L('Web sunucusu kapalı', 'Web server is off', 'Web 服务器已关闭'),
+      enabled: false
+    },
+    ...urls.map((u) => ({ label: L(`Kopyala: ${u}`, `Copy: ${u}`, `复制：${u}`), click: () => clipboard.writeText(u) })),
     { type: 'separator' },
-    { label: L('Çık', 'Quit'), click: () => app.quit() }
+    { label: L('Çık', 'Quit', '退出'), click: () => app.quit() }
   ])
 }
 
 function updateTray(): void {
   tray?.setContextMenu(trayMenu())
-  tray?.setToolTip(webRunning() ? `AssetForge — web sunucusu açık (${webUrls()[0]})` : 'AssetForge')
+  tray?.setToolTip(
+    webRunning()
+      ? L(`AssetForge — web sunucusu açık (${webUrls()[0]})`, `AssetForge — web server is on (${webUrls()[0]})`, `造物工坊 — Web 服务器已开启（${webUrls()[0]}）`)
+      : L('AssetForge', 'AssetForge', '造物工坊')
+  )
 }
 
 /** Uygulama simgesi (PNG): kurulu uygulamada resources/icon.png (package.json extraResources), geliştirmede build/icon.png */

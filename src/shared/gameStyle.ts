@@ -24,21 +24,37 @@ export function refSlots(): RefSlot[] {
   return [
     {
       id: 'characters',
-      label: L('Karakterler ve yaratıklar', 'Characters and creatures'),
-      hint: L('Konsept, model ya da oyun içi ekran görüntüsü; mümkünse önden ve yandan', 'Concept, model or in-game screenshot; front and side if you can'),
+      label: L('Karakterler ve yaratıklar', 'Characters and creatures', '角色与生物'),
+      hint: L(
+        'Konsept, model ya da oyun içi ekran görüntüsü; mümkünse önden ve yandan',
+        'Concept, model or in-game screenshot; front and side if you can',
+        '概念图、模型或游戏内截图；尽量提供正面和侧面'
+      ),
       min: 2,
       recommended: 3
     },
     {
       id: 'environment',
-      label: L('Ortam ve sahne', 'Environment and scenes'),
-      hint: L('Oyun içi ekran görüntüsü, seviye, arka plan', 'In-game screenshot, level, background'),
+      label: L('Ortam ve sahne', 'Environment and scenes', '环境与场景'),
+      hint: L('Oyun içi ekran görüntüsü, seviye, arka plan', 'In-game screenshot, level, background', '游戏内截图、关卡、背景'),
       min: 1,
       recommended: 3
     },
-    { id: 'props', label: L('Eşya ve prop', 'Items and props'), hint: L('Silah, araç, toplanabilir eşya, yapı', 'Weapon, vehicle, pickup, building'), min: 1, recommended: 2 },
-    { id: 'ui', label: L('Arayüz', 'Interface'), hint: L('HUD, menü, ikonlar (varsa)', 'HUD, menus, icons (if you have them)'), min: 0, recommended: 1 },
-    { id: 'vfx', label: L('Efektler', 'Effects'), hint: L('Büyü, patlama, vuruş anı (varsa)', 'Spells, explosions, hit moments (if you have them)'), min: 0, recommended: 1 }
+    {
+      id: 'props',
+      label: L('Eşya ve prop', 'Items and props', '物品与道具'),
+      hint: L('Silah, araç, toplanabilir eşya, yapı', 'Weapon, vehicle, pickup, building', '武器、车辆、可拾取物品、建筑'),
+      min: 1,
+      recommended: 2
+    },
+    { id: 'ui', label: L('Arayüz', 'Interface', '界面'), hint: L('HUD, menü, ikonlar (varsa)', 'HUD, menus, icons (if you have them)', 'HUD、菜单、图标（如果有）'), min: 0, recommended: 1 },
+    {
+      id: 'vfx',
+      label: L('Efektler', 'Effects', '特效'),
+      hint: L('Büyü, patlama, vuruş anı (varsa)', 'Spells, explosions, hit moments (if you have them)', '法术、爆炸、命中瞬间（如果有）'),
+      min: 0,
+      recommended: 1
+    }
   ]
 }
 
@@ -102,7 +118,7 @@ export function genreProfiles(): GenreProfile[] {
   return [
     {
       id: 'pixel2d',
-      label: L('2D / piksel / platform', '2D / pixel / platformer'),
+      label: L('2D / piksel / platform', '2D / pixel / platformer', '2D / 像素 / 平台跳跃'),
       match: /pixel|piksel|\b2d\b|2 ?boyut|(?<!(?:cross|multi)[- ]?|çapraz |çok )platform(?!lu|lar|s\b)|metroidvania|side.?scroll|sprite/i,
       hint: /retro|8.?bit|16.?bit/i,
       weight: 10,
@@ -127,7 +143,7 @@ export function genreProfiles(): GenreProfile[] {
     },
     {
       id: 'racing',
-      label: L('Yarış / araç', 'Racing / driving'),
+      label: L('Yarış / araç', 'Racing / driving', '竞速 / 驾驶'),
       match: /yar[ıi]ş|racing|\brace\b|\bdrift|\brally|ralli|go.?kart|karting|\bdriving|sürüş/i,
       dimension: '3d',
       tris: T([30000, 50000], [10000, 20000], [10000, 25000], [60000, 120000], [500, 8000]),
@@ -140,7 +156,7 @@ export function genreProfiles(): GenreProfile[] {
     },
     {
       id: 'mobile',
-      label: L('Mobil / casual', 'Mobile / casual'),
+      label: L('Mobil / casual', 'Mobile / casual', '移动端 / 休闲'),
       match: /(?<!oto)mobil(?!ya)|\bmobile|\bcasual|idle (game|oyun)|clicker|tıklama oyunu|puzzle|bulmaca|match.?3|kart oyunu|card game/i,
       dimension: '3d',
       tris: T([3000, 10000], [1500, 5000], [2000, 8000], [3000, 12000], [200, 3000]),
@@ -153,7 +169,7 @@ export function genreProfiles(): GenreProfile[] {
     },
     {
       id: 'horror',
-      label: L('Korku / gerilim', 'Horror / thriller'),
+      label: L('Korku / gerilim', 'Horror / thriller', '恐怖 / 惊悚'),
       match: /korku|horror|gerilim|thriller|psikolojik|creepy|ürkütücü/i,
       dimension: '3d',
       tris: T([30000, 60000], [15000, 30000], [20000, 50000], [30000, 60000], [500, 10000]),
@@ -166,7 +182,7 @@ export function genreProfiles(): GenreProfile[] {
     },
     {
       id: 'shooter',
-      label: L('Nişancı (FPS / TPS)', 'Shooter (FPS / TPS)'),
+      label: L('Nişancı (FPS / TPS)', 'Shooter (FPS / TPS)', '射击（FPS / TPS）'),
       match: /\bfps\b|\btps\b|shooter|nişancı|(?<!\p{L})atış|first.?person|military|askeri|battle royale/iu,
       dimension: '3d',
       tris: T([30000, 50000], [15000, 30000], [15000, 35000], [40000, 80000], [1000, 30000]),
@@ -179,7 +195,7 @@ export function genreProfiles(): GenreProfile[] {
     },
     {
       id: 'openworld',
-      label: L('Açık dünya / hayatta kalma', 'Open world / survival'),
+      label: L('Açık dünya / hayatta kalma', 'Open world / survival', '开放世界 / 生存'),
       match: /açık dünya|open.?world|\bsurvival|hayatta kalma|crafting|\bcraft\b|minecraft|sandbox/i,
       hint: /keşif|exploration/i,
       dimension: '3d',
@@ -193,7 +209,7 @@ export function genreProfiles(): GenreProfile[] {
     },
     {
       id: 'topdown',
-      label: L('Top-down / izometrik / strateji', 'Top-down / isometric / strategy'),
+      label: L('Top-down / izometrik / strateji', 'Top-down / isometric / strategy', '俯视角 / 等距 / 策略'),
       match: /top.?down|izometrik|isometric|strateji|strategy|\brts\b|\bmoba\b|\barpg\b|diablo|tower defense|kule savunma|tactics|taktik/i,
       dimension: '3d',
       tris: T([10000, 25000], [5000, 15000], [5000, 20000], [8000, 25000], [300, 5000]),
@@ -206,7 +222,7 @@ export function genreProfiles(): GenreProfile[] {
     },
     {
       id: 'cozy',
-      label: L('Sevimli / yaşam simülasyonu', 'Cozy / life sim'),
+      label: L('Sevimli / yaşam simülasyonu', 'Cozy / life sim', '温馨 / 生活模拟'),
       match: /cozy|çiftlik|\bfarm|life.?sim|yaşam sim|hasat|harvest|kasaba|town.?build|wholesome|rahatlatıcı|relaxing/i,
       hint: /sevimli|\bcute|tatlı/i,
       dimension: '3d',
@@ -221,7 +237,7 @@ export function genreProfiles(): GenreProfile[] {
     },
     {
       id: 'action3p',
-      label: L('Üçüncü şahıs aksiyon / macera', 'Third-person action / adventure'),
+      label: L('Üçüncü şahıs aksiyon / macera', 'Third-person action / adventure', '第三人称动作 / 冒险'),
       match: /üçüncü şahıs|third.?person|3rd.?person|aksiyon|\baction|souls.?like|hack.?(and|&|n).?slash|dövüş|\bfight|brawler|beat.?em.?up/i,
       hint: /macera|adventure|\brpg|fantastik|fantasy/i,
       dimension: '3d',
@@ -235,7 +251,7 @@ export function genreProfiles(): GenreProfile[] {
     },
     {
       id: 'general',
-      label: L('Genel 3D', 'General 3D'),
+      label: L('Genel 3D', 'General 3D', '通用 3D'),
       match: /$^/,
       dimension: '3d',
       tris: T([25000, 50000], [15000, 30000], [15000, 30000], [30000, 80000], [1000, 15000]),
@@ -304,11 +320,11 @@ export const PLAYBOOKS: Playbook[] = [
     id: 'character',
     kinds: ['character', 'creature'],
     topics: () => [
-      L('Görünüş ve oranlar', 'Look and proportions'),
-      L('Yetenekler', 'Abilities'),
-      L('Nasıl koşar / hareket eder', 'How it runs / moves'),
-      L('Animasyon seti', 'Animation set'),
-      L('Efektler ve sesler', 'Effects and sounds')
+      L('Görünüş ve oranlar', 'Look and proportions', '外观与比例'),
+      L('Yetenekler', 'Abilities', '能力'),
+      L('Nasıl koşar / hareket eder', 'How it runs / moves', '如何奔跑 / 移动'),
+      L('Animasyon seti', 'Animation set', '动画集'),
+      L('Efektler ve sesler', 'Effects and sounds', '特效与声音')
     ],
     prompt:
       'CHARACTER / CREATURE: role in the game (hero, NPC, enemy, boss) → look inside the design language (silhouette, proportions, outfit, colours; offer 3 variations of the SAME style) → abilities/skills (offer genre-fitting options, multi-select) → how it moves (weight, speed, gait: e.g. heavy stomping, light agile run, floating) → animation set (start from the genre base set, add one clip per ability) → effects and sounds per ability and footsteps per surface. Each ability becomes a group of kit items: an animation clip (humanoid: "motion" prompt), a VFX item and an SFX item, all named after the ability.'
@@ -316,13 +332,19 @@ export const PLAYBOOKS: Playbook[] = [
   {
     id: 'vehicle',
     kinds: ['vehicle'],
-    topics: () => [L('Tip ve görünüş', 'Type and look'), L('Karmaşıklık seviyesi', 'Complexity tier'), L('Zeminler', 'Surfaces'), L('Motor sesi', 'Engine sound'), L('Hasar', 'Damage')],
+    topics: () => [
+      L('Tip ve görünüş', 'Type and look', '类型与外观'),
+      L('Karmaşıklık seviyesi', 'Complexity tier', '复杂度档位'),
+      L('Zeminler', 'Surfaces', '行驶表面'),
+      L('Motor sesi', 'Engine sound', '引擎声音'),
+      L('Hasar', 'Damage', '损坏')
+    ],
     prompt: 'VEHICLE: type and look → complexity tier → surfaces it drives on → engine character (dynamic engine item) → collision and damage. Follow the vehicle rules below.'
   },
   {
     id: 'prop',
     kinds: ['model', 'weapon'],
-    topics: () => [L('Ne işe yarar', 'What it is for'), L('Görünüş', 'Look'), L('Etkileşim', 'Interaction'), L('Sesler ve efektler', 'Sounds and effects')],
+    topics: () => [L('Ne işe yarar', 'What it is for', '用途'), L('Görünüş', 'Look', '外观'), L('Etkileşim', 'Interaction', '交互'), L('Sesler ve efektler', 'Sounds and effects', '声音与特效')],
     prompt:
       'PROP / WEAPON / BUILDING: what it is for → look and size → static, interactive (moving parts) or hero → use / impact / destruction sounds and effects. Weapons: fire or swing, reload, impact per material, muzzle flash or trail.'
   },
@@ -330,12 +352,12 @@ export const PLAYBOOKS: Playbook[] = [
     id: 'music',
     kinds: ['music'],
     topics: () => [
-      L('Nerede çalacak', 'Where it plays'),
-      L('Atmosfer', 'Atmosphere'),
-      L('Tempo ve enerji', 'Tempo and energy'),
-      L('Enstrümanlar', 'Instruments'),
-      L('Döngü / katman', 'Loop / layers'),
-      L('Örnek varyasyonlar', 'Sample variations')
+      L('Nerede çalacak', 'Where it plays', '播放场景'),
+      L('Atmosfer', 'Atmosphere', '氛围'),
+      L('Tempo ve enerji', 'Tempo and energy', '节奏与能量'),
+      L('Enstrümanlar', 'Instruments', '乐器'),
+      L('Döngü / katman', 'Loop / layers', '循环 / 分层'),
+      L('Örnek varyasyonlar', 'Sample variations', '示例变体')
     ],
     prompt:
       'MUSIC: where it plays (menu, exploration, combat, boss, cutscene, a specific animation) → atmosphere (offer 3 moods that fit the design language and the audio direction) → tempo/energy → instruments/palette → loop, stinger or adaptive layers → length. If the user attaches a LIBRARY animation or describes what happens on screen, derive tempo, intensity, hit points and length from it and say so. When they ask for "examples" or "samples", put 2-3 contrasting short variations in the kit (e.g. "Sample A: dark pulse 90 BPM", "Sample B: …") so they can pick one.'
@@ -343,40 +365,50 @@ export const PLAYBOOKS: Playbook[] = [
   {
     id: 'sfx',
     kinds: ['sfx'],
-    topics: () => [L('Hangi an', 'Which moment'), L('Malzeme ve ağırlık', 'Material and weight'), L('Varyasyon sayısı', 'Variation count'), L('Örnek sesler', 'Sample sounds')],
+    topics: () => [
+      L('Hangi an', 'Which moment', '触发时刻'),
+      L('Malzeme ve ağırlık', 'Material and weight', '材质与重量'),
+      L('Varyasyon sayısı', 'Variation count', '变体数量'),
+      L('Örnek sesler', 'Sample sounds', '示例声音')
+    ],
     prompt:
       'SOUND EFFECTS: the moment (action, impact, UI, ambience, voice) → source material and weight → feel (realistic, punchy, cartoony, retro) → how many variations (3-5 for repeated sounds like footsteps) → length. If an animation or clip is attached, list the sound events it needs (e.g. foot plant, swing, hit) and make one kit item per event. For "sample sounds" offer 2-3 contrasting versions.'
   },
   {
     id: 'vfx',
     kinds: ['vfx'],
-    topics: () => [L('Ne zaman çıkar', 'When it appears'), L('Şekil ve renk', 'Shape and colour'), L('Süre / döngü', 'Duration / loop'), L('Eşlik eden ses', 'Matching sound')],
+    topics: () => [
+      L('Ne zaman çıkar', 'When it appears', '出现时机'),
+      L('Şekil ve renk', 'Shape and colour', '形状与颜色'),
+      L('Süre / döngü', 'Duration / loop', '持续时间 / 循环'),
+      L('Eşlik eden ses', 'Matching sound', '配套声音')
+    ],
     prompt:
       'VISUAL EFFECT: trigger (hit, ability, ambience, pickup) → shape and motion (burst, trail, ring, smoke) → colours from the palette and the style (painterly, pixel, realistic) → one-shot or loop, duration → matching sound. One VFX kit item per effect; add the matching SFX item.'
   },
   {
     id: 'animation',
     kinds: ['animation'],
-    topics: () => [L('Hangi karakter', 'Which character'), L('Hareket tarzı', 'Movement style'), L('Klip listesi', 'Clip list'), L('Döngü', 'Loop')],
+    topics: () => [L('Hangi karakter', 'Which character', '哪个角色'), L('Hareket tarzı', 'Movement style', '动作风格'), L('Klip listesi', 'Clip list', '片段列表'), L('Döngü', 'Loop', '循环')],
     prompt:
       'ANIMATION: which character (ask the user to drop it from the LIBRARY if it exists) → movement style (weight, exaggeration, mood) → clip list starting from the genre base set → loop or one-shot per clip. Humanoid clips get English "motion" prompts.'
   },
   {
     id: 'texture',
     kinds: ['texture'],
-    topics: () => [L('Yüzey', 'Surface'), L('Stil', 'Style'), L('Ölçek ve aşınma', 'Scale and wear')],
+    topics: () => [L('Yüzey', 'Surface', '表面'), L('Stil', 'Style', '风格'), L('Ölçek ve aşınma', 'Scale and wear', '缩放与磨损')],
     prompt: 'TEXTURE / MATERIAL: surface type → style (hand-painted, stylized, realistic PBR, pixel) → scale, wear and variation → where it is used.'
   },
   {
     id: 'ui',
     kinds: ['ui', 'icon', 'image'],
-    topics: () => [L('Ekran / öğe', 'Screen / element'), L('Stil', 'Style'), L('Boyut', 'Size')],
+    topics: () => [L('Ekran / öğe', 'Screen / element', '界面 / 元素'), L('Stil', 'Style', '风格'), L('Boyut', 'Size', '尺寸')],
     prompt: 'UI / ICON / KEY ART: which screen or element → style matching the design language (frame shapes, colours, fonts in words) → size and states (normal, hover, pressed, disabled).'
   },
   {
     id: 'sprite',
     kinds: ['sprite', 'tileset'],
-    topics: () => [L('Boyut (px)', 'Size (px)'), L('Animasyon durumları', 'Animation states'), L('Palet', 'Palette'), L('Görünüş', 'View')],
+    topics: () => [L('Boyut (px)', 'Size (px)', '尺寸（px）'), L('Animasyon durumları', 'Animation states', '动画状态'), L('Palet', 'Palette', '调色板'), L('Görünüş', 'View', '视角')],
     prompt: 'SPRITE / TILESET: pixel size (16, 32, 64…) → view (side, top-down, isometric) → animation states and frame counts → palette size → for tilesets: which terrain and transitions.'
   }
 ]
@@ -476,16 +508,16 @@ export function emptyStyle(source: StyleProfile['source'] = 'scratch'): StylePro
 /** Sıfırdan kurulumda sunulan stil yönleri (İngilizce değer modele gider) */
 export function styleDirections(): { value: string; label: string }[] {
   return [
-    { value: 'stylized low poly, flat or gradient colours', label: L('Stilize low poly', 'Stylized low poly') },
-    { value: 'hand-painted textures, painterly, soft shapes', label: L('El boyaması', 'Hand-painted') },
-    { value: 'cartoon / toon shaded, bold outlines, exaggerated proportions', label: L('Çizgi film / toon', 'Cartoon / toon') },
-    { value: 'anime cel shading, clean line art', label: L('Anime / cel', 'Anime / cel') },
-    { value: 'semi-realistic, stylized silhouettes with PBR materials', label: L('Yarı gerçekçi', 'Semi-realistic') },
-    { value: 'grounded realistic PBR, photoreal materials', label: L('Gerçekçi PBR', 'Realistic PBR') },
-    { value: 'pixel art, limited palette, crisp pixels', label: L('Piksel art', 'Pixel art') },
-    { value: 'voxel, blocky cubes', label: L('Voksel', 'Voxel') },
-    { value: 'dark gritty, desaturated, worn', label: L('Karanlık / yıpranmış', 'Dark / gritty') },
-    { value: 'cute, round, pastel colours', label: L('Sevimli / pastel', 'Cute / pastel') }
+    { value: 'stylized low poly, flat or gradient colours', label: L('Stilize low poly', 'Stylized low poly', '风格化低多边形') },
+    { value: 'hand-painted textures, painterly, soft shapes', label: L('El boyaması', 'Hand-painted', '手绘') },
+    { value: 'cartoon / toon shaded, bold outlines, exaggerated proportions', label: L('Çizgi film / toon', 'Cartoon / toon', '卡通 / 卡通渲染') },
+    { value: 'anime cel shading, clean line art', label: L('Anime / cel', 'Anime / cel', '动漫 / 赛璐璐') },
+    { value: 'semi-realistic, stylized silhouettes with PBR materials', label: L('Yarı gerçekçi', 'Semi-realistic', '半写实') },
+    { value: 'grounded realistic PBR, photoreal materials', label: L('Gerçekçi PBR', 'Realistic PBR', '写实 PBR') },
+    { value: 'pixel art, limited palette, crisp pixels', label: L('Piksel art', 'Pixel art', '像素画') },
+    { value: 'voxel, blocky cubes', label: L('Voksel', 'Voxel', '体素') },
+    { value: 'dark gritty, desaturated, worn', label: L('Karanlık / yıpranmış', 'Dark / gritty', '暗黑 / 粗粝') },
+    { value: 'cute, round, pastel colours', label: L('Sevimli / pastel', 'Cute / pastel', '可爱 / 粉彩') }
   ]
 }
 
@@ -509,7 +541,7 @@ export function applyStyleToBible(
   if (avoid.length) out.forbidden = [...out.forbidden, ...avoid]
   const pal = (extra.palette ?? []).filter((p) => /^#[0-9a-f]{6}$/i.test(p.hex))
   if (pal.length && (how === 'all' || !out.palette.length)) {
-    out.palette = pal.map((p, i) => ({ code: `S${String(i + 1).padStart(2, '0')}`, group: L('Tasarım dili', 'Design language'), name: p.name, hex: p.hex.toUpperCase(), usage: p.usage }))
+    out.palette = pal.map((p, i) => ({ code: `S${String(i + 1).padStart(2, '0')}`, group: L('Tasarım dili', 'Design language', '设计语言'), name: p.name, hex: p.hex.toUpperCase(), usage: p.usage }))
   }
   return out
 }

@@ -10,7 +10,7 @@ import { defaultQuality } from '../../../shared/quality'
 import { AccountError, rpc } from '../../../shared/accountClient'
 import { CLOUD_LIMITS, jsonBytes, pickCloudSettings, sanitizeProject, type CloudSettings } from '../../../shared/cloudData'
 import { createApi } from '../../../shared/forgeApi'
-import { getLang, L, LANG_STORAGE_KEY, langFromSetting } from '../../../shared/i18n'
+import { getLang, isLang, L, LANG_STORAGE_KEY, langFromSetting, type Lang } from '../../../shared/i18n'
 import { merge3, same } from '../../../shared/merge'
 import { upgradeProject } from '../../../shared/projectFormat'
 import { cleanRunPayload, toRemoteDevice, toRemoteJob } from '../../../shared/remote'
@@ -70,10 +70,10 @@ function setCurrent(id: string | null): void {
   }
 }
 
-function savedLang(): 'tr' | 'en' | undefined {
+function savedLang(): Lang | undefined {
   try {
     const v = localStorage.getItem(LANG_STORAGE_KEY)
-    return v === 'tr' || v === 'en' ? v : undefined
+    return isLang(v) ? v : undefined
   } catch {
     return undefined
   }
@@ -196,9 +196,10 @@ const toProject = (data: Project, rev: number): Project => ({ ...upgradeProject(
 function friendly(e: unknown): Error {
   const m = e instanceof Error ? e.message : String(e)
   if (e instanceof AccountError && (e.code === 'PGRST202' || e.status === 404))
-    return new Error(L('Sunucuda bulut depolama kurulu değil (server/cloud.sql)', 'Cloud storage is not set up on the server (server/cloud.sql)'))
-  if (/too large/i.test(m)) return new Error(L('Proje bulut sınırından büyük (4 MB)', 'The project is larger than the cloud limit (4 MB)'))
-  if (/limit reached/i.test(m)) return new Error(L(`Bulutta en çok ${CLOUD_LIMITS.projects} proje tutulabilir`, `The cloud holds at most ${CLOUD_LIMITS.projects} projects`))
+    return new Error(L('Sunucuda bulut depolama kurulu değil (server/cloud.sql)', 'Cloud storage is not set up on the server (server/cloud.sql)', '服务器端尚未配置云存储（server/cloud.sql）'))
+  if (/too large/i.test(m)) return new Error(L('Proje bulut sınırından büyük (4 MB)', 'The project is larger than the cloud limit (4 MB)', '项目大小超过云端上限（4 MB）'))
+  if (/limit reached/i.test(m))
+    return new Error(L(`Bulutta en çok ${CLOUD_LIMITS.projects} proje tutulabilir`, `The cloud holds at most ${CLOUD_LIMITS.projects} projects`, `云端最多可保存 ${CLOUD_LIMITS.projects} 个项目`))
   return e instanceof Error ? e : new Error(m)
 }
 
@@ -209,7 +210,7 @@ async function list(): Promise<ListRow[]> {
 
 async function create(name: string): Promise<Project> {
   const a = await acct.cloudAuth()
-  const p = defaultProject(name.trim().slice(0, 120) || L('Yeni proje', 'New project'))
+  const p = defaultProject(name.trim().slice(0, 120) || L('Yeni proje', 'New project', '新建项目'))
   const { data } = sanitizeProject(p)
   const r = await rpc<SaveReply>(a.cfg, a.token, 'af_project_save', { p_id: null, p_name: data.name, p_data: data, p_base_rev: null, p_source: 'web' }).catch((e) => {
     throw friendly(e)
@@ -245,7 +246,7 @@ async function load(): Promise<Project> {
     }
     const rows = await list()
     if (rows.length) return await open(rows[0].id)
-    return await create(L('İlk projem', 'My first project'))
+    return await create(L('İlk projem', 'My first project', '我的第一个项目'))
   } catch (e) {
     throw friendly(e)
   }
@@ -254,7 +255,7 @@ async function load(): Promise<Project> {
 async function save(p: Project): Promise<{ rev: number; project?: Project }> {
   const run = async () => {
     const a = await acct.cloudAuth()
-    if (!currentId) throw new Error(L('Açık bulut projesi yok', 'No cloud project is open'))
+    if (!currentId) throw new Error(L('Açık bulut projesi yok', 'No cloud project is open', '没有打开的云端项目'))
     const id = currentId
     let mine = sanitizeProject(p).data
     if (jsonBytes(mine) > CLOUD_LIMITS.projectBytes) throw friendly(new Error('too large'))
@@ -278,7 +279,7 @@ async function save(p: Project): Promise<{ rev: number; project?: Project }> {
       mine = out
       baseRev = g.rev
     }
-    throw new Error(L('Bulut kopyası sürekli değişiyor; birazdan yeniden deneyin', 'The cloud copy keeps changing; try again in a moment'))
+    throw new Error(L('Bulut kopyası sürekli değişiyor; birazdan yeniden deneyin', 'The cloud copy keeps changing; try again in a moment', '云端副本持续变化，请稍后重试'))
   }
   const job = saving.then(run, run)
   saving = job.catch(() => undefined)
@@ -360,7 +361,11 @@ function writeLocal(s: LocalStore): void {
     else localStorage.removeItem(LOCAL)
   } catch {
     throw new Error(
-      L('Tarayıcının depolama alanı doldu. Ücretsiz bir hesap açın: projeleriniz buluta taşınır.', 'The browser’s storage is full. Open a free account to move your projects to the cloud.')
+      L(
+        'Tarayıcının depolama alanı doldu. Ücretsiz bir hesap açın: projeleriniz buluta taşınır.',
+        'The browser’s storage is full. Open a free account to move your projects to the cloud.',
+        '浏览器存储空间已满。注册免费账号即可将项目移到云端。'
+      )
     )
   }
 }
@@ -377,11 +382,12 @@ function localCreate(name: string, first = false): Project {
     throw new Error(
       L(
         `Hesapsız denerken bu tarayıcıda ${WEB_GUEST_PROJECTS} proje tutulur. Ücretsiz kayıt ol: sınırsız proje, mevcut projen de buluta taşınır.`,
-        `Without an account this browser keeps ${WEB_GUEST_PROJECTS} project. Sign up free for unlimited projects; your current project moves to the cloud too.`
+        `Without an account this browser keeps ${WEB_GUEST_PROJECTS} project. Sign up free for unlimited projects; your current project moves to the cloud too.`,
+        `不使用账号时，此浏览器最多保留 ${WEB_GUEST_PROJECTS} 个项目。免费注册后项目数量不限，当前项目也会移到云端。`
       )
     )
   }
-  const p = defaultProject(name.trim().slice(0, 120) || L('Yeni proje', 'New project'))
+  const p = defaultProject(name.trim().slice(0, 120) || L('Yeni proje', 'New project', '新建项目'))
   const id = localId()
   s.projects[id] = { name: p.name, data: p, rev: 1, updated: new Date().toISOString() }
   s.current = id
@@ -391,7 +397,7 @@ function localCreate(name: string, first = false): Project {
 function localOpen(id: string): Project {
   const s = readLocal()
   const p = s.projects[id]
-  if (!p) throw new Error(L('Proje bu tarayıcıda bulunamadı', 'The project was not found in this browser'))
+  if (!p) throw new Error(L('Proje bu tarayıcıda bulunamadı', 'The project was not found in this browser', '此浏览器中找不到该项目'))
   s.current = id
   writeLocal(s)
   return toProject(p.data, p.rev)
@@ -399,12 +405,12 @@ function localOpen(id: string): Project {
 function localLoad(): Project {
   const s = readLocal()
   const id = s.current && s.projects[s.current] ? s.current : Object.keys(s.projects)[0]
-  return id ? localOpen(id) : localCreate(L('İlk projem', 'My first project'), true)
+  return id ? localOpen(id) : localCreate(L('İlk projem', 'My first project', '我的第一个项目'), true)
 }
 function localSave(p: Project): { rev: number } {
   const s = readLocal()
   const id = s.current && s.projects[s.current] ? s.current : null
-  if (!id) throw new Error(L('Açık proje yok', 'No project is open'))
+  if (!id) throw new Error(L('Açık proje yok', 'No project is open', '没有打开的项目'))
   const data = stripRev(p)
   if (jsonBytes(data) > CLOUD_LIMITS.projectBytes) throw friendly(new Error('too large'))
   const rev = s.projects[id].rev + 1
@@ -471,15 +477,30 @@ async function migrateLocal(): Promise<void> {
 
 function remoteError(e: unknown): Error {
   if (e instanceof AccountError && (e.code === 'PGRST202' || e.status === 404))
-    return new Error(L('Sunucuda masaüstüne iş gönderme kurulu değil (server/remote.sql)', 'Sending work to a desktop is not set up on the server (server/remote.sql)'))
+    return new Error(
+      L(
+        'Sunucuda masaüstüne iş gönderme kurulu değil (server/remote.sql)',
+        'Sending work to a desktop is not set up on the server (server/remote.sql)',
+        '服务器端尚未配置向桌面端发送任务（server/remote.sql）'
+      )
+    )
   const m = e instanceof Error ? e.message : String(e)
-  if (/too many queued/i.test(m)) return new Error(L('Sırada en çok 20 iş bekleyebilir; masaüstünün almasını bekleyin', 'At most 20 jobs can wait in the queue; let the desktop pick them up first'))
-  if (/project not found/i.test(m)) return new Error(L('Proje bulutta bulunamadı; sayfayı yenileyin', 'The project was not found in the cloud; reload the page'))
+  if (/too many queued/i.test(m))
+    return new Error(
+      L('Sırada en çok 20 iş bekleyebilir; masaüstünün almasını bekleyin', 'At most 20 jobs can wait in the queue; let the desktop pick them up first', '队列中最多可等待 20 个任务；请等待桌面端接收')
+    )
+  if (/project not found/i.test(m)) return new Error(L('Proje bulutta bulunamadı; sayfayı yenileyin', 'The project was not found in the cloud; reload the page', '云端未找到该项目；请刷新页面'))
   return friendly(e)
 }
 
 const needAccount = () =>
-  new Error(L('Masaüstünde üretmek için ücretsiz bir hesap açın ve masaüstünde aynı hesapla giriş yapın', 'To produce on your desktop, open a free account and sign in with it on the desktop'))
+  new Error(
+    L(
+      'Masaüstünde üretmek için ücretsiz bir hesap açın ve masaüstünde aynı hesapla giriş yapın',
+      'To produce on your desktop, open a free account and sign in with it on the desktop',
+      '要在桌面端生成，请注册免费账号并在桌面端用它登录'
+    )
+  )
 
 async function remoteDevices(): Promise<RemoteDevice[]> {
   if (isGuest()) return []
@@ -502,8 +523,8 @@ async function remoteJobs(): Promise<RemoteJob[]> {
 async function remoteSend(input: unknown): Promise<RemoteJob> {
   if (isGuest()) throw needAccount()
   const run = cleanRunPayload(input)
-  if (!run) throw new Error(L('Üretilecek asset seçin', 'Choose the assets to produce'))
-  if (!currentId) throw new Error(L('Açık bulut projesi yok', 'No cloud project is open'))
+  if (!run) throw new Error(L('Üretilecek asset seçin', 'Choose the assets to produce', '请选择要生成的资产'))
+  if (!currentId) throw new Error(L('Açık bulut projesi yok', 'No cloud project is open', '没有打开的云端项目'))
   // Masaüstü projenin son halini almalı: bekleyen kayıt önce biter
   await lastSave
   await saving

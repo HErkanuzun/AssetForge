@@ -174,7 +174,7 @@ export function appendSkillRun(projectDir: string, rec: SkillRunRecord): void {
 /** Kaydın kullanıcıya kısa açıklaması */
 export function describeRun(r: SkillRun): string {
   const v = r.record.validation
-  if (r.record.decision !== 'allowed') return L(`Beceri çalıştırılmadı: ${r.record.reason}`, `The skill did not run: ${r.record.reason}`)
-  if (!v.ok) return L(`Beceri çıktısı doğrulanamadı: ${v.errors.join('; ')}`, `The skill's output did not pass validation: ${v.errors.join('; ')}`)
-  return L('Beceri çıktısı doğrulandı', 'The skill output passed validation') + (v.warnings.length ? ` (${v.warnings.join('; ')})` : '')
+  if (r.record.decision !== 'allowed') return L(`Beceri çalıştırılmadı: ${r.record.reason}`, `The skill did not run: ${r.record.reason}`, `技能未运行：${r.record.reason}`)
+  if (!v.ok) return L(`Beceri çıktısı doğrulanamadı: ${v.errors.join('; ')}`, `The skill's output did not pass validation: ${v.errors.join('; ')}`, `技能输出未通过验证：${v.errors.join('; ')}`)
+  return L('Beceri çıktısı doğrulandı', 'The skill output passed validation', '技能输出已通过验证') + (v.warnings.length ? ` (${v.warnings.join('; ')})` : '')
 }

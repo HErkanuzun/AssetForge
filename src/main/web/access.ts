@@ -81,8 +81,8 @@ function checkPassword(u: StoredUser, pw: string): boolean {
 
 function validate(name: string, pw: string): { name: string } {
   const n = name.trim().replace(/\s+/g, ' ')
-  if (n.length < 2 || n.length > 40) throw new Error(L('Ad 2–40 karakter olmalı', 'The name must be 2–40 characters'))
-  if (pw.length < 8) throw new Error(L('Parola en az 8 karakter olmalı', 'The password must be at least 8 characters'))
+  if (n.length < 2 || n.length > 40) throw new Error(L('Ad 2–40 karakter olmalı', 'The name must be 2–40 characters', '名称必须为 2–40 个字符'))
+  if (pw.length < 8) throw new Error(L('Parola en az 8 karakter olmalı', 'The password must be at least 8 characters', '密码至少需要 8 个字符'))
   return { name: n }
 }
 
@@ -100,7 +100,8 @@ export function setOwner(name: string, pw: string): WebUserPublic {
   const v = validate(name, pw)
   const d = data()
   let u = d.users.find((x) => x.role === 'owner')
-  if (d.users.some((x) => x !== u && x.name.toLowerCase() === v.name.toLowerCase())) throw new Error(L('Bu ad başka bir hesapta kullanılıyor', 'This name is used by another account'))
+  if (d.users.some((x) => x !== u && x.name.toLowerCase() === v.name.toLowerCase()))
+    throw new Error(L('Bu ad başka bir hesapta kullanılıyor', 'This name is used by another account', '此名称已被其他账号使用'))
   const salt = crypto.randomBytes(16).toString('hex')
   if (u) {
     u.name = v.name
@@ -117,7 +118,7 @@ export function setOwner(name: string, pw: string): WebUserPublic {
 }
 
 export function createInvite(role: WebRole, hours = 72, maxUses = 1): StoredInvite {
-  if (role === 'owner') throw new Error(L('Sahip daveti oluşturulamaz', 'Owner invites cannot be created'))
+  if (role === 'owner') throw new Error(L('Sahip daveti oluşturulamaz', 'Owner invites cannot be created', '无法创建所有者邀请'))
   const t = token()
   const inv: StoredInvite = { id: sha(t), token: t, role, createdAt: Date.now(), expiresAt: Date.now() + Math.max(1, hours) * 3600_000, uses: 0, maxUses: Math.max(1, Math.round(maxUses)) }
   data().invites.push(inv)
@@ -147,9 +148,9 @@ export function inviteInfo(t: string): { role: WebRole } | null {
 export function join(t: string, name: string, pw: string): WebUserPublic {
   const d = data()
   const inv = d.invites.find((x) => x.id === sha(t))
-  if (!inv || inv.expiresAt < Date.now() || inv.uses >= inv.maxUses) throw new Error(L('Davet geçersiz ya da süresi dolmuş', 'The invite is invalid or expired'))
+  if (!inv || inv.expiresAt < Date.now() || inv.uses >= inv.maxUses) throw new Error(L('Davet geçersiz ya da süresi dolmuş', 'The invite is invalid or expired', '邀请无效或已过期'))
   const v = validate(name, pw)
-  if (d.users.some((x) => x.name.toLowerCase() === v.name.toLowerCase())) throw new Error(L('Bu ad kullanılıyor; başka bir ad seçin', 'This name is taken; choose another'))
+  if (d.users.some((x) => x.name.toLowerCase() === v.name.toLowerCase())) throw new Error(L('Bu ad kullanılıyor; başka bir ad seçin', 'This name is taken; choose another', '此名称已被占用，请换一个'))
   const salt = crypto.randomBytes(16).toString('hex')
   const u: StoredUser = { id: `usr_${token().slice(0, 10)}`, name: v.name, role: inv.role, createdAt: Date.now(), salt, hash: hashPassword(pw, salt) }
   inv.uses++
@@ -172,7 +173,7 @@ export function removeUser(id: string): void {
   const d = data()
   const u = d.users.find((x) => x.id === id)
   if (!u) return
-  if (u.role === 'owner') throw new Error(L('Sahip hesabı silinemez', 'The owner account cannot be deleted'))
+  if (u.role === 'owner') throw new Error(L('Sahip hesabı silinemez', 'The owner account cannot be deleted', '无法删除所有者账号'))
   d.users = d.users.filter((x) => x.id !== id)
   d.sessions = d.sessions.filter((s) => s.userId !== id)
   save()
@@ -180,8 +181,8 @@ export function removeUser(id: string): void {
 
 export function setRole(id: string, role: WebRole): void {
   const u = data().users.find((x) => x.id === id)
-  if (!u) throw new Error(L('Kullanıcı bulunamadı', 'User not found'))
-  if (u.role === 'owner' || role === 'owner') throw new Error(L('Sahip rolü değiştirilemez', 'The owner role cannot be changed'))
+  if (!u) throw new Error(L('Kullanıcı bulunamadı', 'User not found', '找不到用户'))
+  if (u.role === 'owner' || role === 'owner') throw new Error(L('Sahip rolü değiştirilemez', 'The owner role cannot be changed', '无法更改所有者角色'))
   u.role = role
   save()
 }

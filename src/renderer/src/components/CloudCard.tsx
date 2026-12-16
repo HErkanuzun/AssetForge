@@ -25,20 +25,23 @@ function statusLine(s: CloudState | null): { text: string; tone: 'ok' | 'busy' |
   if (!s) return { text: '…', tone: 'dim' }
   switch (s.status) {
     case 'off':
-      return { text: L('Kapalı: projeler yalnız bu bilgisayarda', 'Off: projects stay on this computer only'), tone: 'dim' }
+      return { text: L('Kapalı: projeler yalnız bu bilgisayarda', 'Off: projects stay on this computer only', '关闭：项目只保存在这台电脑上'), tone: 'dim' }
     case 'signedOut':
-      return { text: L('Giriş bekleniyor', 'Waiting for sign-in'), tone: 'dim' }
+      return { text: L('Giriş bekleniyor', 'Waiting for sign-in', '等待登录'), tone: 'dim' }
     case 'syncing':
-      return { text: L('Eşitleniyor…', 'Syncing…'), tone: 'busy' }
+      return { text: L('Eşitleniyor…', 'Syncing…', '同步中…'), tone: 'busy' }
     case 'offline':
-      return { text: L('Çevrimdışı: bağlantı gelince gönderilecek', 'Offline: will upload when back online'), tone: 'warn' }
+      return { text: L('Çevrimdışı: bağlantı gelince gönderilecek', 'Offline: will upload when back online', '离线：恢复联网后会自动上传'), tone: 'warn' }
     case 'missing':
     case 'error':
-      return { text: s.error ?? L('Eşitlenemedi', 'Could not sync'), tone: 'warn' }
+      return { text: s.error ?? L('Eşitlenemedi', 'Could not sync', '无法同步'), tone: 'warn' }
     default:
       return s.lastSync
-        ? { text: L(`Eşitlendi · ${ago(new Date(s.lastSync).toISOString())}`, `Synced · ${ago(new Date(s.lastSync).toISOString())}`), tone: 'ok' }
-        : { text: L('Hazır', 'Ready'), tone: 'ok' }
+        ? {
+            text: L(`Eşitlendi · ${ago(new Date(s.lastSync).toISOString())}`, `Synced · ${ago(new Date(s.lastSync).toISOString())}`, `已同步 · ${ago(new Date(s.lastSync).toISOString())}`),
+            tone: 'ok'
+          }
+        : { text: L('Hazır', 'Ready', '就绪'), tone: 'ok' }
   }
 }
 
@@ -84,17 +87,18 @@ export function CloudProjectList({ offline = false, onOpened, refreshKey = 0 }: 
   return (
     <div className="cloud-list">
       <div className="cloud-list-head">
-        <b>{local ? L('Bu tarayıcıdaki projeler', 'Projects in this browser') : L('Buluttaki projeler', 'Projects in the cloud')}</b>
+        <b>{local ? L('Bu tarayıcıdaki projeler', 'Projects in this browser', '此浏览器中的项目') : L('Buluttaki projeler', 'Projects in the cloud', '云端项目')}</b>
         {list && <span className="count">{list.length}</span>}
       </div>
       {local && (
         <p className="dim small">
           {L(
             'Hesapsızken projeler yalnızca bu tarayıcıda durur. Ücretsiz hesap açınca buluta taşınır, her cihazdan açılır ve masaüstünde üretilebilir. ',
-            'Without an account, projects live only in this browser. Open a free account to move them to the cloud, open them from any device and produce them on your desktop. '
+            'Without an account, projects live only in this browser. Open a free account to move them to the cloud, open them from any device and produce them on your desktop. ',
+            '没有账号时，项目只保存在此浏览器中。注册免费账号后，项目会移到云端，可从任意设备打开，并在桌面端生成。 '
           )}
           <button type="button" className="link" onClick={() => account?.openSignIn('signUp')}>
-            {L('Ücretsiz hesap aç', 'Open a free account')}
+            {L('Ücretsiz hesap aç', 'Open a free account', '注册免费账号')}
           </button>
         </p>
       )}
@@ -104,11 +108,12 @@ export function CloudProjectList({ offline = false, onOpened, refreshKey = 0 }: 
           <span className="small">
             {L(
               `Hesapsız denerken ${WEB_GUEST_PROJECTS} proje. Yeni proje için ücretsiz kayıt ol: sınırsız proje, bu proje de buluta taşınır.`,
-              `${WEB_GUEST_PROJECTS} project while trying without an account. Sign up free to start more: unlimited projects, and this one moves to the cloud too.`
+              `${WEB_GUEST_PROJECTS} project while trying without an account. Sign up free to start more: unlimited projects, and this one moves to the cloud too.`,
+              `未登录试用时最多可创建 ${WEB_GUEST_PROJECTS} 个项目。免费注册即可创建更多：项目数量不限，当前项目也会移到云端。`
             )}
           </span>
           <button type="button" className="btn primary small" onClick={() => account?.openSignIn('signUp')}>
-            {L('Ücretsiz kayıt ol', 'Sign up free')}
+            {L('Ücretsiz kayıt ol', 'Sign up free', '免费注册')}
           </button>
         </div>
       ) : (
@@ -123,27 +128,27 @@ export function CloudProjectList({ offline = false, onOpened, refreshKey = 0 }: 
                   setNewName('')
                   return p
                 },
-                (n) => L(`“${n}” oluşturuldu`, `“${n}” was created`)
+                (n) => L(`“${n}” oluşturuldu`, `“${n}” was created`, `“${n}”已创建`)
               )
             }}
           >
-            <input className="input" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={L('Yeni proje adı', 'New project name')} maxLength={120} />
+            <input className="input" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={L('Yeni proje adı', 'New project name', '新项目名称')} maxLength={120} />
             <button className="btn small" type="submit" disabled={offline}>
-              <Icon name="plus" size={15} /> {L('Yeni proje', 'New project')}
+              <Icon name="plus" size={15} /> {L('Yeni proje', 'New project', '新建项目')}
             </button>
           </form>
         )
       )}
       {list === null ? (
-        <p className="dim small">{L('Yükleniyor…', 'Loading…')}</p>
+        <p className="dim small">{L('Yükleniyor…', 'Loading…', '正在加载…')}</p>
       ) : list.length === 0 ? (
         <Empty
           icon={<Icon name="cloud" size={26} />}
-          title={L('Henüz bulutta proje yok', 'No projects in the cloud yet')}
+          title={L('Henüz bulutta proje yok', 'No projects in the cloud yet', '云端还没有项目')}
           text={
             cloud
-              ? L('Yukarıdan bir ad yazıp yeni proje açın.', 'Type a name above to start a new project.')
-              : L('Açık proje bir sonraki kayıtta otomatik gönderilir.', 'The open project is uploaded automatically on the next save.')
+              ? L('Yukarıdan bir ad yazıp yeni proje açın.', 'Type a name above to start a new project.', '在上方输入名称即可新建项目。')
+              : L('Açık proje bir sonraki kayıtta otomatik gönderilir.', 'The open project is uploaded automatically on the next save.', '当前打开的项目会在下次保存时自动上传。')
           }
         />
       ) : (
@@ -157,57 +162,63 @@ export function CloudProjectList({ offline = false, onOpened, refreshKey = 0 }: 
                   <Icon name={p.source === 'web' ? 'globe' : 'folder'} size={18} />
                 </span>
                 <span className="cr-main">
-                  <b>{p.name || L('Adsız proje', 'Untitled project')}</b>
+                  <b>{p.name || L('Adsız proje', 'Untitled project', '未命名项目')}</b>
                   <span className="dim small">
-                    {ago(p.updatedAt)} · {size(p.bytes)} · {p.source === 'web' ? L('son: web', 'last: web') : L('son: masaüstü', 'last: desktop')}
+                    {ago(p.updatedAt)} · {size(p.bytes)} · {p.source === 'web' ? L('son: web', 'last: web', '最近：网页版') : L('son: masaüstü', 'last: desktop', '最近：桌面端')}
                   </span>
                 </span>
                 {isHere ? (
-                  <span className="chip ok">{L('Açık proje', 'Open project')}</span>
+                  <span className="chip ok">{L('Açık proje', 'Open project', '已打开')}</span>
                 ) : p.localDir && !cloud ? (
                   <Tip text={p.localDir}>
-                    <span className="chip soft">{L('Bu bilgisayarda', 'On this computer')}</span>
+                    <span className="chip soft">{L('Bu bilgisayarda', 'On this computer', '在这台电脑上')}</span>
                   </Tip>
                 ) : (
                   <AsyncButton
                     className="ghost small"
                     disabled={offline}
-                    title={cloud ? L('Bu projeye geç', 'Switch to this project') : L('Boş bir klasöre indirip açar', 'Downloads into an empty folder and opens it')}
+                    title={
+                      cloud
+                        ? L('Bu projeye geç', 'Switch to this project', '切换到此项目')
+                        : L('Boş bir klasöre indirip açar', 'Downloads into an empty folder and opens it', '下载到一个空文件夹并打开')
+                    }
                     onClick={() =>
                       switchTo(
                         () => window.forge.cloud.download(p.id),
-                        (n) => (cloud ? L(`“${n}” açıldı`, `“${n}” is open`) : L(`“${n}” indirildi ve açıldı`, `“${n}” was downloaded and opened`))
+                        (n) => (cloud ? L(`“${n}” açıldı`, `“${n}” is open`, `“${n}”已打开`) : L(`“${n}” indirildi ve açıldı`, `“${n}” was downloaded and opened`, `“${n}”已下载并打开`))
                       )
                     }
                   >
-                    <Icon name={cloud ? 'folder' : 'download'} size={15} /> {cloud ? L('Aç', 'Open') : L('İndir', 'Download')}
+                    <Icon name={cloud ? 'folder' : 'download'} size={15} /> {cloud ? L('Aç', 'Open', '打开') : L('İndir', 'Download', '下载')}
                   </AsyncButton>
                 )}
                 <button
                   className="btn ghost small danger icon-only"
                   disabled={offline}
-                  aria-label={L('Buluttan sil', 'Delete from the cloud')}
-                  title={L('Buluttan sil', 'Delete from the cloud')}
+                  aria-label={L('Buluttan sil', 'Delete from the cloud', '从云端删除')}
+                  title={L('Buluttan sil', 'Delete from the cloud', '从云端删除')}
                   onClick={async () => {
-                    const name = p.name || L('Adsız proje', 'Untitled project')
+                    const name = p.name || L('Adsız proje', 'Untitled project', '未命名项目')
                     const ok = await confirmDialog({
-                      title: L(`“${name}” buluttan silinsin mi?`, `Delete “${name}” from the cloud?`),
+                      title: L(`“${name}” buluttan silinsin mi?`, `Delete “${name}” from the cloud?`, `要从云端删除“${name}”吗？`),
                       message: cloud
                         ? L(
                             'Proje kalıcı olarak silinir ve geri alınamaz. Masaüstünde indirilmiş bir kopyası varsa o klasör kalır.',
-                            'The project is deleted for good and cannot be restored. A copy downloaded to a desktop stays in its folder.'
+                            'The project is deleted for good and cannot be restored. A copy downloaded to a desktop stays in its folder.',
+                            '项目会永久删除，无法恢复。已下载到桌面端的副本仍会保留在其文件夹中。'
                           )
                         : L(
                             'Yalnız bulut kopyası silinir; bu bilgisayardaki proje klasörü olduğu gibi kalır. Yedek açıksa açık proje bir sonraki kayıtta yeniden gönderilir.',
-                            'Only the cloud copy is deleted; the project folder on this computer stays as it is. If backup is on, the open project is uploaded again on the next save.'
+                            'Only the cloud copy is deleted; the project folder on this computer stays as it is. If backup is on, the open project is uploaded again on the next save.',
+                            '只会删除云端副本，这台电脑上的项目文件夹保持原样。如果已开启备份，当前打开的项目会在下次保存时重新上传。'
                           ),
-                      ok: L('Buluttan sil', 'Delete from cloud'),
+                      ok: L('Buluttan sil', 'Delete from cloud', '从云端删除'),
                       danger: true
                     })
                     if (!ok) return
                     try {
                       await window.forge.cloud.remove(p.id)
-                      toast(L('Bulut kopyası silindi', 'Cloud copy deleted'), 'ok')
+                      toast(L('Bulut kopyası silindi', 'Cloud copy deleted', '云端副本已删除'), 'ok')
                       if (cloud && isHere) await reload()
                       void refresh()
                     } catch (e) {
@@ -234,8 +245,8 @@ export function CloudProjectsModal({ open, onClose }: { open: boolean; onClose: 
       onClose={onClose}
       size="md"
       icon={<Icon name="cloud" size={18} />}
-      title={L('Projelerim', 'My projects')}
-      sub={L('Bulutta, hesabınızda saklanır', 'Stored in the cloud, in your account')}
+      title={L('Projelerim', 'My projects', '我的项目')}
+      sub={L('Bulutta, hesabınızda saklanır', 'Stored in the cloud, in your account', '保存在云端你的账号下')}
     >
       {open && <CloudProjectList onOpened={onClose} />}
     </Modal>
@@ -259,16 +270,18 @@ export default function CloudCard({ offline }: { offline: boolean }) {
   return (
     <section className="card cloud-card">
       <CardHead
-        title={cloud ? L('Projelerim', 'My projects') : L('Bulut yedeği', 'Cloud backup')}
+        title={cloud ? L('Projelerim', 'My projects', '我的项目') : L('Bulut yedeği', 'Cloud backup', '云备份')}
         info={
           cloud
             ? L(
                 'Projeleriniz hesabınızda saklanır. Masaüstü uygulamasında aynı hesapla giriş yapıp Ayarlar → Hesabım’dan indirebilir, üretimi orada başlatabilirsiniz; iki yerde değişiklik yapılırsa birleştirilir.',
-                'Your projects are stored in your account. Sign in with the same account in the desktop app to download them from Settings → My account and start production there; changes made in two places are merged.'
+                'Your projects are stored in your account. Sign in with the same account in the desktop app to download them from Settings → My account and start production there; changes made in two places are merged.',
+                '项目保存在你的账号中。在桌面端用同一账号登录，即可从“设置 → 我的账号”下载项目并在那里开始生成；两处所做的更改会合并。'
               )
             : L(
                 'Proje dosyası (Proje Kitabı, asset listesi, hatlar, tasarım, evren, oyun verisi) ve tercihler (dil, model, ticari mod…) hesabınıza kaydedilir. Başka bir bilgisayarda aynı hesapla giriş yapınca projeyi indirebilirsiniz; iki yerde değişiklik yapılırsa birleştirilir. API anahtarları, token’lar, klasör yolları ve model / görsel / ses dosyaları gönderilmez.',
-                'The project file (Project Bible, asset list, pipelines, design, world, game data) and preferences (language, model, commercial mode…) are saved to your account. Sign in on another computer to download the project; changes made in two places are merged. API keys, tokens, folder paths and model / image / sound files are never sent.'
+                'The project file (Project Bible, asset list, pipelines, design, world, game data) and preferences (language, model, commercial mode…) are saved to your account. Sign in on another computer to download the project; changes made in two places are merged. API keys, tokens, folder paths and model / image / sound files are never sent.',
+                '项目文件（项目设定集、资产列表、管线、设计、世界、游戏数据）和偏好设置（语言、模型、商业模式…）会保存到你的账号中。在另一台电脑上用同一账号登录即可下载项目；两处所做的更改会合并。API 密钥、令牌、文件夹路径以及模型、图像和声音文件绝不会发送。'
               )
         }
         sub={<span className={`cloud-status ${line.tone}`}>{line.text}</span>}
@@ -281,11 +294,12 @@ export default function CloudCard({ offline }: { offline: boolean }) {
             const s = await window.forge.cloud.sync()
             setState(s)
             setTick((t) => t + 1)
-            if (s.status === 'idle') toast(s.merged ? L('Eşitlendi: buluttaki değişiklikler eklendi', 'Synced: changes from the cloud were added') : L('Eşitlendi', 'Synced'), 'ok')
+            if (s.status === 'idle')
+              toast(s.merged ? L('Eşitlendi: buluttaki değişiklikler eklendi', 'Synced: changes from the cloud were added', '已同步：已并入云端的更改') : L('Eşitlendi', 'Synced', '已同步'), 'ok')
             else if (s.error) toast(s.error, 'error')
           }}
         >
-          <Icon name="refresh" size={15} /> {L('Şimdi eşitle', 'Sync now')}
+          <Icon name="refresh" size={15} /> {L('Şimdi eşitle', 'Sync now', '立即同步')}
         </AsyncButton>
       </CardHead>
 
@@ -293,17 +307,18 @@ export default function CloudCard({ offline }: { offline: boolean }) {
         <div className="cloud-toggle">
           <Toggle
             value={on}
-            label={L('Projelerimi ve tercihlerimi hesabıma yedekle', 'Back up my projects and preferences to my account')}
+            label={L('Projelerimi ve tercihlerimi hesabıma yedekle', 'Back up my projects and preferences to my account', '将项目和偏好设置备份到账号')}
             onChange={async (v) => setSettings(await window.forge.settings.set({ cloudSync: v }))}
           />
           {!!state?.dropped && on && (
             <Tip
               text={L(
                 'Bu alanlar gizli bilgi (anahtar, token) ya da gömülü dosya içeriyordu; bu bilgisayarda duruyorlar ama buluta gönderilmediler.',
-                'These fields held secrets (keys, tokens) or embedded files; they stay on this computer but were not uploaded.'
+                'These fields held secrets (keys, tokens) or embedded files; they stay on this computer but were not uploaded.',
+                '这些字段包含机密信息（密钥、令牌）或内嵌文件；它们会保留在这台电脑上，但不会上传到云端。'
               )}
             >
-              <span className="chip soft">{L(`${state.dropped} gizli alan ayıklandı`, `${state.dropped} private field(s) left out`)}</span>
+              <span className="chip soft">{L(`${state.dropped} gizli alan ayıklandı`, `${state.dropped} private field(s) left out`, `${state.dropped} 个私密字段未同步`)}</span>
             </Tip>
           )}
         </div>
@@ -314,8 +329,8 @@ export default function CloudCard({ offline }: { offline: boolean }) {
       ) : (
         <Empty
           icon={<Icon name="cloud" size={26} />}
-          title={L('Bulut yedeği kapalı', 'Cloud backup is off')}
-          text={L('Açınca açık proje hesabınıza yedeklenir.', 'Turn it on to back up the open project to your account.')}
+          title={L('Bulut yedeği kapalı', 'Cloud backup is off', '云备份已关闭')}
+          text={L('Açınca açık proje hesabınıza yedeklenir.', 'Turn it on to back up the open project to your account.', '开启后，当前打开的项目会备份到你的账号。')}
         />
       )}
     </section>

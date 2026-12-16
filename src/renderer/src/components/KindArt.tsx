@@ -5,21 +5,21 @@ import type { AssetKind } from '../../../shared/types'
 
 import { L } from '../../../shared/i18n'
 export const KIND_THEME: Record<AssetKind, { label: string; a: string; b: string; glow: string }> = {
-  character: { label: L('Karakter', 'Character'), a: '#ff7a3d', b: '#7a1f4f', glow: '#ffb070' },
-  vehicle: { label: L('Araç', 'Vehicle'), a: '#3db8ff', b: '#1b2a7a', glow: '#8fdcff' },
-  creature: { label: L('Yaratık', 'Creature'), a: '#8bff6a', b: '#125244', glow: '#c6ffa8' },
-  weapon: { label: L('Silah', 'Weapon'), a: '#ffd04d', b: '#6b3410', glow: '#ffe7a0' },
-  model: { label: L('Prop / Yapı', 'Prop / Building'), a: '#c08bff', b: '#35186e', glow: '#e1c6ff' },
-  texture: { label: L('Doku', 'Texture'), a: '#e8b878', b: '#5a3517', glow: '#ffe1b0' },
-  image: { label: L('Görsel', 'Image'), a: '#7ae0d0', b: '#13505a', glow: '#bff7ee' },
-  sfx: { label: L('Ses', 'Sound'), a: '#4dffb8', b: '#0f4d4a', glow: '#b8ffe4' },
-  music: { label: L('Müzik', 'Music'), a: '#ff6ad5', b: '#4d136b', glow: '#ffc0ee' },
-  vfx: { label: 'VFX', a: '#ff5a3c', b: '#3b0f2e', glow: '#ffc06a' },
-  animation: { label: L('Animasyon', 'Animation'), a: '#ff4f9a', b: '#2b1a6e', glow: '#ffb3d4' },
-  icon: { label: L('İkon', 'Icon'), a: '#ffd23f', b: '#5a3d00', glow: '#fff0a8' },
+  character: { label: L('Karakter', 'Character', '角色'), a: '#ff7a3d', b: '#7a1f4f', glow: '#ffb070' },
+  vehicle: { label: L('Araç', 'Vehicle', '车辆'), a: '#3db8ff', b: '#1b2a7a', glow: '#8fdcff' },
+  creature: { label: L('Yaratık', 'Creature', '生物'), a: '#8bff6a', b: '#125244', glow: '#c6ffa8' },
+  weapon: { label: L('Silah', 'Weapon', '武器'), a: '#ffd04d', b: '#6b3410', glow: '#ffe7a0' },
+  model: { label: L('Prop / Yapı', 'Prop / Building', '道具 / 建筑'), a: '#c08bff', b: '#35186e', glow: '#e1c6ff' },
+  texture: { label: L('Doku', 'Texture', '纹理'), a: '#e8b878', b: '#5a3517', glow: '#ffe1b0' },
+  image: { label: L('Görsel', 'Image', '图像'), a: '#7ae0d0', b: '#13505a', glow: '#bff7ee' },
+  sfx: { label: L('Ses', 'Sound', '音效'), a: '#4dffb8', b: '#0f4d4a', glow: '#b8ffe4' },
+  music: { label: L('Müzik', 'Music', '音乐'), a: '#ff6ad5', b: '#4d136b', glow: '#ffc0ee' },
+  vfx: { label: L('VFX', 'VFX', '特效'), a: '#ff5a3c', b: '#3b0f2e', glow: '#ffc06a' },
+  animation: { label: L('Animasyon', 'Animation', '动画'), a: '#ff4f9a', b: '#2b1a6e', glow: '#ffb3d4' },
+  icon: { label: L('İkon', 'Icon', '图标'), a: '#ffd23f', b: '#5a3d00', glow: '#fff0a8' },
   ui: { label: L('Arayüz', 'UI'), a: '#3fd6ff', b: '#0b2f4d', glow: '#b8f0ff' },
-  sprite: { label: '2D sprite', a: '#7cff6a', b: '#123d16', glow: '#d0ffc8' },
-  tileset: { label: 'Tileset', a: '#b48cff', b: '#26124d', glow: '#e2d4ff' }
+  sprite: { label: L('2D sprite', '2D sprite', '2D 精灵图'), a: '#7cff6a', b: '#123d16', glow: '#d0ffc8' },
+  tileset: { label: L('Tileset', 'Tileset', '瓦片集'), a: '#b48cff', b: '#26124d', glow: '#e2d4ff' }
 }
 
 /** Silahın biçimi adından / alt kategorisinden: kılıç, kalkan, balta; diğerleri tüfek */

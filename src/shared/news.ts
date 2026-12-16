@@ -3,8 +3,10 @@
 // değiştirilebilir). Burada biçimin tanımı, doğrulaması ve internet yokken gösterilen yerleşik içerik var.
 // Akış yalnız düz metin taşır (HTML yok); bağlantılar yalnız https olabilir ve tarayıcıda açılır.
 
-/** Tek dilli ya da iki dilli metin */
-export type NewsText = string | { tr?: string; en?: string }
+import type { Lang } from './i18n'
+
+/** Tek dilli ya da yerelleştirilmiş metin */
+export type NewsText = string | Partial<Record<Lang, string>>
 
 export const NEWS_KINDS = ['news', 'promo', 'event', 'tip'] as const
 export type NewsKind = (typeof NEWS_KINDS)[number]
@@ -60,8 +62,9 @@ function text(v: unknown, max: number): NewsText | undefined {
     const o = v as Record<string, unknown>
     const tr = str(o.tr, max)
     const en = str(o.en, max)
-    if (!tr && !en) return undefined
-    return { ...(tr ? { tr } : {}), ...(en ? { en } : {}) }
+    const zh = str(o['zh-CN'], max)
+    if (!tr && !en && !zh) return undefined
+    return { ...(tr ? { tr } : {}), ...(en ? { en } : {}), ...(zh ? { 'zh-CN': zh } : {}) }
   }
   return undefined
 }
@@ -130,10 +133,10 @@ export function normalizeFeed(raw: unknown, now = Date.now()): NewsFeed {
 }
 
 /** Metnin arayüz dilindeki hali (yoksa öteki dil) */
-export function pickText(t: NewsText | undefined, lang: 'tr' | 'en'): string {
+export function pickText(t: NewsText | undefined, lang: Lang): string {
   if (!t) return ''
   if (typeof t === 'string') return t
-  return (lang === 'tr' ? (t.tr ?? t.en) : (t.en ?? t.tr)) ?? ''
+  return t[lang] ?? t.en ?? t.tr ?? t['zh-CN'] ?? ''
 }
 
 /** İnternet yokken ya da site akışı yokken: yalnız uygulamanın bugün yapabildikleri, söz yok */
@@ -143,43 +146,46 @@ export const BUILTIN_FEED: NewsFeed = {
     {
       id: 'quality',
       kind: 'news',
-      title: { tr: 'Kalite denetimi ve model karnesi', en: 'Quality checks and the model scorecard' },
+      title: { tr: 'Kalite denetimi ve model karnesi', en: 'Quality checks and the model scorecard', 'zh-CN': '质量检查与模型评分卡' },
       body: {
         tr: 'Her sonuç Proje Kitabı’na göre denetlenir; art arda hatada üretim durur, en iyi deneme korunur. Hangi modelin projende gerçekten iyi iş çıkardığını karnede görürsün.',
-        en: 'Every result is checked against your Project Bible; production stops after failures in a row and the best attempt is kept. The scorecard shows which model really delivers on your project.'
+        en: 'Every result is checked against your Project Bible; production stops after failures in a row and the best attempt is kept. The scorecard shows which model really delivers on your project.',
+        'zh-CN': '每项结果都会对照项目设定集接受检查。连续失败时会停止生成，并保留表现最好的一次。评分卡会显示哪些模型在你的项目上真正靠得住。'
       }
     },
     {
       id: 'pip',
       kind: 'news',
-      title: { tr: 'Üretimi her sayfadan izle', en: 'Follow production from any page' },
+      title: { tr: 'Üretimi her sayfadan izle', en: 'Follow production from any page', 'zh-CN': '在任意页面查看生成进度' },
       body: {
         tr: 'Üretim başlayınca köşede canlı bir pencere açılır; tıklayınca kuyruğa büyür, adımlar sırayla ilerler.',
-        en: 'When production starts, a live window opens in the corner; click it and it grows into the queue, steps advancing in order.'
+        en: 'When production starts, a live window opens in the corner; click it and it grows into the queue, steps advancing in order.',
+        'zh-CN': '开始生成后，页面角落会显示实时进度。点击即可展开任务队列，查看各步骤的执行情况。'
       }
     },
     {
       id: 'tools',
       kind: 'tip',
-      title: { tr: 'Araçlarını sen seç', en: 'Pick your own tools' },
+      title: { tr: 'Araçlarını sen seç', en: 'Pick your own tools', 'zh-CN': '选择自己的工具' },
       body: {
         tr: 'Bulut servisleri, yerel modeller, herhangi bir ComfyUI workflow’u ya da kendi API’n: her adımın üreticisi değiştirilebilir.',
-        en: 'Hosted services, local models, any ComfyUI workflow or your own API: the generator of every step can be swapped.'
+        en: 'Hosted services, local models, any ComfyUI workflow or your own API: the generator of every step can be swapped.',
+        'zh-CN': '托管服务、本地模型、ComfyUI 工作流或你自己的 API，都可以用作任一步骤的生成工具。'
       }
     }
   ],
   plans: [
     {
       id: 'free',
-      name: { tr: 'Ücretsiz', en: 'Free' },
-      price: { tr: 'Açık kaynak', en: 'Open source' },
+      name: { tr: 'Ücretsiz', en: 'Free', 'zh-CN': '免费' },
+      price: { tr: 'Açık kaynak', en: 'Open source', 'zh-CN': '开源' },
       features: [
-        { tr: 'Bütün stüdyolar ve hatlar, sınırsız', en: 'Every studio and pipeline, unlimited' },
-        { tr: '3B, doku, ses, müzik, animasyon, VFX, UI, piksel', en: '3D, textures, sound, music, animation, VFX, UI, pixel' },
-        { tr: 'Kendi anahtarların ya da yerel modeller', en: 'Your own keys or local models' },
-        { tr: 'Kalite kontrol ve Unreal Engine 5’e teslim', en: 'Quality checks and delivery into Unreal Engine 5' },
-        { tr: 'Projelerinin bulut yedeği', en: 'Cloud backup of your projects' },
-        { tr: 'Web’de tasarla, kendi bilgisayarında üret', en: 'Design on the web, produce on your own computer' }
+        { tr: 'Bütün stüdyolar ve hatlar, sınırsız', en: 'Every studio and pipeline, unlimited', 'zh-CN': '不限量使用所有工作室和流水线' },
+        { tr: '3B, doku, ses, müzik, animasyon, VFX, UI, piksel', en: '3D, textures, sound, music, animation, VFX, UI, pixel', 'zh-CN': '3D、纹理、音效、音乐、动画、特效、界面、像素画' },
+        { tr: 'Kendi anahtarların ya da yerel modeller', en: 'Your own keys or local models', 'zh-CN': '使用自己的 API 密钥或本地模型' },
+        { tr: 'Kalite kontrol ve Unreal Engine 5’e teslim', en: 'Quality checks and delivery into Unreal Engine 5', 'zh-CN': '质量检查和 Unreal Engine 5 导入' },
+        { tr: 'Projelerinin bulut yedeği', en: 'Cloud backup of your projects', 'zh-CN': '项目云端备份' },
+        { tr: 'Web’de tasarla, kendi bilgisayarında üret', en: 'Design on the web, produce on your own computer', 'zh-CN': '在网页上设计，在自己的电脑上生成' }
       ],
       highlight: true
     }

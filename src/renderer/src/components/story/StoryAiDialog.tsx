@@ -61,7 +61,7 @@ export function StoryAiDialog(props: { req: StoryAiRequestUi | null; onClose: ()
   const go = async () => {
     if (!req || !project) return
     if (req.needsInstruction && !instruction.trim()) {
-      setError(L('Ne istediğinizi yazın', 'Type what you want'))
+      setError(L('Ne istediğinizi yazın', 'Type what you want', '请输入你的需求'))
       return
     }
     const id = ++run.current
@@ -91,14 +91,14 @@ export function StoryAiDialog(props: { req: StoryAiRequestUi | null; onClose: ()
   const apply = (c: StoryAiChoice) => {
     if (!res) return
     c.apply(res)
-    toast(res.usd > 0 ? L(`Uygulandı · $${res.usd.toFixed(3)}`, `Applied · $${res.usd.toFixed(3)}`) : L('Uygulandı', 'Applied'), 'ok')
+    toast(res.usd > 0 ? L(`Uygulandı · $${res.usd.toFixed(3)}`, `Applied · $${res.usd.toFixed(3)}`, `已应用 · $${res.usd.toFixed(3)}`) : L('Uygulandı', 'Applied', '已应用'), 'ok')
     close()
   }
 
   const footer =
     step === 'prompt' ? (
       <>
-        <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine')}>
+        <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine', 'AI 引擎')}>
           <Icon name="bolt" size={13} />
           <select
             value={engine}
@@ -116,26 +116,26 @@ export function StoryAiDialog(props: { req: StoryAiRequestUi | null; onClose: ()
         </label>
         <span className="grow" />
         <button className="btn ghost" onClick={close}>
-          {L('Vazgeç', 'Cancel')}
+          {L('Vazgeç', 'Cancel', '取消')}
         </button>
         <button className="btn primary" onClick={go}>
-          <Icon name="wand" size={15} /> {L('Yaz', 'Write')}
+          <Icon name="wand" size={15} /> {L('Yaz', 'Write', '撰写')}
         </button>
       </>
     ) : step === 'running' ? (
       <>
         <span className="grow" />
         <button className="btn ghost" onClick={close}>
-          {L('Vazgeç', 'Cancel')}
+          {L('Vazgeç', 'Cancel', '取消')}
         </button>
       </>
     ) : (
       <>
         <button className="btn ghost" onClick={() => setStep('prompt')}>
-          {L('İsteği değiştir', 'Change the request')}
+          {L('İsteği değiştir', 'Change the request', '更改请求')}
         </button>
         <button className="btn ghost" onClick={go}>
-          <Icon name="refresh" size={14} /> {L('Yeniden', 'Again')}
+          <Icon name="refresh" size={14} /> {L('Yeniden', 'Again', '重新生成')}
         </button>
         <span className="grow" />
         {res &&
@@ -156,7 +156,10 @@ export function StoryAiDialog(props: { req: StoryAiRequestUi | null; onClose: ()
             rows={3}
             autoFocus
             value={instruction}
-            placeholder={req.placeholder ?? L('İsteğe bağlı: ton, uzunluk, ne olsun… (boş bırakabilirsiniz)', 'Optional: tone, length, what should happen… (you can leave it empty)')}
+            placeholder={
+              req.placeholder ??
+              L('İsteğe bağlı: ton, uzunluk, ne olsun… (boş bırakabilirsiniz)', 'Optional: tone, length, what should happen… (you can leave it empty)', '可选：语气、篇幅、接下来的情节……（可留空）')
+            }
             onChange={(e) => setInstruction(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -176,14 +179,14 @@ export function StoryAiDialog(props: { req: StoryAiRequestUi | null; onClose: ()
           )}
           {req.count !== undefined && (
             <label className="story-count">
-              {L('Kaç tane', 'How many')}
+              {L('Kaç tane', 'How many', '数量')}
               <input className="input" type="number" min={1} max={30} value={count} onChange={(e) => setCount(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} />
             </label>
           )}
           {req.selection && (
             <blockquote className="story-sel">
               {req.selection.length > 400 ? `${req.selection.slice(0, 400)}…` : req.selection}
-              <span>{L('Yalnızca seçili metin değişir', 'Only the selected text changes')}</span>
+              <span>{L('Yalnızca seçili metin değişir', 'Only the selected text changes', '只修改选中的文本')}</span>
             </blockquote>
           )}
           {error && <div className="ai-error">{error}</div>}
@@ -192,7 +195,7 @@ export function StoryAiDialog(props: { req: StoryAiRequestUi | null; onClose: ()
       {step === 'running' && (
         <div className="story-running">
           <span className="spinner big" />
-          <p>{L('Yazılıyor… uzun bölümler bir iki dakika sürebilir.', 'Writing… long chapters can take a minute or two.')}</p>
+          <p>{L('Yazılıyor… uzun bölümler bir iki dakika sürebilir.', 'Writing… long chapters can take a minute or two.', '正在撰写…较长的章节可能需要一两分钟。')}</p>
         </div>
       )}
       {step === 'preview' && res && (

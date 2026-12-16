@@ -54,19 +54,20 @@ export function RemoteDeviceLine({ devices, onSignUp, error }: { devices: Remote
         <span>
           {L(
             'Üretim bilgisayarında yapılır: ücretsiz bir hesap açın, masaüstündeki AssetForge’da aynı hesapla giriş yapın; buradan gönderdiğiniz işler oraya kaydedilir. ',
-            'Production happens on your computer: open a free account and sign in with it in AssetForge on your desktop; jobs you send from here are saved there. '
+            'Production happens on your computer: open a free account and sign in with it in AssetForge on your desktop; jobs you send from here are saved there. ',
+            '生成由你的电脑完成：注册免费账号，并在桌面端造物工坊登录同一账号；你从这里发送的任务会保存到那台电脑上。 '
           )}
           <button type="button" className="link" onClick={onSignUp}>
-            {L('Ücretsiz hesap aç', 'Open a free account')}
+            {L('Ücretsiz hesap aç', 'Open a free account', '注册免费账号')}
           </button>
           {' · '}
           <a href={RELEASES_URL} target="_blank" rel="noreferrer">
-            {L('AssetForge’u indir', 'Download AssetForge')}
+            {L('AssetForge’u indir', 'Download AssetForge', '下载造物工坊')}
           </a>
         </span>
       </div>
     )
-  if (devices === null) return <p className="dim small">{L('Masaüstleri aranıyor…', 'Looking for desktops…')}</p>
+  if (devices === null) return <p className="dim small">{L('Masaüstleri aranıyor…', 'Looking for desktops…', '正在查找桌面端…')}</p>
   // Sunucuya ulaşılamadı ya da kuyruk kurulu değil: "masaüstü yok" demek yanıltır
   if (error && !devices.length)
     return (
@@ -82,11 +83,19 @@ export function RemoteDeviceLine({ devices, onSignUp, error }: { devices: Remote
         <Icon name="monitor" size={16} />
         <span>
           {devices.length
-            ? L('Masaüstlerinizde web’den gelen işler kapalı (masaüstünde Ayarlar → Hesabım).', 'Work from the web is turned off on your desktops (Settings → My account on the desktop).')
-            : L('Bu hesapla açılmış bir masaüstü yok. Üretim bir bilgisayarda yapılır: ', 'No desktop has signed in with this account yet. Production happens on a computer: ')}
+            ? L(
+                'Masaüstlerinizde web’den gelen işler kapalı (masaüstünde Ayarlar → Hesabım).',
+                'Work from the web is turned off on your desktops (Settings → My account on the desktop).',
+                '桌面端已关闭来自网页的任务（桌面端“设置 → 我的账号”）。'
+              )
+            : L(
+                'Bu hesapla açılmış bir masaüstü yok. Üretim bir bilgisayarda yapılır: ',
+                'No desktop has signed in with this account yet. Production happens on a computer: ',
+                '还没有桌面端用此账号登录过。生成需要在一台电脑上进行： '
+              )}
           {!devices.length && (
             <a href={RELEASES_URL} target="_blank" rel="noreferrer">
-              {L('AssetForge’u indirin', 'download AssetForge')}
+              {L('AssetForge’u indirin', 'download AssetForge', '下载造物工坊')}
             </a>
           )}
         </span>
@@ -98,8 +107,16 @@ export function RemoteDeviceLine({ devices, onSignUp, error }: { devices: Remote
       <span>
         <b>{d.name}</b>{' '}
         {d.online
-          ? L('açık: iş birkaç saniye içinde başlar, dosyalar o bilgisayara kaydedilir.', 'is on: the job starts within seconds and the files are saved on that computer.')
-          : L(`kapalı (son görülme ${ago(d.lastSeen)}): açıldığında sıradaki işleri alır.`, `is off (last seen ${ago(d.lastSeen)}): it picks up queued jobs when it opens.`)}
+          ? L(
+              'açık: iş birkaç saniye içinde başlar, dosyalar o bilgisayara kaydedilir.',
+              'is on: the job starts within seconds and the files are saved on that computer.',
+              '在线：任务几秒内开始，文件保存到那台电脑上。'
+            )
+          : L(
+              `kapalı (son görülme ${ago(d.lastSeen)}): açıldığında sıradaki işleri alır.`,
+              `is off (last seen ${ago(d.lastSeen)}): it picks up queued jobs when it opens.`,
+              `离线（上次在线 ${ago(d.lastSeen)}）：启动后会领取队列中的任务。`
+            )}
       </span>
     </div>
   )
@@ -115,8 +132,12 @@ export function RemoteJobList({ jobs, onChanged, limit = 8 }: { jobs: RemoteJob[
     return (
       <Empty
         icon={<Icon name="monitor" size={24} />}
-        title={L('Henüz web’den iş gönderilmedi', 'No work has been sent from the web yet')}
-        text={L('Web sürümünde Hatlar → Çalıştır ile masaüstüne iş gönderilir.', 'In the web version, Pipelines → Run sends work to a desktop.')}
+        title={L('Henüz web’den iş gönderilmedi', 'No work has been sent from the web yet', '还没有从网页发送过任务')}
+        text={L(
+          'Web sürümünde Hatlar → Çalıştır ile masaüstüne iş gönderilir.',
+          'In the web version, Pipelines → Run sends work to a desktop.',
+          '在网页版中，通过“生成管线 → 运行”将任务发送到桌面端。'
+        )}
       />
     )
   return (
@@ -124,9 +145,11 @@ export function RemoteJobList({ jobs, onChanged, limit = 8 }: { jobs: RemoteJob[
       {jobs.slice(0, limit).map((j) => (
         <li key={j.id}>
           <span className="rj-main">
-            <b>{j.projectName || L('Adsız proje', 'Untitled project')}</b>
+            <b>{j.projectName || L('Adsız proje', 'Untitled project', '未命名项目')}</b>
             <span className="dim small">
-              {j.result ? L(`${j.result.done}/${j.result.total} asset`, `${j.result.done}/${j.result.total} asset(s)`) : L(`${j.assetIds.length} asset`, `${j.assetIds.length} asset(s)`)}
+              {j.result
+                ? L(`${j.result.done}/${j.result.total} asset`, `${j.result.done}/${j.result.total} asset(s)`, `${j.result.done}/${j.result.total} 个资产`)
+                : L(`${j.assetIds.length} asset`, `${j.assetIds.length} asset(s)`, `${j.assetIds.length} 个资产`)}
               {j.deviceName ? ` · ${j.deviceName}` : ''} · {ago(j.updatedAt)}
             </span>
             {j.error && <span className="small warn-text">{j.error}</span>}
@@ -135,18 +158,21 @@ export function RemoteJobList({ jobs, onChanged, limit = 8 }: { jobs: RemoteJob[
           {j.status === 'queued' && (
             <AsyncButton
               className="ghost small"
-              title={L('Masaüstü almadan iptal et', 'Cancel before a desktop picks it up')}
+              title={L('Masaüstü almadan iptal et', 'Cancel before a desktop picks it up', '在桌面端领取前取消')}
               onClick={async () => {
                 try {
                   if (!(await window.forge.remote.cancel(j.id)))
-                    toast(L('İş çoktan başladı; masaüstünde Üretim sayfasından durdurun', 'The job has already started; stop it on the desktop’s Jobs page'), 'info')
+                    toast(
+                      L('İş çoktan başladı; masaüstünde Üretim sayfasından durdurun', 'The job has already started; stop it on the desktop’s Jobs page', '任务已经开始，请在桌面端的“生成队列”中停止'),
+                      'info'
+                    )
                 } catch (e) {
                   toast((e as Error).message, 'error')
                 }
                 onChanged()
               }}
             >
-              {L('İptal', 'Cancel')}
+              {L('İptal', 'Cancel', '取消')}
             </AsyncButton>
           )}
         </li>
@@ -169,16 +195,18 @@ export default function RemoteCard({ offline = false }: { offline?: boolean }) {
   return (
     <section className="card remote-card">
       <CardHead
-        title={L('Web’den üretim', 'Production from the web')}
+        title={L('Web’den üretim', 'Production from the web', '网页端生成')}
         desc={
           cloud
             ? L(
                 'Tarayıcıda çalışırken üretimi masaüstünüz yapar: işi gönderin, aynı hesapla açık AssetForge alır, üretir ve dosyaları o bilgisayara kaydeder. Sonuçlar projeye buradan da görünür.',
-                'While you work in the browser, your desktop does the production: send the job, AssetForge signed in with the same account picks it up, produces and saves the files on that computer. Results show up in the project here too.'
+                'While you work in the browser, your desktop does the production: send the job, AssetForge signed in with the same account picks it up, produces and saves the files on that computer. Results show up in the project here too.',
+                '在浏览器中工作时，由你的桌面端负责生成：发送任务后，用同一账号登录的造物工坊会领取任务，完成生成并把文件保存到那台电脑上。结果也会显示在这里的项目中。'
               )
             : L(
                 'Web sürümünden (ya da telefondan) istenen üretimi bu bilgisayar yapar. Proje bu bilgisayarda yoksa Belgeler/AssetForge altına indirilir; dosyalar burada kalır, sunucuya yalnızca durum gider.',
-                'This computer does the production requested from the web version (or a phone). If the project is not on this computer it is downloaded under Documents/AssetForge; the files stay here, only the status goes to the server.'
+                'This computer does the production requested from the web version (or a phone). If the project is not on this computer it is downloaded under Documents/AssetForge; the files stay here, only the status goes to the server.',
+                '从网页版（或手机）请求的生成由这台电脑执行。如果本机没有该项目，会下载到 Documents/AssetForge 下；文件保留在本机，只有状态会发送到服务器。'
               )
         }
       />
@@ -186,7 +214,11 @@ export default function RemoteCard({ offline = false }: { offline?: boolean }) {
         <>
           <Toggle
             value={st.enabled}
-            label={L(`Web’den gelen üretimi bu bilgisayarda (${st.deviceName}) çalıştır`, `Run production from the web on this computer (${st.deviceName})`)}
+            label={L(
+              `Web’den gelen üretimi bu bilgisayarda (${st.deviceName}) çalıştır`,
+              `Run production from the web on this computer (${st.deviceName})`,
+              `在这台电脑（${st.deviceName}）上执行网页端生成任务`
+            )}
             onChange={(v) =>
               void window.forge.remote.setEnabled(v).then(
                 (s) => {
@@ -199,7 +231,7 @@ export default function RemoteCard({ offline = false }: { offline?: boolean }) {
           />
           {st.active && (
             <p className="remote-line busy small">
-              <Icon name="refresh" size={14} /> {L(`Şu an üretiliyor: ${st.active.projectName}`, `Producing now: ${st.active.projectName}`)}
+              <Icon name="refresh" size={14} /> {L(`Şu an üretiliyor: ${st.active.projectName}`, `Producing now: ${st.active.projectName}`, `正在生成：${st.active.projectName}`)}
             </p>
           )}
           {st.error && <p className="small warn-text">{st.error}</p>}
@@ -209,7 +241,7 @@ export default function RemoteCard({ offline = false }: { offline?: boolean }) {
       {error && !cloud && <p className="small warn-text">{error}</p>}
       {!cloud && devices && devices.length > 1 && (
         <p className="dim small">
-          {L('Bu hesaptaki masaüstleri: ', 'Desktops on this account: ')}
+          {L('Bu hesaptaki masaüstleri: ', 'Desktops on this account: ', '此账号下的桌面端： ')}
           {devices.map((d) => `${d.name}${d.online ? ' ●' : ''}`).join(', ')}
         </p>
       )}

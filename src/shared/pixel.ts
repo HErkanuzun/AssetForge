@@ -67,7 +67,7 @@ export const PALETTES: PixelPalette[] = [
     ]
   },
   { id: 'gameboy', name: 'Game Boy', colors: ['#0f380f', '#306230', '#8bac0f', '#9bbc0f'] },
-  { id: 'mono', name: L('Siyah beyaz', 'Black and white'), colors: ['#000000', '#555555', '#aaaaaa', '#ffffff'] }
+  { id: 'mono', name: L('Siyah beyaz', 'Black and white', '黑白'), colors: ['#000000', '#555555', '#aaaaaa', '#ffffff'] }
 ]
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -137,7 +137,7 @@ export function normalizePixelDoc(v: unknown): PixelDoc {
   const tags = normalizeTags(r.tags, n)
   return {
     id: typeof r.id === 'string' && /^[\w-]{1,80}$/.test(r.id) ? r.id : newId('px'),
-    name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 80) : L('Sprite', 'Sprite'),
+    name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 80) : L('Sprite', 'Sprite', '精灵图'),
     w,
     h,
     palette,

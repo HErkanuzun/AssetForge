@@ -5,11 +5,11 @@ import type { Job } from '../shared/types'
 import { L } from '../shared/i18n'
 
 export const JUMP_PAGES = [
-  { page: 'home', title: L('Atölye', 'Workshop'), description: L('Brief sohbetini aç', 'Open the brief chat') },
-  { page: 'library', title: L('Kütüphane', 'Library'), description: L('Asset kütüphanesini aç', 'Open the asset library') },
-  { page: 'anim', title: L('Animasyon Stüdyosu', 'Animation Studio'), description: L('Animasyon sistemlerini aç', 'Open animation systems') },
-  { page: 'jobs', title: L('Üretim Kuyruğu', 'Production Queue'), description: L('Çalışan işleri gör', 'See running jobs') },
-  { page: 'settings', title: L('Ayarlar', 'Settings'), description: L('Hesaplar, araçlar ve MCP', 'Accounts, tools and MCP') }
+  { page: 'home', title: L('Atölye', 'Workshop', '工作台'), description: L('Brief sohbetini aç', 'Open the brief chat', '打开简报对话') },
+  { page: 'library', title: L('Kütüphane', 'Library', '资产库'), description: L('Asset kütüphanesini aç', 'Open the asset library', '打开资产库') },
+  { page: 'anim', title: L('Animasyon Stüdyosu', 'Animation Studio', '动画'), description: L('Animasyon sistemlerini aç', 'Open animation systems', '打开动画系统') },
+  { page: 'jobs', title: L('Üretim Kuyruğu', 'Production Queue', '生成队列'), description: L('Çalışan işleri gör', 'See running jobs', '查看运行中的任务') },
+  { page: 'settings', title: L('Ayarlar', 'Settings', '设置'), description: L('Hesaplar, araçlar ve MCP', 'Accounts, tools and MCP', '账号、工具与 MCP') }
 ] as const
 
 const PAGES = new Set<string>([...JUMP_PAGES.map((p) => p.page), 'pipeline', 'bible', 'design'])

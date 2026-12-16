@@ -49,7 +49,7 @@ const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.fil
 export function newTrack(i: number, name?: string): MixTrack {
   return {
     id: newId('trk'),
-    name: name || L(`Kanal ${i + 1}`, `Track ${i + 1}`),
+    name: name || L(`Kanal ${i + 1}`, `Track ${i + 1}`, `轨道 ${i + 1}`),
     color: TRACK_COLORS[i % TRACK_COLORS.length],
     volume: 0,
     pan: 0,
@@ -63,10 +63,10 @@ export function newTrack(i: number, name?: string): MixTrack {
 }
 
 export function newSession(name?: string, tracks = 4): MixSession {
-  const names = [L('Müzik', 'Music'), L('Ortam', 'Ambience'), L('Efekt', 'Effects'), L('Ses', 'Voice')]
+  const names = [L('Müzik', 'Music', '音乐'), L('Ortam', 'Ambience', '环境音'), L('Efekt', 'Effects', '音效'), L('Ses', 'Voice', '配音')]
   return {
     id: newId('mix'),
-    name: name || L('Yeni miks', 'New mix'),
+    name: name || L('Yeni miks', 'New mix', '新建混音'),
     bpm: 120,
     snap: true,
     tracks: Array.from({ length: tracks }, (_, i) => newTrack(i, names[i])),
@@ -81,7 +81,7 @@ export function normalizeSession(v: unknown): MixSession {
     .slice(0, MAX_TRACKS)
     .map((t, i) => ({
       id: str(t.id, 80) || newId('trk'),
-      name: str(t.name, 80) || L(`Kanal ${i + 1}`, `Track ${i + 1}`),
+      name: str(t.name, 80) || L(`Kanal ${i + 1}`, `Track ${i + 1}`, `轨道 ${i + 1}`),
       color: /^#[0-9a-f]{6}$/i.test(str(t.color)) ? str(t.color) : TRACK_COLORS[i % TRACK_COLORS.length],
       volume: num(t.volume, 0, -60, 12),
       pan: num(t.pan, 0, -1, 1),
@@ -117,7 +117,7 @@ export function normalizeSession(v: unknown): MixSession {
   const m = (s.master && typeof s.master === 'object' ? s.master : {}) as Record<string, unknown>
   return {
     id: str(s.id, 80) || newId('mix'),
-    name: str(s.name, 120) || L('Miks', 'Mix'),
+    name: str(s.name, 120) || L('Miks', 'Mix', '混音'),
     bpm: Math.round(num(s.bpm, 120, 30, 300)),
     snap: s.snap !== false,
     tracks: tracks.length ? tracks : newSession().tracks,

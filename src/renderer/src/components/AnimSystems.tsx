@@ -11,8 +11,8 @@ import { Select, Toggle } from './ui'
 
 import { L, locale } from '../../../shared/i18n'
 
-const clipCount = (n: number) => L(`${n} klip`, n === 1 ? '1 clip' : `${n} clips`)
-const sysCount = (n: number) => L(`${n} sistem`, n === 1 ? '1 system' : `${n} systems`)
+const clipCount = (n: number) => L(`${n} klip`, n === 1 ? '1 clip' : `${n} clips`, `${n} 个片段`)
+const sysCount = (n: number) => L(`${n} sistem`, n === 1 ? '1 system' : `${n} systems`, `${n} 个系统`)
 const KIND_ICON: Record<AnimSystemKind, string> = {
   single: 'anim',
   montage: 'bolt',
@@ -24,12 +24,12 @@ const KIND_ICON: Record<AnimSystemKind, string> = {
 }
 
 const STATUS_TR: Record<AnimSystemClipState['status'], string> = {
-  none: L('üretilmedi', 'not generated'),
-  waiting: L('bekliyor', 'waiting'),
-  queued: L('sırada', 'queued'),
-  running: L('üretiliyor', 'generating'),
-  done: L('hazır', 'ready'),
-  failed: L('hata', 'failed')
+  none: L('üretilmedi', 'not generated', '尚未生成'),
+  waiting: L('bekliyor', 'waiting', '等待中'),
+  queued: L('sırada', 'queued', '排队中'),
+  running: L('üretiliyor', 'generating', '生成中'),
+  done: L('hazır', 'ready', '已就绪'),
+  failed: L('hata', 'failed', '失败')
 }
 
 // --------------------------------------------------------------------------- galeri
@@ -40,14 +40,15 @@ function Gallery({ onPick, busy }: { onPick: (k: AnimSystemKind) => void; busy: 
     <div className="sys-gallery">
       <div className="sys-intro">
         <CardHead
-          title={L('Animasyon sistemleri', 'Animation systems')}
+          title={L('Animasyon sistemleri', 'Animation systems', '动画系统')}
           desc={
             <>
-              {L('Oyunlarda klipler tek başına değil, birbirini tamamlayan ', 'In games, clips do not work alone but as ')}
-              <b>{L('sistemler', 'systems')}</b>
+              {L('Oyunlarda klipler tek başına değil, birbirini tamamlayan ', 'In games, clips do not work alone but as ', '在游戏中，片段并非单独工作，而是作为')}
+              <b>{L('sistemler', 'systems', '系统')}</b>
               {L(
                 ' halinde çalışır. Bir sistem seç; AssetForge kliplerini aynı stilde, senkron (aynı ayakla başlayan, uçları birbirine kilitli) üretir ve Unreal’da kurar.',
-                ' that complete each other. Pick a system; AssetForge generates its clips in one style, in sync (starting on the same foot, ends locked to each other) and sets them up in Unreal.'
+                ' that complete each other. Pick a system; AssetForge generates its clips in one style, in sync (starting on the same foot, ends locked to each other) and sets them up in Unreal.',
+                '协同工作。选择一个系统；造物工坊会以统一风格同步生成这些片段（从同一只脚起步，首尾相互锁定），并在 Unreal 中配置完成。'
               )}
             </>
           }
@@ -72,19 +73,19 @@ function Gallery({ onPick, busy }: { onPick: (k: AnimSystemKind) => void; busy: 
             {open === s.kind && (
               <div className="sys-detail" onClick={(e) => e.stopPropagation()}>
                 <dl>
-                  <dt>{L('Nedir', 'What it is')}</dt>
+                  <dt>{L('Nedir', 'What it is', '是什么')}</dt>
                   <dd>{s.what}</dd>
-                  <dt>{L('Ne zaman', 'When')}</dt>
+                  <dt>{L('Ne zaman', 'When', '何时使用')}</dt>
                   <dd>{s.when}</dd>
-                  <dt>{L('Profesyoneller nasıl yapar', 'How professionals do it')}</dt>
+                  <dt>{L('Profesyoneller nasıl yapar', 'How professionals do it', '专业做法')}</dt>
                   <dd>{s.pro}</dd>
-                  <dt>{L('AssetForge ne otomatikleştirir', 'What AssetForge automates')}</dt>
+                  <dt>{L('AssetForge ne otomatikleştirir', 'What AssetForge automates', '造物工坊自动完成的部分')}</dt>
                   <dd>{s.auto}</dd>
-                  <dt>{L('Sınırlar', 'Limits')}</dt>
+                  <dt>{L('Sınırlar', 'Limits', '限制')}</dt>
                   <dd className="warn-text">{s.limits}</dd>
                 </dl>
                 <button className="btn primary" disabled={busy} onClick={() => onPick(s.kind)}>
-                  <Icon name="plus" size={14} /> {L('Bu sistemi oluştur', 'Create this system')}
+                  <Icon name="plus" size={14} /> {L('Bu sistemi oluştur', 'Create this system', '创建此系统')}
                 </button>
               </div>
             )}
@@ -229,7 +230,7 @@ function FlowViz({ sys, states, sel, onSel }: VizProps) {
               </span>
             </>
           )}
-          {c.loop && <span className="chip cyan">{L('döngü', 'loop')}</span>}
+          {c.loop && <span className="chip cyan">{L('döngü', 'loop', '循环')}</span>}
         </div>
       ))}
     </div>
@@ -266,65 +267,70 @@ function Inspector({ sys, c, st, onChange, onProduce }: { sys: AnimSystem; c: An
     <div className="ins">
       <div className="row between">
         <input className="input" style={{ flex: 1, fontWeight: 600 }} value={c.label} onChange={(e) => onChange({ label: e.target.value })} />
-        <Toggle value={c.enabled} onChange={(v) => onChange({ enabled: v })} label={L('Etkin', 'Enabled')} />
+        <Toggle value={c.enabled} onChange={(v) => onChange({ enabled: v })} label={L('Etkin', 'Enabled', '已启用')} />
       </div>
       <div className="row" style={{ gap: 6, margin: '8px 0', flexWrap: 'wrap' }}>
         <span className="chip">{c.role}</span>
         <span className={`chip ${st?.status === 'done' ? 'ok' : st?.status === 'failed' ? 'pink' : ''}`}>
-          {st?.status === 'running' ? L(`üretiliyor %${st.progress}`, `generating ${st.progress}%`) : STATUS_TR[st?.status ?? 'none']}
+          {st?.status === 'running' ? L(`üretiliyor %${st.progress}`, `generating ${st.progress}%`, `生成中 ${st.progress}%`) : STATUS_TR[st?.status ?? 'none']}
         </span>
         {c.assetId && <span className="chip">{c.assetId}</span>}
         {st?.qa && (
           <span className={`chip ${st.qa.pass ? (st.qa.issues.length ? '' : 'ok') : 'pink'}`} title={[st.qa.summary, ...st.qa.issues.map((i) => '• ' + i)].join('\n')}>
-            {L('Kalite', 'Quality')} {st.qa.score}/10
+            {L('Kalite', 'Quality', '质量')} {st.qa.score}/10
           </span>
         )}
       </div>
       <span className="dim small">
-        {L('Kimodo promptu', 'Kimodo prompt')} ({'{S}'} = {L('stil öznesi', 'style subject')})
+        {L('Kimodo promptu', 'Kimodo prompt', 'Kimodo 提示词')} ({'{S}'} = {L('stil öznesi', 'style subject', '风格主体')})
       </span>
       <textarea className="input" rows={3} value={c.prompt} onChange={(e) => onChange({ prompt: e.target.value })} />
       <div className="dim small ellipsis" style={{ margin: '4px 0 10px' }} title={stylePrompt(c.prompt, sys.style)}>
         → {stylePrompt(c.prompt, sys.style)}
       </div>
       <div className="ins-grid">
-        <Num label={L('Süre', 'Duration')} value={c.seconds} onChange={(v) => onChange({ seconds: v ?? 1 })} suffix={L('sn', 's')} />
-        <Num label={c.speedEnd !== undefined ? L('Başlangıç hızı', 'Start speed') : L('Hız', 'Speed')} value={c.speed} onChange={(v) => onChange({ speed: v ?? 0 })} suffix={L('m/sn', 'm/s')} />
-        <Num label={L('Bitiş hızı', 'End speed')} value={c.speedEnd} onChange={(v) => onChange({ speedEnd: v })} suffix={L('m/sn', 'm/s')} />
-        <Num label={L('Hareket yönü', 'Move direction')} value={c.moveDir} step={15} onChange={(v) => onChange({ moveDir: v ?? 0 })} suffix="°" />
-        <Num label={L('Dönüş', 'Turn')} value={c.turn} step={15} onChange={(v) => onChange({ turn: v ?? 0 })} suffix="°" />
-        <Num label={L('Tohum', 'Seed')} value={c.seed} step={1} onChange={(v) => onChange({ seed: v })} />
+        <Num label={L('Süre', 'Duration', '时长')} value={c.seconds} onChange={(v) => onChange({ seconds: v ?? 1 })} suffix={L('sn', 's', '秒')} />
+        <Num
+          label={c.speedEnd !== undefined ? L('Başlangıç hızı', 'Start speed', '起始速度') : L('Hız', 'Speed', '速度')}
+          value={c.speed}
+          onChange={(v) => onChange({ speed: v ?? 0 })}
+          suffix={L('m/sn', 'm/s')}
+        />
+        <Num label={L('Bitiş hızı', 'End speed', '结束速度')} value={c.speedEnd} onChange={(v) => onChange({ speedEnd: v })} suffix={L('m/sn', 'm/s')} />
+        <Num label={L('Hareket yönü', 'Move direction', '移动方向')} value={c.moveDir} step={15} onChange={(v) => onChange({ moveDir: v ?? 0 })} suffix="°" />
+        <Num label={L('Dönüş', 'Turn', '转向')} value={c.turn} step={15} onChange={(v) => onChange({ turn: v ?? 0 })} suffix="°" />
+        <Num label={L('Tohum', 'Seed', '随机种子')} value={c.seed} step={1} onChange={(v) => onChange({ seed: v })} />
       </div>
       <div className="row" style={{ gap: 8, margin: '10px 0', flexWrap: 'wrap' }}>
-        <Toggle value={c.loop} onChange={(v) => onChange({ loop: v })} label={L('Döngü', 'Loop')} />
-        <Toggle value={c.constrainPath} onChange={(v) => onChange({ constrainPath: v })} label={L('Kök yolu kilidi', 'Root path lock')} />
+        <Toggle value={c.loop} onChange={(v) => onChange({ loop: v })} label={L('Döngü', 'Loop', '循环')} />
+        <Toggle value={c.constrainPath} onChange={(v) => onChange({ constrainPath: v })} label={L('Kök yolu kilidi', 'Root path lock', '根路径锁定')} />
       </div>
       <div className="ins-grid two">
         <label>
-          <span className="dim small">Root motion</span>
+          <span className="dim small">{L('Root motion', 'Root motion', '根运动')}</span>
           <Select
             value={c.rootMotion}
             onChange={(v) => onChange({ rootMotion: v as AnimSystemClip['rootMotion'] })}
             options={[
-              { value: 'root', label: 'Root motion' },
-              { value: 'inplace', label: L('Yerinde', 'In place') }
+              { value: 'root', label: L('Root motion', 'Root motion', '根运动') },
+              { value: 'inplace', label: L('Yerinde', 'In place', '原地') }
             ]}
           />
         </label>
         <span />
         <label>
-          <span className="dim small">{L('Başlangıç pozu ←', 'Start pose ←')}</span>
-          <Select value={c.from ?? ''} onChange={(v) => onChange({ from: v || undefined })} options={[{ value: '', label: L('— serbest —', '— free —') }, ...others]} />
+          <span className="dim small">{L('Başlangıç pozu ←', 'Start pose ←', '起始姿势 ←')}</span>
+          <Select value={c.from ?? ''} onChange={(v) => onChange({ from: v || undefined })} options={[{ value: '', label: L('— serbest —', '— free —', '— 自由 —') }, ...others]} />
         </label>
         <label>
-          <span className="dim small">{L('Bitiş pozu →', 'End pose →')}</span>
-          <Select value={c.to ?? ''} onChange={(v) => onChange({ to: v || undefined })} options={[{ value: '', label: L('— serbest —', '— free —') }, ...others]} />
+          <span className="dim small">{L('Bitiş pozu →', 'End pose →', '结束姿势 →')}</span>
+          <Select value={c.to ?? ''} onChange={(v) => onChange({ to: v || undefined })} options={[{ value: '', label: L('— serbest —', '— free —', '— 自由 —') }, ...others]} />
         </label>
       </div>
       {st?.qa && st.qa.technical.length > 0 && (
         <div className="ins-meas">
           <b className="small">
-            {L('Kalite kontrol', 'Quality check')}: {st.qa.score}/10
+            {L('Kalite kontrol', 'Quality check', '质量检查')}: {st.qa.score}/10
           </b>
           {st.qa.issues.length > 0 ? (
             st.qa.issues.map((i) => (
@@ -333,7 +339,7 @@ function Inspector({ sys, c, st, onChange, onProduce }: { sys: AnimSystem; c: An
               </div>
             ))
           ) : (
-            <div className="small">{L('Ayaklar yerde sabit, hareket akıcı, hedeflere uygun.', 'Feet planted, motion smooth, on target.')}</div>
+            <div className="small">{L('Ayaklar yerde sabit, hareket akıcı, hedeflere uygun.', 'Feet planted, motion smooth, on target.', '双脚稳稳着地，动作流畅，符合目标。')}</div>
           )}
           {st.qa.technical.slice(1, 4).map((t) => (
             <div key={t} className="small dim">
@@ -344,23 +350,25 @@ function Inspector({ sys, c, st, onChange, onProduce }: { sys: AnimSystem; c: An
       )}
       {m && (
         <div className="ins-meas">
-          <b className="small">{L('Ölçülen', 'Measured')}</b>
+          <b className="small">{L('Ölçülen', 'Measured', '实测')}</b>
           <div className="small">
             {L(
               `${m.measured.seconds.toFixed(2)} sn · ${m.measured.speed.toFixed(2)} m/sn · yön ${m.measured.direction}° · dönüş ${m.measured.turn}°`,
-              `${m.measured.seconds.toFixed(2)} s · ${m.measured.speed.toFixed(2)} m/s · direction ${m.measured.direction}° · turn ${m.measured.turn}°`
+              `${m.measured.seconds.toFixed(2)} s · ${m.measured.speed.toFixed(2)} m/s · direction ${m.measured.direction}° · turn ${m.measured.turn}°`,
+              `${m.measured.seconds.toFixed(2)} s · ${m.measured.speed.toFixed(2)} m/s · 方向 ${m.measured.direction}° · 转向 ${m.measured.turn}°`
             )}
           </div>
           {m.loop && (
             <div className="small dim">
               {L(
                 `Döngü: ${m.loop.start}→${m.loop.end}. kare / ${m.loop.sourceFrames} · dikiş farkı ${m.loop.cost}`,
-                `Loop: frame ${m.loop.start}→${m.loop.end} / ${m.loop.sourceFrames} · seam error ${m.loop.cost}`
+                `Loop: frame ${m.loop.start}→${m.loop.end} / ${m.loop.sourceFrames} · seam error ${m.loop.cost}`,
+                `循环：帧 ${m.loop.start}→${m.loop.end} / ${m.loop.sourceFrames} · 接缝误差 ${m.loop.cost}`
               )}
             </div>
           )}
           <div className="small dim">
-            Sync marker: L {m.markers.L.map((t) => t.toFixed(2)).join(', ') || '—'} · R {m.markers.R.map((t) => t.toFixed(2)).join(', ') || '—'}
+            {L('Sync marker: L', 'Sync marker: L', '同步标记：L')} {m.markers.L.map((t) => t.toFixed(2)).join(', ') || '—'} · R {m.markers.R.map((t) => t.toFixed(2)).join(', ') || '—'}
           </div>
         </div>
       )}
@@ -370,7 +378,7 @@ function Inspector({ sys, c, st, onChange, onProduce }: { sys: AnimSystem; c: An
         </p>
       )}
       <button className="btn" style={{ marginTop: 10 }} disabled={st?.status === 'running' || st?.status === 'queued'} onClick={onProduce}>
-        <Icon name="refresh" size={14} /> {st?.status === 'done' ? L('Bu klibi yeniden üret', 'Regenerate this clip') : L('Bu klibi üret', 'Generate this clip')}
+        <Icon name="refresh" size={14} /> {st?.status === 'done' ? L('Bu klibi yeniden üret', 'Regenerate this clip', '重新生成此片段') : L('Bu klibi üret', 'Generate this clip', '生成此片段')}
       </button>
     </div>
   )
@@ -472,7 +480,11 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
       setGallery(false)
       setLocal(s)
       toast(
-        L(`${animSystemInfo(kind).title} oluşturuldu — istersen “AI ile uyarla”, sonra “Hepsini üret”`, `${animSystemInfo(kind).title} created — optionally “Adapt with AI”, then “Generate all”`),
+        L(
+          `${animSystemInfo(kind).title} oluşturuldu — istersen “AI ile uyarla”, sonra “Hepsini üret”`,
+          `${animSystemInfo(kind).title} created — optionally “Adapt with AI”, then “Generate all”`,
+          `${animSystemInfo(kind).title} 已创建。可先“使用 AI 调整”，再“生成全部”`
+        ),
         'ok'
       )
     } catch (e) {
@@ -499,7 +511,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
       const r = await window.forge.animsys.plan(sys!.id, planText)
       setLocal(r.system)
       setRationale(r.rationale)
-      toast(L('Plan güncellendi', 'Plan updated') + (r.usd ? ` ($${r.usd.toFixed(3)})` : ''), 'ok')
+      toast(L('Plan güncellendi', 'Plan updated', '计划已更新') + (r.usd ? ` ($${r.usd.toFixed(3)})` : ''), 'ok')
     })
   const produce = (keys?: string[], force?: boolean) =>
     run('produce', async () => {
@@ -507,8 +519,12 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
       const r = await window.forge.animsys.produce(sys!.id, { keys, force })
       toast(
         r.clips
-          ? L(`${r.clips} klip, ${r.phases} fazda üretilecek (poz kaynakları önce)`, `${r.clips} clips will be generated in ${r.phases} phases (pose sources first)`)
-          : L('Üretilecek eksik klip yok', 'No missing clips to generate'),
+          ? L(
+              `${r.clips} klip, ${r.phases} fazda üretilecek (poz kaynakları önce)`,
+              `${r.clips} clips will be generated in ${r.phases} phases (pose sources first)`,
+              `${r.clips} 个片段将分 ${r.phases} 个阶段生成（先处理姿势源）`
+            )
+          : L('Üretilecek eksik klip yok', 'No missing clips to generate', '没有需要补生成的片段'),
         r.clips ? 'ok' : 'info'
       )
       refreshStates(sys!.id)
@@ -517,7 +533,12 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
     run('build', async () => {
       await flush()
       const b = await window.forge.animsys.build(sys!.id)
-      toast(b.ok ? L('Unreal’da kuruldu', 'Set up in Unreal') : L('Unreal kurulumu tamamlanamadı — ayrıntılar aşağıda', 'Unreal setup could not finish — details below'), b.ok ? 'ok' : 'error')
+      toast(
+        b.ok
+          ? L('Unreal’da kuruldu', 'Set up in Unreal', '已在 Unreal 中完成设置')
+          : L('Unreal kurulumu tamamlanamadı — ayrıntılar aşağıda', 'Unreal setup could not finish — details below', 'Unreal 设置未能完成，详情见下方'),
+        b.ok ? 'ok' : 'error'
+      )
     })
 
   const counts = useMemo(() => {
@@ -537,7 +558,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
       <section className="panel">
         <div className="panel-head">
           <Icon name="anim" size={16} />
-          <h3>{L('Karakterler', 'Characters')}</h3>
+          <h3>{L('Karakterler', 'Characters', '角色')}</h3>
         </div>
         <div className="panel-body">
           {characters.map((c) => (
@@ -554,9 +575,9 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
             </div>
           ))}
           <div className="section-title" style={{ margin: '18px 4px 8px', fontSize: 12.5 }}>
-            {L('Sistemler', 'Systems')}
+            {L('Sistemler', 'Systems', '系统')}
             <span className="spacer" />
-            <button className="btn ghost" style={{ height: 26, padding: '0 6px' }} onClick={() => (setGallery(true), setSysId(null))} title={L('Yeni sistem', 'New system')}>
+            <button className="btn ghost" style={{ height: 26, padding: '0 6px' }} onClick={() => (setGallery(true), setSysId(null))} title={L('Yeni sistem', 'New system', '新建系统')}>
               <Icon name="plus" size={14} />
             </button>
           </div>
@@ -577,7 +598,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
           ))}
           {!systems.length && (
             <button className="btn primary" style={{ width: '100%' }} onClick={() => setGallery(true)}>
-              <Icon name="spark" size={14} /> {L('İlk sistemi kur', 'Set up the first system')}
+              <Icon name="spark" size={14} /> {L('İlk sistemi kur', 'Set up the first system', '设置第一个系统')}
             </button>
           )}
         </div>
@@ -597,7 +618,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
               <div style={{ flex: 1, minWidth: 0 }}>
                 <input className="input sys-name" value={sys.name} onChange={(e) => edit({ ...sys, name: e.target.value })} />
                 <div className="dim small">
-                  {info!.ue} · {L(`${counts.done}/${counts.total} klip hazır`, `${counts.done}/${counts.total} clips ready`)}
+                  {info!.ue} · {L(`${counts.done}/${counts.total} klip hazır`, `${counts.done}/${counts.total} clips ready`, `${counts.done}/${counts.total} 个片段已就绪`)}
                 </div>
               </div>
               <div className="sys-progress">
@@ -616,9 +637,15 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
             <div className="panel-body sys-body">
               <div className="row" style={{ gap: 8, marginBottom: 10 }}>
                 <span className="dim small" style={{ whiteSpace: 'nowrap' }}>
-                  {L('Stil öznesi', 'Style subject')}
+                  {L('Stil öznesi', 'Style subject', '风格主体')}
                 </span>
-                <input className="input" style={{ flex: 1 }} value={sys.style} placeholder="A tired soldier" onChange={(e) => edit({ ...sys, style: e.target.value })} />
+                <input
+                  className="input"
+                  style={{ flex: 1 }}
+                  value={sys.style}
+                  placeholder={L('A tired soldier', 'A tired soldier', '一名疲惫的士兵')}
+                  onChange={(e) => edit({ ...sys, style: e.target.value })}
+                />
               </div>
               {Viz && <Viz sys={sys} states={stMap} sel={sel} onSel={setSel} />}
               <div className="composer" style={{ maxWidth: 'none', marginTop: 12 }}>
@@ -626,13 +653,19 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
                   rows={2}
                   placeholder={L(
                     'Tarif et: “Yaralı asker, sol bacağını kolluyor; koşu yok, yürüyüş yavaş. Kavisleri çıkar, 2 bekleme varyasyonu ekle.”',
-                    'Describe it: “Wounded soldier favoring his left leg; no running, slow walk. Drop the arcs, add 2 idle variations.”'
+                    'Describe it: “Wounded soldier favoring his left leg; no running, slow walk. Drop the arcs, add 2 idle variations.”',
+                    '描述示例：“受伤的士兵护着左腿；不要跑，只能慢走。去掉动作弧线，增加 2 个待机变体。”'
                   )}
                   value={planText}
                   onChange={(e) => setPlanText(e.target.value)}
                 />
-                <button className="btn" disabled={!!busy} onClick={plan} title={L('Yapay zekâ kartı karaktere ve tarife göre uyarlar', 'AI adapts the card to the character and the description')}>
-                  {busy === 'plan' ? <span className="spinner" /> : <Icon name="wand" size={15} />} {L('AI ile uyarla', 'Adapt with AI')}
+                <button
+                  className="btn"
+                  disabled={!!busy}
+                  onClick={plan}
+                  title={L('Yapay zekâ kartı karaktere ve tarife göre uyarlar', 'AI adapts the card to the character and the description', 'AI 会根据角色和描述调整卡片')}
+                >
+                  {busy === 'plan' ? <span className="spinner" /> : <Icon name="wand" size={15} />} {L('AI ile uyarla', 'Adapt with AI', '使用 AI 调整')}
                 </button>
               </div>
               {rationale && (
@@ -643,30 +676,31 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
               <div className="row" style={{ marginTop: 12, gap: 8, flexWrap: 'wrap' }}>
                 {sys.producing ? (
                   <button className="btn" onClick={() => run('stop', () => window.forge.animsys.stop(sys.id))}>
-                    <Icon name="x" size={14} /> {L('Üretimi durdur', 'Stop generation')}
+                    <Icon name="x" size={14} /> {L('Üretimi durdur', 'Stop generation', '停止生成')}
                   </button>
                 ) : (
                   <button className="btn primary big" disabled={!!busy} onClick={() => produce()}>
-                    {busy === 'produce' ? <span className="spinner" /> : <Icon name="bolt" size={16} />} {counts.done ? L('Eksikleri üret', 'Generate missing') : L('Hepsini üret', 'Generate all')}
+                    {busy === 'produce' ? <span className="spinner" /> : <Icon name="bolt" size={16} />}{' '}
+                    {counts.done ? L('Eksikleri üret', 'Generate missing', '生成缺失片段') : L('Hepsini üret', 'Generate all', '生成全部')}
                   </button>
                 )}
                 <button
                   className="btn big"
                   disabled={!!busy || !counts.done}
                   onClick={build}
-                  title={L('Blend Space / Montage / Motion Matching veritabanını kur', 'Set up the Blend Space / Montage / Motion Matching database')}
+                  title={L('Blend Space / Montage / Motion Matching veritabanını kur', 'Set up the Blend Space / Montage / Motion Matching database', '设置混合空间 / 动画蒙太奇 / 运动匹配数据库')}
                 >
-                  {busy === 'build' ? <span className="spinner" /> : <Icon name="cube" size={16} />} {L('Unreal’da kur', 'Set up in Unreal')}
+                  {busy === 'build' ? <span className="spinner" /> : <Icon name="cube" size={16} />} {L('Unreal’da kur', 'Set up in Unreal', '在 Unreal 中设置')}
                 </button>
                 <span className="spacer" />
                 <button
                   className="btn ghost"
-                  title={L('Sistemi sil', 'Delete system')}
+                  title={L('Sistemi sil', 'Delete system', '删除系统')}
                   onClick={async () => {
                     if (
                       await confirmDialog({
-                        title: L(`“${sys.name}” silinsin mi?`, `Delete “${sys.name}”?`),
-                        message: L('Üretilen klip asset’leri Kütüphane’de kalır.', 'Generated clip assets stay in the Library.'),
+                        title: L(`“${sys.name}” silinsin mi?`, `Delete “${sys.name}”?`, `删除“${sys.name}”？`),
+                        message: L('Üretilen klip asset’leri Kütüphane’de kalır.', 'Generated clip assets stay in the Library.', '已生成的片段资产会保留在资产库中。'),
                         danger: true
                       })
                     )
@@ -679,13 +713,15 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
               <p className="dim small" style={{ marginTop: 8 }}>
                 {L(
                   'Sıra: önce poz kaynakları (bekleme, döngüler), sonra onlara kilitlenen geçişler. Her klip karakterine retarget edilir; “Unreal’da kur” ölçülen gerçek hız ve ayak basışlarıyla sistemi kurar.',
-                  'Order: pose sources first (idles, loops), then the transitions locked to them. Each clip is retargeted to its character; “Set up in Unreal” builds the system with the real measured speeds and foot plants.'
+                  'Order: pose sources first (idles, loops), then the transitions locked to them. Each clip is retargeted to its character; “Set up in Unreal” builds the system with the real measured speeds and foot plants.',
+                  '顺序：先处理姿势源（待机、循环），再处理锁定到它们的过渡片段。每个片段都会重定向到对应角色；“在 Unreal 中设置”会使用实测速度和脚部着地数据构建系统。'
                 )}
               </p>
               {sys.lastBuild && (
                 <div className={`build-box ${sys.lastBuild.ok ? 'ok' : 'err'}`}>
                   <b className="small">
-                    {L('Unreal kurulumu', 'Unreal setup')} · {new Date(sys.lastBuild.at).toLocaleString(locale())} · {sys.lastBuild.ok ? L('tamam', 'OK') : L('sorun var', 'has problems')}
+                    {L('Unreal kurulumu', 'Unreal setup', 'Unreal 设置')} · {new Date(sys.lastBuild.at).toLocaleString(locale())} ·{' '}
+                    {sys.lastBuild.ok ? L('tamam', 'OK', '正常') : L('sorun var', 'has problems', '有问题')}
                   </b>
                   {sys.lastBuild.errors.map((e, i) => (
                     <div key={'e' + i} className="small" style={{ color: 'var(--err)' }}>
@@ -700,7 +736,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
                   ))}
                   {sys.lastBuild.script && (
                     <div className="dim small ellipsis">
-                      {L('Betik', 'Script')}: {sys.lastBuild.script}
+                      {L('Betik', 'Script', '脚本')}: {sys.lastBuild.script}
                     </div>
                   )}
                 </div>
@@ -713,7 +749,7 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
       <section className="panel">
         <div className="panel-head">
           <Icon name="settings" size={16} />
-          <h3>{selClip && !gallery ? L('Klip', 'Clip') : L('Nasıl çalışır', 'How it works')}</h3>
+          <h3>{selClip && !gallery ? L('Klip', 'Clip', '片段') : L('Nasıl çalışır', 'How it works', '工作原理')}</h3>
         </div>
         <div className="panel-body">
           {sys && selClip && !gallery ? (
@@ -721,28 +757,35 @@ export default function SystemsView({ characters, charId, setCharId }: { charact
           ) : (
             <div className="small muted how">
               <p>
-                <b>{L('1. Sistem seç.', '1. Pick a system.')}</b>{' '}
-                {L('Her sistem, oyunlarda o işi yapan klip setini (“dans kartı”) hazır getirir.', 'Each system comes with the clip set (“dance card”) that does that job in games.')}
+                <b>{L('1. Sistem seç.', '1. Pick a system.', '1. 选择系统。')}</b>{' '}
+                {L(
+                  'Her sistem, oyunlarda o işi yapan klip setini (“dans kartı”) hazır getirir.',
+                  'Each system comes with the clip set (“dance card”) that does that job in games.',
+                  '每个系统都自带一套完成该任务的片段（“舞蹈卡”）。'
+                )}
               </p>
               <p>
-                <b>{L('2. Uyarla.', '2. Adapt.')}</b>{' '}
+                <b>{L('2. Uyarla.', '2. Adapt.', '2. 调整。')}</b>{' '}
                 {L(
                   'Stil öznesi (“A tired soldier”) tüm kliplere aynı karakteri verir; AI tarifine göre hız, prompt ve klipleri düzenler.',
-                  'The style subject (“A tired soldier”) gives every clip the same character; the AI edits speeds, prompts and clips to match your description.'
+                  'The style subject (“A tired soldier”) gives every clip the same character; the AI edits speeds, prompts and clips to match your description.',
+                  '风格主体（“一名疲惫的士兵”）为每个片段赋予相同的角色特征；AI 会根据你的描述修改速度、提示词和片段。'
                 )}
               </p>
               <p>
-                <b>{L('3. Üret.', '3. Generate.')}</b>{' '}
+                <b>{L('3. Üret.', '3. Generate.', '3. 生成。')}</b>{' '}
                 {L(
                   'Kimodo her klibi hedef hız/yön/dönüşte kök yolu ile üretir; geçişlerin uçları komşu klibin pozuna kilitlenir; döngüler sol ayak basışında kesilip dikişi kapatılır.',
-                  'Kimodo generates each clip with a root path at the target speed/direction/turn; transition ends lock to the neighboring clip’s pose; loops are cut at a left foot plant and the seam is closed.'
+                  'Kimodo generates each clip with a root path at the target speed/direction/turn; transition ends lock to the neighboring clip’s pose; loops are cut at a left foot plant and the seam is closed.',
+                  'Kimodo 会按目标速度、方向和转向生成每个片段，并附带根路径；过渡片段的末端会锁定到相邻片段的姿势；循环片段在左脚着地处裁切，并闭合接缝。'
                 )}
               </p>
               <p>
-                <b>{L('4. Kur.', '4. Set up.')}</b>{' '}
+                <b>{L('4. Kur.', '4. Set up.', '4. 设置。')}</b>{' '}
                 {L(
                   'Unreal’da Blend Space / Montage / Aim Offset / Pose Search veritabanı kurulur, L/R sync marker’ları eklenir.',
-                  'The Blend Space / Montage / Aim Offset / Pose Search database is set up in Unreal and L/R sync markers are added.'
+                  'The Blend Space / Montage / Aim Offset / Pose Search database is set up in Unreal and L/R sync markers are added.',
+                  '混合空间 / 动画蒙太奇 / 瞄准偏移 / 姿势搜索数据库会在 Unreal 中完成设置，并添加 L/R 同步标记。'
                 )}
               </p>
             </div>

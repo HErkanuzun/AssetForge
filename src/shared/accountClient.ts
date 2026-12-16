@@ -47,39 +47,51 @@ const TIMEOUT_MS = 15_000
 export function friendlyError(code: string, raw: string, status: number): string {
   const c = code.toLowerCase()
   const r = raw.toLowerCase()
-  if (c === 'invalid_credentials' || r.includes('invalid login credentials')) return L('E-posta ya da şifre yanlış', 'Wrong email or password')
+  if (c === 'invalid_credentials' || r.includes('invalid login credentials')) return L('E-posta ya da şifre yanlış', 'Wrong email or password', '邮箱或密码错误')
   if (c === 'email_not_confirmed' || r.includes('email not confirmed'))
-    return L('E-posta adresiniz henüz doğrulanmadı: e-postanıza gelen kodu girin', 'Your email address is not verified yet: enter the code from the email')
+    return L('E-posta adresiniz henüz doğrulanmadı: e-postanıza gelen kodu girin', 'Your email address is not verified yet: enter the code from the email', '你的邮箱尚未验证：请输入邮件中的验证码')
   if (c === 'user_already_exists' || c === 'email_exists' || r.includes('already registered'))
-    return L('Bu e-postayla zaten bir hesap var: giriş yapın ya da şifrenizi sıfırlayın', 'An account with this email already exists: sign in or reset your password')
+    return L(
+      'Bu e-postayla zaten bir hesap var: giriş yapın ya da şifrenizi sıfırlayın',
+      'An account with this email already exists: sign in or reset your password',
+      '该邮箱已注册账号：请登录或重置密码'
+    )
   // server/signup-limit.sql: aynı ağdan günlük hesap sınırı (sunucu iki dilli mesaj döndürür)
   if (r.includes('too many accounts were created from this network'))
-    return L('Bu ağdan bugün çok fazla hesap açıldı: yarın yeniden deneyin', 'Too many accounts were created from this network today: try again tomorrow')
-  if (c === 'weak_password' || r.includes('password should')) return L(`Şifre yeterince güçlü değil (${raw})`, `The password is not strong enough (${raw})`)
-  if (c === 'otp_expired' || r.includes('token has expired') || r.includes('otp')) return L('Kod yanlış ya da süresi dolmuş: yeni kod isteyin', 'The code is wrong or has expired: ask for a new one')
+    return L('Bu ağdan bugün çok fazla hesap açıldı: yarın yeniden deneyin', 'Too many accounts were created from this network today: try again tomorrow', '今天此网络创建的账号过多：请明天再试')
+  if (c === 'weak_password' || r.includes('password should')) return L(`Şifre yeterince güçlü değil (${raw})`, `The password is not strong enough (${raw})`, `密码强度不够（${raw}）`)
+  if (c === 'otp_expired' || r.includes('token has expired') || r.includes('otp'))
+    return L('Kod yanlış ya da süresi dolmuş: yeni kod isteyin', 'The code is wrong or has expired: ask for a new one', '验证码错误或已过期：请重新获取')
   if (c.startsWith('over_email_send_rate_limit') || r.includes('email rate limit'))
-    return L('Kısa sürede çok fazla e-posta istendi: birkaç dakika sonra yeniden deneyin', 'Too many emails were requested: try again in a few minutes')
-  if (status === 429 || c.startsWith('over_')) return L('Çok fazla deneme: birkaç dakika bekleyin', 'Too many attempts: wait a few minutes')
-  if (c === 'signup_disabled' || r.includes('signups not allowed')) return L('Yeni kayıtlar şu an kapalı', 'New sign-ups are closed at the moment')
+    return L('Kısa sürede çok fazla e-posta istendi: birkaç dakika sonra yeniden deneyin', 'Too many emails were requested: try again in a few minutes', '短时间内请求了过多邮件：请几分钟后再试')
+  if (status === 429 || c.startsWith('over_')) return L('Çok fazla deneme: birkaç dakika bekleyin', 'Too many attempts: wait a few minutes', '尝试次数过多：请等待几分钟')
+  if (c === 'signup_disabled' || r.includes('signups not allowed')) return L('Yeni kayıtlar şu an kapalı', 'New sign-ups are closed at the moment', '新用户注册目前已关闭')
   // Supabase'in yerleşik e-postası yalnızca proje ekibine gönderir (özel SMTP kurulmamış)
   if (c === 'email_address_not_authorized' || r.includes('not authorized'))
     return L(
       'Hesap sunucusu bu adrese henüz e-posta gönderemiyor. Lütfen AssetForge yöneticisine bildirin.',
-      'The account server cannot send email to this address yet. Please tell the AssetForge admin.'
+      'The account server cannot send email to this address yet. Please tell the AssetForge admin.',
+      '账号服务器暂时无法向此地址发送邮件。请联系造物工坊管理员。'
     )
-  if (c === 'email_address_invalid' || r.includes('invalid format') || (r.includes('email address') && r.includes('invalid'))) return L('E-posta adresi geçersiz', 'The email address is not valid')
-  if (c === 'user_banned') return L('Bu hesap askıya alınmış', 'This account is suspended')
+  if (c === 'email_address_invalid' || r.includes('invalid format') || (r.includes('email address') && r.includes('invalid')))
+    return L('E-posta adresi geçersiz', 'The email address is not valid', '电子邮件地址无效')
+  if (c === 'user_banned') return L('Bu hesap askıya alınmış', 'This account is suspended', '此账号已被停用')
   if (c === 'refresh_token_not_found' || c === 'refresh_token_already_used' || c === 'session_not_found' || r.includes('refresh token'))
-    return L('Oturumun süresi doldu: yeniden giriş yapın', 'Your session has expired: sign in again')
-  if (c === '42501' || r.includes('admins only')) return L('Bu görünüm yalnızca yöneticilere açık', 'Only admins can open this view')
-  if (c === 'user_not_found') return L('Hesap bulunamadı (silinmiş olabilir)', 'Account not found (it may have been deleted)')
+    return L('Oturumun süresi doldu: yeniden giriş yapın', 'Your session has expired: sign in again', '你的会话已过期：请重新登录')
+  if (c === '42501' || r.includes('admins only')) return L('Bu görünüm yalnızca yöneticilere açık', 'Only admins can open this view', '仅管理员可打开此视图')
+  if (c === 'user_not_found') return L('Hesap bulunamadı (silinmiş olabilir)', 'Account not found (it may have been deleted)', '未找到账号（可能已被删除）')
   if (c === 'pgrst202' || c === '42883')
-    return L('Üyelik sunucusunda AssetForge tabloları kurulmamış (server/accounts.sql çalıştırılmalı)', 'The AssetForge tables are not set up on the account server (run server/accounts.sql)')
-  if (status >= 500) return L(`Üyelik sunucusu şu an yanıt vermiyor (${status})`, `The account server is not responding right now (${status})`)
-  return raw || L(`Üyelik sunucusu hata verdi (${status})`, `The account server returned an error (${status})`)
+    return L(
+      'Üyelik sunucusunda AssetForge tabloları kurulmamış (server/accounts.sql çalıştırılmalı)',
+      'The AssetForge tables are not set up on the account server (run server/accounts.sql)',
+      '账号服务器尚未初始化造物工坊数据表（请运行 server/accounts.sql）'
+    )
+  if (status >= 500) return L(`Üyelik sunucusu şu an yanıt vermiyor (${status})`, `The account server is not responding right now (${status})`, `账号服务器暂时无响应（${status}）`)
+  return raw || L(`Üyelik sunucusu hata verdi (${status})`, `The account server returned an error (${status})`, `账号服务器返回错误（${status}）`)
 }
 
-export const offlineMessage = () => L('Üyelik sunucusuna ulaşılamadı: internet bağlantınızı denetleyin', 'Could not reach the account server: check your internet connection')
+export const offlineMessage = () =>
+  L('Üyelik sunucusuna ulaşılamadı: internet bağlantınızı denetleyin', 'Could not reach the account server: check your internet connection', '无法连接到账号服务器：请检查网络连接')
 
 export async function request<T>(cfg: AccountConfig, method: string, p: string, body?: unknown, token?: string, timeoutMs = TIMEOUT_MS): Promise<T> {
   let res: Response
@@ -121,7 +133,7 @@ export function asSession(r: TokenReply | AuthUser | null): Session | null {
 
 function needSession(r: TokenReply | null): Session {
   const s = asSession(r)
-  if (!s) throw new AccountError(L('Sunucu oturum döndürmedi', 'The server returned no session'), 'no_session', 500)
+  if (!s) throw new AccountError(L('Sunucu oturum döndürmedi', 'The server returned no session', '服务器未返回会话'), 'no_session', 500)
   return s
 }
 
@@ -169,22 +181,31 @@ export async function verifyLink(cfg: AccountConfig, kind: 'signup' | 'recovery'
   try {
     u = new URL(link.trim())
   } catch {
-    throw new AccountError(L('Bağlantı okunamadı: e-postadaki bağlantıyı tam olarak kopyalayın', 'Could not read the link: copy the whole link from the email'), 'bad_link', 400)
+    throw new AccountError(
+      L('Bağlantı okunamadı: e-postadaki bağlantıyı tam olarak kopyalayın', 'Could not read the link: copy the whole link from the email', '无法读取链接：请从邮件中复制完整链接'),
+      'bad_link',
+      400
+    )
   }
   const p = new URLSearchParams(u.search)
   for (const [k, v] of new URLSearchParams(u.hash.replace(/^#/, ''))) p.set(k, v)
   const errCode = p.get('error_code') ?? p.get('error')
   if (errCode) throw new AccountError(friendlyError(errCode, p.get('error_description') ?? '', 403), errCode, 403)
   const type = p.get('type') ?? ''
-  if (kind === 'recovery' && type && type !== 'recovery') throw new AccountError(L('Bu bağlantı şifre sıfırlama bağlantısı değil', 'This is not a password reset link'), 'bad_link', 400)
+  if (kind === 'recovery' && type && type !== 'recovery')
+    throw new AccountError(L('Bu bağlantı şifre sıfırlama bağlantısı değil', 'This is not a password reset link', '这不是密码重置链接'), 'bad_link', 400)
   if (kind === 'signup' && type === 'recovery')
-    throw new AccountError(L('Bu bir şifre sıfırlama bağlantısı: "Şifremi unuttum" adımında kullanın', 'This is a password reset link: use it under "Forgot password"'), 'bad_link', 400)
+    throw new AccountError(
+      L('Bu bir şifre sıfırlama bağlantısı: "Şifremi unuttum" adımında kullanın', 'This is a password reset link: use it under "Forgot password"', '这是密码重置链接：请在“忘记密码”步骤中使用'),
+      'bad_link',
+      400
+    )
   const refreshToken = p.get('refresh_token')
   if (refreshToken) return refresh(cfg, refreshToken)
   const hash = p.get('token_hash') ?? p.get('token')
-  if (!hash) throw new AccountError(L('Bu bağlantıda doğrulama bilgisi yok', 'This link holds no verification data'), 'bad_link', 400)
+  if (!hash) throw new AccountError(L('Bu bağlantıda doğrulama bilgisi yok', 'This link holds no verification data', '此链接中不包含验证信息'), 'bad_link', 400)
   if (u.pathname.includes('/auth/v1/') && u.host !== new URL(cfg.url).host)
-    throw new AccountError(L('Bu bağlantı başka bir hesap sunucusuna ait', 'This link belongs to another account server'), 'bad_link', 400)
+    throw new AccountError(L('Bu bağlantı başka bir hesap sunucusuna ait', 'This link belongs to another account server', '此链接属于另一个账号服务器'), 'bad_link', 400)
   const types = kind === 'recovery' ? ['recovery'] : [...new Set([type === 'email' || type === 'signup' ? type : 'signup', 'email'])]
   const errors: AccountError[] = []
   for (const t of types) {

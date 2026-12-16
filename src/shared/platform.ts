@@ -68,11 +68,17 @@ export function mobileSuggestions(b: Tech): { patch: Partial<Project['bible']['t
   const lines: string[] = []
   if (t.defaultTriBudget > MOBILE.triBudget) {
     patch.defaultTriBudget = MOBILE.triBudget
-    lines.push(L(`Varsayılan üçgen bütçesi ${t.defaultTriBudget} → ${MOBILE.triBudget}`, `Default triangle budget ${t.defaultTriBudget} → ${MOBILE.triBudget}`))
+    lines.push(
+      L(
+        `Varsayılan üçgen bütçesi ${t.defaultTriBudget} → ${MOBILE.triBudget}`,
+        `Default triangle budget ${t.defaultTriBudget} → ${MOBILE.triBudget}`,
+        `默认三角预算 ${t.defaultTriBudget} → ${MOBILE.triBudget}`
+      )
+    )
   }
   if (RES_ORDER.indexOf(t.textureRes) > RES_ORDER.indexOf(MOBILE.textureRes)) {
     patch.textureRes = MOBILE.textureRes
-    lines.push(L(`Doku çözünürlüğü ${t.textureRes} → ${MOBILE.textureRes}`, `Texture resolution ${t.textureRes} → ${MOBILE.textureRes}`))
+    lines.push(L(`Doku çözünürlüğü ${t.textureRes} → ${MOBILE.textureRes}`, `Texture resolution ${t.textureRes} → ${MOBILE.textureRes}`, `纹理分辨率 ${t.textureRes} → ${MOBILE.textureRes}`))
   }
   return { patch, lines }
 }

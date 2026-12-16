@@ -83,9 +83,9 @@ export function pickDevice(devices: RemoteDevice[]): RemoteDevice | undefined {
 
 export const remoteStatusLabel = (s: RemoteJobStatus): string =>
   ({
-    queued: L('Sırada', 'Queued'),
-    running: L('Üretiliyor', 'Producing'),
-    done: L('Bitti', 'Done'),
-    failed: L('Başarısız', 'Failed'),
-    canceled: L('İptal edildi', 'Canceled')
+    queued: L('Sırada', 'Queued', '排队中'),
+    running: L('Üretiliyor', 'Producing', '生成中'),
+    done: L('Bitti', 'Done', '完成'),
+    failed: L('Başarısız', 'Failed', '失败'),
+    canceled: L('İptal edildi', 'Canceled', '已取消')
   })[s]

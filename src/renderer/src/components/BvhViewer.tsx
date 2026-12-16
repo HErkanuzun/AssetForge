@@ -56,7 +56,7 @@ export default function BvhViewer({ url }: { url: string }) {
     const clock = new THREE.Clock()
 
     fetch(url)
-      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(L('BVH okunamadı (', 'Could not read BVH (') + r.status + ')'))))
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(L('BVH okunamadı (', 'Could not read BVH (', '无法读取 BVH (') + r.status + ')'))))
       .then((text) => {
         if (disposed) return
         const res = new BVHLoader().parse(text)
@@ -172,8 +172,8 @@ export default function BvhViewer({ url }: { url: string }) {
           className="btn ghost"
           onClick={toggle}
           style={{ height: 28, padding: '0 8px' }}
-          title={playing ? L('Duraklat', 'Pause') : L('Oynat', 'Play')}
-          aria-label={playing ? L('Duraklat', 'Pause') : L('Oynat', 'Play')}
+          title={playing ? L('Duraklat', 'Pause', '暂停') : L('Oynat', 'Play', '播放')}
+          aria-label={playing ? L('Duraklat', 'Pause', '暂停') : L('Oynat', 'Play', '播放')}
         >
           <Icon name={playing ? 'pause' : 'play'} size={15} />
         </button>
@@ -191,7 +191,7 @@ export default function BvhViewer({ url }: { url: string }) {
           }}
         />
         <span className="mono dim">
-          {t.toFixed(2)} / {dur.toFixed(2)} {L('sn', 's')}
+          {t.toFixed(2)} / {dur.toFixed(2)} {L('sn', 's', '秒')}
         </span>
       </div>
     </div>

@@ -10,7 +10,7 @@ const clientId = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b
 
 function toLogin(): never {
   location.href = '/login'
-  throw new Error(L('Oturum kapandı; yeniden giriş yapın', 'Your session ended; please sign in again'))
+  throw new Error(L('Oturum kapandı; yeniden giriş yapın', 'Your session ended; please sign in again', '会话已结束，请重新登录'))
 }
 
 async function call<T>(channel: string, ...args: unknown[]): Promise<T> {
@@ -73,7 +73,9 @@ function pickFiles(filters: { name: string; extensions: string[] }[], multi = fa
 
 const fileUrl = (p: string) => '/files/' + encodeURIComponent(p)
 const hostOnly = (what: string) => () =>
-  Promise.reject(new Error(L(`${what} yalnızca AssetForge’un çalıştığı bilgisayarda yapılabilir`, `${what} is only possible on the computer running AssetForge`)))
+  Promise.reject(
+    new Error(L(`${what} yalnızca AssetForge’un çalıştığı bilgisayarda yapılabilir`, `${what} is only possible on the computer running AssetForge`, `${what}只能在运行造物工坊的电脑上完成`))
+  )
 
 export function installWebBridge(): void {
   if ('forge' in window && window.forge) return
@@ -107,11 +109,11 @@ export function installWebBridge(): void {
     a.click()
     return 'AssetForge-tanilama.txt'
   }
-  api.diag.openLogs = hostOnly(L('Günlük klasörünü açmak', 'Opening the log folder'))
-  api.project.pickDir = hostOnly(L('Proje klasörünü değiştirmek', 'Changing the project folder'))
-  api.comfy.open = hostOnly(L('ComfyUI düğüm editörünü açmak', 'Opening the ComfyUI node editor'))
-  api.comfy.wf.show = hostOnly(L('Workflow dosyasını Gezgin’de göstermek', 'Showing the workflow file in Explorer'))
-  api.web.headless = hostOnly(L('Pencereyi kapatmak', 'Closing the window'))
+  api.diag.openLogs = hostOnly(L('Günlük klasörünü açmak', 'Opening the log folder', '打开日志文件夹'))
+  api.project.pickDir = hostOnly(L('Proje klasörünü değiştirmek', 'Changing the project folder', '更改项目文件夹'))
+  api.comfy.open = hostOnly(L('ComfyUI düğüm editörünü açmak', 'Opening the ComfyUI node editor', '打开 ComfyUI 节点编辑器'))
+  api.comfy.wf.show = hostOnly(L('Workflow dosyasını Gezgin’de göstermek', 'Showing the workflow file in Explorer', '在文件资源管理器中显示工作流文件'))
+  api.web.headless = hostOnly(L('Pencereyi kapatmak', 'Closing the window', '关闭窗口'))
   window.forge = api
 }
 

@@ -19,8 +19,8 @@ import { assetContext, bibleContext, callClaude, client, FALLBACK_MODELS, usageC
 import { aiLang, L } from '../../shared/i18n'
 
 /** Önerilen seçeneğin etiket eki ve kit onay düğmesi: arayüzdeki metinle aynı olmalı */
-const REC = L(' (Önerilen)', ' (Recommended)')
-const SEND = L('Üretime gönder', 'Send to production')
+const REC = L(' (Önerilen)', ' (Recommended)', '（推荐）')
+const SEND = L('Üretime gönder', 'Send to production', '开始生成')
 
 type Msg = Anthropic.Beta.BetaMessageParam
 type Block = Anthropic.Beta.BetaContentBlockParam
@@ -265,8 +265,8 @@ const running = new Set<string>()
  */
 export async function sendBrief(dir: string, project: Project, briefId: string, input: BriefInput, emit: (e: BriefEvent) => void): Promise<Brief> {
   const b = loadBrief(dir, briefId)
-  if (!b) throw new Error(L('Brief bulunamadı', 'Brief not found'))
-  if (running.has(briefId)) throw new Error(L('Bu brief zaten yanıt bekliyor', 'This brief is already waiting for a reply'))
+  if (!b) throw new Error(L('Brief bulunamadı', 'Brief not found', '未找到需求简报'))
+  if (running.has(briefId)) throw new Error(L('Bu brief zaten yanıt bekliyor', 'This brief is already waiting for a reply', '此简报正在等待回复'))
   running.add(briefId)
   const history = b.history as Msg[]
   const validIds = new Set(project.assets.map((a) => a.id))
@@ -304,7 +304,8 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
 
     let content: Block[]
     if (b.pending) {
-      const answer = text || (images.length || links.length ? L('(cevap yerine ek gönderdi)', '(sent attachments instead of an answer)') : L('sen seç', 'you choose'))
+      const answer =
+        text || (images.length || links.length ? L('(cevap yerine ek gönderdi)', '(sent attachments instead of an answer)', '（改为发送附件，未填写答复）') : L('sen seç', 'you choose', '由你决定'))
       content = [...((b.pendingResults ?? []) as Block[]), { type: 'tool_result', tool_use_id: b.pending.toolUseId, content: answer }, ...extra]
       const q = [...b.view].reverse().find((v) => v.kind === 'question' && v.question.toolUseId === b.pending!.toolUseId)
       if (q && q.kind === 'question') q.answer = answer
@@ -312,7 +313,7 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
       b.pending = undefined
       b.pendingResults = undefined
     } else {
-      if (!text && !extra.length) throw new Error(L('Boş mesaj', 'Empty message'))
+      if (!text && !extra.length) throw new Error(L('Boş mesaj', 'Empty message', '消息不能为空'))
       content = [...(text ? [{ type: 'text' as const, text }] : []), ...extra]
       b.view.push({ kind: 'user', text, images, links })
     }
@@ -383,11 +384,14 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
       if (said || live.trim()) b.view.push({ kind: 'assistant', text: said || live.trim() })
 
       if (msg.stop_reason === 'refusal') {
-        b.view.push({ kind: 'event', text: L('Claude bu isteği yanıtlamadı.', 'Claude did not answer this request.') })
+        b.view.push({ kind: 'event', text: L('Claude bu isteği yanıtlamadı.', 'Claude did not answer this request.', 'Claude 没有回答此请求。') })
         break
       }
       if (msg.stop_reason === 'max_tokens') {
-        b.view.push({ kind: 'event', text: L('Yanıt uzunluk sınırında kesildi; devam etmek için yazın.', 'The reply was cut at the length limit; write to continue.') })
+        b.view.push({
+          kind: 'event',
+          text: L('Yanıt uzunluk sınırında kesildi; devam etmek için yazın.', 'The reply was cut at the length limit; write to continue.', '回复因长度限制被截断；继续输入即可续写。')
+        })
         break
       }
       if (msg.stop_reason !== 'tool_use') break
@@ -425,7 +429,7 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
             continue
           }
           applyKit(b, r.data, validIds)
-          b.view.push({ kind: 'event', text: L(`Üretim kiti güncellendi: ${b.kit.length} kalem`, `Production kit updated: ${b.kit.length} items`) })
+          b.view.push({ kind: 'event', text: L(`Üretim kiti güncellendi: ${b.kit.length} kalem`, `Production kit updated: ${b.kit.length} items`, `生成套件已更新：${b.kit.length} 项`) })
           results.push({ type: 'tool_result', tool_use_id: blk.id, content: `ok, ${b.kit.length} items` })
         } else if (blk.name === 'finalize_brief') {
           const r = FinalizeSchema.safeParse(raw)
@@ -435,7 +439,10 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
           }
           b.status = b.status === 'committed' ? 'committed' : 'ready'
           b.summary = r.data.summary
-          b.view.push({ kind: 'event', text: L('Brief hazır — kiti gözden geçirip üretime gönderebilirsin.', 'The brief is ready — review the kit and send it to production.') })
+          b.view.push({
+            kind: 'event',
+            text: L('Brief hazır — kiti gözden geçirip üretime gönderebilirsin.', 'The brief is ready — review the kit and send it to production.', '简报已就绪——请检查生成套件并开始生成。')
+          })
           results.push({ type: 'tool_result', tool_use_id: blk.id, content: 'ok — the user now reviews the kit' })
         } else {
           fail('unknown tool')
@@ -460,7 +467,7 @@ export async function sendBrief(dir: string, project: Project, briefId: string, 
     return out
   } catch (e) {
     const err = (e as Error).message
-    b.view.push({ kind: 'event', text: L('Hata: ', 'Error: ') + err })
+    b.view.push({ kind: 'event', text: L('Hata: ', 'Error: ', '错误：') + err })
     // Başarısız turu geçmişten geri al ki tekrar denenebilsin
     while (history.length && history[history.length - 1].role === 'user') history.pop()
     saveBrief(dir, b)
@@ -534,7 +541,7 @@ export function briefToAssets(b: Brief, existing: AssetSpec[], suggest: (a: Asse
     kind: s.kind,
     category: s.category || PREFIX[s.kind] || '',
     subcategory: s.tier,
-    description: [s.description, s.world && L(`Oyun dünyası: ${s.world}`, `Game world: ${s.world}`), s.notes].filter(Boolean).join('\n'),
+    description: [s.description, s.world && L(`Oyun dünyası: ${s.world}`, `Game world: ${s.world}`, `游戏世界：${s.world}`), s.notes].filter(Boolean).join('\n'),
     size: s.size,
     materials: [s.palette.join(', '), s.materials].filter(Boolean).join(' · '),
     variants: '',

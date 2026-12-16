@@ -20,13 +20,13 @@ function summary(type: string, params: Record<string, ParamValue>): string {
     case 'model.meshy.image3d':
       return `${params.ai_model} · ${params.texture_resolution}${params.enable_pbr ? ' PBR' : ''}`
     case 'qa.review':
-      return L(`eşik ${params.min_score} · ${params.max_retries} deneme`, `threshold ${params.min_score} · ${params.max_retries} tries`)
+      return L(`eşik ${params.min_score} · ${params.max_retries} deneme`, `threshold ${params.min_score} · ${params.max_retries} tries`, `阈值 ${params.min_score} · ${params.max_retries} 次尝试`)
     case 'audio.elevenlabs':
-      return L(`${params.variations} varyasyon`, `${params.variations} variations`)
+      return L(`${params.variations} varyasyon`, `${params.variations} variations`, `${params.variations} 个变体`)
     case 'blender.process':
       return String(params.format).toUpperCase()
     case 'model.meshy.remesh':
-      return `${params.topology} · ${Number(params.target_polycount) || L('bütçe', 'budget')}`
+      return `${params.topology} · ${Number(params.target_polycount) || L('bütçe', 'budget', '预算')}`
     default:
       return ''
   }
@@ -35,7 +35,12 @@ function summary(type: string, params: Record<string, ParamValue>): string {
 function ForgeNodeView({ id, data, selected }: NodeProps<ForgeRFNode>) {
   const def = NODE_DEF_MAP[data.defType]
   const run = useContext(RunStateCtx)[id]
-  if (!def) return <div className="fnode">Bilinmeyen: {data.defType}</div>
+  if (!def)
+    return (
+      <div className="fnode">
+        {L('Bilinmeyen:', 'Unknown:', '未知：')} {data.defType}
+      </div>
+    )
   const color = CATEGORY_META[def.category].color
   const rows = Math.max(def.inputs.length, def.outputs.length)
 
@@ -78,7 +83,11 @@ function ForgeNodeView({ id, data, selected }: NodeProps<ForgeRFNode>) {
       {run && run.status !== 'idle' && (
         <div className="fnode-run">
           <StatusPill status={run.status} />
-          {run.attempts > 1 && <span className="muted small">deneme {run.attempts}</span>}
+          {run.attempts > 1 && (
+            <span className="muted small">
+              {L('deneme', 'attempt', '尝试次数')} {run.attempts}
+            </span>
+          )}
           {run.status === 'running' && (
             <div className="progress">
               <div style={{ width: `${run.progress}%` }} />

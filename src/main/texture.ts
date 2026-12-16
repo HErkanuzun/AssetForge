@@ -14,12 +14,13 @@ export interface TexFile {
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
 export function saveTexture(dir: string, name: string, files: TexFile[]): { folder: string; files: string[] } {
-  if (!Array.isArray(files) || !files.length || files.length > TEX_MAPS.length) throw new Error(L('Geçersiz doku verisi', 'Invalid texture data'))
+  if (!Array.isArray(files) || !files.length || files.length > TEX_MAPS.length) throw new Error(L('Geçersiz doku verisi', 'Invalid texture data', '无效的纹理数据'))
   const seen = new Set<string>()
   for (const f of files) {
-    if (!f || !TEX_MAPS.includes(f.map) || seen.has(f.map)) throw new Error(L('Geçersiz harita', 'Invalid map'))
+    if (!f || !TEX_MAPS.includes(f.map) || seen.has(f.map)) throw new Error(L('Geçersiz harita', 'Invalid map', '无效的贴图'))
     seen.add(f.map)
-    if (!(f.png instanceof Uint8Array) || f.png.byteLength < 64 || f.png.byteLength > 128 * 1024 * 1024 || PNG.some((b, i) => f.png[i] !== b)) throw new Error(L('PNG değil', 'Not a PNG file'))
+    if (!(f.png instanceof Uint8Array) || f.png.byteLength < 64 || f.png.byteLength > 128 * 1024 * 1024 || PNG.some((b, i) => f.png[i] !== b))
+      throw new Error(L('PNG değil', 'Not a PNG file', '不是 PNG 文件'))
   }
   const base = safeFileName(String(name ?? '').trim(), 'Texture').replace(/\s+/g, '_')
   const folder = path.join(dir, 'textures', base)

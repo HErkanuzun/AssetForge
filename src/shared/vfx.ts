@@ -35,12 +35,12 @@ export function vfxProfile(text: string): VfxProfile {
 }
 
 export const BEHAVIOR_LABEL: Record<VfxBehavior, string> = {
-  loop: L('yerinde döngü', 'looping in place'),
-  burst: L('tek patlama', 'single burst'),
-  sparks: L('kıvılcım saçılması', 'spark spray'),
-  ambient: L('havada asılı', 'floating'),
-  weather: L('hava durumu', 'weather'),
-  directional: L('yönlü fışkırma', 'directional spurt')
+  loop: L('yerinde döngü', 'looping in place', '原地循环'),
+  burst: L('tek patlama', 'single burst', '单次爆发'),
+  sparks: L('kıvılcım saçılması', 'spark spray', '火花喷射'),
+  ambient: L('havada asılı', 'floating', '悬浮'),
+  weather: L('hava durumu', 'weather', '天气'),
+  directional: L('yönlü fışkırma', 'directional spurt', '定向喷射')
 }
 
 /** Niagara emitter şablonları (UE 5.x motor içeriği) */

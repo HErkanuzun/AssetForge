@@ -95,16 +95,20 @@ export function AsyncButton(props: { onClick: () => Promise<unknown>; children: 
   )
 }
 
-export function StatusPill({ status }: { status: string }) {
+export function jobStatusLabel(status: string): string {
   const labels: Record<string, string> = {
-    queued: L('sırada', 'queued'),
-    running: L('çalışıyor', 'running'),
-    done: L('bitti', 'done'),
-    failed: L('hata', 'failed'),
-    canceled: L('iptal', 'canceled'),
-    skipped: L('atlandı', 'skipped'),
-    retrying: L('yeniden', 'retrying'),
-    idle: L('bekliyor', 'idle')
+    queued: L('sırada', 'queued', '排队中'),
+    running: L('çalışıyor', 'running', '运行中'),
+    done: L('bitti', 'done', '已完成'),
+    failed: L('hata', 'failed', '失败'),
+    canceled: L('iptal', 'canceled', '已取消'),
+    skipped: L('atlandı', 'skipped', '已跳过'),
+    retrying: L('yeniden', 'retrying', '正在重试'),
+    idle: L('bekliyor', 'idle', '空闲')
   }
-  return <span className={`pill s-${status}`}>{labels[status] ?? status}</span>
+  return Object.hasOwn(labels, status) ? labels[status] : status
+}
+
+export function StatusPill({ status }: { status: string }) {
+  return <span className={`pill s-${status}`}>{jobStatusLabel(status)}</span>
 }

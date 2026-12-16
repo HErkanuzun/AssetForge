@@ -27,8 +27,8 @@ export function hashSeed(s: string): number {
 
 export function ago(t: number): string {
   const s = Math.max(0, (Date.now() - t) / 1000)
-  if (s < 60) return L('az önce', 'just now')
-  if (s < 3600) return L(`${Math.floor(s / 60)} dk önce`, `${Math.floor(s / 60)} min ago`)
-  if (s < 86400) return L(`${Math.floor(s / 3600)} sa önce`, `${Math.floor(s / 3600)} h ago`)
-  return L(`${Math.floor(s / 86400)} gün önce`, `${Math.floor(s / 86400)} days ago`)
+  if (s < 60) return L('az önce', 'just now', '刚才')
+  if (s < 3600) return L(`${Math.floor(s / 60)} dk önce`, `${Math.floor(s / 60)} min ago`, `${Math.floor(s / 60)} 分钟前`)
+  if (s < 86400) return L(`${Math.floor(s / 3600)} sa önce`, `${Math.floor(s / 3600)} h ago`, `${Math.floor(s / 3600)} 小时前`)
+  return L(`${Math.floor(s / 86400)} gün önce`, `${Math.floor(s / 86400)} days ago`, `${Math.floor(s / 86400)} 天前`)
 }

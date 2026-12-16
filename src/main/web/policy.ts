@@ -120,14 +120,21 @@ export function shellEscalation(before: Project | null, after: Project): string 
       if (n.type === 'agent.task' && n.params.shell === true && !was.has(`${pl.id}/${n.id}`)) {
         return L(
           `“${pl.name}” hattındaki Ajan Görevi için terminal izni yalnızca sahip tarafından açılabilir`,
-          `Only the owner can turn on terminal access for the Agent Task in the “${pl.name}” pipeline`
+          `Only the owner can turn on terminal access for the Agent Task in the “${pl.name}” pipeline`,
+          `只有所有者才能为“${pl.name}”管线中的智能体任务开启终端访问权限`
         )
       }
     }
   return null
 }
 
-export const ROLE_LABEL: Record<WebRole, string> = { owner: L('Sahip', 'Owner'), editor: L('Editör', 'Editor'), viewer: L('İzleyici', 'Viewer') }
+export function roleLabel(role: WebRole): string {
+  return {
+    owner: L('Sahip', 'Owner', '所有者'),
+    editor: L('Editör', 'Editor', '编辑者'),
+    viewer: L('İzleyici', 'Viewer', '查看者')
+  }[role]
+}
 
 const ABS_WIN = /^(?:[A-Za-z]:[\\/]|\\\\)/
 const UE_PATH = /^\/(?:Game|Script|Engine)\//

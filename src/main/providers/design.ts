@@ -171,7 +171,7 @@ export async function generateJson<S extends z.ZodType>(schema: S, prompt: strin
       lastError = (e as Error).message.slice(0, 1500)
     }
   }
-  throw new Error(L(`Tasarım ajanı geçerli JSON üretemedi: ${lastError}`, `The design agent could not produce valid JSON: ${lastError}`))
+  throw new Error(L(`Tasarım ajanı geçerli JSON üretemedi: ${lastError}`, `The design agent could not produce valid JSON: ${lastError}`, `设计智能体无法生成有效的 JSON：${lastError}`))
 }
 
 /** Bir tasarım bölümünü üretir / geliştirir; yalnızca o bölümü içeren kısmi tasarım döner */

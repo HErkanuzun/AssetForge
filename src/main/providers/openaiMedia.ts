@@ -28,14 +28,21 @@ async function send(p: LlmProvider, url: string, init: RequestInit, what: string
     res = await fetch(url, init)
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
-    throw new Error(L(`${p.name}: ${what} için sunucuya bağlanılamadı (${url}). Sunucu açık mı?`, `${p.name}: could not connect to the server for ${what} (${url}). Is the server running?`), {
-      cause: e
-    })
+    throw new Error(
+      L(
+        `${p.name}: ${what} için sunucuya bağlanılamadı (${url}). Sunucu açık mı?`,
+        `${p.name}: could not connect to the server for ${what} (${url}). Is the server running?`,
+        `${p.name}：无法连接${what}服务器（${url}）。服务器是否已启动？`
+      ),
+      {
+        cause: e
+      }
+    )
   }
   if (!res.ok) {
     const t = (await res.text()).slice(0, 500)
     const hint = res.status === 404 ? ' — bu sunucu bu ucu desteklemiyor olabilir' : res.status === 401 ? ' — anahtar eksik ya da yanlış' : ''
-    throw new Error(L(`${p.name} ${what} hatası (${res.status})${hint}: ${t}`, `${p.name} ${what} error (${res.status})${hint}: ${t}`))
+    throw new Error(L(`${p.name} ${what} hatası (${res.status})${hint}: ${t}`, `${p.name} ${what} error (${res.status})${hint}: ${t}`, `${p.name} 的${what}出错（${res.status}）${hint}：${t}`))
   }
   return res
 }
@@ -64,7 +71,7 @@ async function saveImages(data: { b64_json?: string; url?: string }[], o: ImageO
     else if (d.url?.startsWith('data:')) fs.writeFileSync(dest, Buffer.from(d.url.split(',')[1] ?? '', 'base64'))
     else if (d.url) {
       const r = await fetch(d.url, { signal: o.signal })
-      if (!r.ok) throw new Error(L(`Görsel indirilemedi (${r.status})`, `Could not download the image (${r.status})`))
+      if (!r.ok) throw new Error(L(`Görsel indirilemedi (${r.status})`, `Could not download the image (${r.status})`, `无法下载图像（${r.status}）`))
       fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()))
     } else continue
     files.push(dest)
@@ -84,7 +91,7 @@ export async function openaiImage(o: ImageOptions): Promise<string[]> {
     if (o.size) form.append('size', o.size)
     if (o.quality) form.append('quality', o.quality)
     form.append('image', new Blob([fs.readFileSync(o.image)], { type: 'image/png' }), path.basename(o.image))
-    res = await send(o.provider, `${base}/images/edits`, { method: 'POST', headers: auth(o.provider), body: form, signal: o.signal }, L('görsel düzenleme', 'image editing'))
+    res = await send(o.provider, `${base}/images/edits`, { method: 'POST', headers: auth(o.provider), body: form, signal: o.signal }, L('görsel düzenleme', 'image editing', '图像编辑'))
   } else {
     // Yalnızca verilen alanlar gönderilir: bazı sunucular tanımadığı alanı reddeder
     const body: Record<string, unknown> = { model: o.model, prompt: o.prompt, n }
@@ -94,12 +101,12 @@ export async function openaiImage(o: ImageOptions): Promise<string[]> {
       o.provider,
       `${base}/images/generations`,
       { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth(o.provider) }, body: JSON.stringify(body), signal: o.signal },
-      L('görsel üretimi', 'image generation')
+      L('görsel üretimi', 'image generation', '图像生成')
     )
   }
   const j = (await res.json()) as { data?: { b64_json?: string; url?: string }[] }
   const files = await saveImages(j.data ?? [], o)
-  if (!files.length) throw new Error(L(`${o.provider.name} görsel döndürmedi`, `${o.provider.name} returned no image`))
+  if (!files.length) throw new Error(L(`${o.provider.name} görsel döndürmedi`, `${o.provider.name} returned no image`, `${o.provider.name} 没有返回图像`))
   return files
 }
 
@@ -125,10 +132,10 @@ export async function openaiSpeech(o: SpeechOptions): Promise<string> {
     o.provider,
     `${apiBase(o.provider)}/audio/speech`,
     { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth(o.provider) }, body: JSON.stringify(body), signal: o.signal },
-    L('konuşma sesi', 'speech audio')
+    L('konuşma sesi', 'speech audio', '语音合成')
   )
   const buf = Buffer.from(await res.arrayBuffer())
-  if (buf.length < 64) throw new Error(L(`${o.provider.name} boş ses döndürdü`, `${o.provider.name} returned empty audio`))
+  if (buf.length < 64) throw new Error(L(`${o.provider.name} boş ses döndürdü`, `${o.provider.name} returned empty audio`, `${o.provider.name} 返回空音频`))
   ensureDir(path.dirname(o.out))
   fs.writeFileSync(o.out, buf)
   return o.out

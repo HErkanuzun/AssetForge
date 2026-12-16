@@ -35,50 +35,257 @@ export interface VfxParamSpec {
 }
 
 export const VFX_PARAMS: VfxParamSpec[] = [
-  { key: 'count', group: 'emit', label: L('Adet', 'Count'), min: 1, max: 300, def: 60, step: 1, int: true, hint: 'particles in the clip' },
-  { key: 'life', group: 'emit', label: L('Ömür', 'Life'), min: 0.1, max: 1, def: 0.6, step: 0.01, hint: 'particle lifetime as a fraction of the clip' },
-  { key: 'lifeVar', group: 'emit', label: L('Ömür farkı', 'Life var.'), min: 0, max: 0.9, def: 0.3, step: 0.01, hint: 'random shortening of each lifetime' },
-  { key: 'angle', group: 'emit', label: L('Yön', 'Angle'), min: -180, max: 180, def: 0, step: 1, int: true, hint: 'emission direction in degrees: 0 = up, 90 = right, 180 = down' },
-  { key: 'spread', group: 'emit', label: L('Açı', 'Spread'), min: 0, max: 360, def: 360, step: 1, int: true, hint: 'cone width in degrees; 360 = every direction' },
-  { key: 'speed', group: 'emit', label: L('Hız', 'Speed'), min: 0, max: 2, def: 0.6, step: 0.01, hint: 'start speed in frame widths per clip' },
-  { key: 'speedVar', group: 'emit', label: L('Hız farkı', 'Speed var.'), min: 0, max: 1, def: 0.4, step: 0.01, hint: 'random slowing of each particle' },
-  { key: 'origin', group: 'emit', label: L('Kaynak', 'Source'), min: 0, max: 1, def: 0.1, step: 0.01, hint: 'emitter radius as a fraction of the frame (0 = a point)' },
-  { key: 'originY', group: 'emit', label: L('Yükseklik', 'Height'), min: -0.4, max: 0.4, def: 0, step: 0.01, hint: 'emitter position: negative = higher, positive = lower in the frame' },
-  { key: 'duration', group: 'emit', label: L('Süre', 'Length'), min: 0.3, max: 4, def: 1, step: 0.05, hint: 'clip length in seconds (preview speed and the suggested particle lifetime)' },
-  { key: 'gravity', group: 'motion', label: L('Yerçekimi', 'Gravity'), min: -2, max: 2, def: 0, step: 0.01, hint: 'positive pulls down (debris, blood), negative lifts (fire, smoke, magic)' },
-  { key: 'drag', group: 'motion', label: L('Sürtünme', 'Drag'), min: 0, max: 8, def: 1, step: 0.05, hint: 'air resistance; slows particles down' },
-  { key: 'turbulence', group: 'motion', label: L('Türbülans', 'Turbulence'), min: 0, max: 2, def: 0, step: 0.01, hint: 'swirling noise: flames and smoke' },
+  { key: 'count', group: 'emit', label: L('Adet', 'Count', '数量'), min: 1, max: 300, def: 60, step: 1, int: true, hint: L('particles in the clip', 'particles in the clip', '片段中的粒子数') },
+  {
+    key: 'life',
+    group: 'emit',
+    label: L('Ömür', 'Life', '寿命'),
+    min: 0.1,
+    max: 1,
+    def: 0.6,
+    step: 0.01,
+    hint: L('particle lifetime as a fraction of the clip', 'particle lifetime as a fraction of the clip', '粒子寿命占片段长度的比例')
+  },
+  {
+    key: 'lifeVar',
+    group: 'emit',
+    label: L('Ömür farkı', 'Life var.', '寿命变化'),
+    min: 0,
+    max: 0.9,
+    def: 0.3,
+    step: 0.01,
+    hint: L('random shortening of each lifetime', 'random shortening of each lifetime', '随机缩短各粒子的寿命')
+  },
+  {
+    key: 'angle',
+    group: 'emit',
+    label: L('Yön', 'Angle', '角度'),
+    min: -180,
+    max: 180,
+    def: 0,
+    step: 1,
+    int: true,
+    hint: L('emission direction in degrees: 0 = up, 90 = right, 180 = down', 'emission direction in degrees: 0 = up, 90 = right, 180 = down', '发射方向（度）：0 向上，90 向右，180 向下')
+  },
+  {
+    key: 'spread',
+    group: 'emit',
+    label: L('Açı', 'Spread', '散布'),
+    min: 0,
+    max: 360,
+    def: 360,
+    step: 1,
+    int: true,
+    hint: L('cone width in degrees; 360 = every direction', 'cone width in degrees; 360 = every direction', '发射锥角（度），360 表示全方向')
+  },
+  {
+    key: 'speed',
+    group: 'emit',
+    label: L('Hız', 'Speed', '速度'),
+    min: 0,
+    max: 2,
+    def: 0.6,
+    step: 0.01,
+    hint: L('start speed in frame widths per clip', 'start speed in frame widths per clip', '初速度，按每个片段经过的画面宽度计')
+  },
+  {
+    key: 'speedVar',
+    group: 'emit',
+    label: L('Hız farkı', 'Speed var.', '速度变化'),
+    min: 0,
+    max: 1,
+    def: 0.4,
+    step: 0.01,
+    hint: L('random slowing of each particle', 'random slowing of each particle', '随机降低各粒子的速度')
+  },
+  {
+    key: 'origin',
+    group: 'emit',
+    label: L('Kaynak', 'Source', '发射半径'),
+    min: 0,
+    max: 1,
+    def: 0.1,
+    step: 0.01,
+    hint: L('emitter radius as a fraction of the frame (0 = a point)', 'emitter radius as a fraction of the frame (0 = a point)', '发射器半径占画面的比例（0 为点发射）')
+  },
+  {
+    key: 'originY',
+    group: 'emit',
+    label: L('Yükseklik', 'Height', '高度'),
+    min: -0.4,
+    max: 0.4,
+    def: 0,
+    step: 0.01,
+    hint: L('emitter position: negative = higher, positive = lower in the frame', 'emitter position: negative = higher, positive = lower in the frame', '发射器位置：负值偏上，正值偏下')
+  },
+  {
+    key: 'duration',
+    group: 'emit',
+    label: L('Süre', 'Length', '时长'),
+    min: 0.3,
+    max: 4,
+    def: 1,
+    step: 0.05,
+    hint: L(
+      'clip length in seconds (preview speed and the suggested particle lifetime)',
+      'clip length in seconds (preview speed and the suggested particle lifetime)',
+      '片段时长（秒），用于预览速度和建议粒子寿命'
+    )
+  },
+  {
+    key: 'gravity',
+    group: 'motion',
+    label: L('Yerçekimi', 'Gravity', '重力'),
+    min: -2,
+    max: 2,
+    def: 0,
+    step: 0.01,
+    hint: L(
+      'positive pulls down (debris, blood), negative lifts (fire, smoke, magic)',
+      'positive pulls down (debris, blood), negative lifts (fire, smoke, magic)',
+      '正值向下（碎片、血液），负值向上（火焰、烟雾、魔法）'
+    )
+  },
+  {
+    key: 'drag',
+    group: 'motion',
+    label: L('Sürtünme', 'Drag', '阻力'),
+    min: 0,
+    max: 8,
+    def: 1,
+    step: 0.05,
+    hint: L('air resistance; slows particles down', 'air resistance; slows particles down', '空气阻力，用于降低粒子速度')
+  },
+  {
+    key: 'turbulence',
+    group: 'motion',
+    label: L('Türbülans', 'Turbulence', '湍流'),
+    min: 0,
+    max: 2,
+    def: 0,
+    step: 0.01,
+    hint: L('swirling noise: flames and smoke', 'swirling noise: flames and smoke', '旋涡噪声，用于火焰和烟雾')
+  },
   {
     key: 'swirl',
     group: 'motion',
-    label: L('Girdap', 'Swirl'),
+    label: L('Girdap', 'Swirl', '旋涡'),
     min: -3,
     max: 3,
     def: 0,
     step: 0.01,
-    hint: 'spin around the emitter with a slight pull inwards (portals, vortices); the sign sets the direction'
+    hint: L(
+      'spin around the emitter with a slight pull inwards (portals, vortices); the sign sets the direction',
+      'spin around the emitter with a slight pull inwards (portals, vortices); the sign sets the direction',
+      '绕发射器旋转并略向内收（用于传送门和旋涡），正负值决定方向'
+    )
   },
-  { key: 'sizeStart', group: 'look', label: L('İlk boyut', 'Start size'), min: 0.01, max: 0.6, def: 0.08, step: 0.005, hint: 'particle size at birth, fraction of the frame' },
-  { key: 'sizeEnd', group: 'look', label: L('Son boyut', 'End size'), min: 0, max: 0.8, def: 0.02, step: 0.005, hint: 'particle size at death, fraction of the frame' },
-  { key: 'sizeVar', group: 'look', label: L('Boyut farkı', 'Size var.'), min: 0, max: 0.9, def: 0.3, step: 0.01, hint: 'random shrinking of each particle' },
-  { key: 'softness', group: 'look', label: L('Yumuşaklık', 'Softness'), min: 0, max: 1, def: 0.6, step: 0.01, hint: 'edge falloff: 0 = hard disc, 1 = soft blob' },
-  { key: 'grain', group: 'look', label: L('Doku', 'Grain'), min: 0, max: 1, def: 0, step: 0.01, hint: 'noise inside each particle: puffy smoke, flame licks' },
-  { key: 'stretch', group: 'look', label: L('Uzama', 'Stretch'), min: 0, max: 4, def: 0, step: 0.05, hint: 'stretches particles along their motion: sparks, streaks' },
-  { key: 'glow', group: 'look', label: L('Hale', 'Glow'), min: 0, max: 1, def: 0.3, step: 0.01, hint: 'soft halo around each particle' },
-  { key: 'flash', group: 'look', label: L('Parlama', 'Flash'), min: 0, max: 1, def: 0, step: 0.01, hint: 'bright core: a flash at the start of a burst, a steady glow for a stream' },
-  { key: 'ring', group: 'look', label: L('Şok halkası', 'Shock ring'), min: 0, max: 1, def: 0, step: 0.01, hint: 'expanding shockwave ring' }
+  {
+    key: 'sizeStart',
+    group: 'look',
+    label: L('İlk boyut', 'Start size', '起始大小'),
+    min: 0.01,
+    max: 0.6,
+    def: 0.08,
+    step: 0.005,
+    hint: L('particle size at birth, fraction of the frame', 'particle size at birth, fraction of the frame', '生成时的粒子尺寸，占画面的比例')
+  },
+  {
+    key: 'sizeEnd',
+    group: 'look',
+    label: L('Son boyut', 'End size', '结束大小'),
+    min: 0,
+    max: 0.8,
+    def: 0.02,
+    step: 0.005,
+    hint: L('particle size at death, fraction of the frame', 'particle size at death, fraction of the frame', '消失时的粒子尺寸，占画面的比例')
+  },
+  {
+    key: 'sizeVar',
+    group: 'look',
+    label: L('Boyut farkı', 'Size var.', '尺寸变化'),
+    min: 0,
+    max: 0.9,
+    def: 0.3,
+    step: 0.01,
+    hint: L('random shrinking of each particle', 'random shrinking of each particle', '随机缩小各粒子的尺寸')
+  },
+  {
+    key: 'softness',
+    group: 'look',
+    label: L('Yumuşaklık', 'Softness', '柔和度'),
+    min: 0,
+    max: 1,
+    def: 0.6,
+    step: 0.01,
+    hint: L('edge falloff: 0 = hard disc, 1 = soft blob', 'edge falloff: 0 = hard disc, 1 = soft blob', '边缘衰减：0 为硬边圆盘，1 为柔边团块')
+  },
+  {
+    key: 'grain',
+    group: 'look',
+    label: L('Doku', 'Grain', '颗粒'),
+    min: 0,
+    max: 1,
+    def: 0,
+    step: 0.01,
+    hint: L('noise inside each particle: puffy smoke, flame licks', 'noise inside each particle: puffy smoke, flame licks', '粒子内部噪声，用于蓬松烟雾和跳动火焰')
+  },
+  {
+    key: 'stretch',
+    group: 'look',
+    label: L('Uzama', 'Stretch', '拉伸'),
+    min: 0,
+    max: 4,
+    def: 0,
+    step: 0.05,
+    hint: L('stretches particles along their motion: sparks, streaks', 'stretches particles along their motion: sparks, streaks', '沿运动方向拉伸粒子，用于火花和拖尾')
+  },
+  {
+    key: 'glow',
+    group: 'look',
+    label: L('Hale', 'Glow', '辉光'),
+    min: 0,
+    max: 1,
+    def: 0.3,
+    step: 0.01,
+    hint: L('soft halo around each particle', 'soft halo around each particle', '在每个粒子周围绘制柔和光晕')
+  },
+  {
+    key: 'flash',
+    group: 'look',
+    label: L('Parlama', 'Flash', '闪光'),
+    min: 0,
+    max: 1,
+    def: 0,
+    step: 0.01,
+    hint: L(
+      'bright core: a flash at the start of a burst, a steady glow for a stream',
+      'bright core: a flash at the start of a burst, a steady glow for a stream',
+      '高亮核心：爆发效果初始闪光，流动效果持续发光'
+    )
+  },
+  {
+    key: 'ring',
+    group: 'look',
+    label: L('Şok halkası', 'Shock ring', '冲击波环'),
+    min: 0,
+    max: 1,
+    def: 0,
+    step: 0.01,
+    hint: L('expanding shockwave ring', 'expanding shockwave ring', '向外扩张的环形冲击波')
+  }
 ]
 
-export const VFX_GROUP_LABEL = (g: VfxGroup): string => ({ emit: L('Yayım', 'Emission'), motion: L('Hareket', 'Motion'), look: L('Görünüm', 'Look') })[g]
+export const VFX_GROUP_LABEL = (g: VfxGroup): string => ({ emit: L('Yayım', 'Emission', '发射'), motion: L('Hareket', 'Motion', '运动'), look: L('Görünüm', 'Look', '外观') })[g]
 
 export const BEHAVIOR_NAME = (b: VfxBehavior): string =>
   ({
-    burst: L('Tek patlama', 'Single burst'),
-    sparks: L('Kıvılcım saçılması', 'Spark spray'),
-    directional: L('Yönlü fışkırma', 'Directional spurt'),
-    loop: L('Yerinde döngü', 'Looping in place'),
-    ambient: L('Havada asılı', 'Floating'),
-    weather: L('Hava durumu', 'Weather')
+    burst: L('Tek patlama', 'Single burst', '单发'),
+    sparks: L('Kıvılcım saçılması', 'Spark spray', '火花喷射'),
+    directional: L('Yönlü fışkırma', 'Directional spurt', '定向喷射'),
+    loop: L('Yerinde döngü', 'Looping in place', '原地循环'),
+    ambient: L('Havada asılı', 'Floating', '浮动'),
+    weather: L('Hava durumu', 'Weather', '天气')
   })[b]
 
 const DEF_RAMP: VfxStop[] = [
@@ -133,7 +340,7 @@ export function normalizeVfxDesign(v: unknown): VfxDesign {
   const r = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   return {
     id: typeof r.id === 'string' && r.id ? r.id.slice(0, 80) : newId('vfx'),
-    name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 80) : L('Efekt', 'Effect'),
+    name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 80) : L('Efekt', 'Effect', '效果'),
     params: normalizeVfx(r.params),
     at: typeof r.at === 'number' ? r.at : 0
   }
@@ -519,7 +726,7 @@ const st = (...s: [string, number, number][]): VfxStop[] => s.map(([color, alpha
 export const VFX_PRESETS: VfxPreset[] = [
   {
     id: 'sparks',
-    name: L('Kıvılcım', 'Sparks'),
+    name: L('Kıvılcım', 'Sparks', '火花'),
     params: {
       emit: 'burst',
       behavior: 'sparks',
@@ -543,7 +750,7 @@ export const VFX_PRESETS: VfxPreset[] = [
   },
   {
     id: 'explosion',
-    name: L('Patlama', 'Explosion'),
+    name: L('Patlama', 'Explosion', '爆炸'),
     params: {
       emit: 'burst',
       behavior: 'burst',
@@ -569,7 +776,7 @@ export const VFX_PRESETS: VfxPreset[] = [
   },
   {
     id: 'fire',
-    name: L('Alev', 'Flame'),
+    name: L('Alev', 'Flame', '火焰'),
     params: {
       emit: 'stream',
       behavior: 'loop',
@@ -596,7 +803,7 @@ export const VFX_PRESETS: VfxPreset[] = [
   },
   {
     id: 'smoke',
-    name: L('Duman', 'Smoke puff'),
+    name: L('Duman', 'Smoke puff', '烟雾'),
     params: {
       emit: 'burst',
       blend: 'translucent',
@@ -622,7 +829,7 @@ export const VFX_PRESETS: VfxPreset[] = [
   },
   {
     id: 'magic',
-    name: L('Büyü pırıltısı', 'Magic sparkle'),
+    name: L('Büyü pırıltısı', 'Magic sparkle', '魔法闪烁'),
     params: {
       emit: 'stream',
       behavior: 'loop',
@@ -648,7 +855,7 @@ export const VFX_PRESETS: VfxPreset[] = [
   },
   {
     id: 'heal',
-    name: L('İyileşme', 'Heal aura'),
+    name: L('İyileşme', 'Heal aura', '治疗光环'),
     params: {
       emit: 'stream',
       behavior: 'loop',
@@ -671,7 +878,7 @@ export const VFX_PRESETS: VfxPreset[] = [
   },
   {
     id: 'shockwave',
-    name: L('Şok dalgası', 'Shockwave'),
+    name: L('Şok dalgası', 'Shockwave', '冲击波'),
     params: {
       emit: 'burst',
       behavior: 'burst',
@@ -692,7 +899,7 @@ export const VFX_PRESETS: VfxPreset[] = [
   },
   {
     id: 'hit',
-    name: L('Darbe', 'Hit impact'),
+    name: L('Darbe', 'Hit impact', '命中冲击'),
     params: {
       emit: 'burst',
       behavior: 'burst',
@@ -713,7 +920,7 @@ export const VFX_PRESETS: VfxPreset[] = [
   },
   {
     id: 'blood',
-    name: L('Kan sıçraması', 'Blood splash'),
+    name: L('Kan sıçraması', 'Blood splash', '血液飞溅'),
     params: {
       emit: 'burst',
       blend: 'translucent',
@@ -738,7 +945,7 @@ export const VFX_PRESETS: VfxPreset[] = [
   },
   {
     id: 'poison',
-    name: L('Zehir kabarcığı', 'Poison bubbles'),
+    name: L('Zehir kabarcığı', 'Poison bubbles', '毒气泡'),
     params: {
       emit: 'stream',
       blend: 'translucent',
@@ -763,7 +970,7 @@ export const VFX_PRESETS: VfxPreset[] = [
   },
   {
     id: 'portal',
-    name: L('Portal', 'Portal'),
+    name: L('Portal', 'Portal', '传送门'),
     params: {
       emit: 'stream',
       behavior: 'loop',
@@ -783,7 +990,7 @@ export const VFX_PRESETS: VfxPreset[] = [
   },
   {
     id: 'dust',
-    name: L('Toz zerreleri', 'Dust motes'),
+    name: L('Toz zerreleri', 'Dust motes', '尘埃微粒'),
     params: {
       emit: 'stream',
       blend: 'translucent',

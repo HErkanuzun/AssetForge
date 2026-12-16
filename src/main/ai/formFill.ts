@@ -157,7 +157,7 @@ If the request and the context are already enough, return an empty list.`
 /** Formu doldurur; değerler alan türlerine zorlanır, listede tekrar edenler ayıklanır */
 export async function aiFill(o: AiFillInput): Promise<AiFillResult> {
   const spec = o.spec
-  if (!spec.fields.length) throw new Error(L('Formda doldurulacak alan yok', 'The form has no fields to fill'))
+  if (!spec.fields.length) throw new Error(L('Formda doldurulacak alan yok', 'The form has no fields to fill', '表单中没有可填写的字段'))
   const task =
     spec.mode === 'list'
       ? `TASK: Propose up to ${maxItemsOf(spec)} NEW rows for this list that fit the request and the project. Do not repeat rows already in the list. Fill every field of every row.`

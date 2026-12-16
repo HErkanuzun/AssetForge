@@ -87,7 +87,7 @@ function settleStale(file: string, cached: Job): Job {
   // Önbellekteki nesne başka çağıranlarla paylaşılır: düzeltme kopyada yapılır
   const job = structuredClone(cached)
   job.status = 'canceled'
-  job.error = L('AssetForge kapandığı için yarıda kaldı', 'Stopped halfway because AssetForge was closed')
+  job.error = L('AssetForge kapandığı için yarıda kaldı', 'Stopped halfway because AssetForge was closed', '因造物工坊已关闭，任务中途停止')
   try {
     job.finishedAt = Math.round(fs.statSync(file).mtimeMs)
   } catch {

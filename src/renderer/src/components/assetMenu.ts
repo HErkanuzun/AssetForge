@@ -31,12 +31,12 @@ export function useAssetMenu(o: {
     const ids = targets.map((x) => x.id)
     const n = targets.length
     const one = n === 1
-    const label = one ? `“${a.name || a.id}”` : L(`${n} asset`, `${n} assets`)
+    const label = one ? `“${a.name || a.id}”` : L(`${n} asset`, `${n} assets`, `${n} 个资产`)
     const patchAll = (patch: Partial<AssetSpec>) => update((pr) => ({ ...pr, assets: pr.assets.map((x) => (ids.includes(x.id) ? { ...x, ...patch } : x)) }))
     const produce = async (pipelineId: string, which: string[]) => {
       try {
         await startRun(pipelineId, which)
-        toast(L(`${which.length} iş başlatıldı`, `${which.length} jobs started`), 'ok')
+        toast(L(`${which.length} iş başlatıldı`, `${which.length} jobs started`, `已启动 ${which.length} 个任务`), 'ok')
       } catch (err) {
         toast((err as Error).message, 'error')
       }
@@ -47,15 +47,15 @@ export function useAssetMenu(o: {
     const isSel = selectedAssets.includes(a.id)
 
     const entries: MenuEntry[] = [
-      one && { label: L('Düzenle', 'Edit'), icon: 'edit', onSelect: () => o.onEdit(a.id) },
+      one && { label: L('Düzenle', 'Edit', '编辑'), icon: 'edit', onSelect: () => o.onEdit(a.id) },
       {
-        label: one ? L('Üret', 'Generate') : L(`${n} asset’i üret`, `Generate ${n} assets`),
+        label: one ? L('Üret', 'Generate', '生成') : L(`${n} asset’i üret`, `Generate ${n} assets`, `生成 ${n} 个资产`),
         icon: 'bolt',
         items: [
           one && p.pipelines.some((x) => x.id === suggested)
-            ? { label: `${p.pipelines.find((x) => x.id === suggested)!.name}`, hint: L('önerilen', 'suggested'), icon: 'spark', onSelect: () => produce(suggested, ids) }
+            ? { label: `${p.pipelines.find((x) => x.id === suggested)!.name}`, hint: L('önerilen', 'suggested', '推荐'), icon: 'spark', onSelect: () => produce(suggested, ids) }
             : !one && {
-                label: L('Her biri kendi önerilen hattıyla', 'Each with its own suggested pipeline'),
+                label: L('Her biri kendi önerilen hattıyla', 'Each with its own suggested pipeline', '各自使用推荐的管线'),
                 icon: 'spark',
                 onSelect: async () => {
                   const groups = new Map<string, string[]>()
@@ -73,50 +73,50 @@ export function useAssetMenu(o: {
       },
       'sep',
       {
-        label: L('Durum', 'Status'),
+        label: L('Durum', 'Status', '状态'),
         icon: 'check',
         items: [
           ...statuses.map((s) => ({ label: statusLabel(s), checked: targets.every((x) => x.status === s), onSelect: () => patchAll({ status: s }) })),
           'sep',
-          { label: L('Durumu temizle', 'Clear status'), onSelect: () => patchAll({ status: '' }) }
+          { label: L('Durumu temizle', 'Clear status', '清除状态'), onSelect: () => patchAll({ status: '' }) }
         ]
       },
       {
-        label: L('Öncelik', 'Priority'),
+        label: L('Öncelik', 'Priority', '优先级'),
         icon: 'sliders',
         items: PRIORITIES.map((s) => ({ label: s, checked: targets.every((x) => x.priority === s), onSelect: () => patchAll({ priority: s }) }))
       },
       one && {
-        label: isSel ? L('Seçimden çıkar', 'Deselect') : L('Seç', 'Select'),
+        label: isSel ? L('Seçimden çıkar', 'Deselect', '取消选择') : L('Seç', 'Select', '选择'),
         icon: 'check',
         onSelect: () => setSelectedAssets(isSel ? selectedAssets.filter((x) => x !== a.id) : [...selectedAssets, a.id])
       },
       'sep',
       one && {
-        label: L('Kopyasını oluştur', 'Duplicate'),
+        label: L('Kopyasını oluştur', 'Duplicate', '创建副本'),
         icon: 'copy',
         onSelect: () => {
           const [id] = nextAssetIds(p.assets, 1)
           update((pr) => {
             const i = pr.assets.findIndex((x) => x.id === a.id)
-            const copy: AssetSpec = { ...structuredClone(a), id, name: a.name + L(' (kopya)', ' (copy)'), status: 'Brief' }
+            const copy: AssetSpec = { ...structuredClone(a), id, name: a.name + L(' (kopya)', ' (copy)', '（副本）'), status: 'Brief' }
             const assets = [...pr.assets]
             assets.splice(i + 1, 0, copy)
             return { ...pr, assets }
           })
-          toast(L(`Kopya oluşturuldu: ${id}`, `Duplicated as ${id}`), 'ok')
+          toast(L(`Kopya oluşturuldu: ${id}`, `Duplicated as ${id}`, `已创建副本：${id}`), 'ok')
         }
       },
       one && {
-        label: L('Çıktı klasörünü aç', 'Open output folder'),
+        label: L('Çıktı klasörünü aç', 'Open output folder', '打开输出文件夹'),
         icon: 'folder',
         disabled: !lastJob,
-        hint: lastJob ? undefined : L('henüz yok', 'none yet'),
+        hint: lastJob ? undefined : L('henüz yok', 'none yet', '还没有'),
         onSelect: () => lastJob && window.forge.openPath(lastJob.outDir).catch((err: Error) => toast(err.message, 'error'))
       },
       one &&
         lastJob && {
-          label: L('Son üretimi göster', 'Show the last job'),
+          label: L('Son üretimi göster', 'Show the last job', '查看最近任务'),
           icon: 'jobs',
           onSelect: () => {
             try {
@@ -129,26 +129,30 @@ export function useAssetMenu(o: {
         },
       one &&
         canUe && {
-          label: L('Unreal’da bul', 'Find in Unreal'),
+          label: L('Unreal’da bul', 'Find in Unreal', '在 Unreal 中查找'),
           icon: 'search',
           onSelect: async () => {
             try {
               const r = await window.forge.ueReveal(a.id)
-              if (r.found) toast(L(`Unreal’da ${r.found} dosya seçildi · ${r.folder}`, `${r.found} files selected in Unreal · ${r.folder}`), 'ok')
-              else toast(L(`Unreal’da henüz yok. Aktarılınca burada olacak: ${r.folder}`, `Not in Unreal yet. Once imported it goes to: ${r.folder}`), 'info')
+              if (r.found) toast(L(`Unreal’da ${r.found} dosya seçildi · ${r.folder}`, `${r.found} files selected in Unreal · ${r.folder}`, `已在 Unreal 中选中 ${r.found} 个文件 · ${r.folder}`), 'ok')
+              else
+                toast(
+                  L(`Unreal’da henüz yok. Aktarılınca burada olacak: ${r.folder}`, `Not in Unreal yet. Once imported it goes to: ${r.folder}`, `Unreal 中还没有。导入后会放在：${r.folder}`),
+                  'info'
+                )
             } catch (err) {
               toast((err as Error).message, 'error')
             }
           }
         },
       one && {
-        label: L('ID’yi kopyala', 'Copy ID'),
+        label: L('ID’yi kopyala', 'Copy ID', '复制 ID'),
         icon: 'copy',
         hint: a.id,
         onSelect: async () => {
           try {
             await navigator.clipboard.writeText(a.id)
-            toast(L(`Kopyalandı: ${a.id}`, `Copied: ${a.id}`), 'ok')
+            toast(L(`Kopyalandı: ${a.id}`, `Copied: ${a.id}`, `已复制：${a.id}`), 'ok')
           } catch {
             toast(a.id, 'info')
           }
@@ -156,20 +160,20 @@ export function useAssetMenu(o: {
       },
       'sep',
       {
-        label: one ? L('Listeden sil', 'Remove from list') : L(`${n} asset’i listeden sil`, `Remove ${n} assets from the list`),
+        label: one ? L('Listeden sil', 'Remove from list', '从列表中移除') : L(`${n} asset’i listeden sil`, `Remove ${n} assets from the list`, `从列表中移除 ${n} 个资产`),
         icon: 'trash',
         danger: true,
-        hint: o.deleteKey ? L('Sil tuşu', 'Del') : undefined,
+        hint: o.deleteKey ? L('Sil tuşu', 'Del', 'Del') : undefined,
         onSelect: async () => {
           const ok = await confirmDialog({
-            title: L(`${label} silinsin mi?`, `Delete ${label}?`),
-            message: L('Üretilmiş dosyalar silinmez; yalnızca listeden çıkar.', 'Generated files are kept; only the list entry is removed.'),
+            title: L(`${label} silinsin mi?`, `Delete ${label}?`, `确定删除 ${label} 吗？`),
+            message: L('Üretilmiş dosyalar silinmez; yalnızca listeden çıkar.', 'Generated files are kept; only the list entry is removed.', '已生成的文件会保留，只会从列表中移除条目。'),
             danger: true
           })
           if (!ok) return
           update((pr) => ({ ...pr, assets: pr.assets.filter((x) => !ids.includes(x.id)) }))
           setSelectedAssets(selectedAssets.filter((x) => !ids.includes(x)))
-          toast(L(`${label} silindi`, `${label} deleted`), 'ok')
+          toast(L(`${label} silindi`, `${label} deleted`, `已删除 ${label}`), 'ok')
         }
       }
     ]

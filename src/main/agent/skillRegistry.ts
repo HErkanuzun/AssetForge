@@ -152,5 +152,13 @@ export function findSkill(id: string): LoadedSkill | undefined {
 
 export function skillInfo(s: LoadedSkill): SkillInfo {
   const m = s.manifest
-  return { id: m.id, version: m.version, title: L(m.title.tr, m.title.en), summary: L(m.summary.tr, m.summary.en), risk: m.risk, capabilities: [...m.capabilities], output: m.output }
+  return {
+    id: m.id,
+    version: m.version,
+    title: L(m.title.tr, m.title.en, m.title['zh-CN']),
+    summary: L(m.summary.tr, m.summary.en, m.summary['zh-CN']),
+    risk: m.risk,
+    capabilities: [...m.capabilities],
+    output: m.output
+  }
 }

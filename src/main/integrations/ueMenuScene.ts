@@ -17,7 +17,8 @@ import { L } from '../../shared/i18n'
 
 export function menuScenePlan(project: Project) {
   const scene = normalizeMenuScene(project.menuScene)
-  if (!scene || !scene.shots.length) throw new Error(L('Sahneli menü henüz kurulmadı: Arayüz Stüdyosu → Sahneli menü', 'The scene menu is not set up yet: UI Studio → Scene menu'))
+  if (!scene || !scene.shots.length)
+    throw new Error(L('Sahneli menü henüz kurulmadı: Arayüz Stüdyosu → Sahneli menü', 'The scene menu is not set up yet: UI Studio → Scene menu', '场景菜单尚未配置：界面 → 场景菜单'))
   const plan = umgPlan(project)
   const screens = project.design?.screens ?? []
   const assetOf = (s: { id: string }) => plan.screens.find((x) => x.id === s.id)?.asset ?? 'WBP_AF_Ekran'
@@ -45,7 +46,7 @@ export async function sendMenuSceneToUe(project: Project, o: { rebuildMenus?: bo
         .split('\n')
         .find((l) => l.startsWith('FORGE_RESULT '))
         ?.slice(13) ?? ''
-    if (!text) failure = new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
+    if (!text) failure = new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run', 'Unreal 脚本未运行'))
   } catch (e) {
     failure = e
   }
@@ -54,7 +55,7 @@ export async function sendMenuSceneToUe(project: Project, o: { rebuildMenus?: bo
   } finally {
     fs.rmSync(out, { force: true })
   }
-  if (!text) throw failure instanceof Error ? failure : new Error(L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
+  if (!text) throw failure instanceof Error ? failure : new Error(L('Unreal betiği çalışmadı', 'The Unreal script did not run', 'Unreal 脚本未运行'))
   const res = JSON.parse(text) as MenuSceneUeResult
   if (o.rebuildMenus) res.umg = await buildUmg(project, { rebuild: true })
   return res

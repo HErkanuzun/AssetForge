@@ -68,7 +68,7 @@ export function useStoryPlayback(o: {
     const no = ch ? opts.current.chapterNo(ch.id) : 0
     return {
       poi,
-      kicker: ch ? `${L('Bölüm', 'Chapter')} ${no}${poi.name && poi.name !== ch.title ? ` · ${ch.title}` : ''}` : POI_KINDS[poi.kind].label,
+      kicker: ch ? `${L('Bölüm', 'Chapter', '章节')} ${no}${poi.name && poi.name !== ch.title ? ` · ${ch.title}` : ''}` : POI_KINDS[poi.kind].label,
       title: poi.name || ch?.title || POI_KINDS[poi.kind].label,
       text: (ch?.summary || poi.note || '').slice(0, 260),
       npcs,

@@ -67,13 +67,13 @@ export function skillRunText(run: SkillRun): string {
     const o = run.output as AssetIntake
     return [
       head,
-      `${L('Hazır', 'Ready')}: ${o.ready ? L('evet', 'yes') : L('hayır', 'no')} · ${o.kind} · ${o.triBudget} ${L('üçgen', 'tris')} · ${o.textureRes} · ${o.platform}`,
+      `${L('Hazır', 'Ready', '就绪')}：${o.ready ? L('evet', 'yes', '是') : L('hayır', 'no', '否')} · ${o.kind} · ${o.triBudget} ${L('üçgen', 'tris', '三角面')} · ${o.textureRes} · ${o.platform}`,
       o.summary,
-      `${L('Stil', 'Style')}: ${o.style}`,
+      `${L('Stil', 'Style', '风格')}：${o.style}`,
       o.missing.length
-        ? `${L('Eksik', 'Missing')}:\n${o.missing.map((m) => `- ${m.field}: ${m.why} → ${L('öneri', 'suggestion')}: ${m.suggestion}`).join('\n')}`
-        : L('Eksik bilgi yok.', 'Nothing missing.'),
-      o.risks.length ? `${L('Riskler', 'Risks')}:\n${o.risks.map((r) => `- ${r}`).join('\n')}` : ''
+        ? `${L('Eksik', 'Missing', '缺失')}：\n${o.missing.map((m) => `- ${m.field}: ${m.why} → ${L('öneri', 'suggestion', '建议')}：${m.suggestion}`).join('\n')}`
+        : L('Eksik bilgi yok.', 'Nothing missing.', '没有缺失项。'),
+      o.risks.length ? `${L('Riskler', 'Risks', '风险')}：\n${o.risks.map((r) => `- ${r}`).join('\n')}` : ''
     ]
       .filter(Boolean)
       .join('\n')
@@ -81,10 +81,10 @@ export function skillRunText(run: SkillRun): string {
   const o = run.output as PipelinePlan
   return [
     head,
-    `${L('Önerilen hat', 'Recommended pipeline')}: ${o.pipelineId} (${L('güven', 'confidence')} ${Math.round(o.confidence * 100)}%)`,
+    `${L('Önerilen hat', 'Recommended pipeline', '推荐的管线')}：${o.pipelineId}（${L('güven', 'confidence', '置信度')} ${Math.round(o.confidence * 100)}%）`,
     o.reason,
-    `${L('Gereken servisler', 'Services needed')}: ${o.needs.join(', ') || L('yok', 'none')}${o.missing.length ? ` · ${L('bağlı değil', 'not connected')}: ${o.missing.join(', ')}` : ''}`,
-    o.alternatives.length ? `${L('Alternatifler', 'Alternatives')}:\n${o.alternatives.map((a) => `- ${a.pipelineId}: ${a.why}`).join('\n')}` : ''
+    `${L('Gereken servisler', 'Services needed', '所需服务')}：${o.needs.join(', ') || L('yok', 'none', '无')}${o.missing.length ? ` · ${L('bağlı değil', 'not connected', '未连接')}：${o.missing.join(', ')}` : ''}`,
+    o.alternatives.length ? `${L('Alternatifler', 'Alternatives', '备选方案')}：\n${o.alternatives.map((a) => `- ${a.pipelineId}: ${a.why}`).join('\n')}` : ''
   ]
     .filter(Boolean)
     .join('\n')

@@ -44,7 +44,8 @@ export function client(): Anthropic {
 
 /** Sağlayıcıya göre Anthropic istemcisi (yerleşik Claude ya da Anthropic uyumlu özel uç) */
 export function clientFor(p: LlmProvider): Anthropic {
-  if (p.kind === 'cli') throw new Error(L(`${p.name}: bu işlem bu bilgisayardaki CLI ile yapılamıyor`, `${p.name}: this can't be done with the CLI on this computer`))
+  if (p.kind === 'cli')
+    throw new Error(L(`${p.name}: bu işlem bu bilgisayardaki CLI ile yapılamıyor`, `${p.name}: this can't be done with the CLI on this computer`, `${p.name}：此操作无法通过本机的 CLI 完成`))
   if (p.builtin) return client()
   return new Anthropic({ apiKey: providerKey(p) ?? 'none', baseURL: p.baseUrl || undefined })
 }
@@ -62,13 +63,15 @@ export function isSubscriptionToken(key: string | undefined): boolean {
 export const SUBSCRIPTION_TOKEN_MSG = () =>
   L(
     'Girilen değer bir Claude abonelik token’ı (sk-ant-oat…), API anahtarı değil; Claude API bunu kabul etmez. Aboneliğinizi kullanmak için Ayarlar → Hesaplar ve API → “Bu bilgisayardaki yapay zekâ” → Claude Code’u kullanın. API anahtarı (sk-ant-api…) platform.claude.com → API Keys’ten alınır.',
-    'This is a Claude subscription token (sk-ant-oat…), not an API key, and the Claude API does not accept it. To use your subscription: Settings → Accounts and API → “AI on this computer” → use Claude Code. API keys (sk-ant-api…) come from platform.claude.com → API Keys.'
+    'This is a Claude subscription token (sk-ant-oat…), not an API key, and the Claude API does not accept it. To use your subscription: Settings → Accounts and API → “AI on this computer” → use Claude Code. API keys (sk-ant-api…) come from platform.claude.com → API Keys.',
+    '这是 Claude 订阅令牌（sk-ant-oat…），并非 API 密钥，Claude API 不会接受它。要使用订阅，请前往“设置 → 账号与 API”中的“此电脑上的 AI”，选择 Claude Code。API 密钥（sk-ant-api…）可在 platform.claude.com → API Keys 获取。'
   )
 
 const INVALID_KEY_MSG = () =>
   L(
     'Claude API anahtarı geçersiz (Ayarlar → Hesaplar ve API). Anahtarsız kullanmak için “Bu bilgisayardaki yapay zekâ” bölümünden Claude Code ya da Codex’i seçebilirsiniz.',
-    'The Claude API key is invalid (Settings → Accounts and API). To work without a key, pick Claude Code or Codex under “AI on this computer”.'
+    'The Claude API key is invalid (Settings → Accounts and API). To work without a key, pick Claude Code or Codex under “AI on this computer”.',
+    'Claude API 密钥无效（设置 → 账号与 API）。无需密钥时，可在“此电脑上的 AI”中选择 Claude Code 或 Codex。'
   )
 
 /** SDK hatalarını kullanıcıya anlaşılır Türkçe mesajlara çevirir. */
@@ -77,22 +80,34 @@ export async function callClaude<T>(fn: () => Promise<T>): Promise<T> {
     return await fn()
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) throw new Error(isSubscriptionToken(getSecret('anthropic')) ? SUBSCRIPTION_TOKEN_MSG() : INVALID_KEY_MSG(), { cause: e })
-    if (e instanceof Anthropic.PermissionDeniedError) throw new Error(L('Claude: bu model/özellik için yetki yok', 'Claude: no access to this model/feature'), { cause: e })
-    if (e instanceof Anthropic.NotFoundError) throw new Error(L(`Claude modeli bulunamadı: ${getSettings().claudeModel}`, `Claude model not found: ${getSettings().claudeModel}`), { cause: e })
+    if (e instanceof Anthropic.PermissionDeniedError)
+      throw new Error(L('Claude: bu model/özellik için yetki yok', 'Claude: no access to this model/feature', 'Claude：无权使用此模型 / 功能'), { cause: e })
+    if (e instanceof Anthropic.NotFoundError)
+      throw new Error(L(`Claude modeli bulunamadı: ${getSettings().claudeModel}`, `Claude model not found: ${getSettings().claudeModel}`, `未找到 Claude 模型：${getSettings().claudeModel}`), {
+        cause: e
+      })
     if (e instanceof Anthropic.RateLimitError)
       throw new Error(
-        L('Claude istek sınırı aşıldı; biraz sonra tekrar deneyin veya eşzamanlı iş sayısını düşürün', 'Claude rate limit reached; try again shortly or lower the number of concurrent jobs'),
+        L(
+          'Claude istek sınırı aşıldı; biraz sonra tekrar deneyin veya eşzamanlı iş sayısını düşürün',
+          'Claude rate limit reached; try again shortly or lower the number of concurrent jobs',
+          '已达到 Claude 请求速率限制；请稍后重试，或减少同时运行的任务数'
+        ),
         { cause: e }
       )
     if (e instanceof Anthropic.APIConnectionError)
-      throw new Error(L('Claude sunucusuna bağlanılamadı (internet bağlantısı?)', 'Could not connect to the Claude server (internet connection?)'), { cause: e })
-    if (e instanceof Anthropic.APIError) throw new Error(L(`Claude hatası (${e.status}): ${e.message}`, `Claude error (${e.status}): ${e.message}`), { cause: e })
+      throw new Error(L('Claude sunucusuna bağlanılamadı (internet bağlantısı?)', 'Could not connect to the Claude server (internet connection?)', '无法连接 Claude 服务器（请检查网络连接）'), {
+        cause: e
+      })
+    if (e instanceof Anthropic.APIError)
+      throw new Error(L(`Claude hatası (${e.status}): ${e.message}`, `Claude error (${e.status}): ${e.message}`, `Claude 错误（${e.status}）：${e.message}`), { cause: e })
     const msg = (e as Error).message ?? String(e)
     if (/authentication method/i.test(msg))
       throw new Error(
         L(
           'Claude API anahtarı girilmemiş. Anahtarsız kullanmak için: Ayarlar → Hesaplar ve API → “Bu bilgisayardaki yapay zekâ” (Claude Code ya da Codex)',
-          'No Claude API key entered. To work without a key: Settings → Accounts and API → “AI on this computer” (Claude Code or Codex)'
+          'No Claude API key entered. To work without a key: Settings → Accounts and API → “AI on this computer” (Claude Code or Codex)',
+          '未输入 Claude API 密钥。无需密钥使用时：设置 → 账号与 API → “此电脑上的 AI”（Claude Code 或 Codex）'
         ),
         { cause: e }
       )
@@ -141,11 +156,11 @@ export async function structured<S extends z.ZodType>(
     )
   )
   if (res.stop_reason === 'refusal') {
-    throw new Error(L('Claude isteği reddetti', 'Claude declined the request') + (res.stop_details?.explanation ? `: ${res.stop_details.explanation}` : ''))
+    throw new Error(L('Claude isteği reddetti', 'Claude declined the request', 'Claude 拒绝了请求') + (res.stop_details?.explanation ? `: ${res.stop_details.explanation}` : ''))
   }
-  if (res.stop_reason === 'max_tokens') throw new Error(L('Claude yanıtı token sınırında kesildi', 'The Claude reply was cut at the token limit'))
+  if (res.stop_reason === 'max_tokens') throw new Error(L('Claude yanıtı token sınırında kesildi', 'The Claude reply was cut at the token limit', 'Claude 的回复因令牌上限被截断'))
   const data = res.parsed_output as z.infer<S> | null
-  if (!data) throw new Error(L('Claude yapılandırılmış yanıt döndürmedi', 'Claude returned no structured reply'))
+  if (!data) throw new Error(L('Claude yapılandırılmış yanıt döndürmedi', 'Claude returned no structured reply', 'Claude 未返回结构化回复'))
   return { data, usd: usageCost(model, res.usage) }
 }
 
@@ -255,7 +270,7 @@ export async function generatePrompt(input: { bible: Bible; asset: AssetSpec; ta
     if (!tooLong) break
     note = `\n\nYour previous prompt was ${data.prompt.length} characters (texture ${data.texture_prompt.length}). Rewrite within ${target.maxChars} characters (texture ${texMax}).`
   }
-  if (!result) throw new Error(L('Prompt üretilemedi', 'Could not generate the prompt'))
+  if (!result) throw new Error(L('Prompt üretilemedi', 'Could not generate the prompt', '无法生成提示词'))
   result.prompt = truncateWords(result.prompt, target.maxChars)
   result.texture_prompt = truncateWords(result.texture_prompt, texMax)
   return { data: result, usd: total }

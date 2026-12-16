@@ -12,16 +12,16 @@ export const AMB_RATE = 44100
 
 export const AMB_LABEL = (k: AmbKind): string =>
   ({
-    rain: L('Yağmur', 'Rain'),
-    wind: L('Rüzgâr', 'Wind'),
-    fire: L('Ateş', 'Fire'),
-    ocean: L('Deniz', 'Ocean'),
-    stream: L('Dere', 'Stream'),
-    birds: L('Kuşlar', 'Birds'),
-    crickets: L('Cırcır böceği', 'Crickets'),
-    drips: L('Mağara damlası', 'Cave drips'),
-    hum: L('Uğultu / makine', 'Hum / machine'),
-    thunder: L('Gök gürültüsü', 'Thunder')
+    rain: L('Yağmur', 'Rain', '雨声'),
+    wind: L('Rüzgâr', 'Wind', '风'),
+    fire: L('Ateş', 'Fire', '火焰'),
+    ocean: L('Deniz', 'Ocean', '海洋'),
+    stream: L('Dere', 'Stream', '溪流'),
+    birds: L('Kuşlar', 'Birds', '鸟鸣'),
+    crickets: L('Cırcır böceği', 'Crickets', '蟋蟀'),
+    drips: L('Mağara damlası', 'Cave drips', '洞穴滴水声'),
+    hum: L('Uğultu / makine', 'Hum / machine', '嗡鸣 / 机器'),
+    thunder: L('Gök gürültüsü', 'Thunder', '雷声')
   })[k]
 
 export const AMB_GLYPH: Record<AmbKind, string> = {
@@ -53,11 +53,43 @@ export const AMB_COLOR: Record<AmbKind, string> = {
 
 /** Katman ayarlarının yapay zekâ ve arayüz için anlamı */
 export const AMB_PARAMS = [
-  { key: 'gain', label: L('Seviye', 'Level'), min: -30, max: 6, def: -6, step: 0.5, hint: 'layer level in dB' },
-  { key: 'pan', label: 'Pan', min: -1, max: 1, def: 0, step: 0.01, hint: 'stereo position, -1 left, 1 right' },
-  { key: 'density', label: L('Yoğunluk', 'Density'), min: 0, max: 1, def: 0.5, step: 0.01, hint: 'how much happens: heavier rain, stronger gusts, more birds, more crackles, more frequent thunder' },
-  { key: 'tone', label: L('Ton', 'Tone'), min: 0, max: 1, def: 0.5, step: 0.01, hint: 'darker (0) to brighter (1); for hum and drips also lower to higher pitch' },
-  { key: 'width', label: L('Genişlik', 'Width'), min: 0, max: 1, def: 0.7, step: 0.01, hint: 'stereo width, 0 mono, 1 wide' }
+  { key: 'gain', label: L('Seviye', 'Level', '电平'), min: -30, max: 6, def: -6, step: 0.5, hint: L('layer level in dB', 'layer level in dB', '音层电平（dB）') },
+  { key: 'pan', label: L('Pan', 'Pan', '声像'), min: -1, max: 1, def: 0, step: 0.01, hint: L('stereo position, -1 left, 1 right', 'stereo position, -1 left, 1 right', '立体声位置，-1 为左，1 为右') },
+  {
+    key: 'density',
+    label: L('Yoğunluk', 'Density', '密度'),
+    min: 0,
+    max: 1,
+    def: 0.5,
+    step: 0.01,
+    hint: L(
+      'how much happens: heavier rain, stronger gusts, more birds, more crackles, more frequent thunder',
+      'how much happens: heavier rain, stronger gusts, more birds, more crackles, more frequent thunder',
+      '控制环境声的强度或频率，如雨势、阵风、鸟鸣、噼啪声和雷声'
+    )
+  },
+  {
+    key: 'tone',
+    label: L('Ton', 'Tone', '音色'),
+    min: 0,
+    max: 1,
+    def: 0.5,
+    step: 0.01,
+    hint: L(
+      'darker (0) to brighter (1); for hum and drips also lower to higher pitch',
+      'darker (0) to brighter (1); for hum and drips also lower to higher pitch',
+      '音色从暗（0）到亮（1）。对嗡鸣和滴水声，也控制音高由低到高。'
+    )
+  },
+  {
+    key: 'width',
+    label: L('Genişlik', 'Width', '宽度'),
+    min: 0,
+    max: 1,
+    def: 0.7,
+    step: 0.01,
+    hint: L('stereo width, 0 mono, 1 wide', 'stereo width, 0 mono, 1 wide', '立体声宽度，0 为单声道，1 为宽声场')
+  }
 ] as const
 export type AmbParamKey = (typeof AMB_PARAMS)[number]['key']
 
@@ -86,7 +118,7 @@ export function normalizeScene(v: unknown): AmbScene {
   const r = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   return {
     id: typeof r.id === 'string' && r.id ? r.id.slice(0, 80) : newId('ambs'),
-    name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 80) : L('Ortam', 'Ambience'),
+    name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 80) : L('Ortam', 'Ambience', '环境音'),
     length: typeof r.length === 'number' && Number.isFinite(r.length) ? clamp(Math.round(r.length), 8, 60) : 20,
     master: typeof r.master === 'number' && Number.isFinite(r.master) ? clamp(r.master, -24, 6) : 0,
     layers: (Array.isArray(r.layers) ? r.layers.slice(0, MAX_LAYERS) : []).map(normalizeLayer),
@@ -112,7 +144,7 @@ export interface AmbPreset {
 export const AMB_PRESETS: AmbPreset[] = [
   {
     id: 'rainforest',
-    name: L('Yağmurlu orman', 'Rainy forest'),
+    name: L('Yağmurlu orman', 'Rainy forest', '雨天森林'),
     layers: [
       ['rain', { gain: -8, density: 0.55, tone: 0.45 }],
       ['birds', { gain: -14, density: 0.35, tone: 0.55 }],
@@ -121,7 +153,7 @@ export const AMB_PRESETS: AmbPreset[] = [
   },
   {
     id: 'desert-night',
-    name: L('Çöl gecesi', 'Desert night'),
+    name: L('Çöl gecesi', 'Desert night', '沙漠之夜'),
     layers: [
       ['wind', { gain: -10, density: 0.3, tone: 0.3 }],
       ['crickets', { gain: -16, density: 0.4, tone: 0.6 }]
@@ -129,7 +161,7 @@ export const AMB_PRESETS: AmbPreset[] = [
   },
   {
     id: 'cave',
-    name: L('Mağara', 'Cave'),
+    name: L('Mağara', 'Cave', '洞穴'),
     layers: [
       ['drips', { gain: -4, density: 0.45, tone: 0.5 }],
       ['hum', { gain: -18, density: 0.2, tone: 0.1 }],
@@ -138,7 +170,7 @@ export const AMB_PRESETS: AmbPreset[] = [
   },
   {
     id: 'campfire',
-    name: L('Kamp ateşi', 'Campfire'),
+    name: L('Kamp ateşi', 'Campfire', '营火'),
     layers: [
       ['fire', { gain: -6, density: 0.55, tone: 0.5 }],
       ['crickets', { gain: -20, density: 0.3 }],
@@ -147,7 +179,7 @@ export const AMB_PRESETS: AmbPreset[] = [
   },
   {
     id: 'harbor',
-    name: L('Sahil', 'Seaside'),
+    name: L('Sahil', 'Seaside', '海边'),
     layers: [
       ['ocean', { gain: -6, density: 0.5, tone: 0.5 }],
       ['wind', { gain: -16, density: 0.4, tone: 0.45 }],
@@ -156,7 +188,7 @@ export const AMB_PRESETS: AmbPreset[] = [
   },
   {
     id: 'storm',
-    name: L('Fırtına', 'Storm'),
+    name: L('Fırtına', 'Storm', '风暴'),
     layers: [
       ['rain', { gain: -4, density: 0.9, tone: 0.55 }],
       ['wind', { gain: -8, density: 0.8, tone: 0.5 }],
@@ -165,7 +197,7 @@ export const AMB_PRESETS: AmbPreset[] = [
   },
   {
     id: 'spaceship',
-    name: L('Uzay gemisi', 'Spaceship'),
+    name: L('Uzay gemisi', 'Spaceship', '飞船'),
     layers: [
       ['hum', { gain: -8, density: 0.6, tone: 0.25 }],
       ['hum', { gain: -18, density: 0.3, tone: 0.7, pan: 0.4 }],
@@ -174,7 +206,7 @@ export const AMB_PRESETS: AmbPreset[] = [
   },
   {
     id: 'meadow',
-    name: L('Yaz çayırı', 'Summer meadow'),
+    name: L('Yaz çayırı', 'Summer meadow', '夏日草地'),
     layers: [
       ['birds', { gain: -5, density: 0.6, tone: 0.6 }],
       ['wind', { gain: -14, density: 0.25, tone: 0.55 }],

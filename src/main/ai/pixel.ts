@@ -41,7 +41,7 @@ function providerOf(engine: AiEngine): LlmProvider {
 
 export async function paletteAi(o: PaletteAiRequest): Promise<PaletteAiResult> {
   const prompt = (o.prompt ?? '').trim()
-  if (!prompt) throw new Error(L('Nasıl bir palet istediğinizi yazın', 'Describe the palette you want'))
+  if (!prompt) throw new Error(L('Nasıl bir palet istediğinizi yazın', 'Describe the palette you want', '请描述你想要的调色板'))
   const count = Math.min(MAX_COLORS, Math.max(4, Math.round(o.count || 16)))
   const schema = z.object({
     name: z.string().describe('short palette name'),
@@ -53,7 +53,7 @@ export async function paletteAi(o: PaletteAiRequest): Promise<PaletteAiResult> {
   const task = [game ? `THE GAME\n${game}` : '', `REQUEST: ${prompt}`, `COLORS: ${count}`].filter(Boolean).join('\n\n')
   const res = await structured(schema, [{ type: 'text', text: system }], [{ type: 'text', text: task }], 'low', 2000, 'prompts', providerOf(o.engine))
   const colors = normalizePalette(res.data.colors).slice(0, count)
-  return { name: String(res.data.name ?? '').slice(0, 60) || L('Palet', 'Palette'), colors, note: String(res.data.note ?? ''), usd: res.usd }
+  return { name: String(res.data.name ?? '').slice(0, 60) || L('Palet', 'Palette', '调色板'), colors, note: String(res.data.note ?? ''), usd: res.usd }
 }
 
 // ---------------------------------------------------------------------------
@@ -61,14 +61,15 @@ export async function paletteAi(o: PaletteAiRequest): Promise<PaletteAiResult> {
 
 export async function spriteAi(o: SpriteAiRequest): Promise<SpriteAiResult> {
   const prompt = (o.prompt ?? '').trim()
-  if (!prompt && !o.base) throw new Error(L('Ne çizileceğini yazın', 'Describe what to draw'))
+  if (!prompt && !o.base) throw new Error(L('Ne çizileceğini yazın', 'Describe what to draw', '请描述要画什么'))
   const w = Math.round(o.w)
   const h = Math.round(o.h)
   if (!(w >= 4 && h >= 4 && w <= AI_MAX_SIDE && h <= AI_MAX_SIDE))
     throw new Error(
       L(
         `Claude en çok ${AI_MAX_SIDE}×${AI_MAX_SIDE} çizer. Daha büyük sprite için görsel modeli yolunu seçin ya da sonra Tuval → Ölçekle ile büyütün.`,
-        `Claude draws up to ${AI_MAX_SIDE}×${AI_MAX_SIDE}. For a larger sprite pick the image model route, or scale it up later with Canvas → Scale.`
+        `Claude draws up to ${AI_MAX_SIDE}×${AI_MAX_SIDE}. For a larger sprite pick the image model route, or scale it up later with Canvas → Scale.`,
+        `Claude 最多只能绘制 ${AI_MAX_SIDE}×${AI_MAX_SIDE}。如需更大的精灵图，请选择图像模型方式，或稍后通过“画布 → 缩放”放大。`
       )
     )
   const palette = normalizePalette(o.palette).slice(0, GRID_ALPHABET.length)
@@ -77,7 +78,8 @@ export async function spriteAi(o: SpriteAiRequest): Promise<SpriteAiResult> {
     throw new Error(
       L(
         `Bu boyutta en çok ${Math.max(1, Math.floor(AI_MAX_CELLS / (w * h)))} kare üretilebilir; kare sayısını azaltın.`,
-        `At this size at most ${Math.max(1, Math.floor(AI_MAX_CELLS / (w * h)))} frames can be made; lower the frame count.`
+        `At this size at most ${Math.max(1, Math.floor(AI_MAX_CELLS / (w * h)))} frames can be made; lower the frame count.`,
+        `此尺寸下最多只能生成 ${Math.max(1, Math.floor(AI_MAX_CELLS / (w * h)))} 帧；请减少帧数。`
       )
     )
   const baseRows = o.base ? frameToGrid(decodeFrame(o.base, w * h, palette.length), w, h) : undefined
@@ -88,7 +90,7 @@ export async function spriteAi(o: SpriteAiRequest): Promise<SpriteAiResult> {
   })
   const game = clipText(bibleContext(o.project.bible), 800)
   const task = spriteTask({
-    prompt: prompt || L('Mevcut çizim', 'The existing drawing'),
+    prompt: prompt || L('Mevcut çizim', 'The existing drawing', '现有画作'),
     w,
     h,
     palette,
@@ -106,11 +108,17 @@ export async function spriteAi(o: SpriteAiRequest): Promise<SpriteAiResult> {
   const got = (res.data.frames ?? []).slice(0, frames).map((f) => gridToFrame(f?.rows, w, h, palette.length))
   const drawn = got.filter((f) => f.some((v) => v !== 0))
   if (!drawn.length)
-    throw new Error(L('Yapay zekâ boş bir ızgara döndürdü; tarifi biraz daha açık yazıp yeniden deneyin.', 'The AI returned an empty grid; describe it a little more clearly and try again.'))
+    throw new Error(
+      L(
+        'Yapay zekâ boş bir ızgara döndürdü; tarifi biraz daha açık yazıp yeniden deneyin.',
+        'The AI returned an empty grid; describe it a little more clearly and try again.',
+        'AI 返回了空网格；请将描述写得更清楚一些后重试。'
+      )
+    )
   return {
-    name: String(res.data.name ?? '').slice(0, 60) || L('Sprite', 'Sprite'),
+    name: String(res.data.name ?? '').slice(0, 60) || L('Sprite', 'Sprite', '精灵'),
     frames: got.map(encodeFrame),
-    note: String(res.data.note ?? '') + (got.length < frames ? L(` (${got.length}/${frames} kare geldi)`, ` (${got.length}/${frames} frames came back)`) : ''),
+    note: String(res.data.note ?? '') + (got.length < frames ? L(` (${got.length}/${frames} kare geldi)`, ` (${got.length}/${frames} frames came back)`, `（返回 ${got.length}/${frames} 帧）`) : ''),
     usd: res.usd
   }
 }
@@ -126,13 +134,14 @@ function imageProvider(id: string): LlmProvider {
   throw new Error(
     L(
       'OpenAI uyumlu görsel sağlayıcı yok. Ayarlar → Yapay zeka modelleri’nden ekleyin ya da Meshy anahtarı girip Meshy’yi seçin.',
-      'No OpenAI-compatible image provider. Add one under Settings → AI models, or enter a Meshy key and pick Meshy.'
+      'No OpenAI-compatible image provider. Add one under Settings → AI models, or enter a Meshy key and pick Meshy.',
+      '尚未配置兼容 OpenAI 的图像服务商。请在“设置 → AI 模型”中添加，或输入 Meshy 密钥并选择 Meshy。'
     )
   )
 }
 
 export async function spriteImage(dir: string, o: SpriteImageRequest): Promise<SpriteImageResult> {
-  if (!(o.prompt ?? '').trim()) throw new Error(L('Ne çizileceğini yazın', 'Describe what to draw'))
+  if (!(o.prompt ?? '').trim()) throw new Error(L('Ne çizileceğini yazın', 'Describe what to draw', '请描述要画什么'))
   const prompt = spriteImagePrompt(o)
   const out = path.join(dir, 'pixel', 'refs')
   fs.mkdirSync(out, { recursive: true })
@@ -142,7 +151,7 @@ export async function spriteImage(dir: string, o: SpriteImageRequest): Promise<S
     const id = await createTask('text-to-image', { ai_model: model, prompt, aspect_ratio: '1:1', remove_background: o.kind !== 'tile' })
     const task = await waitTask('text-to-image', id, () => undefined, undefined, 10 * 60 * 1000)
     const urls = task.image_urls ?? []
-    if (!urls.length) throw new Error(L('Meshy görsel döndürmedi', 'Meshy returned no image'))
+    if (!urls.length) throw new Error(L('Meshy görsel döndürmedi', 'Meshy returned no image', 'Meshy 未返回图像'))
     const files: string[] = []
     for (const [i, u] of urls.slice(0, 4).entries()) files.push(await downloadTo(u, path.join(out, `${base}_${i + 1}.png`)))
     return { files, credits: task.consumed_credits ?? 0, model: `Meshy · ${model}` }

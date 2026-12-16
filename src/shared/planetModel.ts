@@ -18,49 +18,121 @@ export interface PlanetFormInfo {
 }
 
 export const PLANET_FORMS: Record<PlanetForm, PlanetFormInfo> = {
-  meadow: { label: L('Çayır', 'Meadow'), biome: 'grassland', color: [138, 154, 90], help: L('Alçak, geniş, yumuşak tepeler', 'Low, wide, gentle hills') },
-  swamp: { label: L('Bataklık', 'Swamp'), biome: 'swamp', color: [98, 102, 56], help: L('Deniz seviyesinde düzlük, sığ su gözleri', 'Flat land at sea level with shallow pools') },
-  forest: { label: L('Orman', 'Forest'), biome: 'forest', color: [72, 108, 62], help: L('Dalgalı tepeler', 'Rolling hills') },
+  meadow: { label: L('Çayır', 'Meadow', '草地'), biome: 'grassland', color: [138, 154, 90], help: L('Alçak, geniş, yumuşak tepeler', 'Low, wide, gentle hills', '低矮宽阔的平缓山丘') },
+  swamp: {
+    label: L('Bataklık', 'Swamp', '沼泽'),
+    biome: 'swamp',
+    color: [98, 102, 56],
+    help: L('Deniz seviyesinde düzlük, sığ su gözleri', 'Flat land at sea level with shallow pools', '海平面上的平地，点缀着浅水池')
+  },
+  forest: { label: L('Orman', 'Forest', '森林'), biome: 'forest', color: [72, 108, 62], help: L('Dalgalı tepeler', 'Rolling hills', '起伏的山丘') },
   giantForest: {
-    label: L('Dev orman', 'Giant forest'),
+    label: L('Dev orman', 'Giant forest', '巨型森林'),
     biome: 'jungle',
     color: [50, 84, 56],
-    help: L('Derin çukurlar ve sırtlar: dev ağaçların altı', 'Deep hollows and ridges: the floor under giant trees')
+    help: L('Derin çukurlar ve sırtlar: dev ağaçların altı', 'Deep hollows and ridges: the floor under giant trees', '深邃的凹地与山脊：巨树之下的地面')
   },
-  terraces: { label: L('Basamaklı kayalık', 'Stepped rock'), biome: 'mountain', color: [98, 92, 90], help: L('Bazalt basamaklar, düz raflar', 'Basalt steps with flat shelves') },
-  canyons: { label: L('Kanyon', 'Canyons'), biome: 'desert', color: [172, 142, 100], help: L('Yüksek düzlüğü kesen derin yarıklar', 'Deep cuts through a high plateau') },
-  badlands: { label: L('Yarık topraklar', 'Badlands'), biome: 'ruins', color: [144, 112, 94], help: L('Sık, keskin sırtlar ve dar dereler', 'Dense sharp ridges and narrow gullies') },
+  terraces: {
+    label: L('Basamaklı kayalık', 'Stepped rock', '阶梯岩地'),
+    biome: 'mountain',
+    color: [98, 92, 90],
+    help: L('Bazalt basamaklar, düz raflar', 'Basalt steps with flat shelves', '玄武岩台阶与平坦的岩架')
+  },
+  canyons: { label: L('Kanyon', 'Canyons', '峡谷'), biome: 'desert', color: [172, 142, 100], help: L('Yüksek düzlüğü kesen derin yarıklar', 'Deep cuts through a high plateau', '切开高原的深邃裂谷') },
+  badlands: {
+    label: L('Yarık topraklar', 'Badlands', '恶地'),
+    biome: 'ruins',
+    color: [144, 112, 94],
+    help: L('Sık, keskin sırtlar ve dar dereler', 'Dense sharp ridges and narrow gullies', '密集陡峭的山脊与狭窄的沟壑')
+  },
   crystal: {
-    label: L('Kristal vadi', 'Crystal valley'),
+    label: L('Kristal vadi', 'Crystal valley', '水晶谷'),
     biome: 'scifi',
     color: [160, 116, 168],
-    help: L('Alçak vadilerde yükselen ince kristal duvarlar', 'Thin crystal walls rising from low valleys')
+    help: L('Alçak vadilerde yükselen ince kristal duvarlar', 'Thin crystal walls rising from low valleys', '从低洼山谷中拔起的纤薄晶壁')
   },
-  dunes: { label: L('Kumullar', 'Dunes'), biome: 'desert', color: [202, 178, 138], help: L('Rüzgârın dizdiği uzun kum dalgaları', 'Long waves of sand lined up by the wind') },
-  saltFlats: { label: L('Tuz düzlüğü', 'Salt flats'), biome: 'coast', color: [224, 214, 194], help: L('Ufka kadar düz, birkaç yalnız tepe', 'Flat to the horizon with a few lone hills') },
-  pillars: { label: L('Taş sütunlar', 'Stone pillars'), biome: 'mountain', color: [124, 128, 108], help: L('Düz tepeli, dik duvarlı yüzlerce sütun', 'Hundreds of steep pillars with flat tops') },
-  plates: { label: L('Yatık levhalar', 'Tilted plates'), biome: 'mountain', color: [132, 116, 104], help: L('Bir yanı uçurum olan dev kaya levhaları', 'Huge rock slabs with a cliff on one side') },
-  peaks: { label: L('Kayalık dağlar', 'Rocky mountains'), biome: 'mountain', color: [136, 128, 120], help: L('Yüksek, sivri dağlar', 'High, sharp mountains') },
-  snowPeaks: { label: L('Karlı tepeler', 'Snowy peaks'), biome: 'snow', color: [202, 210, 220], help: L('En yüksek dağlar: zirve ve mağara için', 'The highest mountains: for summits and caves') },
-  iceField: { label: L('Buzul ovası', 'Glacier field'), biome: 'snow', color: [224, 236, 246], help: L('Yüksekte düz buz, derin çatlaklar', 'Flat ice high up, with deep crevasses') },
-  iceShell: { label: L('Buz kabuğu', 'Ice shell'), biome: 'snow', color: [184, 208, 224], help: L('Donmuş denizin çatlamış yüzü', 'The cracked face of a frozen sea') },
-  volcano: { label: L('Volkanlar', 'Volcanoes'), biome: 'volcanic', color: [92, 64, 58], help: L('Tepesi çukur, tek başına yükselen koniler', 'Lone cones with a crater on top') },
-  lava: { label: L('Kor tarlası', 'Ember field'), biome: 'volcanic', color: [112, 66, 52], help: L('Soğumuş kabuk sırtları, sıcak çatlaklar', 'Ridges of cooled crust, hot cracks') },
-  craters: { label: L('Kraterler', 'Craters'), biome: 'mountain', color: [146, 142, 138], help: L('Havasız dünyaların göktaşı izleri', 'Impact marks of airless worlds') },
-  reef: { label: L('Resif', 'Reef'), biome: 'coast', color: [96, 170, 160], sea: true, help: L('Sığ deniz, yüzeye yaklaşan sırtlar', 'Shallow sea with ridges close to the surface') },
-  abyss: { label: L('Derin deniz', 'Deep sea'), biome: 'coast', color: [40, 78, 122], sea: true, help: L('Karanlık taban, uzun hendekler', 'A dark floor with long trenches') }
+  dunes: {
+    label: L('Kumullar', 'Dunes', '沙丘'),
+    biome: 'desert',
+    color: [202, 178, 138],
+    help: L('Rüzgârın dizdiği uzun kum dalgaları', 'Long waves of sand lined up by the wind', '被风梳理成行的连绵沙浪')
+  },
+  saltFlats: {
+    label: L('Tuz düzlüğü', 'Salt flats', '盐滩'),
+    biome: 'coast',
+    color: [224, 214, 194],
+    help: L('Ufka kadar düz, birkaç yalnız tepe', 'Flat to the horizon with a few lone hills', '一望无际的平地，零星点缀着几座孤立小山')
+  },
+  pillars: {
+    label: L('Taş sütunlar', 'Stone pillars', '石柱'),
+    biome: 'mountain',
+    color: [124, 128, 108],
+    help: L('Düz tepeli, dik duvarlı yüzlerce sütun', 'Hundreds of steep pillars with flat tops', '数百根顶部平坦的陡峭石柱')
+  },
+  plates: {
+    label: L('Yatık levhalar', 'Tilted plates', '倾斜岩板'),
+    biome: 'mountain',
+    color: [132, 116, 104],
+    help: L('Bir yanı uçurum olan dev kaya levhaları', 'Huge rock slabs with a cliff on one side', '一侧是悬崖的巨大岩板')
+  },
+  peaks: { label: L('Kayalık dağlar', 'Rocky mountains', '岩石山脉'), biome: 'mountain', color: [136, 128, 120], help: L('Yüksek, sivri dağlar', 'High, sharp mountains', '高耸尖锐的山峦') },
+  snowPeaks: {
+    label: L('Karlı tepeler', 'Snowy peaks', '雪峰'),
+    biome: 'snow',
+    color: [202, 210, 220],
+    help: L('En yüksek dağlar: zirve ve mağara için', 'The highest mountains: for summits and caves', '最高的山脉：适合作为山顶和洞穴地形')
+  },
+  iceField: {
+    label: L('Buzul ovası', 'Glacier field', '冰川原'),
+    biome: 'snow',
+    color: [224, 236, 246],
+    help: L('Yüksekte düz buz, derin çatlaklar', 'Flat ice high up, with deep crevasses', '高处的平坦冰面，布满深深的裂隙')
+  },
+  iceShell: { label: L('Buz kabuğu', 'Ice shell', '冰壳'), biome: 'snow', color: [184, 208, 224], help: L('Donmuş denizin çatlamış yüzü', 'The cracked face of a frozen sea', '冰封海面裂开的表面') },
+  volcano: {
+    label: L('Volkanlar', 'Volcanoes', '火山'),
+    biome: 'volcanic',
+    color: [92, 64, 58],
+    help: L('Tepesi çukur, tek başına yükselen koniler', 'Lone cones with a crater on top', '顶部带有火山口的孤立锥体')
+  },
+  lava: {
+    label: L('Kor tarlası', 'Ember field', '余烬原'),
+    biome: 'volcanic',
+    color: [112, 66, 52],
+    help: L('Soğumuş kabuk sırtları, sıcak çatlaklar', 'Ridges of cooled crust, hot cracks', '冷却硬壳形成的山脊与炽热的裂隙')
+  },
+  craters: {
+    label: L('Kraterler', 'Craters', '陨石坑'),
+    biome: 'mountain',
+    color: [146, 142, 138],
+    help: L('Havasız dünyaların göktaşı izleri', 'Impact marks of airless worlds', '无大气世界上留下的撞击痕迹')
+  },
+  reef: {
+    label: L('Resif', 'Reef', '珊瑚礁'),
+    biome: 'coast',
+    color: [96, 170, 160],
+    sea: true,
+    help: L('Sığ deniz, yüzeye yaklaşan sırtlar', 'Shallow sea with ridges close to the surface', '浅海，海脊贴近水面')
+  },
+  abyss: {
+    label: L('Derin deniz', 'Deep sea', '深海'),
+    biome: 'coast',
+    color: [40, 78, 122],
+    sea: true,
+    help: L('Karanlık taban, uzun hendekler', 'A dark floor with long trenches', '幽暗的海底，分布着长长的海沟')
+  }
 }
 
 export const PLANET_FORM_ORDER = Object.keys(PLANET_FORMS) as PlanetForm[]
 
 /** Denizi, gölü ve nehri dolduran sıvılar; su, haritanın kendi renklerini kullanır */
 export const PLANET_LIQUIDS: Record<PlanetLiquid, { label: string; look?: LiquidLook }> = {
-  water: { label: L('Su', 'Water') },
-  ice: { label: L('Donmuş deniz', 'Frozen sea'), look: { shallow: [196, 222, 232], deep: [112, 156, 186], edge: [240, 248, 252], shore: [214, 226, 234] } },
-  lava: { label: L('Lav', 'Lava'), look: { shallow: [255, 176, 64], deep: [206, 62, 22], edge: [86, 40, 34], shore: [74, 54, 50] } },
-  acid: { label: L('Asit', 'Acid'), look: { shallow: [196, 214, 96], deep: [104, 140, 44], edge: [232, 238, 168], shore: [170, 164, 112] } },
-  metal: { label: L('Sıvı metal', 'Liquid metal'), look: { shallow: [186, 190, 200], deep: [104, 108, 124], edge: [226, 228, 236], shore: [112, 104, 108] } },
-  cloud: { label: L('Bulut denizi', 'Cloud sea'), look: { shallow: [216, 212, 226], deep: [158, 154, 188], edge: [238, 236, 244], shore: [150, 146, 152] } }
+  water: { label: L('Su', 'Water', '水') },
+  ice: { label: L('Donmuş deniz', 'Frozen sea', '冻海'), look: { shallow: [196, 222, 232], deep: [112, 156, 186], edge: [240, 248, 252], shore: [214, 226, 234] } },
+  lava: { label: L('Lav', 'Lava', '岩浆'), look: { shallow: [255, 176, 64], deep: [206, 62, 22], edge: [86, 40, 34], shore: [74, 54, 50] } },
+  acid: { label: L('Asit', 'Acid', '酸液'), look: { shallow: [196, 214, 96], deep: [104, 140, 44], edge: [232, 238, 168], shore: [170, 164, 112] } },
+  metal: { label: L('Sıvı metal', 'Liquid metal', '液态金属'), look: { shallow: [186, 190, 200], deep: [104, 108, 124], edge: [226, 228, 236], shore: [112, 104, 108] } },
+  cloud: { label: L('Bulut denizi', 'Cloud sea', '云海'), look: { shallow: [216, 212, 226], deep: [158, 154, 188], edge: [238, 236, 244], shore: [150, 146, 152] } }
 }
 
 export const PLANET_LIQUID_ORDER = Object.keys(PLANET_LIQUIDS) as PlanetLiquid[]
@@ -78,8 +150,12 @@ type Preset = Omit<PlanetRecipe, 'type' | 'name' | 'seed' | 'biomes' | 'sea'> & 
 /** Hazır gezegen türleri: 12 km'lik dünya için; yükseklik boyuta göre ölçeklenir (peakFor) */
 export const PLANET_TYPES: Record<PlanetType, Preset> = {
   living: {
-    label: L('Canlı dünya', 'Living world'),
-    help: L('Her iklimden biraz: çayır, bataklık, dev orman, kanyon, karlı tepeler, buzul', 'A bit of every climate: meadow, swamp, giant forest, canyons, snowy peaks, glacier'),
+    label: L('Canlı dünya', 'Living world', '生命世界'),
+    help: L(
+      'Her iklimden biraz: çayır, bataklık, dev orman, kanyon, karlı tepeler, buzul',
+      'A bit of every climate: meadow, swamp, giant forest, canyons, snowy peaks, glacier',
+      '每种气候都有一点：草地、沼泽、巨型森林、峡谷、雪峰、冰川'
+    ),
     sizeM: 12000,
     peakM: 1300,
     depthM: 110,
@@ -106,8 +182,8 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     sea: 'reef'
   },
   ocean: {
-    label: L('Okyanus dünyası', 'Ocean world'),
-    help: L('Dağınık adalar, geniş deniz, resifler ve volkanik adalar', 'Scattered islands, a wide sea, reefs and volcanic islands'),
+    label: L('Okyanus dünyası', 'Ocean world', '海洋世界'),
+    help: L('Dağınık adalar, geniş deniz, resifler ve volkanik adalar', 'Scattered islands, a wide sea, reefs and volcanic islands', '零散的岛屿、辽阔的海洋、珊瑚礁与火山岛'),
     sizeM: 12000,
     peakM: 620,
     depthM: 260,
@@ -121,7 +197,7 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     caves: 12,
     gravity: 0.9,
     dayMin: 30,
-    hazard: L('Gelgit ve fırtına', 'Tides and storms'),
+    hazard: L('Gelgit ve fırtına', 'Tides and storms', '潮汐与风暴'),
     biomes: [
       ['meadow', 0.6, 0.3],
       ['giantForest', 0.6, 0.8],
@@ -131,8 +207,8 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     sea: 'abyss'
   },
   desert: {
-    label: L('Çöl dünyası', 'Desert world'),
-    help: L('Kumullar, tuz düzlükleri, kanyonlar; su yalnız derinde', 'Dunes, salt flats and canyons; water only deep below'),
+    label: L('Çöl dünyası', 'Desert world', '沙漠世界'),
+    help: L('Kumullar, tuz düzlükleri, kanyonlar; su yalnız derinde', 'Dunes, salt flats and canyons; water only deep below', '沙丘、盐滩与峡谷；水只存在于深处'),
     sizeM: 12000,
     peakM: 760,
     depthM: 0,
@@ -146,7 +222,7 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     caves: 16,
     gravity: 0.8,
     dayMin: 60,
-    hazard: L('Susuzluk, sıcak gün, donduran gece', 'Thirst, hot days, freezing nights'),
+    hazard: L('Susuzluk, sıcak gün, donduran gece', 'Thirst, hot days, freezing nights', '干渴、酷热的白昼、严寒的夜晚'),
     biomes: [
       ['dunes', 0.72, 0.3],
       ['saltFlats', 0.85, 0.75],
@@ -156,8 +232,8 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     ]
   },
   ice: {
-    label: L('Buz dünyası', 'Ice world'),
-    help: L('Donmuş deniz kabuğu, buz dağları, sıcak çatlaklar ve erime gölleri', 'A frozen sea shell, ice mountains, hot cracks and melt lakes'),
+    label: L('Buz dünyası', 'Ice world', '冰雪世界'),
+    help: L('Donmuş deniz kabuğu, buz dağları, sıcak çatlaklar ve erime gölleri', 'A frozen sea shell, ice mountains, hot cracks and melt lakes', '冰封的海壳、冰山、炽热裂隙与融水湖'),
     sizeM: 12000,
     peakM: 980,
     depthM: 220,
@@ -172,7 +248,7 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     caves: 22,
     gravity: 0.7,
     dayMin: 0,
-    hazard: L('Donma, kırılan buz, derinde basınç', 'Freezing, breaking ice, pressure in the deep'),
+    hazard: L('Donma, kırılan buz, derinde basınç', 'Freezing, breaking ice, pressure in the deep', '严寒、冰层断裂、深水高压'),
     biomes: [
       ['iceShell', 0.5, 0.35],
       ['iceField', 0.14, 0.25],
@@ -183,8 +259,8 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     sea: 'abyss'
   },
   crystal: {
-    label: L('Kristal dünya', 'Crystal world'),
-    help: L('Işığı kıran vadiler, cam kumullar, kor dağlar', 'Valleys that split the light, glass dunes, ember mountains'),
+    label: L('Kristal dünya', 'Crystal world', '水晶世界'),
+    help: L('Işığı kıran vadiler, cam kumullar, kor dağlar', 'Valleys that split the light, glass dunes, ember mountains', '折射光线的山谷、玻璃沙丘、余烬山脉'),
     sizeM: 12000,
     peakM: 900,
     depthM: 40,
@@ -198,7 +274,7 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     caves: 26,
     gravity: 1,
     dayMin: 0,
-    hazard: L('Radyasyon fırtınaları', 'Radiation storms'),
+    hazard: L('Radyasyon fırtınaları', 'Radiation storms', '辐射风暴'),
     biomes: [
       ['dunes', 0.74, 0.24],
       ['crystal', 0.52, 0.68],
@@ -208,8 +284,8 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     ]
   },
   volcanic: {
-    label: L('Volkanik dünya', 'Volcanic world'),
-    help: L('Koniler, kor tarlaları, kül düzlükleri', 'Cones, ember fields and ash plains'),
+    label: L('Volkanik dünya', 'Volcanic world', '火山世界'),
+    help: L('Koniler, kor tarlaları, kül düzlükleri', 'Cones, ember fields and ash plains', '火山锥、余烬原与火山灰平原'),
     sizeM: 12000,
     peakM: 1200,
     depthM: 60,
@@ -224,7 +300,7 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     caves: 24,
     gravity: 1.1,
     dayMin: 24,
-    hazard: L('Zehirli gaz, kül yağmuru, depremler', 'Toxic gas, ash rain, quakes'),
+    hazard: L('Zehirli gaz, kül yağmuru, depremler', 'Toxic gas, ash rain, quakes', '有毒气体、火山灰雨、地震'),
     biomes: [
       ['volcano', 0.78, 0.35],
       ['lava', 0.88, 0.78],
@@ -234,8 +310,8 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     ]
   },
   barren: {
-    label: L('Havasız ay', 'Airless moon'),
-    help: L('Kraterler, sessiz düzlükler, gölgede buz', 'Craters, silent plains, ice in the shadows'),
+    label: L('Havasız ay', 'Airless moon', '无大气卫星'),
+    help: L('Kraterler, sessiz düzlükler, gölgede buz', 'Craters, silent plains, ice in the shadows', '撞击坑、寂静的平原、阴影中的冰'),
     sizeM: 8000,
     peakM: 620,
     depthM: 0,
@@ -249,7 +325,7 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     caves: 10,
     gravity: 0.2,
     dayMin: 120,
-    hazard: L('Hava yok, göktaşı yağmuru', 'No air, meteor showers'),
+    hazard: L('Hava yok, göktaşı yağmuru', 'No air, meteor showers', '无空气、流星雨'),
     biomes: [
       ['craters', 0.6, 0.5],
       ['saltFlats', 0.88, 0.5],
@@ -258,8 +334,12 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     ]
   },
   heavy: {
-    label: L('Ağır dünya', 'Heavy world'),
-    help: L('Yüksek çekim: yatık dev levhalar, taş sütunlar, kısa ve geniş dağlar', 'High gravity: huge tilted plates, stone pillars, short and wide mountains'),
+    label: L('Ağır dünya', 'Heavy world', '高重力世界'),
+    help: L(
+      'Yüksek çekim: yatık dev levhalar, taş sütunlar, kısa ve geniş dağlar',
+      'High gravity: huge tilted plates, stone pillars, short and wide mountains',
+      '高重力：巨大的倾斜岩板、石柱、矮而宽阔的山脉'
+    ),
     sizeM: 12000,
     peakM: 520,
     depthM: 70,
@@ -273,7 +353,7 @@ export const PLANET_TYPES: Record<PlanetType, Preset> = {
     caves: 18,
     gravity: 1.8,
     dayMin: 50,
-    hazard: L('Her düşüş ölümcül, yük yarıya iner', 'Every fall is deadly, half the carrying capacity'),
+    hazard: L('Her düşüş ölümcül, yük yarıya iner', 'Every fall is deadly, half the carrying capacity', '任何一次坠落都致命，负重上限减半'),
     biomes: [
       ['plates', 0.5, 0.35],
       ['pillars', 0.7, 0.75],

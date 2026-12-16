@@ -36,17 +36,17 @@ export interface MeshyTask {
 }
 
 const ERRORS: Record<number, string> = {
-  400: L('Geçersiz istek', 'Invalid request'),
-  401: L('Meshy API anahtarı geçersiz veya eksik', 'The Meshy API key is invalid or missing'),
-  402: L('Meshy kredisi yetersiz (veya ücretsiz plan API desteklemiyor)', 'Not enough Meshy credits (or the free plan has no API access)'),
-  403: L('Bu işlem için yetki yok', 'Not allowed to do this'),
-  404: L('Görev bulunamadı', 'Task not found'),
-  429: L('Meshy istek sınırı aşıldı', 'Meshy rate limit reached')
+  400: L('Geçersiz istek', 'Invalid request', '请求无效'),
+  401: L('Meshy API anahtarı geçersiz veya eksik', 'The Meshy API key is invalid or missing', 'Meshy API 密钥无效或缺失'),
+  402: L('Meshy kredisi yetersiz (veya ücretsiz plan API desteklemiyor)', 'Not enough Meshy credits (or the free plan has no API access)', 'Meshy 额度不足（或免费套餐不支持 API）'),
+  403: L('Bu işlem için yetki yok', 'Not allowed to do this', '无权执行此操作'),
+  404: L('Görev bulunamadı', 'Task not found', '未找到任务'),
+  429: L('Meshy istek sınırı aşıldı', 'Meshy rate limit reached', '已达到 Meshy 速率限制')
 }
 
 async function request<T>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const key = getSecret('meshy')
-  if (!key) throw new Error(L('Meshy API anahtarı yok (Ayarlar)', 'No Meshy API key (Settings)'))
+  if (!key) throw new Error(L('Meshy API anahtarı yok (Ayarlar)', 'No Meshy API key (Settings)', '未设置 Meshy API 密钥（设置）'))
   for (let attempt = 0; ; attempt++) {
     let res: Response
     try {
@@ -72,7 +72,7 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
       continue
     }
     const detail = await res.text().catch(() => '')
-    throw new Error(`${ERRORS[res.status] ?? L('Meshy hatası', 'Meshy error')} (${res.status}) ${detail.slice(0, 300)}`)
+    throw new Error(`${ERRORS[res.status] ?? L('Meshy hatası', 'Meshy error', 'Meshy 错误')} (${res.status}) ${detail.slice(0, 300)}`)
   }
 }
 
@@ -98,8 +98,9 @@ export async function waitTask(resource: MeshyResource, id: string, onProgress: 
     } catch (e) {
       // Bağlantı uzun sürse de kopsa görev Meshy'de sürer (kredisi ödendi): 10 dakika boyunca sormaya devam
       if (!isNetworkError(e) || signal?.aborted) throw e
-      if (Date.now() - lastOk > 10 * 60 * 1000) throw new Error(L(`Meshy'ye 10 dakikadır ulaşılamıyor (görev ${id})`, `Meshy has been unreachable for 10 minutes (task ${id})`), { cause: e })
-      onProgress(progress, L('bağlantı koptu, yeniden deneniyor', 'connection lost, retrying'))
+      if (Date.now() - lastOk > 10 * 60 * 1000)
+        throw new Error(L(`Meshy'ye 10 dakikadır ulaşılamıyor (görev ${id})`, `Meshy has been unreachable for 10 minutes (task ${id})`, `Meshy 已连续 10 分钟无法连接（任务 ${id}）`), { cause: e })
+      onProgress(progress, L('bağlantı koptu, yeniden deneniyor', 'connection lost, retrying', '连接中断，正在重试'))
       await sleep(10000, signal)
       continue
     }
@@ -107,12 +108,12 @@ export async function waitTask(resource: MeshyResource, id: string, onProgress: 
     if (t.status === 'SUCCEEDED') return t
     if (t.status === 'FAILED' || t.status === 'CANCELED') {
       throw new Error(
-        (t.status === 'FAILED' ? L('Meshy görevi başarısız', 'The Meshy task failed') : L('Meshy görevi iptal edildi', 'The Meshy task was cancelled')) +
-          `: ${t.task_error?.message ?? L('bilinmeyen hata', 'unknown error')}`
+        (t.status === 'FAILED' ? L('Meshy görevi başarısız', 'The Meshy task failed', 'Meshy 任务失败') : L('Meshy görevi iptal edildi', 'The Meshy task was cancelled', 'Meshy 任务已取消')) +
+          `: ${t.task_error?.message ?? L('bilinmeyen hata', 'unknown error', '未知错误')}`
       )
     }
-    onProgress(t.progress ?? 0, t.status === 'PENDING' ? `sırada (${t.preceding_tasks ?? '?'} görev önde)` : L('işleniyor', 'processing'))
-    if (Date.now() - start > timeoutMs) throw new Error(L(`Meshy görevi zaman aşımına uğradı (${id})`, `The Meshy task timed out (${id})`))
+    onProgress(t.progress ?? 0, t.status === 'PENDING' ? `sırada (${t.preceding_tasks ?? '?'} görev önde)` : L('işleniyor', 'processing', '处理'))
+    if (Date.now() - start > timeoutMs) throw new Error(L(`Meshy görevi zaman aşımına uğradı (${id})`, `The Meshy task timed out (${id})`, `Meshy 任务超时（${id}）`))
     await sleep(5000, signal)
   }
 }

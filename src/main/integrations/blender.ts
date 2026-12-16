@@ -33,7 +33,9 @@ export function runBlender(opts: {
   signal?: AbortSignal
 }): Promise<BlenderResult> {
   if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) {
-    return Promise.reject(new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender')))
+    return Promise.reject(
+      new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender', '未找到 Blender。请前往“设置 → 本地工具 → Blender”配置。'))
+    )
   }
   ensureDir(opts.outDir)
   const out = path.join(opts.outDir, `${opts.name}.${opts.format}`)
@@ -86,7 +88,16 @@ export function runBlender(opts: {
     proc.on('error', reject)
     proc.on('close', (code) => {
       if (code !== 0 || !fs.existsSync(statsFile)) {
-        return reject(new Error(L(`Blender hata ile bitti (kod ${code}). Son çıktı:\n${tail.slice(-1200)}`, `Blender exited with an error (code ${code}). Last output:\n${tail.slice(-1200)}`)))
+        return reject(
+          new Error(
+            L(
+              `Blender hata ile bitti (kod ${code}). Son çıktı:\n${tail.slice(-1200)}`,
+              `Blender exited with an error (code ${code}). Last output:\n${tail.slice(-1200)}`,
+              `Blender 出错退出（代码 ${code}）。最后输出：
+${tail.slice(-1200)}`
+            )
+          )
+        )
       }
       const raw = JSON.parse(fs.readFileSync(statsFile, 'utf8')) as ModelStats & { previews: string[] }
       const { previews, ...stats } = raw
@@ -105,7 +116,9 @@ export interface AnimResult {
 /** Kimodo BVH → Manny adlı iskelet + root motion → FBX animasyon */
 export function runBlenderAnim(opts: { blenderPath: string; bvh: string; out: string; rootMotion: string; log: (m: string) => void; signal?: AbortSignal }): Promise<AnimResult> {
   if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) {
-    return Promise.reject(new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender')))
+    return Promise.reject(
+      new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender', '未找到 Blender。请前往“设置 → 本地工具 → Blender”配置。'))
+    )
   }
   ensureDir(path.dirname(opts.out))
   const statsFile = opts.out.replace(/\.fbx$/i, '') + '_stats.json'
@@ -124,7 +137,16 @@ export function runBlenderAnim(opts: { blenderPath: string; bvh: string; out: st
     proc.on('error', reject)
     proc.on('close', (code) => {
       if (code !== 0 || !fs.existsSync(statsFile))
-        return reject(new Error(L(`Blender animasyon dönüşümü başarısız (kod ${code}):\n${tail.slice(-1200)}`, `Blender animation conversion failed (code ${code}):\n${tail.slice(-1200)}`)))
+        return reject(
+          new Error(
+            L(
+              `Blender animasyon dönüşümü başarısız (kod ${code}):\n${tail.slice(-1200)}`,
+              `Blender animation conversion failed (code ${code}):\n${tail.slice(-1200)}`,
+              `Blender 动画转换失败（代码 ${code}）：
+${tail.slice(-1200)}`
+            )
+          )
+        )
       const st = JSON.parse(fs.readFileSync(statsFile, 'utf8')) as { frames: number; fps: number; duration: number }
       resolve({ file: opts.out, ...st })
     })
@@ -143,7 +165,8 @@ export async function runAssembly(opts: {
   log: (m: string) => void
   signal?: AbortSignal
 }): Promise<Record<string, unknown>> {
-  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender'))
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath))
+    throw new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender', '未找到 Blender。请前往“设置 → 本地工具 → Blender”配置。'))
   ensureDir(opts.outDir)
   const args = ['-b', '--factory-startup', '-P', resourcePath('python', 'forge_assembly.py'), '--', opts.cmd, '--in', opts.input, '--out', opts.outDir, '--name', opts.name]
   if (opts.front) args.push(`--front=${opts.front}`)
@@ -166,7 +189,13 @@ export async function runAssembly(opts: {
       .filter((l) => /Error|Traceback|SystemExit|raise/.test(l))
       .slice(-4)
       .join(' | ')
-    throw new Error(L(`Blender montaj adımı (${opts.cmd}) başarısız: ${err || r.out.slice(-400)}`, `Blender assembly step (${opts.cmd}) failed: ${err || r.out.slice(-400)}`))
+    throw new Error(
+      L(
+        `Blender montaj adımı (${opts.cmd}) başarısız: ${err || r.out.slice(-400)}`,
+        `Blender assembly step (${opts.cmd}) failed: ${err || r.out.slice(-400)}`,
+        `Blender 装配步骤（${opts.cmd}）失败：${err || r.out.slice(-400)}`
+      )
+    )
   }
   return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>
 }
@@ -191,7 +220,8 @@ export async function runBlenderScript<T>(opts: {
   signal?: AbortSignal
   timeoutMs?: number
 }): Promise<T> {
-  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender'))
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath))
+    throw new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender', '未找到 Blender。请前往“设置 → 本地工具 → Blender”配置。'))
   ensureDir(path.dirname(opts.stats))
   fs.rmSync(opts.stats, { force: true })
   const r = await run(opts.blenderPath, ['-b', '--factory-startup', '-P', resourcePath('python', opts.script), '--', ...opts.args, '--stats', opts.stats], {
@@ -218,7 +248,8 @@ export async function runBlenderPbr(opts: {
   log: (m: string) => void
   signal?: AbortSignal
 }): Promise<PbrResult> {
-  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath)) throw new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender'))
+  if (!opts.blenderPath || !fs.existsSync(opts.blenderPath))
+    throw new Error(L('Blender bulunamadı. Ayarlar → Yerel araçlar → Blender', 'Blender not found. Settings → Local tools → Blender', '未找到 Blender。请前往“设置 → 本地工具 → Blender”配置。'))
   ensureDir(opts.outDir)
   const statsFile = path.join(opts.outDir, `${opts.name}_pbr.json`)
   const args = [
@@ -254,7 +285,13 @@ export async function runBlenderPbr(opts: {
     timeoutMs: 10 * 60 * 1000
   })
   if (r.code !== 0 || !fs.existsSync(statsFile))
-    throw new Error(L(`PBR haritaları üretilemedi (kod ${r.code}): ${r.out.slice(-600)}`, `Could not generate PBR maps (code ${r.code}): ${r.out.slice(-600)}`))
+    throw new Error(
+      L(
+        `PBR haritaları üretilemedi (kod ${r.code}): ${r.out.slice(-600)}`,
+        `Could not generate PBR maps (code ${r.code}): ${r.out.slice(-600)}`,
+        `无法生成 PBR 贴图（代码 ${r.code}）：${r.out.slice(-600)}`
+      )
+    )
   return JSON.parse(fs.readFileSync(statsFile, 'utf8')) as PbrResult
 }
 
@@ -265,13 +302,20 @@ export async function toWav(opts: { blenderPath: string; input: string; outDir: 
     throw new Error(
       L(
         'MP3 / OGG / FLAC sesi işlemek için Blender gerekiyor (Ayarlar → Yerel araçlar → Blender) ya da sesi WAV olarak üretin',
-        'Processing MP3 / OGG / FLAC audio needs Blender (Settings → Local tools → Blender), or generate the audio as WAV'
+        'Processing MP3 / OGG / FLAC audio needs Blender (Settings → Local tools → Blender), or generate the audio as WAV',
+        '处理 MP3、OGG 或 FLAC 音频需要 Blender（设置 → 本地工具 → Blender），也可以直接生成 WAV 格式的音频。'
       )
     )
   ensureDir(opts.outDir)
   const out = path.join(opts.outDir, path.basename(opts.input).replace(/\.[^.]+$/, '') + '.wav')
   const r = await run(opts.blenderPath, ['-b', '--factory-startup', '-P', resourcePath('python', 'blender_audio.py'), '--', opts.input, out], { signal: opts.signal, timeoutMs: 5 * 60 * 1000 })
   if (r.code !== 0 || !fs.existsSync(out))
-    throw new Error(L(`Ses WAV'a çevrilemedi (${path.basename(opts.input)}): ${r.out.slice(-300)}`, `Could not convert the audio to WAV (${path.basename(opts.input)}): ${r.out.slice(-300)}`))
+    throw new Error(
+      L(
+        `Ses WAV'a çevrilemedi (${path.basename(opts.input)}): ${r.out.slice(-300)}`,
+        `Could not convert the audio to WAV (${path.basename(opts.input)}): ${r.out.slice(-300)}`,
+        `无法将音频转换为 WAV（${path.basename(opts.input)}）：${r.out.slice(-300)}`
+      )
+    )
   return out
 }

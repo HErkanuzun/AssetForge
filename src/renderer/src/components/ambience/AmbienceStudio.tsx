@@ -281,7 +281,7 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
   // ---- katmanlar
   const setLayer = (id: string, patch: Partial<AmbLayer>) => setD((x) => normalizeScene({ ...x, layers: x.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)) }))
   const addLayer = (kind: AmbKind) => {
-    if (d.layers.length >= MAX_LAYERS) return toast(L(`Bir sahnede en fazla ${MAX_LAYERS} katman`, `At most ${MAX_LAYERS} layers in a scene`), 'info')
+    if (d.layers.length >= MAX_LAYERS) return toast(L(`Bir sahnede en fazla ${MAX_LAYERS} katman`, `At most ${MAX_LAYERS} layers in a scene`, `一个场景最多 ${MAX_LAYERS} 层`), 'info')
     const quiet = kind === 'birds' || kind === 'crickets' || kind === 'drips' || kind === 'thunder'
     setD((x) => normalizeScene({ ...x, layers: [...x.layers, newLayer(kind, newSeed(), { gain: quiet ? -8 : -12, pan: quiet ? Math.round((Math.random() * 1.2 - 0.6) * 100) / 100 : 0 })] }))
   }
@@ -299,16 +299,16 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
   const inBank = bank.some((b) => b.id === d.id)
   const save = (asNew: boolean) => {
     const id = !asNew && inBank ? d.id : newId('ambs')
-    if (id !== d.id && bank.length >= MAX_SCENES) return toast(L(`Bankada en fazla ${MAX_SCENES} sahne`, `At most ${MAX_SCENES} scenes in the bank`), 'info')
-    const item = normalizeScene({ ...d, id, name: d.name.trim() || L('Ortam', 'Ambience'), at: Date.now() })
+    if (id !== d.id && bank.length >= MAX_SCENES) return toast(L(`Bankada en fazla ${MAX_SCENES} sahne`, `At most ${MAX_SCENES} scenes in the bank`, `场景库最多可保存 ${MAX_SCENES} 个场景`), 'info')
+    const item = normalizeScene({ ...d, id, name: d.name.trim() || L('Ortam', 'Ambience', '环境音'), at: Date.now() })
     setBank((b) => (b.some((x) => x.id === id) ? b.map((x) => (x.id === id ? item : x)) : [item, ...b]))
     setD(item)
-    toast(L(`"${item.name}" bankaya kaydedildi`, `"${item.name}" saved to the bank`), 'ok')
+    toast(L(`"${item.name}" bankaya kaydedildi`, `"${item.name}" saved to the bank`, `“${item.name}”已保存到场景库`), 'ok')
   }
 
   const writeLoop = async () => {
     const r = await render(d)
-    return window.forge.sound.saveAmbience(d.name.trim() || L('Ortam', 'Ambience'), writeWav({ sampleRate: AMB_RATE, channels: [r.l, r.r] }))
+    return window.forge.sound.saveAmbience(d.name.trim() || L('Ortam', 'Ambience', '环境音'), writeWav({ sampleRate: AMB_RATE, channels: [r.l, r.r] }))
   }
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
@@ -326,7 +326,7 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
   return (
     <div className="fx amb">
       <aside className="fx-side">
-        <h4>{L('Hazır sahneler', 'Scenes')}</h4>
+        <h4>{L('Hazır sahneler', 'Scenes', '预设场景')}</h4>
         <div className="amb-presets">
           {AMB_PRESETS.map((p) => (
             <button key={p.id} className="amb-preset" onClick={() => startWith(presetScene(p, newSeed()))}>
@@ -339,7 +339,7 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
             </button>
           ))}
         </div>
-        <h4>{L('Katman ekle', 'Add a layer')}</h4>
+        <h4>{L('Katman ekle', 'Add a layer', '添加音层')}</h4>
         <div className="fx-kinds">
           {AMB_KINDS.map((k) => (
             <button key={k} className="fx-kind" disabled={d.layers.length >= MAX_LAYERS} onClick={() => addLayer(k)}>
@@ -349,48 +349,50 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
           ))}
         </div>
         <button className="btn ai-fill-btn fx-ai" onClick={() => setAiOpen(true)}>
-          <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI')}
+          <Icon name="wand" size={14} /> {L('Yapay zekâya tarif et', 'Describe it to AI', '向 AI 描述')}
         </button>
         <p className="fx-tip">
           {L(
             'Döngü kesintisizdir: sonu başına karışır, oyunda tekrar ettiğinde dikiş duyulmaz. Boşluk: çal / durdur.',
-            'The loop is seamless: its end blends into its start, so no seam is heard when it repeats in game. Space: play / stop.'
+            'The loop is seamless: its end blends into its start, so no seam is heard when it repeats in game. Space: play / stop.',
+            '循环是无缝的：结尾自然过渡到开头，在游戏中重复播放时听不到接缝。空格键：播放 / 停止。'
           )}
         </p>
       </aside>
 
       <section className="fx-main">
         <div className="fx-hero">
-          <button className={`tp-play ${playing ? 'on' : ''}`} onClick={() => void toggle()} title={L('Çal / durdur (Boşluk)', 'Play / stop (Space)')}>
+          <button className={`tp-play ${playing ? 'on' : ''}`} onClick={() => void toggle()} title={L('Çal / durdur (Boşluk)', 'Play / stop (Space)', '播放 / 停止（空格键）')}>
             <Icon name={playing ? 'pause' : 'play'} size={16} />
           </button>
           <div className="fx-title">
             <input value={d.name} onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))} />
             <small>
-              {L(`${d.layers.length} katman`, `${d.layers.length} ${enPlural(d.layers.length, 'layer')}`)} · {L(`${d.length} sn döngü`, `${d.length} s loop`)}
+              {L(`${d.layers.length} katman`, `${d.layers.length} ${enPlural(d.layers.length, 'layer')}`, `${d.layers.length} 层`)} ·{' '}
+              {L(`${d.length} sn döngü`, `${d.length} s loop`, `${d.length} 秒循环`)}
               {rendering && (
                 <span className="amb-busy">
-                  <span className="spinner" /> {L('hazırlanıyor', 'rendering')}
+                  <span className="spinner" /> {L('hazırlanıyor', 'rendering', '渲染中')}
                 </span>
               )}
             </small>
           </div>
           <span className="grow" />
-          <label className="lm-inline" title={L('Döngü uzunluğu', 'Loop length')}>
-            {L('Uzunluk', 'Length')}
+          <label className="lm-inline" title={L('Döngü uzunluğu', 'Loop length', '循环长度')}>
+            {L('Uzunluk', 'Length', '长度')}
             <select value={d.length} onChange={(e) => setD((x) => ({ ...x, length: Number(e.target.value) }))}>
               {[...new Set([...LENGTHS, d.length])]
                 .sort((a, b) => a - b)
                 .map((s) => (
                   <option key={s} value={s}>
-                    {s} {L('sn', 's')}
+                    {s} {L('sn', 's', '秒')}
                   </option>
                 ))}
             </select>
           </label>
-          <div className="amb-master" title={L('Ana seviye', 'Master level')}>
+          <div className="amb-master" title={L('Ana seviye', 'Master level', '总音量')}>
             <Knob
-              label={L('Ana', 'Master')}
+              label={L('Ana', 'Master', '总音量')}
               value={d.master}
               min={-24}
               max={6}
@@ -404,15 +406,15 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
           {inBank ? (
             <>
               <button className="btn ghost" onClick={() => save(true)}>
-                {L('Kopya kaydet', 'Save a copy')}
+                {L('Kopya kaydet', 'Save a copy', '保存副本')}
               </button>
               <button className="btn" onClick={() => save(false)}>
-                <Icon name="check" size={14} /> {L('Kaydet', 'Save')}
+                <Icon name="check" size={14} /> {L('Kaydet', 'Save', '保存')}
               </button>
             </>
           ) : (
             <button className="btn" onClick={() => save(true)}>
-              <Icon name="plus" size={14} /> {L('Bankaya kaydet', 'Save to bank')}
+              <Icon name="plus" size={14} /> {L('Bankaya kaydet', 'Save to bank', '保存到场景库')}
             </button>
           )}
         </div>
@@ -432,7 +434,7 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
           <span className="amb-time r">
             {Math.floor(d.length / 60)}:{String(d.length % 60).padStart(2, '0')} ↺
           </span>
-          {!d.layers.length && <div className="amb-empty">{L('Soldan bir sahne seçin ya da katman ekleyin', 'Pick a scene or add a layer on the left')}</div>}
+          {!d.layers.length && <div className="amb-empty">{L('Soldan bir sahne seçin ya da katman ekleyin', 'Pick a scene or add a layer on the left', '在左侧选择一个场景，或添加音层')}</div>}
         </div>
 
         <div className="amb-layers">
@@ -456,20 +458,24 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
                     </select>
                   </div>
                   <div className="amb-btns">
-                    <button className={`ms ${l.mute ? 'on m' : ''}`} title={L('Sessiz', 'Mute')} onClick={() => setLayer(l.id, { mute: !l.mute })}>
+                    <button className={`ms ${l.mute ? 'on m' : ''}`} title={L('Sessiz', 'Mute', '静音')} onClick={() => setLayer(l.id, { mute: !l.mute })}>
                       M
                     </button>
-                    <button className={`ms ${solo === l.id ? 'on s' : ''}`} title={L('Yalnız bunu dinle', 'Listen to this alone')} onClick={() => setSolo((s) => (s === l.id ? null : l.id))}>
+                    <button
+                      className={`ms ${solo === l.id ? 'on s' : ''}`}
+                      title={L('Yalnız bunu dinle', 'Listen to this alone', '单独试听')}
+                      onClick={() => setSolo((s) => (s === l.id ? null : l.id))}
+                    >
                       S
                     </button>
                     <button
                       className="lm-x"
-                      title={L('Yeni varyasyon (aynı ayarlar, başka rastlantı)', 'New variation (same settings, different randomness)')}
+                      title={L('Yeni varyasyon (aynı ayarlar, başka rastlantı)', 'New variation (same settings, different randomness)', '新变体（相同设置，不同随机结果）')}
                       onClick={() => setLayer(l.id, { seed: newSeed() })}
                     >
                       <Icon name="refresh" size={12} />
                     </button>
-                    <button className="lm-x" title={L('Katmanı sil', 'Remove layer')} onClick={() => removeLayer(l.id)}>
+                    <button className="lm-x" title={L('Katmanı sil', 'Remove layer', '移除层')} onClick={() => removeLayer(l.id)}>
                       <Icon name="x" size={12} />
                     </button>
                   </div>
@@ -505,16 +511,16 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
             onClick={() =>
               run(async () => {
                 const f = await writeLoop()
-                toast(L(`Döngü yazıldı: ${f.split(/[\\/]/).pop()}`, `Loop written: ${f.split(/[\\/]/).pop()}`), 'ok')
+                toast(L(`Döngü yazıldı: ${f.split(/[\\/]/).pop()}`, `Loop written: ${f.split(/[\\/]/).pop()}`, `循环已导出：${f.split(/[\\/]/).pop()}`), 'ok')
               })
             }
           >
-            <Icon name="download" size={14} /> {L('WAV döngü yaz', 'Write WAV loop')}
+            <Icon name="download" size={14} /> {L('WAV döngü yaz', 'Write WAV loop', '导出 WAV 循环')}
           </button>
-          <span className="fx-tip">{L('audio/ambience klasörüne, 44,1 kHz stereo', 'to audio/ambience, 44.1 kHz stereo')}</span>
+          <span className="fx-tip">{L('audio/ambience klasörüne, 44,1 kHz stereo', 'to audio/ambience, 44.1 kHz stereo', '保存到 audio/ambience，44.1 kHz 立体声')}</span>
           <span className="grow" />
           <label className="lm-inline">
-            {L('Kanal', 'Track')}
+            {L('Kanal', 'Track', '音轨')}
             <select value={trackId} onChange={(e) => setTrackId(e.target.value)}>
               {props.tracks.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -530,24 +536,25 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
               run(async () => {
                 const f = await writeLoop()
                 await props.onRendered(f, trackId)
-                toast(L(`"${d.name}" miksin kanalına eklendi`, `"${d.name}" added to the mix`), 'ok')
+                toast(L(`"${d.name}" miksin kanalına eklendi`, `"${d.name}" added to the mix`, `“${d.name}”已添加到混音`), 'ok')
               })
             }
           >
-            {busy ? <span className="spinner" /> : <Icon name="plus" size={14} />} {L('Mikse ekle', 'Add to the mix')}
+            {busy ? <span className="spinner" /> : <Icon name="plus" size={14} />} {L('Mikse ekle', 'Add to the mix', '添加到混音')}
           </button>
         </div>
       </section>
 
       <aside className="fx-bank">
         <h4>
-          {L('Sahne bankası', 'Scene bank')} <span>{bank.length}</span>
+          {L('Sahne bankası', 'Scene bank', '场景库')} <span>{bank.length}</span>
         </h4>
         {!bank.length && (
           <p className="fx-tip">
             {L(
               'Beğendiğiniz sahneleri "Bankaya kaydet" ile saklayın; proje dosyasında kalırlar, sonra yeniden ayarlanabilirler.',
-              'Keep the scenes you like with "Save to bank"; they stay in the project file and can be tweaked later.'
+              'Keep the scenes you like with "Save to bank"; they stay in the project file and can be tweaked later.',
+              '用“保存到场景库”保存喜欢的场景；它们会留在项目文件中，之后可以继续调整。'
             )}
           </p>
         )}
@@ -562,19 +569,19 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
               <button className="fx-item-name" onClick={() => startWith(b)}>
                 <b>{b.name}</b>
                 <small>
-                  {L(`${b.layers.length} katman`, `${b.layers.length} ${enPlural(b.layers.length, 'layer')}`)} · {b.length} {L('sn', 's')}
+                  {L(`${b.layers.length} katman`, `${b.layers.length} ${enPlural(b.layers.length, 'layer')}`, `${b.layers.length} 层`)} · {b.length} {L('sn', 's', '秒')}
                 </small>
               </button>
               <button
                 className="lm-x"
-                title={L('Sil', 'Delete')}
+                title={L('Sil', 'Delete', '删除')}
                 onClick={async () => {
                   if (
                     await confirmDialog({
-                      title: L(`"${b.name}" silinsin mi?`, `Delete "${b.name}"?`),
-                      message: L('Yazılmış WAV dosyaları kalır.', 'WAV files already written stay.'),
+                      title: L(`"${b.name}" silinsin mi?`, `Delete "${b.name}"?`, `删除“${b.name}”？`),
+                      message: L('Yazılmış WAV dosyaları kalır.', 'WAV files already written stay.', '已导出的 WAV 文件会保留。'),
                       danger: true,
-                      ok: L('Sil', 'Delete')
+                      ok: L('Sil', 'Delete', '删除')
                     })
                   )
                     setBank((x) => x.filter((y) => y.id !== b.id))
@@ -593,11 +600,11 @@ export function AmbienceStudio(props: { tracks: MixTrack[]; defaultTrack?: strin
 }
 
 const AI_EXAMPLES = [
-  L('Gece yarısı terk edilmiş bir tren istasyonu, uzakta fırtına', 'An abandoned train station at midnight, a storm far away'),
-  L('Elf köyü: dere, kuşlar, hafif esinti', 'An elf village: a brook, birds, a light breeze'),
-  L('Yerin altında lav dolu bir demirci ocağı', 'An underground forge full of lava'),
-  L('Kar fırtınasında dağ kulübesi, şöminede ateş', 'A mountain hut in a blizzard, a fire in the hearth'),
-  L('Uzay istasyonunun makine dairesi', 'The engine room of a space station')
+  L('Gece yarısı terk edilmiş bir tren istasyonu, uzakta fırtına', 'An abandoned train station at midnight, a storm far away', '午夜时分的废弃火车站，远处有暴风雨'),
+  L('Elf köyü: dere, kuşlar, hafif esinti', 'An elf village: a brook, birds, a light breeze', '精灵村庄：小溪、鸟鸣、微风'),
+  L('Yerin altında lav dolu bir demirci ocağı', 'An underground forge full of lava', '满是熔岩的地下锻造坊'),
+  L('Kar fırtınasında dağ kulübesi, şöminede ateş', 'A mountain hut in a blizzard, a fire in the hearth', '暴风雪中的山间小屋，壁炉里燃着火'),
+  L('Uzay istasyonunun makine dairesi', 'The engine room of a space station', '空间站的引擎室')
 ]
 
 function AmbAiDialog(props: { open: boolean; onClose: () => void; base: AmbScene; onResult: (s: AmbScene) => void }) {
@@ -633,16 +640,17 @@ function AmbAiDialog(props: { open: boolean; onClose: () => void; base: AmbScene
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Yapay zekâya tarif et', 'Describe it to AI')}
+      title={L('Yapay zekâya tarif et', 'Describe it to AI', '向 AI 描述')}
       sub={L(
         'Yeri, saati ve havayı anlatın; Claude katmanları seçip ayarlar, sahne hemen çalar. Sonra düğmelerle ince ayar yapabilirsiniz.',
-        'Describe the place, the time and the weather; Claude picks and sets the layers and the scene plays right away. Fine-tune it with the knobs afterwards.'
+        'Describe the place, the time and the weather; Claude picks and sets the layers and the scene plays right away. Fine-tune it with the knobs afterwards.',
+        '描述地点、时间和天气；Claude 会挑选并设置各层，场景会立即播放。之后可以用旋钮微调。'
       )}
       icon={<Icon name="wand" size={18} />}
       size="md"
       footer={
         <>
-          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine')}>
+          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine', 'AI 引擎')}>
             <Icon name="bolt" size={13} />
             <select
               value={engine}
@@ -660,10 +668,10 @@ function AmbAiDialog(props: { open: boolean; onClose: () => void; base: AmbScene
           </label>
           <span className="grow" />
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Kapat', 'Close')}
+            {L('Kapat', 'Close', '关闭')}
           </button>
           <button className="btn primary" disabled={busy || !text.trim()} onClick={() => void go()}>
-            {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {note ? L('Yeniden dene', 'Try again') : L('Üret', 'Make it')}
+            {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {note ? L('Yeniden dene', 'Try again', '重试') : L('Üret', 'Make it', '生成')}
           </button>
         </>
       }
@@ -674,7 +682,7 @@ function AmbAiDialog(props: { open: boolean; onClose: () => void; base: AmbScene
           rows={3}
           autoFocus
           value={text}
-          placeholder={L('Nerede, ne zaman, hava nasıl…', 'Where, when, what is the weather like…')}
+          placeholder={L('Nerede, ne zaman, hava nasıl…', 'Where, when, what is the weather like…', '在哪里、什么时候、天气如何……')}
           onChange={(e) => setText(e.target.value)}
         />
         <div className="chip-row">
@@ -686,11 +694,11 @@ function AmbAiDialog(props: { open: boolean; onClose: () => void; base: AmbScene
         </div>
         <label className="lm-check">
           <input type="checkbox" checked={useBase} onChange={(e) => setUseBase(e.target.checked)} />
-          {L('Açık sahneyi temel al (istenen yönde değiştirilir)', 'Start from the open scene (changed as asked)')}
+          {L('Açık sahneyi temel al (istenen yönde değiştirilir)', 'Start from the open scene (changed as asked)', '以当前场景为基础（按描述修改）')}
         </label>
         {busy && (
           <div className="lm-ai-wait">
-            <span className="spinner" /> {L('Sahne kuruluyor…', 'Building the scene…')}
+            <span className="spinner" /> {L('Sahne kuruluyor…', 'Building the scene…', '正在生成场景…')}
           </div>
         )}
         {error && <div className="ai-error">{error}</div>}

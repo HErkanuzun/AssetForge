@@ -79,10 +79,11 @@ export function importSounds(dir: string, files: string[]): string[] {
   fs.mkdirSync(folder, { recursive: true })
   const out: string[] = []
   for (const f of files.slice(0, 100)) {
-    if (!isSound(f)) throw new Error(L(`Ses dosyası değil: ${path.basename(f)}`, `Not a sound file: ${path.basename(f)}`))
+    if (!isSound(f)) throw new Error(L(`Ses dosyası değil: ${path.basename(f)}`, `Not a sound file: ${path.basename(f)}`, `不是声音文件：${path.basename(f)}`))
     const st = fs.statSync(f)
     if (!st.isFile()) continue
-    if (st.size > MAX_BYTES) throw new Error(L(`Dosya çok büyük (en fazla 200 MB): ${path.basename(f)}`, `File too large (200 MB at most): ${path.basename(f)}`))
+    if (st.size > MAX_BYTES)
+      throw new Error(L(`Dosya çok büyük (en fazla 200 MB): ${path.basename(f)}`, `File too large (200 MB at most): ${path.basename(f)}`, `文件过大（最多 200 MB）：${path.basename(f)}`))
     if (inside(dir, f)) {
       out.push(f)
       continue
@@ -97,9 +98,9 @@ export function importSounds(dir: string, files: string[]): string[] {
 
 /** Miks (audio/mixes), döngü (audio/loops), efekt (audio/sfx) ya da ortam sesi (audio/ambience) olarak WAV yazar */
 export function saveMix(dir: string, name: string, wav: Uint8Array, kind: 'mixes' | 'loops' | 'sfx' | 'ambience' = 'mixes'): string {
-  if (!(wav instanceof Uint8Array) || wav.byteLength < 44 || wav.byteLength > 1024 * 1024 * 1024) throw new Error(L('Geçersiz ses verisi', 'Invalid audio data'))
+  if (!(wav instanceof Uint8Array) || wav.byteLength < 44 || wav.byteLength > 1024 * 1024 * 1024) throw new Error(L('Geçersiz ses verisi', 'Invalid audio data', '无效的音频数据'))
   const head = Buffer.from(wav.buffer, wav.byteOffset, 12).toString('latin1')
-  if (head.slice(0, 4) !== 'RIFF' || head.slice(8, 12) !== 'WAVE') throw new Error(L('WAV değil', 'Not a WAV file'))
+  if (head.slice(0, 4) !== 'RIFF' || head.slice(8, 12) !== 'WAVE') throw new Error(L('WAV değil', 'Not a WAV file', '不是 WAV 文件'))
   const folder = path.join(dir, 'audio', kind === 'loops' || kind === 'sfx' || kind === 'ambience' ? kind : 'mixes')
   fs.mkdirSync(folder, { recursive: true })
   const dest = uniquePath(folder, safeFileName(name), '.wav')

@@ -52,7 +52,7 @@ export function StoryLoops({ room, set, onAiFill, onOutline, aiDisabled }: Props
     setAdding(false)
   }
   const remove = async (c: StoryCircle) => {
-    if (!(await confirmDialog({ title: L(`"${c.name}" silinsin mi?`, `Delete "${c.name}"?`), danger: true, ok: L('Sil', 'Delete') }))) return
+    if (!(await confirmDialog({ title: L(`"${c.name}" silinsin mi?`, `Delete "${c.name}"?`, `删除“${c.name}”？`), danger: true, ok: L('Sil', 'Delete', '删除') }))) return
     const rest = room.circles.filter((x) => x.id !== c.id)
     set({ circles: rest })
     setCur(rest[0]?.id ?? null)
@@ -61,9 +61,13 @@ export function StoryLoops({ room, set, onAiFill, onOutline, aiDisabled }: Props
   if (!circle || adding) {
     return (
       <div className="loops-pick">
-        <h3>{room.circles.length ? L('Yeni döngü', 'New loop') : L('Hikâyenizi bir döngüye oturtun', 'Fit your story to a loop')}</h3>
+        <h3>{room.circles.length ? L('Yeni döngü', 'New loop', '新建循环') : L('Hikâyenizi bir döngüye oturtun', 'Fit your story to a loop', '让故事套入循环结构')}</h3>
         <p className="muted">
-          {L('Bir kalıp seçin; adımları kendiniz ya da yapay zekâyla doldurun, sonra bölüm planına çevirin.', 'Pick a shape; fill the steps yourself or with AI, then turn it into a chapter plan.')}
+          {L(
+            'Bir kalıp seçin; adımları kendiniz ya da yapay zekâyla doldurun, sonra bölüm planına çevirin.',
+            'Pick a shape; fill the steps yourself or with AI, then turn it into a chapter plan.',
+            '选择一个循环结构，自己或借助 AI 填写各步骤，再转为章节计划。'
+          )}
         </p>
         <div className="loops-models">
           {CIRCLE_MODELS.map((m) => (
@@ -76,7 +80,7 @@ export function StoryLoops({ room, set, onAiFill, onOutline, aiDisabled }: Props
         </div>
         {room.circles.length > 0 && (
           <button className="btn ghost" onClick={() => setAdding(false)}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
         )}
       </div>
@@ -100,16 +104,21 @@ export function StoryLoops({ room, set, onAiFill, onOutline, aiDisabled }: Props
           ))}
         </div>
         <button className="btn ghost" onClick={() => setAdding(true)}>
-          <Icon name="plus" size={14} /> {L('Döngü', 'Loop')}
+          <Icon name="plus" size={14} /> {L('Döngü', 'Loop', '新建循环')}
         </button>
         <span className="grow" />
         <button className="btn ai-fill-btn" disabled={aiDisabled} onClick={() => onAiFill(circle.id)}>
-          <Icon name="wand" size={14} /> {L('Yapay zekâ ile doldur', 'Fill with AI')}
+          <Icon name="wand" size={14} /> {L('Yapay zekâ ile doldur', 'Fill with AI', '用 AI 填充')}
         </button>
-        <button className="btn ghost" disabled={aiDisabled || done === 0} title={L('Döngüden bölüm planı çıkarır', 'Plans chapters from the loop')} onClick={() => onOutline(circle.id)}>
-          <Icon name="list" size={14} /> {L('Bölüm planına çevir', 'Turn into chapters')}
+        <button
+          className="btn ghost"
+          disabled={aiDisabled || done === 0}
+          title={L('Döngüden bölüm planı çıkarır', 'Plans chapters from the loop', '根据循环生成章节计划')}
+          onClick={() => onOutline(circle.id)}
+        >
+          <Icon name="list" size={14} /> {L('Bölüm planına çevir', 'Turn into chapters', '转为章节')}
         </button>
-        <button className="btn ghost icon-only" title={L('Döngüyü sil', 'Delete the loop')} onClick={() => remove(circle)}>
+        <button className="btn ghost icon-only" title={L('Döngüyü sil', 'Delete the loop', '删除循环')} onClick={() => remove(circle)}>
           <Icon name="trash" size={14} />
         </button>
       </div>
@@ -132,10 +141,10 @@ export function StoryLoops({ room, set, onAiFill, onOutline, aiDisabled }: Props
               <path d={`M ${C - R - 40} ${C} A ${R + 40} ${R + 40} 0 0 1 ${C + R + 40} ${C} Z`} className="half top" />
               <path d={`M ${C - R - 40} ${C} A ${R + 40} ${R + 40} 0 0 0 ${C + R + 40} ${C} Z`} className="half bottom" />
               <text x={C} y={C - R * 0.5} className="half-label">
-                {L('BİLİNEN', 'ORDER')}
+                {L('BİLİNEN', 'ORDER', '秩序')}
               </text>
               <text x={C} y={C + R * 0.5 + 8} className="half-label">
-                {L('BİLİNMEYEN', 'CHAOS')}
+                {L('BİLİNMEYEN', 'CHAOS', '混乱')}
               </text>
             </g>
           )}
@@ -162,7 +171,7 @@ export function StoryLoops({ room, set, onAiFill, onOutline, aiDisabled }: Props
             {circle.name}
           </text>
           <text x={C} y={C + 16} className="ring-sub">
-            {L(`${done} / ${n} adım`, `${done} / ${n} steps`)}
+            {L(`${done} / ${n} adım`, `${done} / ${n} steps`, `${done} / ${n} 步骤`)}
           </text>
         </svg>
 
@@ -176,19 +185,19 @@ export function StoryLoops({ room, set, onAiFill, onOutline, aiDisabled }: Props
             className="input loop-text"
             rows={7}
             value={s.text}
-            placeholder={L('Bu adımda hikâyenizde ne oluyor?', 'What happens in your story at this step?')}
+            placeholder={L('Bu adımda hikâyenizde ne oluyor?', 'What happens in your story at this step?', '这一步在你的故事中发生了什么？')}
             onChange={(e) => setCircle(circle.id, { steps: circle.steps.map((x) => (x.id === s.id ? { ...x, text: e.target.value } : x)) })}
           />
           <div className="loop-nav">
             <button className="btn ghost" onClick={() => setStep((step - 1 + n) % n)}>
-              ← {L('Önceki', 'Previous')}
+              ← {L('Önceki', 'Previous', '上一步')}
             </button>
             <button className="btn ghost" onClick={() => setStep((step + 1) % n)}>
-              {L('Sonraki', 'Next')} →
+              {L('Sonraki', 'Next', '下一步')} →
             </button>
           </div>
           <label className="loop-name-field">
-            {L('Döngünün adı', 'Loop name')}
+            {L('Döngünün adı', 'Loop name', '循环名称')}
             <input className="input" value={circle.name} onChange={(e) => setCircle(circle.id, { name: e.target.value })} />
           </label>
         </div>

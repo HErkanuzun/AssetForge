@@ -32,11 +32,13 @@ export function findCli(name: CliEngine): string {
     name === 'claude'
       ? L(
           'Claude Code bulunamadı. Kurulum: https://claude.com/claude-code (sonra Ayarlar → Hesaplar ve API’den giriş yapın)',
-          'Claude Code not found. Install: https://claude.com/claude-code (then sign in from Settings → Accounts and API)'
+          'Claude Code not found. Install: https://claude.com/claude-code (then sign in from Settings → Accounts and API)',
+          '未找到 Claude Code。请访问 https://claude.com/claude-code 安装，完成后在“设置 → 账号与 API”登录。'
         )
       : L(
           'Codex CLI bulunamadı. Kurulum: https://developers.openai.com/codex (sonra Ayarlar → Hesaplar ve API’den giriş yapın)',
-          'Codex CLI not found. Install: https://developers.openai.com/codex (then sign in from Settings → Accounts and API)'
+          'Codex CLI not found. Install: https://developers.openai.com/codex (then sign in from Settings → Accounts and API)',
+          '未找到 Codex CLI。请访问 https://developers.openai.com/codex 安装，完成后在“设置 → 账号与 API”登录。'
         )
   )
 }
@@ -108,7 +110,7 @@ function rmDir(d: string): void {
   }
 }
 
-const aborted = () => Object.assign(new Error(L('İptal edildi', 'Canceled')), { name: 'AbortError' })
+const aborted = () => Object.assign(new Error(L('İptal edildi', 'Canceled', '已取消')), { name: 'AbortError' })
 
 /** CLI'nın hata çıktısını yeni başlayan birinin anlayacağı mesaja çevirir */
 export function cliError(engine: CliEngine, text: string, code: number): Error {
@@ -118,18 +120,20 @@ export function cliError(engine: CliEngine, text: string, code: number): Error {
     return new Error(
       L(
         `${name} bu bilgisayarda giriş yapılmamış ya da girişin süresi dolmuş. Ayarlar → Hesaplar ve API → “Bu bilgisayardaki yapay zekâ” → Giriş yap`,
-        `${name} is not signed in on this computer, or the sign-in has expired. Settings → Accounts and API → “AI on this computer” → Sign in`
+        `${name} is not signed in on this computer, or the sign-in has expired. Settings → Accounts and API → “AI on this computer” → Sign in`,
+        `${name} 尚未在此电脑上登录，或登录已过期。前往“设置 → 账号与 API → 此电脑上的 AI → 登录”。`
       )
     )
   if (/usage limit|rate[_ ]limit|limit reached|quota|too many requests|\b429\b/i.test(t))
     return new Error(
       L(
         `${name}: kullanım sınırı doldu. Sınır sıfırlanınca tekrar deneyin ya da Ayarlar’dan başka bir sağlayıcı seçin`,
-        `${name}: the usage limit is reached. Try again when it resets, or pick another provider in Settings`
+        `${name}: the usage limit is reached. Try again when it resets, or pick another provider in Settings`,
+        `${name}：已达到使用限额。请在限额重置后重试，或在设置中改用其他服务商`
       )
     )
-  const tail = t.trim().slice(-600) || L('çıktı yok', 'no output')
-  return new Error(L(`${name} hata verdi (kod ${code}): ${tail}`, `${name} failed (code ${code}): ${tail}`))
+  const tail = t.trim().slice(-600) || L('çıktı yok', 'no output', '无输出')
+  return new Error(L(`${name} hata verdi (kod ${code}): ${tail}`, `${name} failed (code ${code}): ${tail}`, `${name} 运行失败（代码 ${code}）：${tail}`))
 }
 
 // --------------------------------------------------------------------------- içerik
@@ -406,7 +410,7 @@ export async function cliStructured<S extends z.ZodType>(
     if (v.success) return { data: v.data, usd, model: r.model }
     note = `Your previous JSON did not match the schema: ${v.error}. Return the corrected JSON object.`
   }
-  throw new Error(L(`${CLI_INFO[engine].name}: şemaya uygun yanıt alınamadı`, `${CLI_INFO[engine].name}: no reply matching the schema`))
+  throw new Error(L(`${CLI_INFO[engine].name}: şemaya uygun yanıt alınamadı`, `${CLI_INFO[engine].name}: no reply matching the schema`, `${CLI_INFO[engine].name}：未收到符合结构的回复`))
 }
 
 // --------------------------------------------------------------------------- araçlı sohbet turu
@@ -543,7 +547,12 @@ export function parseLogin(engine: CliEngine, r: CliRun): { loggedIn?: boolean; 
   if (engine === 'claude') {
     try {
       const j = JSON.parse(r.stdout.slice(r.stdout.indexOf('{'))) as { loggedIn?: boolean; authMethod?: string }
-      const method = j.authMethod === 'claude.ai' ? L('Claude hesabı', 'Claude account') : j.authMethod === 'api_key' || j.authMethod === 'apiKey' ? L('API anahtarı', 'API key') : j.authMethod
+      const method =
+        j.authMethod === 'claude.ai'
+          ? L('Claude hesabı', 'Claude account', 'Claude 账号')
+          : j.authMethod === 'api_key' || j.authMethod === 'apiKey'
+            ? L('API anahtarı', 'API key', 'API 密钥')
+            : j.authMethod
       return { loggedIn: !!j.loggedIn, method: j.loggedIn ? method : undefined }
     } catch {
       return { loggedIn: /logged in/i.test(r.stdout) && !/not logged in/i.test(r.stdout) ? true : undefined }

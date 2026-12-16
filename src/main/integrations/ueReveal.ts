@@ -42,13 +42,16 @@ print("OUT " + json.dumps({"found": len(paths), "paths": paths[:8]}))
 
 export async function revealInUe(project: Project, assetId: string): Promise<UeRevealResult> {
   const a = project.assets.find((x) => x.id === assetId)
-  if (!a) throw new Error(L('Asset bulunamadı', 'Asset not found'))
+  if (!a) throw new Error(L('Asset bulunamadı', 'Asset not found', '未找到资产'))
   const parent = a.parentId ? project.assets.find((x) => x.id === a.parentId) : null
   const root = (project.bible.technical.ueContentRoot || '/Game/AssetForge').replace(/\/+$/, '')
   const folder = uePaths(project.bible, a, parent).flat
   const r = await runInUe(revealScript(root, assetBaseName(a), folder), 60_000)
   const line = r.output.split('\n').find((l) => l.startsWith('OUT '))
-  if (!r.success || !line) throw new Error(L(`Unreal'da aranamadı: ${r.result || r.output.slice(-300)}`, `Could not search in Unreal: ${r.result || r.output.slice(-300)}`))
+  if (!r.success || !line)
+    throw new Error(
+      L(`Unreal'da aranamadı: ${r.result || r.output.slice(-300)}`, `Could not search in Unreal: ${r.result || r.output.slice(-300)}`, `无法在 Unreal 中搜索：${r.result || r.output.slice(-300)}`)
+    )
   const out = JSON.parse(line.slice(4)) as { found: number; paths: string[] }
   return { found: out.found, folder, paths: out.paths }
 }

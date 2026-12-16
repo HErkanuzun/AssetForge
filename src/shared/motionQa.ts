@@ -174,34 +174,43 @@ export function judgeMotion(m: MotionMetrics, targets: MotionTargets = {}, minSc
   const fixes: string[] = []
   let score = 10
   const technical = [
-    L(`Süre: ${m.seconds} sn, ${m.frames} kare @ ${m.fps} fps`, `Duration: ${m.seconds} s, ${m.frames} frames @ ${m.fps} fps`),
+    L(`Süre: ${m.seconds} sn, ${m.frames} kare @ ${m.fps} fps`, `Duration: ${m.seconds} s, ${m.frames} frames @ ${m.fps} fps`, `时长：${m.seconds} 秒，${m.frames} 帧 @ ${m.fps} fps`),
     L(
       `Ayak kayması: ${m.footSkate} m/sn (yerdeki karelerin %${Math.round(m.skateRatio * 100)}'i kayıyor; uyarı ${LIM.skateWarn}, hata ${LIM.skateFail})`,
-      `Foot sliding: ${m.footSkate} m/s (${Math.round(m.skateRatio * 100)}% of grounded frames slide; warn ${LIM.skateWarn}, fail ${LIM.skateFail})`
+      `Foot sliding: ${m.footSkate} m/s (${Math.round(m.skateRatio * 100)}% of grounded frames slide; warn ${LIM.skateWarn}, fail ${LIM.skateFail})`,
+      `脚部滑动：${m.footSkate} m/s（触地帧中有 ${Math.round(m.skateRatio * 100)}% 出现滑动；警告 ${LIM.skateWarn}，失败 ${LIM.skateFail}）`
     ),
     L(
       `Zemine girme: ${Math.round(m.penetration * 100)} cm (uyarı ${LIM.penetrationWarn * 100}, hata ${LIM.penetrationFail * 100})`,
-      `Ground penetration: ${Math.round(m.penetration * 100)} cm (warn ${LIM.penetrationWarn * 100}, fail ${LIM.penetrationFail * 100})`
+      `Ground penetration: ${Math.round(m.penetration * 100)} cm (warn ${LIM.penetrationWarn * 100}, fail ${LIM.penetrationFail * 100})`,
+      `地面穿透：${Math.round(m.penetration * 100)} cm（警告 ${LIM.penetrationWarn * 100}，失败 ${LIM.penetrationFail * 100}）`
     ),
     L(
       `Titreme: ${m.jitter} m/sn³ (uyarı ${LIM.jitterWarn}, hata ${LIM.jitterFail}) · kopukluk ${Math.round(m.pop * 100)} cm`,
-      `Jitter: ${m.jitter} m/s³ (warn ${LIM.jitterWarn}, fail ${LIM.jitterFail}) · pops ${Math.round(m.pop * 100)} cm`
+      `Jitter: ${m.jitter} m/s³ (warn ${LIM.jitterWarn}, fail ${LIM.jitterFail}) · pops ${Math.round(m.pop * 100)} cm`,
+      `抖动：${m.jitter} m/s³（警告 ${LIM.jitterWarn}，失败 ${LIM.jitterFail}）· 跳变 ${Math.round(m.pop * 100)} cm`
     ),
     `Ayak yerde: karelerin %${Math.round(m.contactRatio * 100)}'i`
   ]
 
   if (m.footSkate > LIM.skateFail) {
     score -= 4
-    issues.push(L(`Ayaklar yerdeyken belirgin kayıyor (${m.footSkate} m/sn)`, `Feet slide noticeably while grounded (${m.footSkate} m/s)`))
+    issues.push(L(`Ayaklar yerdeyken belirgin kayıyor (${m.footSkate} m/sn)`, `Feet slide noticeably while grounded (${m.footSkate} m/s)`, `脚在着地时明显滑动（${m.footSkate} m/s）`))
     fixes.push('feet stay firmly planted on the ground during each step, no sliding')
   } else if (m.footSkate > LIM.skateWarn) {
     score -= 2
-    issues.push(L(`Hafif ayak kayması (${m.footSkate} m/sn)`, `Slight foot sliding (${m.footSkate} m/s)`))
+    issues.push(L(`Hafif ayak kayması (${m.footSkate} m/sn)`, `Slight foot sliding (${m.footSkate} m/s)`, `轻微脚部滑动（${m.footSkate} m/s）`))
     fixes.push('feet planted firmly on each step')
   }
   if (m.penetration > LIM.penetrationFail) {
     score -= 4
-    issues.push(L(`Ayak zeminin ${Math.round(m.penetration * 100)} cm altına iniyor`, `A foot goes ${Math.round(m.penetration * 100)} cm below the ground`))
+    issues.push(
+      L(
+        `Ayak zeminin ${Math.round(m.penetration * 100)} cm altına iniyor`,
+        `A foot goes ${Math.round(m.penetration * 100)} cm below the ground`,
+        `脚部陷入地面以下 ${Math.round(m.penetration * 100)} cm`
+      )
+    )
     fixes.push('feet stay on the floor surface')
   } else if (m.penetration > LIM.penetrationWarn) {
     score -= 1
@@ -209,7 +218,11 @@ export function judgeMotion(m: MotionMetrics, targets: MotionTargets = {}, minSc
   }
   if (m.jitter > LIM.jitterFail || m.pop > LIM.popFail) {
     score -= 4
-    issues.push(m.pop > LIM.popFail ? `Bir karede ${Math.round(m.pop * 100)} cm ani sıçrama var (kopuk geçiş)` : L(`Hareket titrek (${m.jitter} m/sn³)`, `Motion is jittery (${m.jitter} m/s³)`))
+    issues.push(
+      m.pop > LIM.popFail
+        ? `Bir karede ${Math.round(m.pop * 100)} cm ani sıçrama var (kopuk geçiş)`
+        : L(`Hareket titrek (${m.jitter} m/sn³)`, `Motion is jittery (${m.jitter} m/s³)`, `动作抖动明显（${m.jitter} m/s³）`)
+    )
     fixes.push('smooth, continuous motion')
   } else if (m.jitter > LIM.jitterWarn) {
     score -= 1
@@ -217,43 +230,61 @@ export function judgeMotion(m: MotionMetrics, targets: MotionTargets = {}, minSc
   }
   if (targets.stationary && m.contactRatio < 0.5) {
     score -= 2
-    issues.push(L('Yerinde durması gereken hareket ayaklarını çok kaldırıyor', 'A motion that should stay in place lifts its feet too much'))
+    issues.push(L('Yerinde durması gereken hareket ayaklarını çok kaldırıyor', 'A motion that should stay in place lifts its feet too much', '应原地不动的动作抬脚过高'))
     fixes.push('stays in place with both feet on the ground')
   }
 
   if (targets.speed !== undefined && targets.measuredSpeed !== undefined) {
     const want = targets.speed
     const got = targets.measuredSpeed
-    technical.push(L(`Hız: hedef ${want} m/sn, ölçülen ${got} m/sn`, `Speed: target ${want} m/s, measured ${got} m/s`))
+    technical.push(L(`Hız: hedef ${want} m/sn, ölçülen ${got} m/sn`, `Speed: target ${want} m/s, measured ${got} m/s`, `速度：目标 ${want} m/s，实测 ${got} m/s`))
     const tol = Math.max(0.15, want * LIM.speedTolerance)
     if (Math.abs(got - want) > tol) {
       score -= 2
-      issues.push(L(`Hız hedeften uzak (${got} m/sn, hedef ${want})`, `Speed is far from the target (${got} m/s, target ${want})`))
+      issues.push(L(`Hız hedeften uzak (${got} m/sn, hedef ${want})`, `Speed is far from the target (${got} m/s, target ${want})`, `速度与目标相差较大（${got} m/s，目标 ${want}）`))
       fixes.push(got < want ? 'moves noticeably faster' : 'moves noticeably slower')
     }
   }
   if (targets.direction !== undefined && targets.measuredDirection !== undefined && (targets.measuredSpeed ?? 1) > 0.2) {
     const d = angleDiff(targets.measuredDirection, targets.direction)
-    technical.push(L(`Yön: hedef ${targets.direction}°, ölçülen ${targets.measuredDirection}°`, `Direction: target ${targets.direction}°, measured ${targets.measuredDirection}°`))
+    technical.push(
+      L(
+        `Yön: hedef ${targets.direction}°, ölçülen ${targets.measuredDirection}°`,
+        `Direction: target ${targets.direction}°, measured ${targets.measuredDirection}°`,
+        `方向：目标 ${targets.direction}°，实测 ${targets.measuredDirection}°`
+      )
+    )
     if (d > LIM.angleTolerance) {
       score -= 2
-      issues.push(L(`Hareket yönü ${Math.round(d)}° sapıyor`, `Movement direction is off by ${Math.round(d)}°`))
+      issues.push(L(`Hareket yönü ${Math.round(d)}° sapıyor`, `Movement direction is off by ${Math.round(d)}°`, `移动方向偏差 ${Math.round(d)}°`))
     }
   }
   if (targets.turn !== undefined && targets.measuredTurn !== undefined) {
     const d = Math.abs(targets.measuredTurn - targets.turn)
-    technical.push(L(`Dönüş: hedef ${targets.turn}°, ölçülen ${targets.measuredTurn}°`, `Turn: target ${targets.turn}°, measured ${targets.measuredTurn}°`))
+    technical.push(
+      L(
+        `Dönüş: hedef ${targets.turn}°, ölçülen ${targets.measuredTurn}°`,
+        `Turn: target ${targets.turn}°, measured ${targets.measuredTurn}°`,
+        `转向：目标 ${targets.turn}°，实测 ${targets.measuredTurn}°`
+      )
+    )
     if (d > Math.max(LIM.angleTolerance, Math.abs(targets.turn) * 0.35)) {
       score -= 2
-      issues.push(L(`Dönüş açısı hedeften ${Math.round(d)}° farklı`, `Turn angle differs from the target by ${Math.round(d)}°`))
+      issues.push(L(`Dönüş açısı hedeften ${Math.round(d)}° farklı`, `Turn angle differs from the target by ${Math.round(d)}°`, `转向角度与目标相差 ${Math.round(d)}°`))
       fixes.push(targets.turn === 0 ? 'keeps facing forward without turning' : `turns ${Math.abs(targets.turn)} degrees to the ${targets.turn > 0 ? 'right' : 'left'}`)
     }
   }
   if (targets.loopCost !== undefined) {
-    technical.push(L(`Döngü dikişi: ${targets.loopCost}`, `Loop seam: ${targets.loopCost}`))
+    technical.push(L(`Döngü dikişi: ${targets.loopCost}`, `Loop seam: ${targets.loopCost}`, `循环接缝：${targets.loopCost}`))
     if (targets.loopCost > LIM.loopCostWarn) {
       score -= 1
-      issues.push(L('Döngü başı ve sonu arasında fark var; dikişte küçük atlama olabilir', 'The loop’s start and end differ; there may be a small jump at the seam'))
+      issues.push(
+        L(
+          'Döngü başı ve sonu arasında fark var; dikişte küçük atlama olabilir',
+          'The loop’s start and end differ; there may be a small jump at the seam',
+          '循环的起点和终点存在差异，接缝处可能出现小幅跳变'
+        )
+      )
       fixes.push('a steady, repeating cycle')
     }
   }

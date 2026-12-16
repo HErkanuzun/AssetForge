@@ -50,20 +50,24 @@ import { engineOptions } from '../needs'
 
 type Tool = 'pencil' | 'eraser' | 'fill' | 'line' | 'rect' | 'dither' | 'shade' | 'picker' | 'move'
 const TOOLS: { id: Tool; icon: IconName; label: string; key: string }[] = [
-  { id: 'pencil', icon: 'edit', label: L('Kalem', 'Pencil'), key: 'B' },
-  { id: 'eraser', icon: 'eraser', label: L('Silgi', 'Eraser'), key: 'E' },
-  { id: 'fill', icon: 'bucket', label: L('Doldur', 'Fill'), key: 'G' },
-  { id: 'line', icon: 'line', label: L('Çizgi', 'Line'), key: 'L' },
-  { id: 'rect', icon: 'rect', label: L('Dikdörtgen (Shift: dolu)', 'Rectangle (Shift: filled)'), key: 'R' },
-  { id: 'dither', icon: 'dither', label: L('Dama fırçası: dithering deseni', 'Dither brush: checker pattern'), key: 'D' },
+  { id: 'pencil', icon: 'edit', label: L('Kalem', 'Pencil', '铅笔'), key: 'B' },
+  { id: 'eraser', icon: 'eraser', label: L('Silgi', 'Eraser', '橡皮擦'), key: 'E' },
+  { id: 'fill', icon: 'bucket', label: L('Doldur', 'Fill', '填充'), key: 'G' },
+  { id: 'line', icon: 'line', label: L('Çizgi', 'Line', '直线'), key: 'L' },
+  { id: 'rect', icon: 'rect', label: L('Dikdörtgen (Shift: dolu)', 'Rectangle (Shift: filled)', '矩形（Shift：填充）'), key: 'R' },
+  { id: 'dither', icon: 'dither', label: L('Dama fırçası: dithering deseni', 'Dither brush: checker pattern', '抖动笔刷：棋盘格图案'), key: 'D' },
   {
     id: 'shade',
     icon: 'shade',
-    label: L('Gölgelendirme: sol tık paletteki sonraki renge, sağ tık öncekine geçirir', 'Shading: left click moves to the next palette color, right click to the previous'),
+    label: L(
+      'Gölgelendirme: sol tık paletteki sonraki renge, sağ tık öncekine geçirir',
+      'Shading: left click moves to the next palette color, right click to the previous',
+      '明暗：左键切换到调色板中的下一种颜色，右键切换到上一种'
+    ),
     key: 'S'
   },
-  { id: 'picker', icon: 'dropper', label: L('Damlalık', 'Picker'), key: 'I' },
-  { id: 'move', icon: 'move', label: L('Kaydır', 'Move'), key: 'M' }
+  { id: 'picker', icon: 'dropper', label: L('Damlalık', 'Picker', '吸管'), key: 'I' },
+  { id: 'move', icon: 'move', label: L('Kaydır', 'Move', '移动'), key: 'M' }
 ]
 
 interface Snap {
@@ -453,15 +457,16 @@ export default function PixelPage() {
   const head = (
     <PageHead
       icon={<Icon name="pixel" size={22} />}
-      title={L('Piksel Atölyesi', 'Pixel Studio')}
+      title={L('Piksel Atölyesi', 'Pixel Studio', '像素画')}
       lead={
         meta
-          ? `${meta.name} · ${meta.w}×${meta.h} · ${L(`${frames.current.length} kare`, `${frames.current.length} ${enPlural(frames.current.length, 'frame')}`)} · ${L(`${meta.palette.length} renk`, `${meta.palette.length} colors`)}`
-          : L('Kare kare piksel sanatı', 'Frame-by-frame pixel art')
+          ? `${meta.name} · ${meta.w}×${meta.h} · ${L(`${frames.current.length} kare`, `${frames.current.length} ${enPlural(frames.current.length, 'frame')}`, `${frames.current.length} 帧`)} · ${L(`${meta.palette.length} renk`, `${meta.palette.length} colors`, `${meta.palette.length} 种颜色`)}`
+          : L('Kare kare piksel sanatı', 'Frame-by-frame pixel art', '逐帧像素画')
       }
       info={L(
         'Palet tabanlı sprite ve animasyon çizin. Belgeler proje klasöründe pixel/ altında saklanır ve her değişiklikte kendiliğinden kaydedilir. Dışa aktarma sprites/<ad>/ altına sprite sheet (PNG ve Aseprite uyumlu JSON), istenirse ayrı kareler ve hareketli GIF yazar.',
-        'Draw palette-based sprites and animations. Documents are kept under pixel/ in the project folder and saved automatically on every change. Export writes a sprite sheet (PNG and Aseprite-style JSON) under sprites/<name>/, plus separate frames and an animated GIF if you want them.'
+        'Draw palette-based sprites and animations. Documents are kept under pixel/ in the project folder and saved automatically on every change. Export writes a sprite sheet (PNG and Aseprite-style JSON) under sprites/<name>/, plus separate frames and an animated GIF if you want them.',
+        '用调色板绘制精灵图和动画。文档保存在项目文件夹的 pixel/ 下，每次更改都会自动保存。导出会在 sprites/<name>/ 下写出精灵图集（PNG 和 Aseprite 兼容的 JSON），还可以按需输出单独的帧和动态 GIF。'
       )}
     >
       {docs.length > 0 && meta && (
@@ -474,21 +479,25 @@ export default function PixelPage() {
             ))}
           </select>
           <button className="btn ghost" onClick={() => openNew(null)}>
-            <Icon name="plus" size={14} /> {L('Yeni', 'New')}
+            <Icon name="plus" size={14} /> {L('Yeni', 'New', '新建')}
           </button>
-          <button className="btn ghost" title={L('Kopyasını oluştur', 'Duplicate')} onClick={() => void create(newPixelDocFrom(meta, frames.current))}>
+          <button className="btn ghost" title={L('Kopyasını oluştur', 'Duplicate', '复制')} onClick={() => void create(newPixelDocFrom(meta, frames.current))}>
             <Icon name="copy" size={14} />
           </button>
           <button
             className="btn ghost"
-            title={L('Sil', 'Delete')}
+            title={L('Sil', 'Delete', '删除')}
             onClick={async () => {
               if (
                 !(await confirmDialog({
-                  title: L(`"${meta.name}" silinsin mi?`, `Delete "${meta.name}"?`),
-                  message: L('Belge pixel/.trash klasörüne taşınır; dışa aktarılmış dosyalar kalır.', 'The document moves to pixel/.trash; exported files stay.'),
+                  title: L(`"${meta.name}" silinsin mi?`, `Delete "${meta.name}"?`, `删除“${meta.name}”？`),
+                  message: L(
+                    'Belge pixel/.trash klasörüne taşınır; dışa aktarılmış dosyalar kalır.',
+                    'The document moves to pixel/.trash; exported files stay.',
+                    '文档会移到 pixel/.trash；已导出的文件会保留。'
+                  ),
                   danger: true,
-                  ok: L('Sil', 'Delete')
+                  ok: L('Sil', 'Delete', '删除')
                 }))
               )
                 return
@@ -513,18 +522,19 @@ export default function PixelPage() {
         {head}
         <Empty
           icon={<Icon name="pixel" size={30} />}
-          title={L('İlk sprite’ınızı çizin', 'Draw your first sprite')}
+          title={L('İlk sprite’ınızı çizin', 'Draw your first sprite', '绘制你的第一个精灵图')}
           text={L(
             'Bir boyut ve palet seçin; kalem, doldurma ve ayna ile çizin, kareler ekleyip canlandırın, sprite sheet ya da GIF olarak dışa aktarın.',
-            'Pick a size and a palette; draw with the pencil, fill and mirror, add frames to animate, export a sprite sheet or a GIF.'
+            'Pick a size and a palette; draw with the pencil, fill and mirror, add frames to animate, export a sprite sheet or a GIF.',
+            '选择尺寸和调色板，用铅笔、填充和镜像绘制，添加帧让画面动起来，最后导出精灵图集或 GIF。'
           )}
         >
           <button className="btn primary" onClick={() => openNew(null)}>
-            <Icon name="plus" size={14} /> {L('Yeni sprite', 'New sprite')}
+            <Icon name="plus" size={14} /> {L('Yeni sprite', 'New sprite', '新建精灵图')}
           </button>
           {listed.length > 0 && (
             <div className="px-listed">
-              <span className="muted small">{L('Asset listenden başla:', 'Start from your asset list:')}</span>
+              <span className="muted small">{L('Asset listenden başla:', 'Start from your asset list:', '从你的资产列表开始：')}</span>
               <div className="px-listed-row">
                 {listed.map((a) => (
                   <button key={a.id} className="chip soft" title={a.description} onClick={() => openNew(presetOf(a))}>
@@ -559,27 +569,35 @@ export default function PixelPage() {
             </button>
           ))}
           <span className="px-sep" />
-          <button className={`px-tool ${mirror ? 'on' : ''}`} title={L('Ayna (X)', 'Mirror (X)')} onClick={() => setMirror((m) => !m)}>
+          <button className={`px-tool ${mirror ? 'on' : ''}`} title={L('Ayna (X)', 'Mirror (X)', '镜像（X）')} onClick={() => setMirror((m) => !m)}>
             <Icon name="mirror" size={17} />
           </button>
-          <button className={`px-tool ${onion ? 'on' : ''}`} title={L('Soğan kabuğu: önceki kare soluk', 'Onion skin: previous frame faded')} onClick={() => setOnion((o) => !o)}>
+          <button
+            className={`px-tool ${onion ? 'on' : ''}`}
+            title={L('Soğan kabuğu: önceki kare soluk', 'Onion skin: previous frame faded', '洋葱皮：上一帧淡化显示')}
+            onClick={() => setOnion((o) => !o)}
+          >
             <Icon name="onion" size={17} />
           </button>
-          <button className={`px-tool ${grid ? 'on' : ''}`} title={L('Izgara', 'Grid')} onClick={() => setGrid((g) => !g)}>
+          <button className={`px-tool ${grid ? 'on' : ''}`} title={L('Izgara', 'Grid', '网格')} onClick={() => setGrid((g) => !g)}>
             <Icon name="grid" size={17} />
           </button>
           <button
             className={`px-tool ${perfect ? 'on' : ''}`}
-            title={L('Pixel-perfect kalem (P): serbest çizgilerdeki çift köşeleri siler', 'Pixel-perfect pencil (P): removes doubled corners in freehand lines')}
+            title={L(
+              'Pixel-perfect kalem (P): serbest çizgilerdeki çift köşeleri siler',
+              'Pixel-perfect pencil (P): removes doubled corners in freehand lines',
+              '像素完美铅笔（P）：去除手绘线条中重复的拐角'
+            )}
             onClick={() => setPerfect((v) => !v)}
           >
             <Icon name="perfect" size={17} />
           </button>
           <span className="px-sep" />
-          <button className="px-tool" title={L('Geri al (Ctrl+Z)', 'Undo (Ctrl+Z)')} disabled={!undo.current.length} onClick={doUndo}>
+          <button className="px-tool" title={L('Geri al (Ctrl+Z)', 'Undo (Ctrl+Z)', '撤销（Ctrl+Z）')} disabled={!undo.current.length} onClick={doUndo}>
             <Icon name="undo" size={17} />
           </button>
-          <button className="px-tool" title={L('Yinele (Ctrl+Y)', 'Redo (Ctrl+Y)')} disabled={!redo.current.length} onClick={doRedo}>
+          <button className="px-tool" title={L('Yinele (Ctrl+Y)', 'Redo (Ctrl+Y)', '重做（Ctrl+Y）')} disabled={!redo.current.length} onClick={doRedo}>
             <Icon name="redo" size={17} />
           </button>
         </div>
@@ -595,10 +613,10 @@ export default function PixelPage() {
               </button>
               <button onClick={() => setZoomPref(Math.min(48, zoom + (zoom >= 8 ? 2 : 1)))}>+</button>
             </div>
-            <button className="btn ghost" title={L('Tuval boyutu ve piksel yoğunluğu', 'Canvas size and pixel density')} onClick={() => setResizeOpen(true)}>
-              <Icon name="expand" size={14} /> {L('Tuval', 'Canvas')}
+            <button className="btn ghost" title={L('Tuval boyutu ve piksel yoğunluğu', 'Canvas size and pixel density', '画布尺寸和像素密度')} onClick={() => setResizeOpen(true)}>
+              <Icon name="expand" size={14} /> {L('Tuval', 'Canvas', '画布')}
             </button>
-            <PxMenu icon="sliders" label={L('Teknikler', 'Techniques')} title={L('Piksel sanatı teknikleri', 'Pixel art techniques')}>
+            <PxMenu icon="sliders" label={L('Teknikler', 'Techniques', '技巧')} title={L('Piksel sanatı teknikleri', 'Pixel art techniques', '像素画技巧')}>
               {(close) => {
                 const run = (fn: (f: Uint8Array) => Uint8Array) => {
                   applyFrames(fn)
@@ -609,42 +627,47 @@ export default function PixelPage() {
                   <>
                     <MenuItem
                       icon="rect"
-                      label={L('Dış kontur', 'Outer outline')}
-                      hint={L('Seçili renkle, 4 yön (temiz köşeler)', 'Selected color, 4 directions (clean corners)')}
+                      label={L('Dış kontur', 'Outer outline', '外轮廓')}
+                      hint={L('Seçili renkle, 4 yön (temiz köşeler)', 'Selected color, 4 directions (clean corners)', '用所选颜色，4 个方向（边角干净）')}
                       onClick={() => ol('outer4')}
                     />
                     <MenuItem
                       icon="rect"
-                      label={L('Kalın dış kontur', 'Thick outer outline')}
-                      hint={L('Seçili renkle, 8 yön (çaprazlar dahil)', 'Selected color, 8 directions (diagonals too)')}
+                      label={L('Kalın dış kontur', 'Thick outer outline', '粗外轮廓')}
+                      hint={L('Seçili renkle, 8 yön (çaprazlar dahil)', 'Selected color, 8 directions (diagonals too)', '用所选颜色，8 个方向（含斜向）')}
                       onClick={() => ol('outer8')}
                     />
                     <MenuItem
                       icon="rect"
-                      label={L('İç kontur', 'Inner outline')}
-                      hint={L('Kenardaki pikseller seçili renge döner', 'Edge pixels turn the selected color')}
+                      label={L('İç kontur', 'Inner outline', '内轮廓')}
+                      hint={L('Kenardaki pikseller seçili renge döner', 'Edge pixels turn the selected color', '边缘像素变为所选颜色')}
                       onClick={() => ol('inner')}
                     />
                     <MenuItem
                       icon="eraser"
-                      label={L('Kırıntıları temizle', 'Clean stray pixels')}
-                      hint={L('Etrafı tek renk olan tek pikselleri siler', 'Removes single pixels surrounded by one color')}
+                      label={L('Kırıntıları temizle', 'Clean stray pixels', '清除杂散像素')}
+                      hint={L('Etrafı tek renk olan tek pikselleri siler', 'Removes single pixels surrounded by one color', '删除周围全是同一种颜色的单个像素')}
                       onClick={() => run((f) => cleanOrphans(f, meta.w, meta.h))}
                     />
-                    <MenuItem icon="mirror" label={L('Yatay çevir', 'Flip horizontally')} onClick={() => run((f) => flipX(f, meta.w, meta.h))} />
-                    <MenuItem icon="mirror" label={L('Dikey çevir', 'Flip vertically')} onClick={() => run((f) => flipY(f, meta.w, meta.h))} />
+                    <MenuItem icon="mirror" label={L('Yatay çevir', 'Flip horizontally', '水平翻转')} onClick={() => run((f) => flipX(f, meta.w, meta.h))} />
+                    <MenuItem icon="mirror" label={L('Dikey çevir', 'Flip vertically', '垂直翻转')} onClick={() => run((f) => flipY(f, meta.w, meta.h))} />
                     <label className="lm-check px-mi-check">
-                      <input type="checkbox" checked={allFrames} onChange={(e) => setAllFrames(e.target.checked)} /> {L(`Bütün karelere uygula (${n})`, `Apply to every frame (${n})`)}
+                      <input type="checkbox" checked={allFrames} onChange={(e) => setAllFrames(e.target.checked)} />{' '}
+                      {L(`Bütün karelere uygula (${n})`, `Apply to every frame (${n})`, `应用到每一帧（${n}）`)}
                     </label>
                   </>
                 )
               }}
             </PxMenu>
-            <button className="btn ghost" title={L('Seçili kareden animasyon kareleri üret', 'Generate animation frames from the selected frame')} onClick={() => setMotionOpen(true)}>
-              <Icon name="anim" size={14} /> {L('Hareket', 'Motion')}
+            <button
+              className="btn ghost"
+              title={L('Seçili kareden animasyon kareleri üret', 'Generate animation frames from the selected frame', '从所选帧生成动画帧')}
+              onClick={() => setMotionOpen(true)}
+            >
+              <Icon name="anim" size={14} /> {L('Hareket', 'Motion', '动作')}
             </button>
-            <button className="btn ghost" title={L('Görselden pikselleştirerek içe aktar', 'Import from an image by pixelizing it')} onClick={() => setImportOpen(true)}>
-              <Icon name="image" size={14} /> {L('Görselden', 'From image')}
+            <button className="btn ghost" title={L('Görselden pikselleştirerek içe aktar', 'Import from an image by pixelizing it', '导入图像并像素化')} onClick={() => setImportOpen(true)}>
+              <Icon name="image" size={14} /> {L('Görselden', 'From image', '从图像导入')}
             </button>
           </div>
           <div ref={area} className="px-area" onContextMenu={(e) => e.preventDefault()}>
@@ -670,7 +693,11 @@ export default function PixelPage() {
                     type="button"
                     className={`px-tag c${i % 6} ${playTag === t.name ? 'on' : ''}`}
                     style={{ gridColumn: `${t.from + 1} / ${t.to + 2}`, gridRow: tagRows.rows[i] + 1 }}
-                    title={L(`${t.name}: ${t.from + 1}–${t.to + 1}. kareler · düzenlemek için tıklayın`, `${t.name}: frames ${t.from + 1}–${t.to + 1} · click to edit`)}
+                    title={L(
+                      `${t.name}: ${t.from + 1}–${t.to + 1}. kareler · düzenlemek için tıklayın`,
+                      `${t.name}: frames ${t.from + 1}–${t.to + 1} · click to edit`,
+                      `${t.name}：第 ${t.from + 1}–${t.to + 1} 帧 · 点击编辑`
+                    )}
                     onClick={() => setTagEdit({ tag: t, index: i })}
                   >
                     <span>{t.name}</span>
@@ -688,7 +715,7 @@ export default function PixelPage() {
                   className="px-frame add"
                   style={{ gridRow: tagRows.count + 1 }}
                   disabled={n >= MAX_FRAMES}
-                  title={L('Boş kare ekle', 'Add a blank frame')}
+                  title={L('Boş kare ekle', 'Add a blank frame', '添加空白帧')}
                   onClick={() =>
                     structural(() => {
                       spliceFrames(cur + 1, 0, [new Uint8Array(meta.w * meta.h)])
@@ -701,7 +728,7 @@ export default function PixelPage() {
               </div>
             </div>
             <div className="px-frame-ops">
-              <label className="px-ms" title={L('Bu karenin süresi; boş bırakılırsa FPS’e uyar', 'How long this frame shows; left empty it follows the FPS')}>
+              <label className="px-ms" title={L('Bu karenin süresi; boş bırakılırsa FPS’e uyar', 'How long this frame shows; left empty it follows the FPS', '该帧的显示时长；留空则跟随 FPS')}>
                 <input
                   type="number"
                   min={MIN_MS}
@@ -718,13 +745,17 @@ export default function PixelPage() {
                 />
                 ms
               </label>
-              <button className="btn ghost" title={L('Animasyon etiketi ekle (idle, walk…)', 'Add an animation tag (idle, walk…)')} onClick={() => setTagEdit({ tag: null, index: -1 })}>
+              <button
+                className="btn ghost"
+                title={L('Animasyon etiketi ekle (idle, walk…)', 'Add an animation tag (idle, walk…)', '添加动画标签（idle、walk…）')}
+                onClick={() => setTagEdit({ tag: null, index: -1 })}
+              >
                 <Icon name="list" size={14} />
               </button>
               <button
                 className="btn ghost"
                 disabled={n >= MAX_FRAMES}
-                title={L('Kareyi çoğalt', 'Duplicate the frame')}
+                title={L('Kareyi çoğalt', 'Duplicate the frame', '复制该帧')}
                 onClick={() =>
                   structural(() => {
                     spliceFrames(cur + 1, 0, [frames.current[cur].slice()], [meta.durations?.[cur] ?? 0])
@@ -737,7 +768,7 @@ export default function PixelPage() {
               <button
                 className="btn ghost"
                 disabled={cur === 0}
-                title={L('Sola taşı', 'Move left')}
+                title={L('Sola taşı', 'Move left', '向左移动')}
                 onClick={() =>
                   structural(() => {
                     swapFrames(cur - 1, cur)
@@ -750,7 +781,7 @@ export default function PixelPage() {
               <button
                 className="btn ghost"
                 disabled={cur >= n - 1}
-                title={L('Sağa taşı', 'Move right')}
+                title={L('Sağa taşı', 'Move right', '向右移动')}
                 onClick={() =>
                   structural(() => {
                     swapFrames(cur, cur + 1)
@@ -763,7 +794,7 @@ export default function PixelPage() {
               <button
                 className="btn ghost"
                 disabled={n <= 1}
-                title={L('Kareyi sil', 'Delete the frame')}
+                title={L('Kareyi sil', 'Delete the frame', '删除该帧')}
                 onClick={() =>
                   structural(() => {
                     spliceFrames(cur, 1, [])
@@ -781,19 +812,19 @@ export default function PixelPage() {
           <div className="px-card px-ai-card">
             <h4>{L('Yapay zekâ', 'AI')}</h4>
             <button className="btn ai-fill-btn px-ai" onClick={() => setAiOpen('new')}>
-              <Icon name="wand" size={14} /> {L('Tariften sprite', 'Sprite from a description')}
+              <Icon name="wand" size={14} /> {L('Tariften sprite', 'Sprite from a description', '根据描述生成精灵图')}
             </button>
             <button className="btn ghost px-ai" disabled={!frames.current[cur]?.some((v) => v) || n >= MAX_FRAMES} onClick={() => setAiOpen('animate')}>
-              <Icon name="anim" size={14} /> {L('Bu kareyi canlandır', 'Animate this frame')}
+              <Icon name="anim" size={14} /> {L('Bu kareyi canlandır', 'Animate this frame', '让这一帧动起来')}
             </button>
             <button className="btn ghost px-ai" onClick={() => setPalOpen(true)}>
-              <Icon name="sliders" size={14} /> {L('Yapay zekâ ile palet', 'Palette with AI')}
+              <Icon name="sliders" size={14} /> {L('Yapay zekâ ile palet', 'Palette with AI', '用 AI 生成调色板')}
             </button>
           </div>
 
           <div className="px-card">
             <h4>
-              {L('Palet', 'Palette')} <span>{pal.length}</span>
+              {L('Palet', 'Palette', '调色板')} <span>{pal.length}</span>
             </h4>
             <div className="px-pal">
               {pal.map((c, i) => (
@@ -801,7 +832,7 @@ export default function PixelPage() {
                   key={i}
                   className={`px-sw ${color === i + 1 ? 'on' : ''}`}
                   style={{ background: c }}
-                  title={`${c} · ${L('çift tık: değiştir', 'double-click: edit')}`}
+                  title={`${c} · ${L('çift tık: değiştir', 'double-click: edit', '双击：编辑')}`}
                   onClick={() => setColor(i + 1)}
                 >
                   <input
@@ -821,7 +852,7 @@ export default function PixelPage() {
                 </label>
               ))}
               {pal.length < MAX_COLORS && (
-                <label className="px-sw add" title={L('Renk ekle', 'Add a color')}>
+                <label className="px-sw add" title={L('Renk ekle', 'Add a color', '添加颜色')}>
                   <Icon name="plus" size={12} />
                   <input
                     type="color"
@@ -848,7 +879,7 @@ export default function PixelPage() {
                   })
                 }}
               >
-                <option value="">{L('Hazır palet…', 'Preset palette…')}</option>
+                <option value="">{L('Hazır palet…', 'Preset palette…', '预设调色板…')}</option>
                 {PALETTES.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.colors.length})
@@ -858,7 +889,7 @@ export default function PixelPage() {
               <button
                 className="lm-x"
                 disabled={pal.length >= MAX_COLORS}
-                title={L('Seçili renkten ton kaydırmalı rampa', 'Hue-shifted ramp from the selected color')}
+                title={L('Seçili renkten ton kaydırmalı rampa', 'Hue-shifted ramp from the selected color', '从所选颜色生成色相偏移的色阶')}
                 onClick={() => setRampOpen(true)}
               >
                 <Icon name="sliders" size={12} />
@@ -866,7 +897,11 @@ export default function PixelPage() {
               <button
                 className="lm-x"
                 disabled={pal.length <= 1}
-                title={L('Seçili rengi sil (o renkli pikseller en yakın renge geçer)', 'Remove the selected color (its pixels move to the nearest color)')}
+                title={L(
+                  'Seçili rengi sil (o renkli pikseller en yakın renge geçer)',
+                  'Remove the selected color (its pixels move to the nearest color)',
+                  '移除所选颜色（其像素会映射到最接近的颜色）'
+                )}
                 onClick={() =>
                   structural(() => {
                     let p2 = pal
@@ -887,17 +922,17 @@ export default function PixelPage() {
 
           <div className="px-card">
             <h4>
-              {L('Önizleme', 'Preview')}
-              <button className="sb-play" onClick={() => setPlaying((p) => !p)} title={L('Oynat / durdur (Boşluk)', 'Play / pause (Space)')}>
+              {L('Önizleme', 'Preview', '预览')}
+              <button className="sb-play" onClick={() => setPlaying((p) => !p)} title={L('Oynat / durdur (Boşluk)', 'Play / pause (Space)', '播放 / 暂停（空格）')}>
                 <Icon name={playing ? 'pause' : 'play'} size={10} />
               </button>
             </h4>
             <Preview frames={frames.current} cur={cur} w={meta.w} h={meta.h} pal={pal} fps={meta.fps} durations={meta.durations} tag={playTagObj} playing={playing} tick={tick} />
             {(meta.tags?.length ?? 0) > 0 && (
               <label className="px-exp-row">
-                {L('Oynat', 'Play')}
+                {L('Oynat', 'Play', '播放')}
                 <select value={playTagObj?.name ?? ''} onChange={(e) => setPlayTag(e.target.value)}>
-                  <option value="">{L(`Bütün kareler (${n})`, `Every frame (${n})`)}</option>
+                  <option value="">{L(`Bütün kareler (${n})`, `Every frame (${n})`, `每一帧（${n}）`)}</option>
                   {meta.tags!.map((t, i) => (
                     <option key={i} value={t.name}>
                       {t.name} · {t.from + 1}–{t.to + 1}
@@ -906,12 +941,12 @@ export default function PixelPage() {
                 </select>
               </label>
             )}
-            <label className="px-fps" title={L('Süresi ayrıca verilmemiş karelerin hızı', 'Speed of frames without their own duration')}>
+            <label className="px-fps" title={L('Süresi ayrıca verilmemiş karelerin hızı', 'Speed of frames without their own duration', '没有单独设置时长的帧的播放速度')}>
               FPS
               <input type="range" min={1} max={30} value={meta.fps} onChange={(e) => setMetaSave({ fps: Number(e.target.value) })} />
               <b>{meta.fps}</b>
             </label>
-            <span className="px-dim">{L(`Toplam ${(totalMs / 1000).toFixed(2)} sn`, `Total ${(totalMs / 1000).toFixed(2)} s`)}</span>
+            <span className="px-dim">{L(`Toplam ${(totalMs / 1000).toFixed(2)} sn`, `Total ${(totalMs / 1000).toFixed(2)} s`, `总时长 ${(totalMs / 1000).toFixed(2)} 秒`)}</span>
           </div>
 
           <ExportCard doc={meta} frames={frames.current} />
@@ -1051,7 +1086,7 @@ export default function PixelPage() {
 }
 
 function newPixelDocFrom(d: PixelDoc, frames: Uint8Array[]): PixelDoc {
-  const copy = newPixelDoc(`${d.name} ${L('kopya', 'copy')}`, d.w, d.h, d.palette)
+  const copy = newPixelDoc(`${d.name} ${L('kopya', 'copy', '副本')}`, d.w, d.h, d.palette)
   return { ...copy, fps: d.fps, frames: frames.map(encodeFrame), durations: d.durations, tags: d.tags }
 }
 
@@ -1161,7 +1196,14 @@ function ExportCard(props: { doc: PixelDoc; frames: Uint8Array[] }) {
       if (gif) files.push({ part: 'anim.gif', bytes: encodeGif(props.frames, d.w, d.h, d.palette, d.fps, scale, d.durations) })
       const r = await window.forge.pixel.export(d.name, files)
       setDone(r)
-      toast(L(`${files.length} dosya yazıldı: sprites/${r.folder.split(/[\\/]/).pop()}`, `${files.length} files written: sprites/${r.folder.split(/[\\/]/).pop()}`), 'ok')
+      toast(
+        L(
+          `${files.length} dosya yazıldı: sprites/${r.folder.split(/[\\/]/).pop()}`,
+          `${files.length} files written: sprites/${r.folder.split(/[\\/]/).pop()}`,
+          `已写入 ${files.length} 个文件：sprites/${r.folder.split(/[\\/]/).pop()}`
+        ),
+        'ok'
+      )
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -1170,10 +1212,10 @@ function ExportCard(props: { doc: PixelDoc; frames: Uint8Array[] }) {
   }
   return (
     <div className="px-card">
-      <h4>{L('Dışa aktar', 'Export')}</h4>
+      <h4>{L('Dışa aktar', 'Export', '导出')}</h4>
       <div className="px-exp">
         <label>
-          {L('Ölçek', 'Scale')}
+          {L('Ölçek', 'Scale', '缩放')}
           <select value={scale} onChange={(e) => setScale(Number(e.target.value))}>
             {[1, 2, 3, 4, 6, 8, 12, 16]
               .filter((s) => s <= 4 || Math.max(props.doc.w, props.doc.h) * s <= 2048)
@@ -1185,26 +1227,26 @@ function ExportCard(props: { doc: PixelDoc; frames: Uint8Array[] }) {
           </select>
         </label>
         <label>
-          {L('Düzen', 'Layout')}
+          {L('Düzen', 'Layout', '布局')}
           <select value={gridLayout ? 'grid' : 'strip'} onChange={(e) => setGridLayout(e.target.value === 'grid')}>
-            <option value="strip">{L('Tek sıra', 'One row')}</option>
-            <option value="grid">{L('Izgara', 'Grid')}</option>
+            <option value="strip">{L('Tek sıra', 'One row', '单行')}</option>
+            <option value="grid">{L('Izgara', 'Grid', '网格')}</option>
           </select>
         </label>
         <label className="lm-check">
-          <input type="checkbox" checked={gif} onChange={(e) => setGif(e.target.checked)} /> {L('Hareketli GIF', 'Animated GIF')}
+          <input type="checkbox" checked={gif} onChange={(e) => setGif(e.target.checked)} /> {L('Hareketli GIF', 'Animated GIF', '动态 GIF')}
         </label>
         <label className="lm-check">
-          <input type="checkbox" checked={separate} onChange={(e) => setSeparate(e.target.checked)} /> {L('Kareler ayrı PNG', 'Frames as separate PNGs')}
+          <input type="checkbox" checked={separate} onChange={(e) => setSeparate(e.target.checked)} /> {L('Kareler ayrı PNG', 'Frames as separate PNGs', '每帧单独导出为 PNG')}
         </label>
       </div>
       <button className="btn primary px-go" disabled={busy} onClick={() => void go()}>
-        {busy ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('Sprite sheet yaz', 'Write sprite sheet')}
+        {busy ? <span className="spinner" /> : <Icon name="download" size={14} />} {L('Sprite sheet yaz', 'Write sprite sheet', '导出精灵图集')}
       </button>
       {done && (
         <div className="px-done">
           <button className="btn ghost" onClick={() => void window.forge.texture.show(done.files[0]).catch((e: Error) => toast(e.message, 'error'))}>
-            <Icon name="folder" size={14} /> {L('Klasörde göster', 'Show in folder')}
+            <Icon name="folder" size={14} /> {L('Klasörde göster', 'Show in folder', '在文件夹中显示')}
           </button>
           <OpenWith file={done.files[0]} compact />
         </div>
@@ -1220,10 +1262,10 @@ const SIZE_PRESETS: [number, number][] = [...PIXEL_SIZES.map((s) => [s, s] as [n
 
 function densityHint(w: number, h: number): string {
   const m = Math.max(w, h)
-  if (m <= 16) return L('8-bit: kalın siluet, az ayrıntı', '8-bit: bold silhouette, little detail')
-  if (m <= 32) return L('16-bit: göz, toka gibi tek piksel ayrıntılar', '16-bit: single-pixel details like eyes and buckles')
-  if (m <= 64) return L('Ayrıntılı: malzeme başına 3–4 ton', 'Detailed: 3–4 tones per material')
-  return L('HD piksel: çizim gibi, emek ister', 'HD pixel: illustration-like, takes work')
+  if (m <= 16) return L('8-bit: kalın siluet, az ayrıntı', '8-bit: bold silhouette, little detail', '8 位：轮廓醒目，细节较少')
+  if (m <= 32) return L('16-bit: göz, toka gibi tek piksel ayrıntılar', '16-bit: single-pixel details like eyes and buckles', '16 位：眼睛、搭扣等单像素细节')
+  if (m <= 64) return L('Ayrıntılı: malzeme başına 3–4 ton', 'Detailed: 3–4 tones per material', '精细：每种材质 3–4 个色阶')
+  return L('HD piksel: çizim gibi, emek ister', 'HD pixel: illustration-like, takes work', 'HD 像素：接近插画，需要下功夫')
 }
 
 interface SpritePreset {
@@ -1242,7 +1284,7 @@ function presetOf(a: { kind: string; name: string; size?: string; description?: 
 }
 
 function NewDialog(props: { open: boolean; preset?: SpritePreset | null; onClose: () => void; onCreate: (d: PixelDoc) => void }) {
-  const [name, setName] = useState(props.preset?.name ?? L('Kahraman', 'Hero'))
+  const [name, setName] = useState(props.preset?.name ?? L('Kahraman', 'Hero', '英雄'))
   const [size, setSize] = useState(props.preset?.w ?? 32)
   const [h, setH] = useState(props.preset?.h ?? 32)
   const [pal, setPal] = useState('endesga32')
@@ -1250,14 +1292,14 @@ function NewDialog(props: { open: boolean; preset?: SpritePreset | null; onClose
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Yeni sprite', 'New sprite')}
+      title={L('Yeni sprite', 'New sprite', '新建精灵图')}
       icon={<Icon name="pixel" size={18} />}
       size="sm"
       footer={
         <>
           <span className="grow" />
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
           <button
             className="btn primary"
@@ -1266,18 +1308,18 @@ function NewDialog(props: { open: boolean; preset?: SpritePreset | null; onClose
               props.onClose()
             }}
           >
-            {L('Oluştur', 'Create')}
+            {L('Oluştur', 'Create', '创建')}
           </button>
         </>
       }
     >
       <div className="gen px-new">
         <label>
-          {L('Ad', 'Name')}
+          {L('Ad', 'Name', '名称')}
           <input className="input" value={name} autoFocus onChange={(e) => setName(e.target.value)} />
         </label>
         <label>
-          {L('Boyut (piksel sayısı)', 'Size (pixel count)')}
+          {L('Boyut (piksel sayısı)', 'Size (pixel count)', '尺寸（像素数）')}
           <div className="chip-row">
             {SIZE_PRESETS.map(([w, hh]) => (
               <button
@@ -1296,18 +1338,18 @@ function NewDialog(props: { open: boolean; preset?: SpritePreset | null; onClose
         </label>
         <div className="px-rs-wh">
           <label>
-            {L('Genişlik', 'Width')}
+            {L('Genişlik', 'Width', '宽度')}
             <input className="input" type="number" min={PIXEL_MIN} max={PIXEL_MAX} value={size} onChange={(e) => setSize(Number(e.target.value))} />
           </label>
           <span>×</span>
           <label>
-            {L('Yükseklik', 'Height')}
+            {L('Yükseklik', 'Height', '高度')}
             <input className="input" type="number" min={PIXEL_MIN} max={PIXEL_MAX} value={h} onChange={(e) => setH(Number(e.target.value))} />
           </label>
           <span className="px-dim">{densityHint(size, h)}</span>
         </div>
         <label>
-          {L('Palet', 'Palette')}
+          {L('Palet', 'Palette', '调色板')}
           <div className="px-pal-pick">
             {PALETTES.map((p) => (
               <button key={p.id} type="button" className={pal === p.id ? 'on' : ''} onClick={() => setPal(p.id)}>
@@ -1367,10 +1409,11 @@ function ImportDialog(props: {
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Görselden içe aktar', 'Import from an image')}
+      title={L('Görselden içe aktar', 'Import from an image', '从图像导入')}
       sub={L(
         `Görsel ${props.doc.w}×${props.doc.h} boyutuna sığdırılır ve palete indirgenir; sonra elle düzeltebilirsiniz.`,
-        `The image is fitted to ${props.doc.w}×${props.doc.h} and reduced to the palette; then you can touch it up by hand.`
+        `The image is fitted to ${props.doc.w}×${props.doc.h} and reduced to the palette; then you can touch it up by hand.`,
+        `图像会适配到 ${props.doc.w}×${props.doc.h} 并归并到调色板颜色；之后可以手动修饰。`
       )}
       icon={<Icon name="image" size={18} />}
       size="md"
@@ -1379,17 +1422,17 @@ function ImportDialog(props: {
           {busy && <span className="spinner" />}
           <span className="grow" />
           <button className="btn ghost" onClick={props.onClose}>
-            {L('Vazgeç', 'Cancel')}
+            {L('Vazgeç', 'Cancel', '取消')}
           </button>
           <button
             className="btn primary"
             disabled={busy}
             onClick={async () => {
-              const [f] = await window.forge.pickFiles([{ name: L('Görsel', 'Image'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }])
+              const [f] = await window.forge.pickFiles([{ name: L('Görsel', 'Image', '图像'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }])
               if (f) void load(f)
             }}
           >
-            <Icon name="folder" size={14} /> {L('Bilgisayardan seç…', 'Choose a file…')}
+            <Icon name="folder" size={14} /> {L('Bilgisayardan seç…', 'Choose a file…', '选择文件…')}
           </button>
         </>
       }
@@ -1398,27 +1441,27 @@ function ImportDialog(props: {
         <div className="px-imp-opts">
           <div className="seg">
             <button className={mode === 'keep' ? 'on' : ''} onClick={() => setMode('keep')}>
-              {L('Mevcut paleti kullan', 'Use the current palette')}
+              {L('Mevcut paleti kullan', 'Use the current palette', '使用当前调色板')}
             </button>
             <button className={mode === 'new' ? 'on' : ''} onClick={() => setMode('new')}>
-              {L('Görselin renklerinden palet', 'Palette from the image')}
+              {L('Görselin renklerinden palet', 'Palette from the image', '从图像提取调色板')}
             </button>
           </div>
           {mode === 'new' && (
             <select value={colors} onChange={(e) => setColors(Number(e.target.value))}>
               {[4, 8, 12, 16, 24, 32].map((c) => (
                 <option key={c} value={c}>
-                  {c} {L('renk', 'colors')}
+                  {c} {L('renk', 'colors', '种颜色')}
                 </option>
               ))}
             </select>
           )}
           <label className="lm-check">
-            <input type="checkbox" checked={asNew} onChange={(e) => setAsNew(e.target.checked)} /> {L('Yeni kare olarak ekle', 'Add as a new frame')}
+            <input type="checkbox" checked={asNew} onChange={(e) => setAsNew(e.target.checked)} /> {L('Yeni kare olarak ekle', 'Add as a new frame', '作为新帧添加')}
           </label>
         </div>
         <TechniqueFields value={tech} onChange={setTech} />
-        <h5 className="px-imp-h">{L('Projede üretilen görseller', 'Images made in the project')}</h5>
+        <h5 className="px-imp-h">{L('Projede üretilen görseller', 'Images made in the project', '项目中生成的图像')}</h5>
         {files.length ? (
           <div className="px-imp-grid">
             {files.map((f) => (
@@ -1428,7 +1471,13 @@ function ImportDialog(props: {
             ))}
           </div>
         ) : (
-          <p className="fx-tip">{L('Henüz üretilmiş bir görsel yok. Bilgisayarınızdan bir dosya seçebilirsiniz.', 'No generated images yet. You can choose a file from your computer.')}</p>
+          <p className="fx-tip">
+            {L(
+              'Henüz üretilmiş bir görsel yok. Bilgisayarınızdan bir dosya seçebilirsiniz.',
+              'No generated images yet. You can choose a file from your computer.',
+              '还没有生成的图像。可以从电脑上选择文件。'
+            )}
+          </p>
         )}
       </div>
     </Modal>
@@ -1436,10 +1485,10 @@ function ImportDialog(props: {
 }
 
 const PAL_EXAMPLES = [
-  L('Çölde gün batımı: kum, turuncu gökyüzü, mor gölgeler', 'Desert sunset: sand, orange sky, purple shadows'),
-  L('Karanlık zindan, meşale ışığı', 'Dark dungeon by torchlight'),
-  L('Sevimli orman: yeşiller, mantar kırmızısı', 'Cute forest: greens and mushroom red'),
-  L('Neon siberpunk şehir', 'Neon cyberpunk city')
+  L('Çölde gün batımı: kum, turuncu gökyüzü, mor gölgeler', 'Desert sunset: sand, orange sky, purple shadows', '沙漠日落：沙子、橙色天空、紫色阴影'),
+  L('Karanlık zindan, meşale ışığı', 'Dark dungeon by torchlight', '火把照亮的黑暗地牢'),
+  L('Sevimli orman: yeşiller, mantar kırmızısı', 'Cute forest: greens and mushroom red', '可爱森林：绿色与蘑菇红'),
+  L('Neon siberpunk şehir', 'Neon cyberpunk city', '霓虹赛博朋克城市')
 ]
 
 function PaletteDialog(props: { open: boolean; onClose: () => void; onApply: (colors: string[]) => void }) {
@@ -1467,16 +1516,17 @@ function PaletteDialog(props: { open: boolean; onClose: () => void; onApply: (co
     <Modal
       open={props.open}
       onClose={props.onClose}
-      title={L('Yapay zekâ ile palet', 'Palette with AI')}
+      title={L('Yapay zekâ ile palet', 'Palette with AI', '用 AI 生成调色板')}
       sub={L(
         'Sahneyi ya da havayı anlatın; Claude kontur, gölge ve parlaklık geçişleri olan bir piksel paleti kurar. Uygulayınca mevcut pikseller en yakın yeni renge geçer.',
-        'Describe the scene or mood; Claude builds a pixel palette with outline, shade and highlight ramps. When applied, existing pixels move to the nearest new color.'
+        'Describe the scene or mood; Claude builds a pixel palette with outline, shade and highlight ramps. When applied, existing pixels move to the nearest new color.',
+        '描述场景或氛围；Claude 会构建一套像素调色板，包含轮廓、阴影和高光的色阶。应用后，现有像素会映射到最接近的新颜色。'
       )}
       icon={<Icon name="wand" size={18} />}
       size="md"
       footer={
         <>
-          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine')}>
+          <label className="ai-engine" title={L('Yapay zekâ motoru', 'AI engine', 'AI 引擎')}>
             <Icon name="bolt" size={13} />
             <select
               value={engine}
@@ -1494,7 +1544,7 @@ function PaletteDialog(props: { open: boolean; onClose: () => void; onApply: (co
           </label>
           <span className="grow" />
           <button className="btn ghost" disabled={busy || !text.trim()} onClick={() => void go()}>
-            {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {res ? L('Yeniden dene', 'Try again') : L('Üret', 'Make it')}
+            {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {res ? L('Yeniden dene', 'Try again', '重试') : L('Üret', 'Make it', '生成')}
           </button>
           <button
             className="btn primary"
@@ -1504,13 +1554,20 @@ function PaletteDialog(props: { open: boolean; onClose: () => void; onApply: (co
               props.onClose()
             }}
           >
-            {L('Uygula', 'Apply')}
+            {L('Uygula', 'Apply', '应用')}
           </button>
         </>
       }
     >
       <div className="gen">
-        <textarea className="input" rows={2} autoFocus value={text} placeholder={L('Hangi sahne, hangi hava?', 'Which scene, which mood?')} onChange={(e) => setText(e.target.value)} />
+        <textarea
+          className="input"
+          rows={2}
+          autoFocus
+          value={text}
+          placeholder={L('Hangi sahne, hangi hava?', 'Which scene, which mood?', '什么场景，什么氛围？')}
+          onChange={(e) => setText(e.target.value)}
+        />
         <div className="chip-row">
           {PAL_EXAMPLES.map((x) => (
             <button key={x} type="button" className="chip soft ai-example" onClick={() => setText(x)}>
@@ -1519,7 +1576,7 @@ function PaletteDialog(props: { open: boolean; onClose: () => void; onApply: (co
           ))}
         </div>
         <label className="lm-inline">
-          {L('Renk sayısı', 'Colors')}
+          {L('Renk sayısı', 'Colors', '颜色数量')}
           <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
             {[4, 8, 12, 16, 24, 32].map((c) => (
               <option key={c} value={c}>

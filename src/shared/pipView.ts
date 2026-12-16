@@ -55,20 +55,20 @@ export function pipSession(jobs: Job[], since: number): PipSession {
 /** Kısa adım adı: kartta yer dar */
 export function shortStepLabel(type: string): string {
   if (type === 'prompt.generate') return 'Prompt'
-  if (type === 'qa.review') return L('Kalite', 'Quality')
+  if (type === 'qa.review') return L('Kalite', 'Quality', '质量')
   if (type === 'blender.process') return 'Blender'
   if (type === 'export.ue') return 'Unreal'
   if (type === 'model.meshy.rig' || type === 'rig.assembly') return 'Rig'
   if (/^(model\.|kit\.)/.test(type)) return '3D'
-  if (type.startsWith('image.')) return L('Görsel', 'Image')
-  if (type === 'audio.music') return L('Müzik', 'Music')
-  if (type === 'audio.process') return L('Ses işleme', 'Audio fx')
-  if (type.startsWith('audio.')) return L('Ses', 'Sound')
-  if (type.startsWith('anim.')) return L('Hareket', 'Motion')
-  if (type.startsWith('texture.')) return L('Doku', 'Texture')
+  if (type.startsWith('image.')) return L('Görsel', 'Image', '图像')
+  if (type === 'audio.music') return L('Müzik', 'Music', '音乐')
+  if (type === 'audio.process') return L('Ses işleme', 'Audio fx', '音频处理')
+  if (type.startsWith('audio.')) return L('Ses', 'Sound', '音效')
+  if (type.startsWith('anim.')) return L('Hareket', 'Motion', '动作')
+  if (type.startsWith('texture.')) return L('Doku', 'Texture', '纹理')
   if (type.startsWith('vfx.')) return 'VFX'
-  if (type === 'world.terrain') return L('Arazi', 'Terrain')
-  if (type === 'agent.task') return L('Ajan', 'Agent')
+  if (type === 'world.terrain') return L('Arazi', 'Terrain', '地形')
+  if (type === 'agent.task') return L('Ajan', 'Agent', '智能体')
   return NODE_DEF_MAP[type]?.label ?? type
 }
 

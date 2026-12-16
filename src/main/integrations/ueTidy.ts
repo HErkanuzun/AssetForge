@@ -105,7 +105,10 @@ export async function tidyUe(project: Project, apply: boolean): Promise<UeTidyRe
   const root = (project.bible.technical.ueContentRoot || '/Game/AssetForge').replace(/\/+$/, '')
   const r = await runInUe(tidyScript(root, tidyMap(project), apply), 15 * 60_000)
   const line = r.output.split('\n').find((l) => l.startsWith('OUT '))
-  if (!r.success || !line) throw new Error(L(`Unreal'da çalıştırılamadı: ${r.result || r.output.slice(-300)}`, `Could not run in Unreal: ${r.result || r.output.slice(-300)}`))
+  if (!r.success || !line)
+    throw new Error(
+      L(`Unreal'da çalıştırılamadı: ${r.result || r.output.slice(-300)}`, `Could not run in Unreal: ${r.result || r.output.slice(-300)}`, `无法在 Unreal 中运行：${r.result || r.output.slice(-300)}`)
+    )
   const out = JSON.parse(line.slice(4)) as Omit<UeTidyResult, 'applied'>
   return { applied: apply, ...out }
 }

@@ -107,7 +107,8 @@ function notTarget(want: string, open: string[]): Error {
   return new Error(
     L(
       `Açık Unreal editörlerinden hiçbiri “${want}” projesi değil (açık: ${open.join(', ') || 'yok'}). Ayarlar → Unreal Engine → Hedef proje.`,
-      `None of the open Unreal editors is the “${want}” project (open: ${open.join(', ') || 'none'}). Settings → Unreal Engine → Target project.`
+      `None of the open Unreal editors is the “${want}” project (open: ${open.join(', ') || 'none'}). Settings → Unreal Engine → Target project.`,
+      `打开的 Unreal 编辑器中没有“${want}”项目（已打开：${open.join(', ') || '无'}）。请检查“设置 → Unreal Engine → 目标 Unreal 项目”。`
     )
   )
 }
@@ -121,7 +122,14 @@ export async function execInUe(code: string, target?: string, timeoutMs = 10 * 6
       ueTargetProject(),
       nodes.map((n) => n.projectName)
     )
-  if (!ue) throw new Error(L('Açık bir Unreal Editor bulunamadı (Python Remote Execution açık mı?)', 'No open Unreal Editor found (is Python Remote Execution enabled?)'))
+  if (!ue)
+    throw new Error(
+      L(
+        'Açık bir Unreal Editor bulunamadı (Python Remote Execution açık mı?)',
+        'No open Unreal Editor found (is Python Remote Execution enabled?)',
+        '未找到打开的 Unreal 编辑器（是否已启用 Python 远程执行？）'
+      )
+    )
 
   const server = net.createServer()
   await new Promise<void>((r) => server.listen(0, BIND, () => r()))
@@ -130,7 +138,7 @@ export async function execInUe(code: string, target?: string, timeoutMs = 10 * 6
 
   try {
     const conn = await new Promise<net.Socket>((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error(L('Unreal komut bağlantısı açmadı', 'Unreal did not open a command connection'))), 8000)
+      const t = setTimeout(() => reject(new Error(L('Unreal komut bağlantısı açmadı', 'Unreal did not open a command connection', 'Unreal 未能建立命令连接'))), 8000)
       server.once('connection', (c) => {
         clearTimeout(t)
         resolve(c)
@@ -140,7 +148,7 @@ export async function execInUe(code: string, target?: string, timeoutMs = 10 * 6
 
     const result = await new Promise<UeExecResult>((resolve, reject) => {
       let buf = ''
-      const t = setTimeout(() => reject(new Error(L('Unreal komutu zaman aşımına uğradı', 'The Unreal command timed out'))), timeoutMs)
+      const t = setTimeout(() => reject(new Error(L('Unreal komutu zaman aşımına uğradı', 'The Unreal command timed out', 'Unreal 命令超时'))), timeoutMs)
       conn.on('data', (d) => {
         buf += d.toString('utf8')
         try {
@@ -213,7 +221,8 @@ let mcpConn: McpConn | null = null
 
 async function ueMcp(): Promise<McpConn> {
   const url = getSettings().ueMcpUrl
-  if (!url) throw new Error(L('Unreal MCP adresi ayarlı değil (Ayarlar → Unreal Engine)', 'The Unreal MCP address is not set (Settings → Unreal Engine)'))
+  if (!url)
+    throw new Error(L('Unreal MCP adresi ayarlı değil (Ayarlar → Unreal Engine)', 'The Unreal MCP address is not set (Settings → Unreal Engine)', '尚未设置 Unreal MCP 地址（设置 → Unreal Engine）。'))
   // Editör kapanıp açıldıysa eski oturum geçersizdir: yanıt yoksa yeniden bağlan
   if (
     mcpConn &&
@@ -227,7 +236,7 @@ async function ueMcp(): Promise<McpConn> {
   await mcpConn?.client.close().catch(() => undefined)
   mcpConn = null
   const client = new Client({ name: 'assetforge', version: '0.5.0' })
-  const timer = new Promise<never>((_, rej) => setTimeout(() => rej(new Error(L('Unreal MCP sunucusu yanıt vermedi', 'The Unreal MCP server did not respond'))), 5000))
+  const timer = new Promise<never>((_, rej) => setTimeout(() => rej(new Error(L('Unreal MCP sunucusu yanıt vermedi', 'The Unreal MCP server did not respond', 'Unreal MCP 服务器没有响应'))), 5000))
   await Promise.race([client.connect(new StreamableHTTPClientTransport(new URL(url))), timer])
   const tools = (await client.listTools(undefined, { timeout: 15_000 })).tools.map((t) => t.name)
   mcpConn = { url, client, v59: tools.includes('describe_toolsets') }
@@ -338,7 +347,13 @@ async function mcpPythonTool(c: McpConn): Promise<NonNullable<McpConn['python']>
       if (f) return (c.python = { toolset: d.name, ...f })
     }
   c.python = null
-  throw new Error(L('Unreal MCP sunucusunda Python çalıştıran bir araç yok (ör. ExecutePython)', 'The Unreal MCP server has no tool that runs Python (e.g. ExecutePython)'))
+  throw new Error(
+    L(
+      'Unreal MCP sunucusunda Python çalıştıran bir araç yok (ör. ExecutePython)',
+      'The Unreal MCP server has no tool that runs Python (e.g. ExecutePython)',
+      'Unreal MCP 服务器没有可执行 Python 的工具（例如 ExecutePython）'
+    )
+  )
 }
 
 /** Adı verilen aracı (ör. CreateVehiclePhysicsAsset) içeren araç setini bulur; yoksa null */
@@ -431,7 +446,15 @@ export async function runInUe(code: string, timeoutMs = 10 * 60 * 1000): Promise
     return { ...(await execInUeMcp(code, timeoutMs)), via: 'mcp' }
   } catch (e) {
     // Editör yanıt verdiyse "açık değil" demek yanıltır: asıl nedeni söyle
-    if (connected) throw new Error(L(`Unreal açık, ama komut çalıştırılamadı: ${(e as Error).message}`, `Unreal is open, but the command could not run: ${(e as Error).message}`), { cause: e })
+    if (connected)
+      throw new Error(
+        L(
+          `Unreal açık, ama komut çalıştırılamadı: ${(e as Error).message}`,
+          `Unreal is open, but the command could not run: ${(e as Error).message}`,
+          `Unreal 已打开，但命令无法执行：${(e as Error).message}`
+        ),
+        { cause: e }
+      )
     if (want && nodes.length)
       throw notTarget(
         want,
@@ -440,7 +463,8 @@ export async function runInUe(code: string, timeoutMs = 10 * 60 * 1000): Promise
     throw new Error(
       L(
         `Açık bir Unreal Editor bulunamadı: Remote Execution yanıt vermedi, MCP: ${(e as Error).message}`,
-        `No open Unreal Editor found: Remote Execution did not respond, MCP: ${(e as Error).message}`
+        `No open Unreal Editor found: Remote Execution did not respond, MCP: ${(e as Error).message}`,
+        `未找到打开的 Unreal 编辑器：远程执行未响应，MCP：${(e as Error).message}`
       ),
       { cause: e }
     )

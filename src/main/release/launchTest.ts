@@ -52,7 +52,12 @@ export async function launchTest(gameDir: string, exe: string, o: { log: string;
     proc = spawn(path.join(gameDir, exe), ['-nullrhi', '-nosound', '-unattended', '-nosplash', `-abslog=${o.log}`], { cwd: gameDir, windowsHide: true, stdio: 'ignore' })
   } catch (e) {
     // geçersiz / bozuk exe: Windows süreci hiç başlatmaz
-    return { ok: false, seconds: 0, error: L(`Oyun başlatılamadı: ${(e as Error).message}`, `The game could not be started: ${(e as Error).message}`), log: o.log }
+    return {
+      ok: false,
+      seconds: 0,
+      error: L(`Oyun başlatılamadı: ${(e as Error).message}`, `The game could not be started: ${(e as Error).message}`, `游戏无法启动：${(e as Error).message}`),
+      log: o.log
+    }
   }
   let exitCode: number | null | undefined
   let spawnError = ''
@@ -80,7 +85,7 @@ export async function launchTest(gameDir: string, exe: string, o: { log: string;
           ok: false,
           seconds: seconds(),
           exitCode,
-          error: L(`Oyun açılışta kapandı (çıkış kodu ${exitCode})`, `The game closed at startup (exit code ${exitCode})`),
+          error: L(`Oyun açılışta kapandı (çıkış kodu ${exitCode})`, `The game closed at startup (exit code ${exitCode})`, `游戏在启动时退出（退出代码 ${exitCode}）`),
           log: o.log,
           ...loadedOf(text)
         }
@@ -93,7 +98,11 @@ export async function launchTest(gameDir: string, exe: string, o: { log: string;
     return {
       ok: false,
       seconds: seconds(),
-      error: L(`Oyun ${Math.round(timeout / 1000)} sn içinde bir harita yüklemedi`, `The game did not load a map within ${Math.round(timeout / 1000)} s`),
+      error: L(
+        `Oyun ${Math.round(timeout / 1000)} sn içinde bir harita yüklemedi`,
+        `The game did not load a map within ${Math.round(timeout / 1000)} s`,
+        `游戏未能在 ${Math.round(timeout / 1000)} 秒内加载地图`
+      ),
       log: o.log,
       ...loadedOf(read())
     }

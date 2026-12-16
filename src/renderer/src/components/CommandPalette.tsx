@@ -34,43 +34,43 @@ interface TabDef {
 }
 
 const TABS: TabDef[] = [
-  { page: 'sound', key: 'forge.sound.tab', value: 'mix', label: L('Miks', 'Mix'), icon: 'sliders', keywords: 'mixer track kanal parça' },
-  { page: 'sound', key: 'forge.sound.tab', value: 'loops', label: L('Ritim Makinesi', 'Beat Maker'), icon: 'beat', keywords: 'beat drum davul loop sequencer' },
-  { page: 'sound', key: 'forge.sound.tab', value: 'sfx', label: L('Efekt Lab', 'SFX Lab'), icon: 'bolt', keywords: 'sfx efekt retro jump coin' },
-  { page: 'sound', key: 'forge.sound.tab', value: 'amb', label: L('Ortam Sesi', 'Ambience'), icon: 'waves', keywords: 'ambience yağmur rüzgâr rain wind fire ateş' },
-  { page: 'design', key: 'forge.design.tab', value: 'core', label: L('Özet', 'Core'), icon: 'spark', keywords: 'pitch mekanik mechanics sütun pillar' },
-  { page: 'design', key: 'forge.design.tab', value: 'loops', label: L('Döngüler', 'Loops'), icon: 'refresh', keywords: 'core loop oynanış gameplay' },
-  { page: 'design', key: 'forge.design.tab', value: 'story', label: L('Hikâye', 'Story'), icon: 'quill', keywords: 'perde act karakter character' },
-  { page: 'design', key: 'forge.design.tab', value: 'screens', label: L('Arayüz', 'Screens'), icon: 'grid', keywords: 'ui hud menü ekran screen' },
+  { page: 'sound', key: 'forge.sound.tab', value: 'mix', label: L('Miks', 'Mix', '混音'), icon: 'sliders', keywords: 'mixer track kanal parça' },
+  { page: 'sound', key: 'forge.sound.tab', value: 'loops', label: L('Ritim Makinesi', 'Beat Maker', '节拍'), icon: 'beat', keywords: 'beat drum davul loop sequencer' },
+  { page: 'sound', key: 'forge.sound.tab', value: 'sfx', label: L('Efekt Lab', 'SFX Lab', '音效'), icon: 'bolt', keywords: 'sfx efekt retro jump coin' },
+  { page: 'sound', key: 'forge.sound.tab', value: 'amb', label: L('Ortam Sesi', 'Ambience', '环境音'), icon: 'waves', keywords: 'ambience yağmur rüzgâr rain wind fire ateş' },
+  { page: 'design', key: 'forge.design.tab', value: 'core', label: L('Özet', 'Core', '概览'), icon: 'spark', keywords: 'pitch mekanik mechanics sütun pillar' },
+  { page: 'design', key: 'forge.design.tab', value: 'loops', label: L('Döngüler', 'Loops', '循环'), icon: 'refresh', keywords: 'core loop oynanış gameplay' },
+  { page: 'design', key: 'forge.design.tab', value: 'story', label: L('Hikâye', 'Story', '故事'), icon: 'quill', keywords: 'perde act karakter character' },
+  { page: 'design', key: 'forge.design.tab', value: 'screens', label: L('Arayüz', 'Screens', '界面'), icon: 'grid', keywords: 'ui hud menü ekran screen' },
   { page: 'design', key: 'forge.design.tab', value: 'unreal', label: 'Unreal', icon: 'cube', keywords: 'umg gdd agent skill' },
-  { page: 'bible', key: 'forge.bible.tab', value: 'identity', label: L('Kimlik ve atmosfer', 'Identity and mood'), icon: 'spark', keywords: 'tür genre sanat art lore' },
-  { page: 'bible', key: 'forge.bible.tab', value: 'tech', label: L('Teknik kurallar', 'Technical rules'), icon: 'settings', keywords: 'poly tri texture çözünürlük naming adlandırma' },
-  { page: 'bible', key: 'forge.bible.tab', value: 'voices', label: L('Ses kadrosu', 'Voice cast'), icon: 'sound', keywords: 'voice seslendirme elevenlabs' },
-  { page: 'bible', key: 'forge.bible.tab', value: 'categories', label: L('Kategoriler', 'Categories'), icon: 'grid' },
-  { page: 'bible', key: 'forge.bible.tab', value: 'palette', label: L('Palet ve malzeme', 'Palette and materials'), icon: 'texture', keywords: 'renk color material' },
-  { page: 'story', key: 'forge.story.tab', value: 'desk', label: L('Yazı masası', 'Writing desk'), icon: 'quill', keywords: 'bölüm chapter' },
-  { page: 'story', key: 'forge.story.tab', value: 'board', label: L('Mantar pano', 'Cork board'), icon: 'grid', keywords: 'kart card board' },
-  { page: 'story', key: 'forge.story.tab', value: 'loops', label: L('Döngüler', 'Loops'), icon: 'refresh' },
-  { page: 'release', key: 'forge.release.tab', value: 'license', label: L('Lisans ve beyan', 'License and disclosure'), icon: 'book', keywords: 'steam ai disclosure lisans' },
-  { page: 'release', key: 'forge.release.tab', value: 'pack', label: L('Satış paketi', 'Sales pack'), icon: 'cube', keywords: 'fab marketplace' },
-  { page: 'release', key: 'forge.release.tab', value: 'store', label: L('Mağaza görselleri', 'Store art'), icon: 'image', keywords: 'capsule kapsül' },
-  { page: 'release', key: 'forge.release.tab', value: 'trailer', label: L('Fragman', 'Trailer'), icon: 'play', keywords: 'video' },
-  { page: 'release', key: 'forge.release.tab', value: 'build', label: L('Oyun derlemesi', 'Game build'), icon: 'bolt', keywords: 'package paketle exe' },
-  { page: 'anim', key: 'forge.animMode', value: 'systems', label: L('Animasyon sistemleri', 'Animation systems'), icon: 'anim', keywords: 'blend space montage motion matching' },
-  { page: 'anim', key: 'forge.animMode', value: 'clips', label: L('Hareket klipleri', 'Motion clips'), icon: 'anim', keywords: 'kimodo text to motion' }
+  { page: 'bible', key: 'forge.bible.tab', value: 'identity', label: L('Kimlik ve atmosfer', 'Identity and mood', '定位与氛围'), icon: 'spark', keywords: 'tür genre sanat art lore' },
+  { page: 'bible', key: 'forge.bible.tab', value: 'tech', label: L('Teknik kurallar', 'Technical rules', '技术规范'), icon: 'settings', keywords: 'poly tri texture çözünürlük naming adlandırma' },
+  { page: 'bible', key: 'forge.bible.tab', value: 'voices', label: L('Ses kadrosu', 'Voice cast', '配音阵容'), icon: 'sound', keywords: 'voice seslendirme elevenlabs' },
+  { page: 'bible', key: 'forge.bible.tab', value: 'categories', label: L('Kategoriler', 'Categories', '类别'), icon: 'grid' },
+  { page: 'bible', key: 'forge.bible.tab', value: 'palette', label: L('Palet ve malzeme', 'Palette and materials', '调色板与材质'), icon: 'texture', keywords: 'renk color material' },
+  { page: 'story', key: 'forge.story.tab', value: 'desk', label: L('Yazı masası', 'Writing desk', '写作台'), icon: 'quill', keywords: 'bölüm chapter' },
+  { page: 'story', key: 'forge.story.tab', value: 'board', label: L('Mantar pano', 'Cork board', '软木板'), icon: 'grid', keywords: 'kart card board' },
+  { page: 'story', key: 'forge.story.tab', value: 'loops', label: L('Döngüler', 'Loops', '循环'), icon: 'refresh' },
+  { page: 'release', key: 'forge.release.tab', value: 'license', label: L('Lisans ve beyan', 'License and disclosure', '许可证与披露'), icon: 'book', keywords: 'steam ai disclosure lisans' },
+  { page: 'release', key: 'forge.release.tab', value: 'pack', label: L('Satış paketi', 'Sales pack', '销售包'), icon: 'cube', keywords: 'fab marketplace' },
+  { page: 'release', key: 'forge.release.tab', value: 'store', label: L('Mağaza görselleri', 'Store art', '商店素材'), icon: 'image', keywords: 'capsule kapsül' },
+  { page: 'release', key: 'forge.release.tab', value: 'trailer', label: L('Fragman', 'Trailer', '预告片'), icon: 'play', keywords: 'video' },
+  { page: 'release', key: 'forge.release.tab', value: 'build', label: L('Oyun derlemesi', 'Game build', '游戏构建'), icon: 'bolt', keywords: 'package paketle exe' },
+  { page: 'anim', key: 'forge.animMode', value: 'systems', label: L('Animasyon sistemleri', 'Animation systems', '动画系统'), icon: 'anim', keywords: 'blend space montage motion matching' },
+  { page: 'anim', key: 'forge.animMode', value: 'clips', label: L('Hareket klipleri', 'Motion clips', '动画片段'), icon: 'anim', keywords: 'kimodo text to motion' }
 ]
 
 const SETTINGS: { id: string; label: string; icon: IconName; keywords?: string }[] = [
-  { id: 'account', label: L('Hesabım', 'My account'), icon: 'user', keywords: 'üyelik giriş sign in' },
-  { id: 'connect', label: L('Hesaplar ve API', 'Accounts and API'), icon: 'link', keywords: 'api key anahtar meshy elevenlabs anthropic' },
-  { id: 'models', label: L('Yapay zekâ modelleri', 'AI models'), icon: 'spark', keywords: 'llm claude codex openai model' },
-  { id: 'project', label: L('Genel ve proje', 'General and project'), icon: 'folder', keywords: 'dil language klasör folder' },
-  { id: 'tools', label: L('Yerel araçlar', 'Local tools'), icon: 'terminal', keywords: 'blender comfyui krita gimp aseprite' },
-  { id: 'anim', label: L('Animasyon', 'Animation'), icon: 'anim', keywords: 'kimodo' },
+  { id: 'account', label: L('Hesabım', 'My account', '我的账号'), icon: 'user', keywords: 'üyelik giriş sign in' },
+  { id: 'connect', label: L('Hesaplar ve API', 'Accounts and API', '账号与 API'), icon: 'link', keywords: 'api key anahtar meshy elevenlabs anthropic' },
+  { id: 'models', label: L('Yapay zekâ modelleri', 'AI models', 'AI 模型'), icon: 'spark', keywords: 'llm claude codex openai model' },
+  { id: 'project', label: L('Genel ve proje', 'General and project', '常规与项目'), icon: 'folder', keywords: 'dil language klasör folder 中文 界面语言 项目文件夹' },
+  { id: 'tools', label: L('Yerel araçlar', 'Local tools', '本地工具'), icon: 'terminal', keywords: 'blender comfyui krita gimp aseprite' },
+  { id: 'anim', label: L('Animasyon', 'Animation', '动画'), icon: 'anim', keywords: 'kimodo' },
   { id: 'unreal', label: 'Unreal', icon: 'cube', keywords: 'ue5 editör plugin' },
-  { id: 'mcp', label: L('MCP ve dış araçlar', 'MCP and external tools'), icon: 'terminal', keywords: 'claude desktop agent' },
-  { id: 'web', label: L('Web ve paylaşım', 'Web and sharing'), icon: 'globe', keywords: 'ekip team davet invite' },
-  { id: 'about', label: L('Hakkında ve güncellemeler', 'About and updates'), icon: 'info', keywords: 'sürüm version update güncelle' }
+  { id: 'mcp', label: L('MCP ve dış araçlar', 'MCP and external tools', 'MCP 与外部工具'), icon: 'terminal', keywords: 'claude desktop agent' },
+  { id: 'web', label: L('Web ve paylaşım', 'Web and sharing', '网页与共享'), icon: 'globe', keywords: 'ekip team davet invite' },
+  { id: 'about', label: L('Hakkında ve güncellemeler', 'About and updates', '关于'), icon: 'info', keywords: 'sürüm version update güncelle' }
 ]
 
 const RECENT_KEY = 'forge.cmdk.recent'
@@ -107,17 +107,17 @@ export function buildCommands(o: {
     for (const it of g.items) {
       pageLabel.set(it.id, it.label)
       if (!o.allowed(it.id)) continue
-      out.push({ id: `page:${it.id}`, title: it.label, hint: g.label || undefined, icon: it.icon, section: L('Sayfalar', 'Pages'), boost: 30, run: () => o.go(it.id) })
+      out.push({ id: `page:${it.id}`, title: it.label, hint: g.label || undefined, icon: it.icon, section: L('Sayfalar', 'Pages', '页面'), boost: 30, run: () => o.go(it.id) })
     }
   if (o.canSettings && o.allowed('settings')) {
-    out.push({ id: 'page:settings', title: L('Ayarlar', 'Settings'), icon: 'settings', section: L('Sayfalar', 'Pages'), boost: 30, run: () => o.go('settings') })
+    out.push({ id: 'page:settings', title: L('Ayarlar', 'Settings', '设置'), icon: 'settings', section: L('Sayfalar', 'Pages', '页面'), boost: 30, run: () => o.go('settings') })
     for (const s of SETTINGS)
       out.push({
         id: `set:${s.id}`,
-        title: `${L('Ayarlar', 'Settings')} › ${s.label}`,
+        title: `${L('Ayarlar', 'Settings', '设置')} › ${s.label}`,
         keywords: s.keywords,
         icon: s.icon,
-        section: L('Bölümler', 'Sections'),
+        section: L('Bölümler', 'Sections', '分区'),
         boost: 10,
         run: () => o.openSettings(s.id)
       })
@@ -129,7 +129,7 @@ export function buildCommands(o: {
       title: `${pageLabel.get(t.page) ?? t.page} › ${t.label}`,
       keywords: t.keywords,
       icon: t.icon,
-      section: L('Bölümler', 'Sections'),
+      section: L('Bölümler', 'Sections', '分区'),
       boost: 15,
       run: () => o.openTab(t.page, t.key, t.value)
     })
@@ -143,7 +143,7 @@ export function buildCommands(o: {
         hint: KIND_THEME[a.kind]?.label ?? a.kind,
         keywords: `${a.id} ${a.category ?? ''}`,
         icon: 'cube',
-        section: L('Asset’ler', 'Assets'),
+        section: L('Asset’ler', 'Assets', '资产'),
         run: () => o.openAsset(a)
       })
   return out
@@ -185,7 +185,7 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
         .filter((c): c is Command => !!c)
       const rest = commands.filter((c) => c.id.startsWith('page:') && !recent.includes(c))
       return [
-        ...recent.map((item) => ({ item, score: 0, hits: [], section: L('Son kullanılanlar', 'Recent') })),
+        ...recent.map((item) => ({ item, score: 0, hits: [], section: L('Son kullanılanlar', 'Recent', '最近使用') })),
         ...rest.map((item) => ({ item, score: 0, hits: [], section: item.section })),
         ...commands.filter((c) => c.id.startsWith('act:') && !recent.includes(c)).map((item) => ({ item, score: 0, hits: [], section: item.section }))
       ]
@@ -233,14 +233,14 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
 
   return createPortal(
     <div className="cmdk-back" onMouseDown={onClose}>
-      <div className="cmdk" role="dialog" aria-label={L('Komut paleti', 'Command palette')} onMouseDown={(e) => e.stopPropagation()} onKeyDown={onKey}>
+      <div className="cmdk" role="dialog" aria-label={L('Komut paleti', 'Command palette', '命令面板')} onMouseDown={(e) => e.stopPropagation()} onKeyDown={onKey}>
         <div className="cmdk-input">
           <Icon name="search" size={17} />
           <input
             ref={input}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={L('Sayfa, sekme, ayar ya da asset ara…', 'Search pages, tabs, settings or assets…')}
+            placeholder={L('Sayfa, sekme, ayar ya da asset ara…', 'Search pages, tabs, settings or assets…', '搜索页面、标签、设置或资产…')}
             aria-controls="cmdk-list"
             aria-activedescendant={rows[active] ? `cmdk-${active}` : undefined}
           />
@@ -250,7 +250,7 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
           {rows.length === 0 && (
             <div className="cmdk-none">
               <Icon name="search" size={22} />
-              <span>{L(`"${q}" için sonuç yok`, `No results for "${q}"`)}</span>
+              <span>{L(`"${q}" için sonuç yok`, `No results for "${q}"`, `未找到“${q}”相关的结果`)}</span>
             </div>
           )}
           {rows.map((r, i) => {
@@ -283,14 +283,14 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
         <div className="cmdk-foot">
           <span>
             <kbd>↑</kbd>
-            <kbd>↓</kbd> {L('seç', 'select')}
+            <kbd>↓</kbd> {L('seç', 'select', '选择')}
           </span>
           <span>
-            <kbd>↵</kbd> {L('aç', 'open')}
+            <kbd>↵</kbd> {L('aç', 'open', '打开')}
           </span>
           <span>
             <kbd>Ctrl</kbd>
-            <kbd>K</kbd> {L('aç / kapat', 'toggle')}
+            <kbd>K</kbd> {L('aç / kapat', 'toggle', '切换')}
           </span>
         </div>
       </div>

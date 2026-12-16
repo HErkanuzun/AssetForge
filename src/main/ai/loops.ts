@@ -30,7 +30,7 @@ Names and the note are in ${aiLang()}; JSON keys and enum values stay English.`
 
 export async function loopAi(o: LoopAiRequest): Promise<LoopAiResult> {
   const prompt = (o.prompt ?? '').trim()
-  if (!prompt && !o.base) throw new Error(L('Nasıl bir döngü istediğinizi yazın', 'Describe the loop you want'))
+  if (!prompt && !o.base) throw new Error(L('Nasıl bir döngü istediğinizi yazın', 'Describe the loop you want', '描述你想要的循环'))
   const steps = o.steps === 32 ? 32 : 16
   const hits = z.string().describe(`exactly ${steps} characters of x o - .`)
   const schema = z.object({
@@ -62,6 +62,7 @@ export async function loopAi(o: LoopAiRequest): Promise<LoopAiResult> {
   const res = await structured(schema, [{ type: 'text', text: SYSTEM(steps) }], [{ type: 'text', text: task }], 'medium', 6000, 'prompts', providerOf(o.engine))
   const draft = res.data as LoopAiDraft
   const pattern = patternFromAi(draft, steps, o.base ? { id: o.base.id } : undefined)
-  if (!pattern.drums.length && !pattern.synths.some((s) => s.notes.length)) throw new Error(L('Yapay zekâ boş bir desen döndürdü, yeniden deneyin', 'The AI returned an empty pattern; try again'))
+  if (!pattern.drums.length && !pattern.synths.some((s) => s.notes.length))
+    throw new Error(L('Yapay zekâ boş bir desen döndürdü, yeniden deneyin', 'The AI returned an empty pattern; try again', 'AI 返回了空模式，请重试'))
   return { pattern, note: draft.note ?? '', usd: res.usd }
 }

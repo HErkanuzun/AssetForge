@@ -38,6 +38,9 @@ export const SCATTER_RULES: Record<string, ScatterRule> = {
 SCATTER_RULES.Rock = SCATTER_RULES.Kaya
 SCATTER_RULES.Foliage = SCATTER_RULES.Bitki
 SCATTER_RULES.Props = SCATTER_RULES.Dekor
+SCATTER_RULES.岩石 = SCATTER_RULES.Kaya
+SCATTER_RULES.植被 = SCATTER_RULES.Bitki
+SCATTER_RULES.道具 = SCATTER_RULES.Dekor
 
 export interface HeightField {
   /** Kare çözünürlük (ör. 1009) */
@@ -140,7 +143,7 @@ export function regionScatterLayers(regionId: string, assets: AssetSpec[], produ
 
 /** Büyük kaya daha seyrek, küçük daha sık (ad "(büyük)" / "(küçük)" içerir) */
 export function sizedRule(rule: ScatterRule, name: string): ScatterRule {
-  if (/büyük|large/i.test(name)) return { ...rule, density: rule.density * 0.3, spacing: rule.spacing * 2.5, scale: [rule.scale[0] * 1.2, rule.scale[1] * 1.4] }
-  if (/küçük|small/i.test(name)) return { ...rule, density: rule.density * 2.5, spacing: rule.spacing * 0.5 }
+  if (/büyük|large|[（(]大型[）)]/i.test(name)) return { ...rule, density: rule.density * 0.3, spacing: rule.spacing * 2.5, scale: [rule.scale[0] * 1.2, rule.scale[1] * 1.4] }
+  if (/küçük|small|[（(]小型[）)]/i.test(name)) return { ...rule, density: rule.density * 2.5, spacing: rule.spacing * 0.5 }
   return rule
 }

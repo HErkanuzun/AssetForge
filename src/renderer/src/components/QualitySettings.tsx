@@ -34,37 +34,43 @@ import {
 } from '../../../shared/modelScore'
 
 const KIND: () => Record<ProductionKind, { label: string; icon: IconName }> = () => ({
-  model3d: { label: L('3D model', '3D model'), icon: 'cube' },
-  image: { label: L('2D görsel', '2D image'), icon: 'image' },
-  texture: { label: L('Doku', 'Texture'), icon: 'texture' },
-  sound: { label: L('Ses efekti ve ses', 'Sound effects and voice'), icon: 'sound' },
-  music: { label: L('Müzik', 'Music'), icon: 'music' },
-  animation: { label: L('Animasyon', 'Animation'), icon: 'anim' },
-  vfx: { label: 'VFX', icon: 'fire' },
-  other: { label: L('Diğer', 'Other'), icon: 'flow' }
+  model3d: { label: L('3D model', '3D model', '3D 模型'), icon: 'cube' },
+  image: { label: L('2D görsel', '2D image', '2D 图像'), icon: 'image' },
+  texture: { label: L('Doku', 'Texture', '纹理'), icon: 'texture' },
+  sound: { label: L('Ses efekti ve ses', 'Sound effects and voice', '音效与语音'), icon: 'sound' },
+  music: { label: L('Müzik', 'Music', '音乐'), icon: 'music' },
+  animation: { label: L('Animasyon', 'Animation', '动画'), icon: 'anim' },
+  vfx: { label: L('VFX', 'VFX', '特效'), icon: 'fire' },
+  other: { label: L('Diğer', 'Other', '其他'), icon: 'flow' }
 })
 
 const CRITERION: () => Record<QualityCriterion, { label: string; help: string }> = () => ({
-  brief: { label: L('Brief’e uyum', 'Fit to the brief'), help: L('Doğru nesne, istenen parçaların hepsi', 'Right object, every requested part') },
-  palette: { label: L('Palet ve renk', 'Palette and color'), help: L('Proje Kitabı paletine yakınlık', 'Closeness to the Project Bible palette') },
-  proportions: { label: L('Oran ve boyut', 'Proportions and size'), help: L('Gerçek ölçülere uygunluk', 'Matches the real-world size') },
-  style: { label: L('Stil ve gerçekçilik', 'Style and realism'), help: L('Sanat yönüne uyum', 'Fits the art direction') },
-  technical: { label: L('Teknik hazırlık', 'Technical readiness'), help: L('Üçgen, UV, topoloji, döngü noktası', 'Triangles, UVs, topology, loop points') },
-  cleanliness: { label: L('Temizlik', 'Cleanliness'), help: L('Kopuk parça, delik, arka plan kalıntısı yok', 'No floating parts, holes, background leftovers') }
+  brief: { label: L('Brief’e uyum', 'Fit to the brief', '符合简报'), help: L('Doğru nesne, istenen parçaların hepsi', 'Right object, every requested part', '对象正确，包含所有要求的部件') },
+  palette: { label: L('Palet ve renk', 'Palette and color', '调色板与颜色'), help: L('Proje Kitabı paletine yakınlık', 'Closeness to the Project Bible palette', '接近项目设定集调色板') },
+  proportions: { label: L('Oran ve boyut', 'Proportions and size', '比例与尺寸'), help: L('Gerçek ölçülere uygunluk', 'Matches the real-world size', '符合真实尺寸') },
+  style: { label: L('Stil ve gerçekçilik', 'Style and realism', '风格与写实度'), help: L('Sanat yönüne uyum', 'Fits the art direction', '符合艺术方向') },
+  technical: {
+    label: L('Teknik hazırlık', 'Technical readiness', '技术规范'),
+    help: L('Üçgen, UV, topoloji, döngü noktası', 'Triangles, UVs, topology, loop points', '三角面、UV、拓扑、循环点')
+  },
+  cleanliness: {
+    label: L('Temizlik', 'Cleanliness', '整洁度'),
+    help: L('Kopuk parça, delik, arka plan kalıntısı yok', 'No floating parts, holes, background leftovers', '没有漂浮部件、破洞或背景残留')
+  }
 })
 
 const EXAMPLES = (): string[] => [
-  L('3D modellerde 2 hatada dur, sesler daha esnek olsun', 'Stop 3D models after 2 failures, be more lenient with sounds'),
-  L('Kredi harcamayı azalt: yeniden deneme 1, art arda 2 hatada dur', 'Spend fewer credits: 1 retry, stop after 2 failures in a row'),
-  L('Palet renklerine birebir uyum arama, biçim ve temizlik önemli', 'Do not demand exact palette colors; shape and cleanliness matter'),
-  L('Eşik tutmazsa durma, en iyi denemeyle devam et', 'If the threshold is not met, keep the best try instead of stopping')
+  L('3D modellerde 2 hatada dur, sesler daha esnek olsun', 'Stop 3D models after 2 failures, be more lenient with sounds', '3D 模型连续失败 2 次后停止，对声音宽松一些'),
+  L('Kredi harcamayı azalt: yeniden deneme 1, art arda 2 hatada dur', 'Spend fewer credits: 1 retry, stop after 2 failures in a row', '少花额度：重试 1 次，连续失败 2 次后停止'),
+  L('Palet renklerine birebir uyum arama, biçim ve temizlik önemli', 'Do not demand exact palette colors; shape and cleanliness matter', '不要求调色板颜色完全一致，形状和整洁度更重要'),
+  L('Eşik tutmazsa durma, en iyi denemeyle devam et', 'If the threshold is not met, keep the best try instead of stopping', '达不到阈值时不要停止，保留最佳的一次尝试')
 ]
 
 const VERDICT: () => Record<Verdict, { label: string; cls: string }> = () => ({
-  reliable: { label: L('Güvenilir', 'Reliable'), cls: 'ok' },
-  mixed: { label: L('Karışık', 'Mixed'), cls: 'accent' },
-  struggling: { label: L('Zorlanıyor', 'Struggling'), cls: 'pink' },
-  unproven: { label: L('Az veri', 'Little data'), cls: '' }
+  reliable: { label: L('Güvenilir', 'Reliable', '可靠'), cls: 'ok' },
+  mixed: { label: L('Karışık', 'Mixed', '时好时坏'), cls: 'accent' },
+  struggling: { label: L('Zorlanıyor', 'Struggling', '较吃力'), cls: 'pink' },
+  unproven: { label: L('Az veri', 'Little data', '数据不足'), cls: '' }
 })
 
 function Seg<T extends string>(props: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; small?: boolean }) {
@@ -96,24 +102,24 @@ function diffQuality(a: QualitySettings, b: QualitySettings): string[] {
   const k = KIND()
   const show = (r: QualityRule, f: keyof QualityRule): string => {
     const v = r[f]
-    if (v === undefined) return L('hattaki', 'pipeline')
-    if (f === 'onFail') return v === 'best' ? L('en iyiyle devam', 'keep best') : L('durdur', 'stop')
+    if (v === undefined) return L('hattaki', 'pipeline', '管线')
+    if (f === 'onFail') return v === 'best' ? L('en iyiyle devam', 'keep best', '保留最佳') : L('durdur', 'stop', '停止')
     return String(v)
   }
   const names: Record<keyof QualityRule, string> = {
-    stopAfter: L('art arda hata limiti', 'failures-in-a-row limit'),
-    minScore: L('eşik', 'threshold'),
-    retries: L('yeniden deneme', 'retries'),
-    onFail: L('tutmazsa', 'if not met')
+    stopAfter: L('art arda hata limiti', 'failures-in-a-row limit', '连续失败上限'),
+    minScore: L('eşik', 'threshold', '阈值'),
+    retries: L('yeniden deneme', 'retries', '重试次数'),
+    onFail: L('tutmazsa', 'if not met', '未达标时')
   }
   for (const kind of PRODUCTION_KINDS)
     for (const f of Object.keys(names) as (keyof QualityRule)[])
       if (a.rules[kind][f] !== b.rules[kind][f]) out.push(`${k[kind].label}: ${names[f]} ${show(a.rules[kind], f)} → ${show(b.rules[kind], f)}`)
-  const st = { lenient: L('esnek', 'lenient'), balanced: L('dengeli', 'balanced'), strict: L('katı', 'strict') }
-  if (a.strictness !== b.strictness) out.push(`${L('Katılık', 'Strictness')}: ${st[a.strictness]} → ${st[b.strictness]}`)
-  const em = { ignore: L('önemsiz', 'ignore'), normal: 'normal', important: L('önemli', 'important') }
+  const st = { lenient: L('esnek', 'lenient', '宽松'), balanced: L('dengeli', 'balanced', '均衡'), strict: L('katı', 'strict', '严格') }
+  if (a.strictness !== b.strictness) out.push(`${L('Katılık', 'Strictness', '严格程度')}: ${st[a.strictness]} → ${st[b.strictness]}`)
+  const em = { ignore: L('önemsiz', 'ignore', '忽略'), normal: 'normal', important: L('önemli', 'important', '重要') }
   for (const c of QUALITY_CRITERIA) if (a.criteria[c] !== b.criteria[c]) out.push(`${CRITERION()[c].label}: ${em[a.criteria[c]]} → ${em[b.criteria[c]]}`)
-  if (a.notes.trim() !== b.notes.trim()) out.push(`${L('Denetçi notu', 'Reviewer note')}: “${b.notes.trim() || '—'}”`)
+  if (a.notes.trim() !== b.notes.trim()) out.push(`${L('Denetçi notu', 'Reviewer note', '审核备注')}: “${b.notes.trim() || '—'}”`)
   return out
 }
 
@@ -162,21 +168,22 @@ export default function QualitySettingsPanel() {
   const kindsSeen = useMemo(() => [...new Set((ledger ?? []).map((e) => e.kind))], [ledger])
 
   const k = KIND()
-  const scoreOpts = [{ value: '', label: L('Hattaki', 'Pipeline') }, ...[5, 6, 6.5, 7, 7.5, 8, 8.5, 9].map((n) => ({ value: String(n), label: String(n) }))]
-  const retryOpts = [{ value: '', label: L('Hattaki', 'Pipeline') }, ...[0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))]
+  const scoreOpts = [{ value: '', label: L('Hattaki', 'Pipeline', '管线') }, ...[5, 6, 6.5, 7, 7.5, 8, 8.5, 9].map((n) => ({ value: String(n), label: String(n) }))]
+  const retryOpts = [{ value: '', label: L('Hattaki', 'Pipeline', '管线') }, ...[0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))]
   const failOpts = [
-    { value: '', label: L('Hattaki', 'Pipeline') },
-    { value: 'stop', label: L('Durdur', 'Stop') },
-    { value: 'best', label: L('En iyiyle devam', 'Keep the best') }
+    { value: '', label: L('Hattaki', 'Pipeline', '管线') },
+    { value: 'stop', label: L('Durdur', 'Stop', '停止') },
+    { value: 'best', label: L('En iyiyle devam', 'Keep the best', '保留最佳') }
   ]
 
   return (
     <>
       <Card
-        title={L('Yapay zekâ ile ayarla', 'Set it up with AI')}
+        title={L('Yapay zekâ ile ayarla', 'Set it up with AI', '用 AI 调整')}
         desc={L(
           'Ne istediğinizi anlatın; yapay zekâ aşağıdaki ayarları değiştirmeyi önerir. Uygulamadan önce neyin değişeceğini görürsünüz.',
-          'Describe what you want; the AI suggests changes to the settings below. You see what will change before applying.'
+          'Describe what you want; the AI suggests changes to the settings below. You see what will change before applying.',
+          '描述你的需求，AI 会建议如何修改下方设置；应用前可先查看具体改动。'
         )}
       >
         <div className="gen">
@@ -184,7 +191,11 @@ export default function QualitySettingsPanel() {
             className="input"
             rows={2}
             value={text}
-            placeholder={L('Ör. “Sesler esnek olsun, 3D modelde 2 hatada dur, palet uyumunu önemseme”', 'E.g. “Be lenient with sounds, stop 3D after 2 failures, do not weigh palette fit”')}
+            placeholder={L(
+              'Ör. “Sesler esnek olsun, 3D modelde 2 hatada dur, palet uyumunu önemseme”',
+              'E.g. “Be lenient with sounds, stop 3D after 2 failures, do not weigh palette fit”',
+              '例如：“对声音宽松一些，3D 连续失败 2 次后停止，不看重调色板匹配”'
+            )}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && text.trim() && !busy) void ask()
@@ -199,7 +210,7 @@ export default function QualitySettingsPanel() {
           </div>
           <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
             <button className="btn primary" disabled={busy || !text.trim()} onClick={() => void ask()}>
-              {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {L('Öner', 'Suggest')}
+              {busy ? <span className="spinner" /> : <Icon name="wand" size={14} />} {L('Öner', 'Suggest', '建议')}
             </button>
           </div>
           {error && <div className="ai-error">{error}</div>}
@@ -213,11 +224,11 @@ export default function QualitySettingsPanel() {
                   ))}
                 </ul>
               ) : (
-                <p className="muted small">{L('Değişecek bir şey yok.', 'Nothing would change.')}</p>
+                <p className="muted small">{L('Değişecek bir şey yok.', 'Nothing would change.', '不会有任何改动。')}</p>
               )}
               <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
                 <button className="btn ghost" onClick={() => setProposal(null)}>
-                  {L('Vazgeç', 'Discard')}
+                  {L('Vazgeç', 'Discard', '放弃')}
                 </button>
                 <button
                   className="btn primary"
@@ -225,10 +236,10 @@ export default function QualitySettingsPanel() {
                   onClick={async () => {
                     await save(proposal.settings)
                     setProposal(null)
-                    toast(L('Kalite ayarları güncellendi', 'Quality settings updated'), 'ok')
+                    toast(L('Kalite ayarları güncellendi', 'Quality settings updated', '质量设置已更新'), 'ok')
                   }}
                 >
-                  <Icon name="check" size={14} /> {L('Uygula', 'Apply')}
+                  <Icon name="check" size={14} /> {L('Uygula', 'Apply', '应用')}
                 </button>
               </div>
             </div>
@@ -237,21 +248,22 @@ export default function QualitySettingsPanel() {
       </Card>
 
       <Card
-        title={L('Üretim türüne göre kurallar', 'Rules per production kind')}
+        title={L('Üretim türüne göre kurallar', 'Rules per production kind', '按生成类型设置规则')}
         desc={L(
           'Aynı anda başlatılan işlerde bir tür üst üste bu kadar kez kalite kontrolünü geçemezse o türün kalan işleri başlatılmaz; kredi boşa gitmez. Geçen bir iş sayacı sıfırlar. “Hattaki” = hattaki kalite kontrol adımının değeri.',
-          'In jobs started together, when one kind fails the quality check this many times in a row, the rest of that kind is not started, so no credits are wasted. A passing job resets the count. “Pipeline” = the value in the pipeline’s quality check step.'
+          'In jobs started together, when one kind fails the quality check this many times in a row, the rest of that kind is not started, so no credits are wasted. A passing job resets the count. “Pipeline” = the value in the pipeline’s quality check step.',
+          '同一批启动的任务中，如果某一类型连续未通过质量检查达到设定次数，该类型剩余的任务就不再启动，避免浪费额度。有任务通过后计数清零。“管线”表示使用管线中质量检查步骤的设置。'
         )}
       >
         <div className="qa-rules" role="table">
           <div className="qa-row qa-headrow" role="row">
-            <span role="columnheader">{L('Tür', 'Kind')}</span>
-            <span role="columnheader" title={L('0 = hiç durma', '0 = never stop')}>
-              {L('Art arda hata', 'Failures in a row')}
+            <span role="columnheader">{L('Tür', 'Kind', '类型')}</span>
+            <span role="columnheader" title={L('0 = hiç durma', '0 = never stop', '0 表示从不停止')}>
+              {L('Art arda hata', 'Failures in a row', '连续失败')}
             </span>
-            <span role="columnheader">{L('Eşik', 'Threshold')}</span>
-            <span role="columnheader">{L('Yeniden deneme', 'Retries')}</span>
-            <span role="columnheader">{L('Tutmazsa', 'If not met')}</span>
+            <span role="columnheader">{L('Eşik', 'Threshold', '阈值')}</span>
+            <span role="columnheader">{L('Yeniden deneme', 'Retries', '重试次数')}</span>
+            <span role="columnheader">{L('Tutmazsa', 'If not met', '未达标时')}</span>
           </div>
           {PRODUCTION_KINDS.map((kind) => {
             const r = q.rules[kind]
@@ -260,16 +272,28 @@ export default function QualitySettingsPanel() {
                 <span className="qa-kind" role="cell">
                   <Icon name={k[kind].icon} size={15} /> {k[kind].label}
                 </span>
-                <span role="cell" className="qa-stop" data-label={L('Art arda hata', 'Failures in a row')}>
-                  <button type="button" className="btn ghost icon-only" aria-label={L('Azalt', 'Decrease')} disabled={r.stopAfter <= 0} onClick={() => setRule(kind, { stopAfter: r.stopAfter - 1 })}>
+                <span role="cell" className="qa-stop" data-label={L('Art arda hata', 'Failures in a row', '连续失败')}>
+                  <button
+                    type="button"
+                    className="btn ghost icon-only"
+                    aria-label={L('Azalt', 'Decrease', '减少')}
+                    disabled={r.stopAfter <= 0}
+                    onClick={() => setRule(kind, { stopAfter: r.stopAfter - 1 })}
+                  >
                     −
                   </button>
-                  <b>{r.stopAfter === 0 ? L('kapalı', 'off') : r.stopAfter}</b>
-                  <button type="button" className="btn ghost icon-only" aria-label={L('Artır', 'Increase')} disabled={r.stopAfter >= 50} onClick={() => setRule(kind, { stopAfter: r.stopAfter + 1 })}>
+                  <b>{r.stopAfter === 0 ? L('kapalı', 'off', '关闭') : r.stopAfter}</b>
+                  <button
+                    type="button"
+                    className="btn ghost icon-only"
+                    aria-label={L('Artır', 'Increase', '增加')}
+                    disabled={r.stopAfter >= 50}
+                    onClick={() => setRule(kind, { stopAfter: r.stopAfter + 1 })}
+                  >
                     +
                   </button>
                 </span>
-                <span role="cell" data-label={L('Eşik', 'Threshold')}>
+                <span role="cell" data-label={L('Eşik', 'Threshold', '阈值')}>
                   <select
                     className="input"
                     value={r.minScore === undefined ? '' : String(r.minScore)}
@@ -282,7 +306,7 @@ export default function QualitySettingsPanel() {
                     ))}
                   </select>
                 </span>
-                <span role="cell" data-label={L('Yeniden deneme', 'Retries')}>
+                <span role="cell" data-label={L('Yeniden deneme', 'Retries', '重试次数')}>
                   <select className="input" value={r.retries === undefined ? '' : String(r.retries)} onChange={(e) => setRule(kind, { retries: e.target.value ? Number(e.target.value) : undefined })}>
                     {retryOpts.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -291,7 +315,7 @@ export default function QualitySettingsPanel() {
                     ))}
                   </select>
                 </span>
-                <span role="cell" data-label={L('Tutmazsa', 'If not met')}>
+                <span role="cell" data-label={L('Tutmazsa', 'If not met', '未达标时')}>
                   <select className="input" value={r.onFail ?? ''} onChange={(e) => setRule(kind, { onFail: (e.target.value || undefined) as QualityRule['onFail'] })}>
                     {failOpts.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -307,27 +331,35 @@ export default function QualitySettingsPanel() {
         <p className="muted small" style={{ marginTop: 10 }}>
           {L(
             'Denetçi bir sorunun prompt’la düzelmeyeceğini söylerse (ör. tek görselden 3D’de arka yüz) ya da teknik bir hata varsa (üçgen bütçesi, UV) yeniden deneme yapılmaz.',
-            'When the reviewer says an issue cannot be fixed by the prompt (e.g. hidden back sides in single-image 3D) or there is a technical failure (triangle budget, UVs), no retry is made.'
+            'When the reviewer says an issue cannot be fixed by the prompt (e.g. hidden back sides in single-image 3D) or there is a technical failure (triangle budget, UVs), no retry is made.',
+            '如果审核员指出某个问题无法通过提示词解决（例如单张图像生成 3D 时看不到背面），或者出现技术问题（三角面预算、UV），则不会重试。'
           )}
         </p>
       </Card>
 
-      <Card title={L('Denetçi neye baksın', 'What the reviewer weighs')} desc={L('Tüm kalite kontrol adımlarına eklenir.', 'Added to every quality check step.')}>
+      <Card
+        title={L('Denetçi neye baksın', 'What the reviewer weighs', '审核员关注什么')}
+        desc={L('Tüm kalite kontrol adımlarına eklenir.', 'Added to every quality check step.', '会添加到每个质量检查步骤中。')}
+      >
         <div className="qa-crit">
           <div className="qa-crit-row">
             <span>
-              <b>{L('Katılık', 'Strictness')}</b>
+              <b>{L('Katılık', 'Strictness', '严格程度')}</b>
               <span className="muted small">
-                {L('Esnek: küçük düzeltmeyle kullanılabilen geçer. Katı: düzeltmesiz kullanılabilen geçer.', 'Lenient: usable after small fixes passes. Strict: only ship-ready passes.')}
+                {L(
+                  'Esnek: küçük düzeltmeyle kullanılabilen geçer. Katı: düzeltmesiz kullanılabilen geçer.',
+                  'Lenient: usable after small fixes passes. Strict: only ship-ready passes.',
+                  '宽松：稍作修改后可用即算通过。严格：只有可直接发布才通过。'
+                )}
               </span>
             </span>
             <Seg<Strictness>
               value={q.strictness}
               onChange={(v) => void save({ ...q, strictness: v })}
               options={[
-                { value: 'lenient', label: L('Esnek', 'Lenient') },
-                { value: 'balanced', label: L('Dengeli', 'Balanced') },
-                { value: 'strict', label: L('Katı', 'Strict') }
+                { value: 'lenient', label: L('Esnek', 'Lenient', '宽松') },
+                { value: 'balanced', label: L('Dengeli', 'Balanced', '均衡') },
+                { value: 'strict', label: L('Katı', 'Strict', '严格') }
               ]}
             />
           </div>
@@ -342,32 +374,33 @@ export default function QualitySettingsPanel() {
                 value={q.criteria[c]}
                 onChange={(v) => void save({ ...q, criteria: { ...q.criteria, [c]: v } })}
                 options={[
-                  { value: 'ignore', label: L('Önemsiz', 'Ignore') },
-                  { value: 'normal', label: 'Normal' },
-                  { value: 'important', label: L('Önemli', 'Important') }
+                  { value: 'ignore', label: L('Önemsiz', 'Ignore', '忽略') },
+                  { value: 'normal', label: L('Normal', 'Normal', '普通') },
+                  { value: 'important', label: L('Önemli', 'Important', '重要') }
                 ]}
               />
             </div>
           ))}
           <label className="qa-notes">
-            <b>{L('Denetçiye not', 'Note for the reviewer')}</b>
+            <b>{L('Denetçiye not', 'Note for the reviewer', '给审核员的备注')}</b>
             <NotesInput value={q.notes} onSave={(notes) => void save({ ...q, notes })} />
           </label>
         </div>
       </Card>
 
       <Card
-        title={L('Model karnesi', 'Model scorecard')}
+        title={L('Model karnesi', 'Model scorecard', '模型评分卡')}
         desc={L(
           'Her kalite kontrolü buraya yazılır: hangi model hangi işte ne puan aldı, en çok neyde zorlandı. Bu bilgisayardaki tüm projelerden toplanır.',
-          'Every quality check is recorded here: which model scored what on which job and where it struggled most. Collected from all projects on this computer.'
+          'Every quality check is recorded here: which model scored what on which job and where it struggled most. Collected from all projects on this computer.',
+          '每次质量检查都会记录在这里：哪个模型在哪个任务上得了多少分、最常卡在哪里。数据来自这台电脑上的所有项目。'
         )}
         right={
           ledger && ledger.length > 0 ? (
             confirmClear ? (
               <span className="row" style={{ gap: 6 }}>
                 <button className="btn ghost" onClick={() => setConfirmClear(false)}>
-                  {L('Vazgeç', 'Cancel')}
+                  {L('Vazgeç', 'Cancel', '取消')}
                 </button>
                 <button
                   className="btn danger"
@@ -377,12 +410,12 @@ export default function QualitySettingsPanel() {
                     setConfirmClear(false)
                   }}
                 >
-                  {L('Karneyi sıfırla', 'Reset the scorecard')}
+                  {L('Karneyi sıfırla', 'Reset the scorecard', '重置评分卡')}
                 </button>
               </span>
             ) : (
               <button className="btn ghost" onClick={() => setConfirmClear(true)}>
-                <Icon name="trash" size={14} /> {L('Sıfırla', 'Reset')}
+                <Icon name="trash" size={14} /> {L('Sıfırla', 'Reset', '重置')}
               </button>
             )
           ) : undefined
@@ -390,13 +423,17 @@ export default function QualitySettingsPanel() {
       >
         {ledger === null ? (
           <div className="muted small">
-            <span className="spinner" /> {L('Yükleniyor…', 'Loading…')}
+            <span className="spinner" /> {L('Yükleniyor…', 'Loading…', '正在加载…')}
           </div>
         ) : ledger.length === 0 ? (
           <Empty
             icon={<Icon name="gauge" size={22} />}
-            title={L('Henüz puanlanmış üretim yok', 'No scored production yet')}
-            text={L('Kalite kontrol adımı olan bir hat çalıştırınca modeller burada puanlanır.', 'Run a pipeline with a quality check step and the models are scored here.')}
+            title={L('Henüz puanlanmış üretim yok', 'No scored production yet', '还没有评分记录')}
+            text={L(
+              'Kalite kontrol adımı olan bir hat çalıştırınca modeller burada puanlanır.',
+              'Run a pipeline with a quality check step and the models are scored here.',
+              '运行带质量检查步骤的管线后，模型的评分会显示在这里。'
+            )}
           />
         ) : (
           <>
@@ -404,7 +441,7 @@ export default function QualitySettingsPanel() {
               <div className="jq-filters" style={{ marginBottom: 10 }}>
                 {(['all', ...kindsSeen] as (ProductionKind | 'all')[]).map((x) => (
                   <button key={x} className={`jq-f ${kindFilter === x ? 'on' : ''}`} onClick={() => setKindFilter(x)}>
-                    {x === 'all' ? L('Tümü', 'All') : k[x].label}
+                    {x === 'all' ? L('Tümü', 'All', '全部') : k[x].label}
                   </button>
                 ))}
               </div>
@@ -433,7 +470,7 @@ function NotesInput({ value, onSave }: { value: string; onSave: (v: string) => v
       rows={2}
       value={v}
       maxLength={1200}
-      placeholder={L('Ör. “Paslı yüzeyler kusur sayılmaz; ışık gömülü olmasın”', 'E.g. “Rusty surfaces are not defects; no baked lighting”')}
+      placeholder={L('Ör. “Paslı yüzeyler kusur sayılmaz; ışık gömülü olmasın”', 'E.g. “Rusty surfaces are not defects; no baked lighting”', '例如：“生锈的表面不算缺陷，不要烘焙光照”')}
       onChange={(e) => setV(e.target.value)}
       onBlur={() => v !== value && onSave(v)}
     />
@@ -459,19 +496,19 @@ function ScoreCard({ card: c, rank, all }: { card: ModelCard; rank: number; all:
       <div className="qa-stats">
         <span>
           <b>{c.avg}</b>
-          <small>{L('ort. puan', 'avg score')}</small>
+          <small>{L('ort. puan', 'avg score', '平均分')}</small>
         </span>
         <span>
           <b>{Math.round(c.rate * 100)}%</b>
           <small>
-            {L('geçti', 'passed')} · {c.passes}/{c.tries}
+            {L('geçti', 'passed', '通过')} · {c.passes}/{c.tries}
           </small>
         </span>
         <span>
           <b className={c.trend > 0.2 ? 'up' : c.trend < -0.2 ? 'down' : ''}>
             {c.trend > 0.2 ? '↗' : c.trend < -0.2 ? '↘' : '→'} {c.last}
           </b>
-          <small>{L('son puan', 'last score')}</small>
+          <small>{L('son puan', 'last score', '最近得分')}</small>
         </span>
       </div>
       <div className="qa-bar" aria-hidden>
@@ -479,9 +516,9 @@ function ScoreCard({ card: c, rank, all }: { card: ModelCard; rank: number; all:
       </div>
       {Object.keys(c.styles).length > 0 && (
         <div className="qa-line">
-          <small>{L('İstenen stil', 'Requested style')}</small>
+          <small>{L('İstenen stil', 'Requested style', '要求的风格')}</small>
           {STYLE_BUCKETS.filter((s) => c.styles[s]).map((s) => (
-            <span key={s} className={`chip soft ${c.styles[s]!.rate >= 0.7 ? 'ok' : c.styles[s]!.rate < 0.34 ? 'pink' : ''}`} title={`${c.styles[s]!.tries} ${L('deneme', 'tries')}`}>
+            <span key={s} className={`chip soft ${c.styles[s]!.rate >= 0.7 ? 'ok' : c.styles[s]!.rate < 0.34 ? 'pink' : ''}`} title={`${c.styles[s]!.tries} ${L('deneme', 'tries', '尝试')}`}>
               {styles[s]} {c.styles[s]!.avg}
             </span>
           ))}
@@ -489,7 +526,7 @@ function ScoreCard({ card: c, rank, all }: { card: ModelCard; rank: number; all:
       )}
       {c.tags.length > 0 && (
         <div className="qa-line">
-          <small>{L('En çok', 'Most often')}</small>
+          <small>{L('En çok', 'Most often', '最常见')}</small>
           {c.tags.slice(0, 4).map((t) => (
             <span key={t.tag} className="chip soft">
               {tags[t.tag] ?? t.tag} ×{t.n}
@@ -502,13 +539,14 @@ function ScoreCard({ card: c, rank, all }: { card: ModelCard; rank: number; all:
           <Icon name="alert" size={13} />{' '}
           {L(
             'Hataların çoğu denetçiye göre prompt’la düzelmiyor: bu iş bu modelin sınırında olabilir.',
-            'Most failures cannot be fixed by the prompt, according to the reviewer: this job may be beyond this model.'
+            'Most failures cannot be fixed by the prompt, according to the reviewer: this job may be beyond this model.',
+            '据审核员判断，多数失败无法通过提示词解决：这个任务可能超出了该模型的能力范围。'
           )}
         </p>
       )}
       {sug && (sug.better.length > 0 || sug.untried.length > 0) && (
         <p className="qa-hint">
-          <Icon name="spark" size={13} /> {L('Dene:', 'Try:')}{' '}
+          <Icon name="spark" size={13} /> {L('Dene:', 'Try:', '试试：')}{' '}
           {[...sug.better.map((b) => `${b.label} (${Math.round(b.rate * 100)}%)`), ...sug.untried.slice(0, 3).map((g) => generatorLabel(g))].join(' · ')}
         </p>
       )}
@@ -524,20 +562,21 @@ function CapabilityMap() {
   const pl = PRODUCES_LABEL()
   const sl = STYLE_LABEL()
   const styles = STYLE_BUCKETS.filter((s) => s !== 'other')
-  const fit = { good: L('iyi', 'good'), ok: L('orta', 'fair'), weak: L('zayıf', 'weak') }
+  const fit = { good: L('iyi', 'good', '良好'), ok: L('orta', 'fair', '一般'), weak: L('zayıf', 'weak', '较弱') }
   return (
     <Card
-      title={L('Yetenek haritası', 'Capability map')}
+      title={L('Yetenek haritası', 'Capability map', '能力一览')}
       desc={L(
         'Bağlanabilen üreticilerin ne üretebildiği ve bilinen sınırları. Başlangıç bilgisidir; asıl sıralama yukarıdaki karnede sizin üretimlerinizin puanlarından çıkar.',
-        'What each connectable generator can make and its known limits. This is a starting point; the real ranking comes from your own results in the scorecard above.'
+        'What each connectable generator can make and its known limits. This is a starting point; the real ranking comes from your own results in the scorecard above.',
+        '各可连接生成器的生成能力与已知限制。这只是起点，真正的排名取决于你在上方评分卡中的实际结果。'
       )}
     >
       <div className="qa-cap-wrap">
         <table className="qa-cap">
           <thead>
             <tr>
-              <th>{L('Üretici', 'Generator')}</th>
+              <th>{L('Üretici', 'Generator', '生成器')}</th>
               {produces.map((p) => (
                 <th key={p}>{pl[p]}</th>
               ))}
@@ -561,7 +600,7 @@ function CapabilityMap() {
                   </td>
                 ))}
                 {styles.map((s) => (
-                  <td key={s} className={`fit ${cap.styles[s] ?? ''}`} title={cap.styles[s] ? fit[cap.styles[s]!] : L('bilinmiyor', 'unknown')}>
+                  <td key={s} className={`fit ${cap.styles[s] ?? ''}`} title={cap.styles[s] ? fit[cap.styles[s]!] : L('bilinmiyor', 'unknown', '未知')}>
                     {cap.styles[s] ? FIT_DOT[cap.styles[s]!] : ''}
                   </td>
                 ))}
@@ -571,7 +610,7 @@ function CapabilityMap() {
         </table>
       </div>
       <p className="muted small" style={{ marginTop: 8 }}>
-        ● {fit.good} · ◐ {fit.ok} · ○ {fit.weak} — {L('Satırın üzerine gelince bilinen sınırlar görünür.', 'Hover a row to see its known limits.')}
+        ● {fit.good} · ◐ {fit.ok} · ○ {fit.weak} — {L('Satırın üzerine gelince bilinen sınırlar görünür.', 'Hover a row to see its known limits.', '将鼠标悬停在行上可查看已知限制。')}
       </p>
     </Card>
   )

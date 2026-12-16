@@ -554,26 +554,32 @@ function findPlaces(
   const gap = r.sizeM * 0.04
   const home = spots.filter((s) => s.b === 0)
   const spawn = pick(home.length ? home : spots, (s) => -Math.abs(s.s - 2) * 2 - (hasSea ? Math.abs(s.sea - 1) * 6 : 0) + s.room * 0.6, 0)
-  if (spawn) out.push({ ...at(spawn), kind: 'spawn', name: L('İniş yeri', 'Landing site'), note: '' })
+  if (spawn) out.push({ ...at(spawn), kind: 'spawn', name: L('İniş yeri', 'Landing site', '着陆地点'), note: '' })
   // en yüksek nokta
   let hi = 0
   for (let i = 0; i < p.h.length; i++) if (p.h[i] > p.h[hi]) hi = i
   const peak = { x: (hi % p.res) / (p.res - 1), y: ((hi / p.res) | 0) / (p.res - 1) }
   taken.push(peak)
-  out.push({ ...at(peak), kind: 'vista', name: L('En yüksek zirve', 'Highest peak'), note: `${p.stats.peakM} m` })
+  out.push({ ...at(peak), kind: 'vista', name: L('En yüksek zirve', 'Highest peak', '最高峰'), note: `${p.stats.peakM} m` })
   r.biomes.forEach((b, k) => {
     const mine = spots.filter((s) => s.b === k)
     const mark = pick(mine, (s) => s.room - s.s * 0.25, gap)
     if (mark) out.push({ ...at(mark), kind: 'landmark', name: b.name, note: PLANET_FORMS[b.form].help })
     for (let j = 1; j <= 2; j++) {
       const res = pick(mine, (s) => s.room * 0.3 - s.s * 0.3 + rnd() * 8, gap * 0.7)
-      if (res) out.push({ ...at(res), kind: 'resource', name: L(`${b.name}: kaynak ${j}`, `${b.name}: resource ${j}`), note: '' })
+      if (res) out.push({ ...at(res), kind: 'resource', name: L(`${b.name}: kaynak ${j}`, `${b.name}: resource ${j}`, `${b.name}：资源 ${j}`), note: '' })
     }
   })
   p.caves.forEach((c, i) => {
-    const size = L(`Salon ${c.widthM} m geniş, ${c.tallM} m yüksek; üstünde ${c.roofM} m kaya`, `Hall ${c.widthM} m wide, ${c.tallM} m tall, under ${c.roofM} m of rock`)
-    const link = c.link ? L(`; ${c.link.to + 1}. mağaraya ${c.link.lengthM} m tünel`, `; ${c.link.lengthM} m tunnel to cave ${c.link.to + 1}`) : ''
-    out.push({ ...at({ x: c.mouthX, y: c.mouthY }), kind: 'dungeon', name: L(`Mağara ${i + 1}`, `Cave ${i + 1}`), note: size + link })
+    const size = L(
+      `Salon ${c.widthM} m geniş, ${c.tallM} m yüksek; üstünde ${c.roofM} m kaya`,
+      `Hall ${c.widthM} m wide, ${c.tallM} m tall, under ${c.roofM} m of rock`,
+      `大厅宽 ${c.widthM} m、高 ${c.tallM} m，上方有 ${c.roofM} m 厚的岩层`
+    )
+    const link = c.link
+      ? L(`; ${c.link.to + 1}. mağaraya ${c.link.lengthM} m tünel`, `; ${c.link.lengthM} m tunnel to cave ${c.link.to + 1}`, `；通往第 ${c.link.to + 1} 号洞穴的隧道长 ${c.link.lengthM} m`)
+      : ''
+    out.push({ ...at({ x: c.mouthX, y: c.mouthY }), kind: 'dungeon', name: L(`Mağara ${i + 1}`, `Cave ${i + 1}`, `洞穴 ${i + 1}`), note: size + link })
   })
   return out
 }
@@ -627,8 +633,8 @@ export function planetToMap(r: PlanetRecipe, p: PlanetResult): { map: WorldMap; 
   const map: WorldMap = {
     ...newMap(r.name, { sizeM: r.sizeM, heightM: p.heightM, res: p.res, seaM: p.seaM }),
     regionIds: regions.map((x) => x.id),
-    rivers: p.rivers.map((v, i) => ({ id: rid('rv'), name: L(`Nehir ${i + 1}`, `River ${i + 1}`), ...v, meander: 0.45 })),
-    lakes: p.lakes.map((v, i) => ({ id: rid('lk'), name: L(`Göl ${i + 1}`, `Lake ${i + 1}`), ...v })),
+    rivers: p.rivers.map((v, i) => ({ id: rid('rv'), name: L(`Nehir ${i + 1}`, `River ${i + 1}`, `河流 ${i + 1}`), ...v, meander: 0.45 })),
+    lakes: p.lakes.map((v, i) => ({ id: rid('lk'), name: L(`Göl ${i + 1}`, `Lake ${i + 1}`, `湖泊 ${i + 1}`), ...v })),
     pois: p.places.map((v) => ({ id: rid('poi'), stage: '', ...v })),
     planet: r
   }

@@ -30,13 +30,19 @@ type Engine = 'api' | 'claude-code' | 'codex'
 const TABLES: GameDataTable[] = ['items', 'enemies', 'quests', 'dialogue']
 const opts = <T extends string>(m: Record<T, string>) => (Object.keys(m) as T[]).map((k) => ({ value: k, label: m[k] }))
 const RARITY: Record<Rarity, string> = {
-  common: L('Sıradan', 'Common'),
-  uncommon: L('Nadir olmayan', 'Uncommon'),
-  rare: L('Nadir', 'Rare'),
-  epic: L('Destansı', 'Epic'),
-  legendary: L('Efsanevi', 'Legendary')
+  common: L('Sıradan', 'Common', '常见'),
+  uncommon: L('Nadir olmayan', 'Uncommon', '不常见'),
+  rare: L('Nadir', 'Rare', '稀有'),
+  epic: L('Destansı', 'Epic', '史诗'),
+  legendary: L('Efsanevi', 'Legendary', '传奇')
 }
-const OBJECTIVE: Record<ObjectiveType, string> = { kill: L('Yen', 'Defeat'), collect: L('Topla', 'Collect'), talk: L('Konuş', 'Talk'), reach: L('Ulaş', 'Reach'), use: L('Kullan', 'Use') }
+const OBJECTIVE: Record<ObjectiveType, string> = {
+  kill: L('Yen', 'Defeat', '击败'),
+  collect: L('Topla', 'Collect', '收集'),
+  talk: L('Konuş', 'Talk', '对话'),
+  reach: L('Ulaş', 'Reach', '到达'),
+  use: L('Kullan', 'Use', '使用')
+}
 
 /** Kayıtlı motor; bu bilgisayarda hazır değilse hazır olan ilki */
 function pref(): Engine {
@@ -96,25 +102,25 @@ export default function GameDataPage() {
   }
 
   const assetOpts = (kinds: string[]) => [{ value: '', label: '—' }, ...project.assets.filter((a) => kinds.includes(a.kind) && !a.parentId).map((a) => ({ value: a.id, label: a.name }))]
-  const regionOpts = [{ value: '', label: L('Her yer', 'Anywhere') }, ...(project.world?.regions ?? []).map((r) => ({ value: r.id, label: r.name }))]
+  const regionOpts = [{ value: '', label: L('Her yer', 'Anywhere', '任意地点') }, ...(project.world?.regions ?? []).map((r) => ({ value: r.id, label: r.name }))]
   const itemOpts = data.items.map((i) => ({ value: i.id, label: i.name }))
-  const lineOpts = [{ value: '', label: L('— (biter)', '— (ends)') }, ...data.dialogue.map((l) => ({ value: l.id, label: `${l.id}` }))]
+  const lineOpts = [{ value: '', label: L('— (biter)', '— (ends)', '—（结束）') }, ...data.dialogue.map((l) => ({ value: l.id, label: `${l.id}` }))]
   const questOpts = [{ value: '', label: '—' }, ...data.quests.map((q) => ({ value: q.id, label: q.title }))]
 
   const seed = () => {
     const add = seedGameData(project)
     const n = TABLES.reduce((s, t) => s + add[t].length, 0)
-    if (!n) return toast(L('Asset listesinden eklenecek yeni satır yok', 'No new rows to add from the asset list'), 'ok')
+    if (!n) return toast(L('Asset listesinden eklenecek yeni satır yok', 'No new rows to add from the asset list', '资产列表中没有可添加的新行'), 'ok')
     set((d) => mergeGameData(d, add))
-    toast(L(`${gameDataSummary(add)} eklendi`, `Added ${gameDataSummary(add)}`), 'ok')
+    toast(L(`${gameDataSummary(add)} eklendi`, `Added ${gameDataSummary(add)}`, `已添加 ${gameDataSummary(add)}`), 'ok')
   }
 
   const generate = async () => {
-    toast(L('Oyun verisi yazılıyor… (1-4 dk)', 'Writing game data… (1-4 min)'))
+    toast(L('Oyun verisi yazılıyor… (1-4 dk)', 'Writing game data… (1-4 min)', '正在编写游戏数据…（1–4 分钟）'))
     try {
       const r = await window.forge.gameData.generate(project, [...aiTables], text, engine)
       update((p) => ({ ...p, gameData: r.data }))
-      toast(L(`Hazır: ${gameDataSummary(r.data)}`, `Done: ${gameDataSummary(r.data)}`) + (r.usd ? ` ($${r.usd.toFixed(3)})` : ''), 'ok')
+      toast(L(`Hazır: ${gameDataSummary(r.data)}`, `Done: ${gameDataSummary(r.data)}`, `完成：${gameDataSummary(r.data)}`) + (r.usd ? ` ($${r.usd.toFixed(3)})` : ''), 'ok')
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -125,9 +131,9 @@ export default function GameDataPage() {
     let id = `new_${tab}`
     for (let n = 2; used.has(id); n++) id = `new_${tab}_${n}`
     const blank: Record<GameDataTable, GameItem | GameEnemy | GameQuest | DialogueLine> = {
-      items: { id, name: L('Yeni eşya', 'New item'), type: 'misc', rarity: 'common', description: '', value: 1, weight: 0.5, maxStack: 1, damage: 0, armor: 0, heal: 0 },
-      enemies: { id, name: L('Yeni düşman', 'New enemy'), description: '', region: '', level: 1, health: 50, damage: 8, speed: 350, xp: 20, behavior: 'melee', drops: [] },
-      quests: { id, title: L('Yeni görev', 'New quest'), summary: '', region: '', giver: '', objectives: [], rewardXp: 50, rewardGold: 25, rewardItems: [], requires: '', dialogue: '' },
+      items: { id, name: L('Yeni eşya', 'New item', '新物品'), type: 'misc', rarity: 'common', description: '', value: 1, weight: 0.5, maxStack: 1, damage: 0, armor: 0, heal: 0 },
+      enemies: { id, name: L('Yeni düşman', 'New enemy', '新敌人'), description: '', region: '', level: 1, health: 50, damage: 8, speed: 350, xp: 20, behavior: 'melee', drops: [] },
+      quests: { id, title: L('Yeni görev', 'New quest', '新任务'), summary: '', region: '', giver: '', objectives: [], rewardXp: 50, rewardGold: 25, rewardItems: [], requires: '', dialogue: '' },
       dialogue: { id, speaker: '', text: '', next: '', choices: [], quest: '', event: '' }
     }
     set((d) => ({ ...d, [tab]: [...(d[tab] as unknown[]), blank[tab]] }))
@@ -139,11 +145,12 @@ export default function GameDataPage() {
     <div className="page">
       <PageHead
         icon={<Icon name="list" size={22} />}
-        title={L('Oyun Verisi', 'Game Data')}
-        lead={L('Eşyalar, düşmanlar, görevler ve diyalog', 'Items, enemies, quests and dialogue')}
+        title={L('Oyun Verisi', 'Game Data', '游戏数据')}
+        lead={L('Eşyalar, düşmanlar, görevler ve diyalog', 'Items, enemies, quests and dialogue', '物品、敌人、任务与对话')}
         info={L(
           'Unreal’a her tablo için bir veri sınıfı (PrimaryDataAsset) ve satır başına bir Data Asset olarak kurulur; diyalog metinleri yerelleştirilebilir bir StringTable’a yazılır. Mesh, ikon ve ses alanları içe aktarılmış asset’lere bağlanır.',
-          'In Unreal, each table becomes a data class (PrimaryDataAsset) with one Data Asset per row; dialogue text goes into a localizable StringTable. Mesh, icon and sound fields link to imported assets.'
+          'In Unreal, each table becomes a data class (PrimaryDataAsset) with one Data Asset per row; dialogue text goes into a localizable StringTable. Mesh, icon and sound fields link to imported assets.',
+          '在 Unreal 中，每个表格会变成一个数据类（PrimaryDataAsset），每行对应一个 Data Asset；对话文本会写入可本地化的 StringTable。网格体、图标和声音字段会链接到已导入的资产。'
         )}
       >
         <button
@@ -151,16 +158,17 @@ export default function GameDataPage() {
           onClick={seed}
           title={L(
             'Silahlar ve eşya modelleri → eşyalar, yaratıklar → düşmanlar, her bölgeye bir görev ve konuşması',
-            'Weapons and item models → items, creatures → enemies, one quest with dialogue per region'
+            'Weapons and item models → items, creatures → enemies, one quest with dialogue per region',
+            '武器和物品模型 → 物品，生物 → 敌人，每个区域生成一个带对话的任务'
           )}
         >
-          {L('Asset’lerden doldur', 'Fill from assets')}
+          {L('Asset’lerden doldur', 'Fill from assets', '从资产中填充')}
         </button>
         <AsyncButton
           className="ghost"
           onClick={async () => {
             const dir = await window.forge.gameData.exportFiles(project)
-            toast(L(`CSV ve JSON yazıldı: ${dir}`, `CSV and JSON written: ${dir}`), 'ok')
+            toast(L(`CSV ve JSON yazıldı: ${dir}`, `CSV and JSON written: ${dir}`, `已写入 CSV 和 JSON：${dir}`), 'ok')
           }}
         >
           CSV / JSON
@@ -168,7 +176,11 @@ export default function GameDataPage() {
         <AsyncButton
           className="primary"
           disabled={!TABLES.some((t) => data[t].length)}
-          title={L('Açık Unreal projesine veri sınıfları, Data Asset’ler ve StringTable kurar', 'Builds data classes, Data Assets and a StringTable in the open Unreal project')}
+          title={L(
+            'Açık Unreal projesine veri sınıfları, Data Asset’ler ve StringTable kurar',
+            'Builds data classes, Data Assets and a StringTable in the open Unreal project',
+            '在打开的 Unreal 项目中构建数据类、Data Asset 和 StringTable'
+          )}
           onClick={async () => {
             await saveNow()
             const r = await window.forge.gameData.exportUe(project)
@@ -177,27 +189,29 @@ export default function GameDataPage() {
             toast(
               L(
                 `Unreal’a aktarıldı (${r.root}): ${made}${missing.length ? ` · bulunamayan asset: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''} (önce asset’i Unreal’a aktarın)` : ''}${r.errors.length ? ` · hata: ${r.errors[0]}` : ''}`,
-                `Exported to Unreal (${r.root}): ${made}${missing.length ? ` · assets not found: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''} (import the asset into Unreal first)` : ''}${r.errors.length ? ` · error: ${r.errors[0]}` : ''}`
+                `Exported to Unreal (${r.root}): ${made}${missing.length ? ` · assets not found: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''} (import the asset into Unreal first)` : ''}${r.errors.length ? ` · error: ${r.errors[0]}` : ''}`,
+                `已导出到 Unreal（${r.root}）：${made}${missing.length ? ` · 未找到资产：${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''}（请先将资产导入 Unreal）` : ''}${r.errors.length ? ` · 错误：${r.errors[0]}` : ''}`
               ),
               r.errors.length ? 'error' : 'ok'
             )
           }}
         >
-          {L('Unreal’a aktar', 'Export to Unreal')}
+          {L('Unreal’a aktar', 'Export to Unreal', '导出到 Unreal')}
         </AsyncButton>
       </PageHead>
 
-      {isCloudMode() && <DesktopNote title={L('Yapay zekâ ile yazma ve dengeleme masaüstünde', 'Writing and balancing with AI is in the desktop app')} />}
+      {isCloudMode() && <DesktopNote title={L('Yapay zekâ ile yazma ve dengeleme masaüstünde', 'Writing and balancing with AI is in the desktop app', '用 AI 编写和平衡数据仅在桌面应用中提供')} />}
       <section className="card" hidden={isCloudMode()}>
         <div className="row" style={{ gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 260 }}>
-            <Field label={L('Yapay zekâ ile yaz / dengele', 'Write / balance with AI')}>
+            <Field label={L('Yapay zekâ ile yaz / dengele', 'Write / balance with AI', '用 AI 编写 / 平衡')}>
               <TextInput
                 value={text}
                 onChange={setText}
                 placeholder={L(
                   'ör. ikinci bölgeye bir boss ve onu yenmek için anahtar arayan bir yan görev ekle',
-                  'e.g. add a boss to the second region and a side quest to find the key that beats it'
+                  'e.g. add a boss to the second region and a side quest to find the key that beats it',
+                  '例如：在第二个区域添加一个 Boss，再加一个支线任务，寻找击败它所需的钥匙'
                 )}
               />
             </Field>
@@ -222,7 +236,7 @@ export default function GameDataPage() {
             ))}
           </div>
           <div style={{ width: 220 }}>
-            <Field label={L('Motor', 'Engine')}>
+            <Field label={L('Motor', 'Engine', '引擎')}>
               <Select
                 value={engine}
                 onChange={(v) => {
@@ -238,13 +252,14 @@ export default function GameDataPage() {
             </Field>
           </div>
           <AsyncButton className="primary" disabled={!aiTables.size} onClick={generate}>
-            ✨ {L('Yaz', 'Write')}
+            ✨ {L('Yaz', 'Write', '编写')}
           </AsyncButton>
         </div>
         <p className="field-help ai-help">
           {L(
             'Proje Kitabı, tasarım, hikâye, Evren ve asset listesi bağlam olarak verilir; mevcut satırlar korunur, aynı kimlik güncellenir',
-            'The Project Bible, design, story, World and asset list are given as context; existing rows are kept and the same ID is updated'
+            'The Project Bible, design, story, World and asset list are given as context; existing rows are kept and the same ID is updated',
+            '项目设定集、设计、故事、世界和资产列表会作为上下文提供；现有行会保留，相同 ID 的行会更新'
           )}
         </p>
       </section>
@@ -260,8 +275,8 @@ export default function GameDataPage() {
         <div className="seg gd-view" style={{ marginTop: 12, marginLeft: 10 }}>
           {(
             [
-              ['map', L('Harita', 'Map')],
-              ['list', L('Liste', 'List')]
+              ['map', L('Harita', 'Map', '地图')],
+              ['list', L('Liste', 'List', '列表')]
             ] as const
           ).map(([v, label]) => (
             <button
@@ -285,7 +300,9 @@ export default function GameDataPage() {
               ⚠ <b>{x.id}</b>: {x.message}
             </div>
           ))}
-          {tabIssues.length > 12 && <div className="small muted">{L(`… ve ${tabIssues.length - 12} uyarı daha`, `… and ${tabIssues.length - 12} more warnings`)}</div>}
+          {tabIssues.length > 12 && (
+            <div className="small muted">{L(`… ve ${tabIssues.length - 12} uyarı daha`, `… and ${tabIssues.length - 12} more warnings`, `…另有 ${tabIssues.length - 12} 条警告`)}</div>
+          )}
         </section>
       )}
 
@@ -305,17 +322,17 @@ export default function GameDataPage() {
               <thead>
                 <tr>
                   <th>{L('Kimlik', 'ID')}</th>
-                  <th>{L('Ad', 'Name')}</th>
-                  <th>{L('Tür', 'Type')}</th>
-                  <th>{L('Nadirlik', 'Rarity')}</th>
-                  <th>{L('Değer', 'Value')}</th>
-                  <th>{L('Hasar', 'Damage')}</th>
-                  <th>{L('Zırh', 'Armor')}</th>
-                  <th>{L('Şifa', 'Heal')}</th>
-                  <th>{L('Yığın', 'Stack')}</th>
-                  <th>Model</th>
-                  <th>{L('İkon', 'Icon')}</th>
-                  <th>{L('Açıklama', 'Description')}</th>
+                  <th>{L('Ad', 'Name', '名称')}</th>
+                  <th>{L('Tür', 'Type', '类型')}</th>
+                  <th>{L('Nadirlik', 'Rarity', '稀有度')}</th>
+                  <th>{L('Değer', 'Value', '价值')}</th>
+                  <th>{L('Hasar', 'Damage', '伤害')}</th>
+                  <th>{L('Zırh', 'Armor', '护甲')}</th>
+                  <th>{L('Şifa', 'Heal', '治疗')}</th>
+                  <th>{L('Yığın', 'Stack', '堆叠')}</th>
+                  <th>{L('Model', 'Model', '模型')}</th>
+                  <th>{L('İkon', 'Icon', '图标')}</th>
+                  <th>{L('Açıklama', 'Description', '描述')}</th>
                   <th />
                 </tr>
               </thead>
@@ -351,7 +368,7 @@ export default function GameDataPage() {
                         <Cell value={i.description} w={220} onChange={(v) => u(i.id, { description: v })} />
                       </td>
                       <td>
-                        <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('items', i.id)}>
+                        <button className="icon-btn" title={L('Sil', 'Delete', '删除')} onClick={() => remove('items', i.id)}>
                           ✕
                         </button>
                       </td>
@@ -367,16 +384,16 @@ export default function GameDataPage() {
               <thead>
                 <tr>
                   <th>{L('Kimlik', 'ID')}</th>
-                  <th>{L('Ad', 'Name')}</th>
-                  <th>{L('Bölge', 'Region')}</th>
-                  <th>{L('Davranış', 'Behavior')}</th>
-                  <th>{L('Sv', 'Lv')}</th>
-                  <th>{L('Can', 'Health')}</th>
-                  <th>{L('Hasar', 'Damage')}</th>
-                  <th>{L('Hız', 'Speed')}</th>
+                  <th>{L('Ad', 'Name', '名称')}</th>
+                  <th>{L('Bölge', 'Region', '区域')}</th>
+                  <th>{L('Davranış', 'Behavior', '行为')}</th>
+                  <th>{L('Sv', 'Lv', '等级')}</th>
+                  <th>{L('Can', 'Health', '生命值')}</th>
+                  <th>{L('Hasar', 'Damage', '伤害')}</th>
+                  <th>{L('Hız', 'Speed', '速度')}</th>
                   <th>XP</th>
-                  <th>{L('Düşürür', 'Drops')}</th>
-                  <th>Model</th>
+                  <th>{L('Düşürür', 'Drops', '掉落')}</th>
+                  <th>{L('Model', 'Model', '模型')}</th>
                   <th />
                 </tr>
               </thead>
@@ -409,7 +426,7 @@ export default function GameDataPage() {
                         <Pick value={e.asset ?? ''} w={130} options={assetOpts(['creature', 'character'])} onChange={(v) => u(e.id, { asset: v || undefined })} />
                       </td>
                       <td>
-                        <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('enemies', e.id)}>
+                        <button className="icon-btn" title={L('Sil', 'Delete', '删除')} onClick={() => remove('enemies', e.id)}>
                           ✕
                         </button>
                       </td>
@@ -430,13 +447,13 @@ export default function GameDataPage() {
                     <Cell value={q.title} w={200} onChange={(v) => u(q.id, { title: v })} />
                     <Cell value={q.id} w={140} onChange={(v) => rename('quests', q.id, v)} />
                     <Pick value={q.region} options={regionOpts} onChange={(v) => u(q.id, { region: v })} />
-                    <span className="small muted">{L('Veren', 'Giver')}</span>
+                    <span className="small muted">{L('Veren', 'Giver', '发布人')}</span>
                     <Cell value={q.giver} w={140} onChange={(v) => u(q.id, { giver: v })} />
-                    <span className="small muted">{L('Ön koşul', 'Requires')}</span>
+                    <span className="small muted">{L('Ön koşul', 'Requires', '前置任务')}</span>
                     <Pick value={q.requires} options={questOpts.filter((o) => o.value !== q.id)} onChange={(v) => u(q.id, { requires: v })} />
-                    <span className="small muted">{L('Konuşma', 'Dialogue')}</span>
+                    <span className="small muted">{L('Konuşma', 'Dialogue', '对话')}</span>
                     <Pick value={q.dialogue} w={160} options={lineOpts} onChange={(v) => u(q.id, { dialogue: v })} />
-                    <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('quests', q.id)}>
+                    <button className="icon-btn" title={L('Sil', 'Delete', '删除')} onClick={() => remove('quests', q.id)}>
                       ✕
                     </button>
                   </div>
@@ -455,8 +472,8 @@ export default function GameDataPage() {
                       <Cell value={o.text} w={260} onChange={(v) => setObj(i, { text: v })} />
                       <button
                         className="icon-btn"
-                        title={L('Hedefi sil', 'Delete the objective')}
-                        aria-label={L('Hedefi sil', 'Delete the objective')}
+                        title={L('Hedefi sil', 'Delete the objective', '删除目标')}
+                        aria-label={L('Hedefi sil', 'Delete the objective', '删除目标')}
                         onClick={() => u(q.id, { objectives: q.objectives.filter((_, j) => j !== i) })}
                       >
                         ✕
@@ -465,13 +482,13 @@ export default function GameDataPage() {
                   ))}
                   <div className="row gd-sub" style={{ gap: 8 }}>
                     <button className="btn ghost small" onClick={() => u(q.id, { objectives: [...q.objectives, { type: 'kill', target: '', count: 1, text: '' }] })}>
-                      + Hedef
+                      {L('+ Hedef', '+ Goal', '+ 目标')}
                     </button>
-                    <span className="small muted">{L('Ödül XP', 'Reward XP')}</span>
+                    <span className="small muted">{L('Ödül XP', 'Reward XP', '奖励 XP')}</span>
                     <Cell type="number" w={60} value={q.rewardXp} onChange={(v) => u(q.id, { rewardXp: num(v) })} />
-                    <span className="small muted">{L('Altın', 'Gold')}</span>
+                    <span className="small muted">{L('Altın', 'Gold', '金币')}</span>
                     <Cell type="number" w={60} value={q.rewardGold} onChange={(v) => u(q.id, { rewardGold: num(v) })} />
-                    <span className="small muted">{L('Eşyalar', 'Items')}</span>
+                    <span className="small muted">{L('Eşyalar', 'Items', '物品')}</span>
                     <Cell value={q.rewardItems.join(', ')} w={180} onChange={(v) => u(q.id, { rewardItems: list(v) })} />
                   </div>
                 </div>
@@ -486,19 +503,19 @@ export default function GameDataPage() {
                   <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                     <Cell value={l.id} w={170} onChange={(v) => rename('dialogue', l.id, v)} />
                     <Cell value={l.speaker} w={140} onChange={(v) => u(l.id, { speaker: v })} />
-                    <span className="small muted">{L('Görev', 'Quest')}</span>
+                    <span className="small muted">{L('Görev', 'Quest', '任务')}</span>
                     <Pick value={l.quest} options={questOpts} onChange={(v) => u(l.id, { quest: v })} />
-                    <span className="small muted">{L('Olay', 'Event')}</span>
+                    <span className="small muted">{L('Olay', 'Event', '事件')}</span>
                     <Pick value={l.event} options={[{ value: '', label: '—' }, ...DIALOGUE_EVENTS.map((x) => ({ value: x, label: x }))]} onChange={(v) => u(l.id, { event: v })} />
-                    <span className="small muted">{L('Ses', 'Sound')}</span>
+                    <span className="small muted">{L('Ses', 'Sound', '声音')}</span>
                     <Pick value={l.voice ?? ''} w={140} options={assetOpts(['sfx'])} onChange={(v) => u(l.id, { voice: v || undefined })} />
                     {!l.choices.length && (
                       <>
-                        <span className="small muted">{L('Sonra', 'Next')}</span>
+                        <span className="small muted">{L('Sonra', 'Next', '下一句')}</span>
                         <Pick value={l.next} w={160} options={lineOpts.filter((o) => o.value !== l.id)} onChange={(v) => u(l.id, { next: v })} />
                       </>
                     )}
-                    <button className="icon-btn" title={L('Sil', 'Delete')} onClick={() => remove('dialogue', l.id)}>
+                    <button className="icon-btn" title={L('Sil', 'Delete', '删除')} onClick={() => remove('dialogue', l.id)}>
                       ✕
                     </button>
                   </div>
@@ -515,8 +532,8 @@ export default function GameDataPage() {
                       />
                       <button
                         className="icon-btn"
-                        title={L('Seçeneği sil', 'Delete the choice')}
-                        aria-label={L('Seçeneği sil', 'Delete the choice')}
+                        title={L('Seçeneği sil', 'Delete the choice', '删除该选项')}
+                        aria-label={L('Seçeneği sil', 'Delete the choice', '删除该选项')}
                         onClick={() => u(l.id, { choices: l.choices.filter((_, j) => j !== i) })}
                       >
                         ✕
@@ -524,7 +541,7 @@ export default function GameDataPage() {
                     </div>
                   ))}
                   <button className="btn ghost small gd-sub" onClick={() => u(l.id, { choices: [...l.choices, { text: '', next: '' }], next: '' })}>
-                    {L('+ Seçenek', '+ Choice')}
+                    {L('+ Seçenek', '+ Choice', '+ 选项')}
                   </button>
                 </div>
               )
@@ -532,36 +549,50 @@ export default function GameDataPage() {
 
           {!data[tab].length && (
             <p className="muted">
-              {L('Henüz satır yok. “Asset’lerden doldur” ya da “✨ Yaz” ile başlayın veya elle ekleyin.', 'No rows yet. Start with “Fill from assets” or “✨ Write”, or add rows by hand.')}
+              {L(
+                'Henüz satır yok. “Asset’lerden doldur” ya da “✨ Yaz” ile başlayın veya elle ekleyin.',
+                'No rows yet. Start with “Fill from assets” or “✨ Write”, or add rows by hand.',
+                '还没有任何行。使用“从资产中填充”或“✨ 编写”，也可以手动添加。'
+              )}
             </p>
           )}
           <button className="btn ghost small" style={{ marginTop: 8 }} onClick={newRow}>
-            {L('+ Satır', '+ Row')}
+            {L('+ Satır', '+ Row', '+ 行')}
           </button>
         </section>
       )}
 
       <section className="card">
         <CardHead
-          title={L('Oynanış şablonları (Unreal)', 'Gameplay templates (Unreal)')}
-          sub={L('Hazır Blueprint’ler: toplanabilir eşya, kapı, kırılabilir obje, hasar alanı, düşman.', 'Ready-made Blueprints: pickup, door, breakable, damage zone, enemy.')}
+          title={L('Oynanış şablonları (Unreal)', 'Gameplay templates (Unreal)', '玩法模板（Unreal）')}
+          sub={L(
+            'Hazır Blueprint’ler: toplanabilir eşya, kapı, kırılabilir obje, hasar alanı, düşman.',
+            'Ready-made Blueprints: pickup, door, breakable, damage zone, enemy.',
+            '现成的蓝图：可拾取物、门、可破坏物、伤害区域、敌人。'
+          )}
           info={L(
             `Hazır Blueprint’ler ${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay altına kurulur ve derlenir. Var olanlara dokunulmaz; sizin değişiklikleriniz korunur. Veri sınıfları önce kurulduysa (Unreal’a aktar) ItemData / EnemyData alanları onlara bağlanır.`,
-            `Ready-made Blueprints are built and compiled under ${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay. Existing ones are left alone, so your changes are kept. If the data classes were built first (Export to Unreal), the ItemData / EnemyData fields link to them.`
+            `Ready-made Blueprints are built and compiled under ${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay. Existing ones are left alone, so your changes are kept. If the data classes were built first (Export to Unreal), the ItemData / EnemyData fields link to them.`,
+            `现成的蓝图会创建并编译到 ${project.bible.technical.ueContentRoot.replace(/\/$/, '')}/Gameplay 下。已有蓝图不受影响，你的修改会保留。如果先创建了数据类（导出到 Unreal），ItemData / EnemyData 字段会链接到它们。`
           )}
         >
           <AsyncButton
             className="ghost"
-            title={L('Şablonları silip baştan kurar (Blueprint’lerde yaptığınız değişiklikler kaybolur)', 'Deletes the templates and builds them again (changes you made in the Blueprints are lost)')}
+            title={L(
+              'Şablonları silip baştan kurar (Blueprint’lerde yaptığınız değişiklikler kaybolur)',
+              'Deletes the templates and builds them again (changes you made in the Blueprints are lost)',
+              '删除模板并重新构建（你在蓝图中所做的修改会丢失）'
+            )}
             onClick={async () => {
               if (
                 !(await confirmDialog({
-                  title: L('Oynanış şablonları yeniden kurulsun mu?', 'Rebuild the gameplay templates?'),
+                  title: L('Oynanış şablonları yeniden kurulsun mu?', 'Rebuild the gameplay templates?', '重新构建玩法模板？'),
                   message: L(
                     'Oynanış Blueprint’leri silinip yeniden kurulacak; içlerinde yaptığınız değişiklikler kaybolur.',
-                    'The gameplay Blueprints will be deleted and rebuilt; changes you made inside them will be lost.'
+                    'The gameplay Blueprints will be deleted and rebuilt; changes you made inside them will be lost.',
+                    '会删除并重新构建玩法蓝图，你在其中所做的修改会丢失。'
                   ),
-                  ok: L('Yeniden kur', 'Rebuild'),
+                  ok: L('Yeniden kur', 'Rebuild', '重新构建'),
                   danger: true
                 }))
               )
@@ -569,13 +600,13 @@ export default function GameDataPage() {
               const r = await window.forge.gameplay.build(project, { rebuild: true })
               toast(
                 r.errors.length
-                  ? L(`Kısmen kuruldu: ${r.errors[0]}`, `Partly built: ${r.errors[0]}`)
-                  : L(`${r.blueprints.length} Blueprint yeniden kuruldu`, `${r.blueprints.length} Blueprints rebuilt`),
+                  ? L(`Kısmen kuruldu: ${r.errors[0]}`, `Partly built: ${r.errors[0]}`, `部分构建完成：${r.errors[0]}`)
+                  : L(`${r.blueprints.length} Blueprint yeniden kuruldu`, `${r.blueprints.length} Blueprints rebuilt`, `已重新构建 ${r.blueprints.length} 个蓝图`),
                 r.errors.length ? 'error' : 'ok'
               )
             }}
           >
-            {L('Yeniden kur', 'Rebuild')}
+            {L('Yeniden kur', 'Rebuild', '重新构建')}
           </AsyncButton>
           <AsyncButton
             className="primary"
@@ -584,15 +615,15 @@ export default function GameDataPage() {
               const made = r.blueprints.filter((b) => b.status === 'created').length
               toast(
                 r.errors.length
-                  ? L(`Kısmen kuruldu: ${r.errors[0]}`, `Partly built: ${r.errors[0]}`)
+                  ? L(`Kısmen kuruldu: ${r.errors[0]}`, `Partly built: ${r.errors[0]}`, `部分构建完成：${r.errors[0]}`)
                   : made
-                    ? L(`${made} Blueprint kuruldu ve derlendi`, `${made} Blueprints built and compiled`)
-                    : L('Şablonların hepsi zaten projede', 'All templates are already in the project'),
+                    ? L(`${made} Blueprint kuruldu ve derlendi`, `${made} Blueprints built and compiled`, `已构建并编译 ${made} 个蓝图`)
+                    : L('Şablonların hepsi zaten projede', 'All templates are already in the project', '所有模板都已在项目中'),
                 r.errors.length ? 'error' : 'ok'
               )
             }}
           >
-            {L('Unreal’da kur', 'Build in Unreal')}
+            {L('Unreal’da kur', 'Build in Unreal', '在 Unreal 中构建')}
           </AsyncButton>
         </CardHead>
         <div className="bp-grid">
@@ -605,7 +636,7 @@ export default function GameDataPage() {
                   {b.description}
                   <br />
                   <span className="muted">
-                    {L('Ayarlar', 'Settings')}: {b.vars.join(', ')}
+                    {L('Ayarlar', 'Settings', '设置')}: {b.vars.join(', ')}
                   </span>
                 </>
               }
@@ -622,11 +653,16 @@ export default function GameDataPage() {
 
       <section className="card">
         <CardHead
-          title={L('Deneme haritası (Unreal)', 'Test level (Unreal)')}
-          sub={L('Oynanabilir bir dikey dilim kurar; sonra Unreal’da Play’e basın.', 'Builds a playable vertical slice; then press Play in Unreal.')}
+          title={L('Deneme haritası (Unreal)', 'Test level (Unreal)', '测试关卡（Unreal）')}
+          sub={L(
+            'Oynanabilir bir dikey dilim kurar; sonra Unreal’da Play’e basın.',
+            'Builds a playable vertical slice; then press Play in Unreal.',
+            '构建一个可玩的垂直切片，然后在 Unreal 中点击 Play。'
+          )}
           info={L(
             `Oynanabilir bir dikey dilim: ${sliceMapPath(project)} haritasına zemin, duvarlar, kapılı geçit, ışık ve gökyüzü, oyuncu başlangıcı, gezinme ağı ve yukarıdaki şablonlar yerleşir; GameMode olarak BP_AF_GameMode (HUD ve menüler) seçilir. Projeye import edilmiş mesh’ler sergilenir, sandık / fıçı adlısı kırılabilir obje olur. Yeniden kurunca yalnız AF_Slice etiketli aktörler yenilenir. Açık seviyede kaydedilmemiş değişiklik varsa hiçbir şey yapılmaz. Kurduktan sonra Unreal’da Play’e basın.`,
-            `A playable vertical slice: ${sliceMapPath(project)} gets a floor, walls, a gate with a door, light and sky, a player start, a navigation mesh and the templates above; BP_AF_GameMode (HUD and menus) becomes its GameMode. Meshes imported into the project are put on show, and one named crate / barrel becomes the breakable object. Building again only renews the actors tagged AF_Slice. Nothing happens if the open level has unsaved changes. After building, press Play in Unreal.`
+            `A playable vertical slice: ${sliceMapPath(project)} gets a floor, walls, a gate with a door, light and sky, a player start, a navigation mesh and the templates above; BP_AF_GameMode (HUD and menus) becomes its GameMode. Meshes imported into the project are put on show, and one named crate / barrel becomes the breakable object. Building again only renews the actors tagged AF_Slice. Nothing happens if the open level has unsaved changes. After building, press Play in Unreal.`,
+            `可玩的垂直切片：${sliceMapPath(project)} 会放置地板、墙壁、带门的通道、光照与天空、玩家出生点、导航网格和上面的模板；BP_AF_GameMode（HUD 和菜单）会成为它的 GameMode。项目中已导入的网格体会摆放出来，名称含 crate 或 barrel 的对象会变成可破坏物。重新构建时只会更新带 AF_Slice 标签的 Actor。如果当前打开的关卡有未保存的更改，则不会执行任何操作。构建完成后，在 Unreal 中点击 Play。`
           )}
         />
         <div className="row between" style={{ gap: 12 }}>
@@ -635,11 +671,16 @@ export default function GameDataPage() {
               className="small"
               title={L(
                 'Project Settings → Maps & Modes → Game Default Map / Editor Startup Map (Config/DefaultEngine.ini)',
-                'Project Settings → Maps & Modes → Game Default Map / Editor Startup Map (Config/DefaultEngine.ini)'
+                'Project Settings → Maps & Modes → Game Default Map / Editor Startup Map (Config/DefaultEngine.ini)',
+                'Project Settings → Maps & Modes → Game Default Map / Editor Startup Map（Config/DefaultEngine.ini）'
               )}
             >
               <input type="checkbox" checked={sliceStart} onChange={(e) => setSliceStart(e.target.checked)} />{' '}
-              {L('Oyunun ve editörün açılış haritası yap (paketli oyun bununla açılır)', 'Make it the game and editor start map (the packaged game opens with it)')}
+              {L(
+                'Oyunun ve editörün açılış haritası yap (paketli oyun bununla açılır)',
+                'Make it the game and editor start map (the packaged game opens with it)',
+                '设为游戏和编辑器的启动地图（打包后的游戏会以此地图启动）'
+              )}
             </label>
           </div>
           <AsyncButton
@@ -650,25 +691,29 @@ export default function GameDataPage() {
               const placed = Object.values(r.actors).reduce((a, b) => a + b, 0)
               toast(
                 r.errors.length
-                  ? L(`Deneme haritası kurulamadı: ${r.errors[0]}`, `Could not build the test level: ${r.errors[0]}`)
-                  : L(`${r.map} hazır: ${placed} oynanış aktörü, ${r.props.length} mesh`, `${r.map} is ready: ${placed} gameplay actors, ${r.props.length} meshes`),
+                  ? L(`Deneme haritası kurulamadı: ${r.errors[0]}`, `Could not build the test level: ${r.errors[0]}`, `无法构建测试关卡：${r.errors[0]}`)
+                  : L(
+                      `${r.map} hazır: ${placed} oynanış aktörü, ${r.props.length} mesh`,
+                      `${r.map} is ready: ${placed} gameplay actors, ${r.props.length} meshes`,
+                      `${r.map} 已就绪：${placed} 个玩法 Actor，${r.props.length} 个网格体`
+                    ),
                 r.errors.length ? 'error' : 'ok'
               )
             }}
           >
-            {L('Haritayı kur', 'Build the level')}
+            {L('Haritayı kur', 'Build the level', '构建关卡')}
           </AsyncButton>
         </div>
         {slice && (
           <ul className="small" style={{ margin: '8px 0 0' }}>
             {slice.status && (
               <li>
-                {slice.status === 'created' ? L('Oluşturuldu', 'Created') : L('Güncellendi', 'Updated')}: {slice.map} ·{' '}
+                {slice.status === 'created' ? L('Oluşturuldu', 'Created', '已创建') : L('Güncellendi', 'Updated', '已更新')}: {slice.map} ·{' '}
                 {Object.entries(slice.actors)
                   .map(([k, v]) => `${k} ×${v}`)
-                  .join(', ') || L('oynanış şablonu yok', 'no gameplay templates')}
+                  .join(', ') || L('oynanış şablonu yok', 'no gameplay templates', '没有玩法模板')}
                 {' · '}
-                {slice.nav ? L('NavMesh hazır', 'NavMesh ready') : L('NavMesh yok', 'no NavMesh')}
+                {slice.nav ? L('NavMesh hazır', 'NavMesh ready', 'NavMesh 就绪') : L('NavMesh yok', 'no NavMesh', '无 NavMesh')}
                 {slice.game_mode && ` · GameMode: ${slice.game_mode.split('.').pop()}`}
               </li>
             )}

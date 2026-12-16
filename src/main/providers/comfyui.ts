@@ -107,20 +107,21 @@ export function prepareWorkflow(source: string, v: ComfyValues): { workflow: Com
   try {
     parsed = JSON.parse(text)
   } catch (e) {
-    throw new Error(L(`Workflow JSON okunamadı: ${(e as Error).message}`, `Could not read the workflow JSON: ${(e as Error).message}`), { cause: e })
+    throw new Error(L(`Workflow JSON okunamadı: ${(e as Error).message}`, `Could not read the workflow JSON: ${(e as Error).message}`, `无法读取工作流 JSON：${(e as Error).message}`), { cause: e })
   }
   const obj = parsed as Record<string, unknown>
   if (obj && Array.isArray(obj.nodes) && Array.isArray(obj.links)) {
     throw new Error(
       L(
         'Bu dosya ComfyUI’ın arayüz biçiminde; önce API biçimine çevrilmeli (AssetForge bunu açık bir sunucuyla kendisi yapar).',
-        'This file is in ComfyUI’s UI format; it must be converted to the API format first (AssetForge does this itself with a running server).'
+        'This file is in ComfyUI’s UI format; it must be converted to the API format first (AssetForge does this itself with a running server).',
+        '此文件是 ComfyUI 的界面格式，需先转换为 API 格式（造物工坊会在服务器运行时自动完成转换）。'
       )
     )
   }
   const wf = obj as ComfyWorkflow
   const ids = Object.keys(wf).filter((id) => wf[id] && typeof wf[id] === 'object' && typeof wf[id].class_type === 'string')
-  if (!ids.length) throw new Error(L('Workflow’da düğüm yok (API formatında mı?)', 'The workflow has no nodes (is it in API format?)'))
+  if (!ids.length) throw new Error(L('Workflow’da düğüm yok (API formatında mı?)', 'The workflow has no nodes (is it in API format?)', '工作流中没有任何节点（是不是 API 格式？）'))
 
   const put = (id: string, role: Role, how: string) => {
     const value = v[role]
@@ -353,22 +354,31 @@ async function request(url: string, init: RequestInit & { signal?: AbortSignal }
     return await fetch(url, init)
   } catch (e) {
     if (init.signal?.aborted) throw e
-    throw new Error(L(`ComfyUI'a ulaşılamadı (${new URL(url).origin}) — ${what}. ComfyUI açık mı?`, `Could not reach ComfyUI (${new URL(url).origin}) — ${what}. Is ComfyUI running?`), { cause: e })
+    throw new Error(
+      L(
+        `ComfyUI'a ulaşılamadı (${new URL(url).origin}) — ${what}. ComfyUI açık mı?`,
+        `Could not reach ComfyUI (${new URL(url).origin}) — ${what}. Is ComfyUI running?`,
+        `无法连接到 ComfyUI（${new URL(url).origin}）——${what}。ComfyUI 在运行吗？`
+      ),
+      { cause: e }
+    )
   }
 }
 
 /** Sunucu sürümü ve GPU: Ayarlar'daki "Bağlantıyı test et" için */
 export async function comfyInfo(url: string, token?: string, timeoutMs = 8000): Promise<string> {
   const r = await request(`${base(url)}/system_stats`, { headers: authHeaders(token), signal: AbortSignal.timeout(timeoutMs) }, 'sistem bilgisi')
-  if (r.status === 401 || r.status === 403) throw new Error(L(`ComfyUI erişimi reddetti (${r.status}) — token doğru mu?`, `ComfyUI refused access (${r.status}) — is the token right?`))
-  if (!r.ok) throw new Error(L(`ComfyUI yanıtı ${r.status}`, `ComfyUI replied ${r.status}`))
+  if (r.status === 401 || r.status === 403)
+    throw new Error(L(`ComfyUI erişimi reddetti (${r.status}) — token doğru mu?`, `ComfyUI refused access (${r.status}) — is the token right?`, `ComfyUI 拒绝了访问（${r.status}）——令牌是否正确？`))
+  if (!r.ok) throw new Error(L(`ComfyUI yanıtı ${r.status}`, `ComfyUI replied ${r.status}`, `ComfyUI 返回 ${r.status}`))
   let j: { system?: { comfyui_version?: string }; devices?: { name?: string; vram_total?: number }[] }
   try {
     j = (await r.json()) as typeof j
   } catch (e) {
-    throw new Error(L('Bu adresteki sunucu ComfyUI değil', 'The server at this address is not ComfyUI'), { cause: e })
+    throw new Error(L('Bu adresteki sunucu ComfyUI değil', 'The server at this address is not ComfyUI', '此地址的服务器不是 ComfyUI'), { cause: e })
   }
-  if (!j || typeof j !== 'object' || !('system' in j || 'devices' in j)) throw new Error(L('Bu adresteki sunucu ComfyUI değil', 'The server at this address is not ComfyUI'))
+  if (!j || typeof j !== 'object' || !('system' in j || 'devices' in j))
+    throw new Error(L('Bu adresteki sunucu ComfyUI değil', 'The server at this address is not ComfyUI', '此地址的服务器不是 ComfyUI'))
   const d = j.devices?.[0]
   const gpu = d?.name ? ` · ${d.name.replace(/^cuda:\d+\s*/, '').replace(/\s*:\s*cudaMallocAsync$/, '')}${d.vram_total ? ` ${Math.round(d.vram_total / 2 ** 30)} GB` : ''}` : ''
   return `ComfyUI ${j.system?.comfyui_version ?? '?'}${gpu}`
@@ -377,7 +387,7 @@ export async function comfyInfo(url: string, token?: string, timeoutMs = 8000): 
 /** Kuyruktaki iş sayısı (çalışan + bekleyen) */
 export async function comfyQueue(url: string, token?: string): Promise<number> {
   const r = await request(`${base(url)}/queue`, { headers: authHeaders(token), signal: AbortSignal.timeout(5000) }, 'kuyruk')
-  if (!r.ok) throw new Error(L(`ComfyUI yanıtı ${r.status}`, `ComfyUI replied ${r.status}`))
+  if (!r.ok) throw new Error(L(`ComfyUI yanıtı ${r.status}`, `ComfyUI replied ${r.status}`, `ComfyUI 返回 ${r.status}`))
   const q = (await r.json()) as { queue_running?: unknown[]; queue_pending?: unknown[] }
   return (q.queue_running?.length ?? 0) + (q.queue_pending?.length ?? 0)
 }
@@ -410,8 +420,8 @@ export async function ensureApiFormat(text: string, url: string, token?: string,
 
 /** Sunucudaki düğüm türleri ve seçenekleri (model listeleri dahil); büyük yanıt, çağıran önbelleğe alır */
 export async function comfyObjectInfo(url: string, token?: string): Promise<ObjectInfo> {
-  const r = await request(`${base(url)}/object_info`, { headers: authHeaders(token), signal: AbortSignal.timeout(20000) }, L('düğüm listesi', 'node list'))
-  if (!r.ok) throw new Error(L(`ComfyUI yanıtı ${r.status}`, `ComfyUI replied ${r.status}`))
+  const r = await request(`${base(url)}/object_info`, { headers: authHeaders(token), signal: AbortSignal.timeout(20000) }, L('düğüm listesi', 'node list', '节点列表'))
+  if (!r.ok) throw new Error(L(`ComfyUI yanıtı ${r.status}`, `ComfyUI replied ${r.status}`, `ComfyUI 返回 ${r.status}`))
   return (await r.json()) as ObjectInfo
 }
 
@@ -421,8 +431,15 @@ async function upload(url: string, file: string, subfolder: string, signal?: Abo
   form.append('type', 'input')
   form.append('subfolder', subfolder)
   form.append('overwrite', 'true')
-  const r = await request(`${base(url)}/upload/image`, { method: 'POST', body: form, headers: authHeaders(token), signal }, L('dosya yükleme', 'file upload'))
-  if (!r.ok) throw new Error(L(`ComfyUI dosyayı kabul etmedi (${r.status}): ${(await r.text()).slice(0, 200)}`, `ComfyUI did not accept the file (${r.status}): ${(await r.text()).slice(0, 200)}`))
+  const r = await request(`${base(url)}/upload/image`, { method: 'POST', body: form, headers: authHeaders(token), signal }, L('dosya yükleme', 'file upload', '文件上传'))
+  if (!r.ok)
+    throw new Error(
+      L(
+        `ComfyUI dosyayı kabul etmedi (${r.status}): ${(await r.text()).slice(0, 200)}`,
+        `ComfyUI did not accept the file (${r.status}): ${(await r.text()).slice(0, 200)}`,
+        `ComfyUI 未接受文件（${r.status}）：${(await r.text()).slice(0, 200)}`
+      )
+    )
   const j = (await r.json()) as { name: string; subfolder?: string }
   return j.subfolder ? `${j.subfolder}/${j.name}` : j.name
 }
@@ -476,7 +493,7 @@ export interface ComfyResult {
 
 export async function comfyRun(o: ComfyRunOptions): Promise<ComfyResult> {
   const root = base(o.url)
-  if (!fs.existsSync(o.workflowPath)) throw new Error(L(`ComfyUI workflow bulunamadı: ${o.workflowPath}`, `ComfyUI workflow not found: ${o.workflowPath}`))
+  if (!fs.existsSync(o.workflowPath)) throw new Error(L(`ComfyUI workflow bulunamadı: ${o.workflowPath}`, `ComfyUI workflow not found: ${o.workflowPath}`, `未找到 ComfyUI 工作流：${o.workflowPath}`))
   const values: ComfyValues = { ...o.values }
   for (const [role, sub] of [
     ['image', ''],
@@ -486,15 +503,16 @@ export async function comfyRun(o: ComfyRunOptions): Promise<ComfyResult> {
     const file = o.uploads?.[role]
     if (!file) continue
     values[role] = await upload(root, file, sub, o.signal, o.token)
-    o.log(L(`ComfyUI'a yüklendi: ${values[role]}`, `Uploaded to ComfyUI: ${values[role]}`))
+    o.log(L(`ComfyUI'a yüklendi: ${values[role]}`, `Uploaded to ComfyUI: ${values[role]}`, `已上传到 ComfyUI：${values[role]}`))
   }
 
   const source = await ensureApiFormat(fs.readFileSync(o.workflowPath, 'utf8'), o.url, o.token, o.log)
   const { workflow, applied, unused } = prepareWorkflow(source, values)
   for (const a of applied) o.log(`  ${a}`)
   for (const r of unused) {
-    const hint = r === 'prompt' ? 'metin düğümünün başlığını AF:prompt yapın' : L(`yükleyici düğümün başlığını AF:${r} yapın`, `set the loader node’s title to AF:${r}`)
-    ;(o.warn ?? o.log)(L(`Workflow'da ${r} için yer bulunamadı; ${hint}`, `No place for ${r} in the workflow; ${hint}`))
+    const hint =
+      r === 'prompt' ? 'metin düğümünün başlığını AF:prompt yapın' : L(`yükleyici düğümün başlığını AF:${r} yapın`, `set the loader node’s title to AF:${r}`, `把加载器节点的标题设为 AF:${r}`)
+    ;(o.warn ?? o.log)(L(`Workflow'da ${r} için yer bulunamadı; ${hint}`, `No place for ${r} in the workflow; ${hint}`, `工作流中找不到 ${r} 的位置；${hint}`))
   }
 
   const clientId = randomUUID()
@@ -538,11 +556,11 @@ export async function comfyRun(o: ComfyRunOptions): Promise<ComfyResult> {
         headers: { 'Content-Type': 'application/json', ...authHeaders(o.token) },
         body: JSON.stringify({ prompt: workflow, client_id: clientId, ...(o.apiKey ? { extra_data: { api_key_comfy_org: o.apiKey } } : {}) })
       },
-      L('workflow gönderme', 'sending the workflow')
+      L('workflow gönderme', 'sending the workflow', '发送工作流')
     )
     if (!res.ok) throw new Error(`ComfyUI workflow'u reddetti: ${describeRejection(await res.text())}`)
     promptId = ((await res.json()) as { prompt_id: string }).prompt_id
-    o.log(L(`ComfyUI işi: ${promptId}`, `ComfyUI job: ${promptId}`))
+    o.log(L(`ComfyUI işi: ${promptId}`, `ComfyUI job: ${promptId}`, `ComfyUI 任务：${promptId}`))
 
     const deadline = Date.now() + (o.timeoutMin && o.timeoutMin > 0 ? o.timeoutMin : 30) * 60_000
     let entry: HistoryEntry | undefined
@@ -563,7 +581,7 @@ export async function comfyRun(o: ComfyRunOptions): Promise<ComfyResult> {
       if (entry && (entry.status?.completed || entry.status?.status_str === 'success' || (!entry.status && Object.keys(entry.outputs ?? {}).length))) break
       if (Date.now() > deadline) {
         await cancel(root, promptId, o.token)
-        throw new Error(L(`ComfyUI zaman aşımı (${o.timeoutMin || 30} dk)`, `ComfyUI timed out (${o.timeoutMin || 30} min)`))
+        throw new Error(L(`ComfyUI zaman aşımı (${o.timeoutMin || 30} dk)`, `ComfyUI timed out (${o.timeoutMin || 30} min)`, `ComfyUI 超时（${o.timeoutMin || 30} 分钟）`))
       }
     }
 
@@ -578,8 +596,11 @@ export async function comfyRun(o: ComfyRunOptions): Promise<ComfyResult> {
         continue
       }
       const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder, type: f.type })
-      const r = await request(`${root}/view?${q}`, { headers: authHeaders(o.token), signal: o.signal }, L('çıktı indirme', 'downloading the output'))
-      if (!r.ok) throw new Error(L(`ComfyUI çıktısı indirilemedi: ${f.filename} (${r.status})`, `Could not download the ComfyUI output: ${f.filename} (${r.status})`))
+      const r = await request(`${root}/view?${q}`, { headers: authHeaders(o.token), signal: o.signal }, L('çıktı indirme', 'downloading the output', '下载输出'))
+      if (!r.ok)
+        throw new Error(
+          L(`ComfyUI çıktısı indirilemedi: ${f.filename} (${r.status})`, `Could not download the ComfyUI output: ${f.filename} (${r.status})`, `无法下载 ComfyUI 输出：${f.filename}（${r.status}）`)
+        )
       const n = files[f.kind].length + 1
       const ext = path.extname(f.filename).toLowerCase() || '.png'
       const dest = path.join(o.outDir, `${o.baseName}${counts[f.kind] > 1 ? `_${n}` : ''}${ext}`)

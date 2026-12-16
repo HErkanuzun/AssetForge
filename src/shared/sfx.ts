@@ -13,20 +13,20 @@ export const SFX_RATE = 44100
 
 export const KIND_LABEL = (k: SfxKind | 'random'): string =>
   ({
-    coin: L('Para / toplama', 'Coin / pickup'),
-    laser: L('Lazer / atış', 'Laser / shot'),
-    explosion: L('Patlama', 'Explosion'),
-    powerup: L('Güçlenme', 'Power-up'),
-    hit: L('Vuruş / hasar', 'Hit / hurt'),
-    jump: L('Zıplama', 'Jump'),
-    blip: L('Seçim / blip', 'Blip / select'),
-    magic: L('Büyü', 'Magic'),
-    click: L('Arayüz tıkı', 'UI click'),
-    random: L('Rastgele', 'Random')
+    coin: L('Para / toplama', 'Coin / pickup', '金币/拾取'),
+    laser: L('Lazer / atış', 'Laser / shot', '激光/射击'),
+    explosion: L('Patlama', 'Explosion', '爆炸'),
+    powerup: L('Güçlenme', 'Power-up', '强化'),
+    hit: L('Vuruş / hasar', 'Hit / hurt', '命中/受伤'),
+    jump: L('Zıplama', 'Jump', '跳跃'),
+    blip: L('Seçim / blip', 'Blip / select', '提示音/选择'),
+    magic: L('Büyü', 'Magic', '魔法'),
+    click: L('Arayüz tıkı', 'UI click', '界面点击'),
+    random: L('Rastgele', 'Random', '随机')
   })[k]
 
 export const WAVE_LABEL = (w: SfxWave): string =>
-  ({ square: L('Kare', 'Square'), saw: L('Testere', 'Saw'), triangle: L('Üçgen', 'Triangle'), sine: L('Sinüs', 'Sine'), noise: L('Gürültü', 'Noise') })[w]
+  ({ square: L('Kare', 'Square', '方波'), saw: L('Testere', 'Saw', '锯齿波'), triangle: L('Üçgen', 'Triangle', '三角波'), sine: L('Sinüs', 'Sine', '正弦波'), noise: L('Gürültü', 'Noise', '噪声') })[w]
 
 export type SfxGroup = 'env' | 'pitch' | 'tone' | 'filter' | 'fx'
 export interface ParamSpec {
@@ -44,33 +44,242 @@ export interface ParamSpec {
 }
 
 export const PARAMS: ParamSpec[] = [
-  { key: 'attack', group: 'env', label: L('Atak', 'Attack'), min: 0, max: 1, def: 0, step: 0.001, unit: 's', hint: 'seconds to reach full volume' },
-  { key: 'sustain', group: 'env', label: L('Süre', 'Sustain'), min: 0, max: 2, def: 0.1, step: 0.001, unit: 's', hint: 'seconds held at full volume' },
-  { key: 'punch', group: 'env', label: L('Vurgu', 'Punch'), min: 0, max: 1, def: 0, step: 0.01, unit: '', hint: 'extra loudness at the start of sustain, fading out' },
-  { key: 'decay', group: 'env', label: L('Sönüm', 'Decay'), min: 0.01, max: 3, def: 0.3, step: 0.001, unit: 's', hint: 'seconds to fade out' },
-  { key: 'freq', group: 'pitch', label: L('Perde', 'Pitch'), min: 30, max: 4000, def: 440, step: 1, unit: 'Hz', log: true, hint: 'start frequency in Hz' },
-  { key: 'slide', group: 'pitch', label: L('Kayma', 'Slide'), min: -8, max: 8, def: 0, step: 0.01, unit: 'oct/s', hint: 'pitch glide in octaves per second (negative falls)' },
-  { key: 'deltaSlide', group: 'pitch', label: L('İvme', 'Curve'), min: -20, max: 20, def: 0, step: 0.1, unit: 'oct/s²', hint: 'acceleration of the slide' },
-  { key: 'minFreq', group: 'pitch', label: L('Taban', 'Floor'), min: 20, max: 2000, def: 20, step: 1, unit: 'Hz', log: true, hint: 'a falling sound stops below this frequency' },
-  { key: 'vibDepth', group: 'pitch', label: L('Titreme', 'Vibrato'), min: 0, max: 3, def: 0, step: 0.01, unit: 'st', hint: 'vibrato depth in semitones' },
-  { key: 'vibSpeed', group: 'pitch', label: L('Titreme hızı', 'Vib. speed'), min: 0.5, max: 40, def: 6, step: 0.1, unit: 'Hz', hint: 'vibrato rate' },
-  { key: 'arpMult', group: 'pitch', label: L('Sıçrama', 'Jump'), min: 0.25, max: 4, def: 1, step: 0.01, unit: '×', hint: 'pitch multiplier applied at jump time (1 = none, 1.5 = a fifth up)' },
-  { key: 'arpTime', group: 'pitch', label: L('Sıçrama anı', 'Jump at'), min: 0, max: 1, def: 0, step: 0.001, unit: 's', hint: 'when the pitch jump happens (0 = never)' },
-  { key: 'repeat', group: 'pitch', label: L('Tekrar', 'Repeat'), min: 0, max: 1, def: 0, step: 0.001, unit: 's', hint: 'restart pitch effects every N seconds (0 = off)' },
-  { key: 'duty', group: 'tone', label: L('Darbe', 'Duty'), min: 0.05, max: 0.5, def: 0.5, step: 0.01, unit: '', hint: 'square wave width (0.5 hollow, 0.1 thin and nasal)' },
-  { key: 'dutySweep', group: 'tone', label: L('Darbe kayması', 'Duty sweep'), min: -1, max: 1, def: 0, step: 0.01, unit: '/s', hint: 'change of square width per second' },
-  { key: 'lpf', group: 'filter', label: L('Alçak geçiren', 'Low-pass'), min: 100, max: 20000, def: 20000, step: 1, unit: 'Hz', log: true, hint: 'low-pass cutoff; 20000 = off' },
-  { key: 'lpfSweep', group: 'filter', label: L('Filtre kayması', 'Filter sweep'), min: -8, max: 8, def: 0, step: 0.01, unit: 'oct/s', hint: 'low-pass cutoff glide' },
-  { key: 'resonance', group: 'filter', label: L('Rezonans', 'Resonance'), min: 0, max: 0.95, def: 0, step: 0.01, unit: '', hint: 'low-pass resonance' },
-  { key: 'hpf', group: 'filter', label: L('Yüksek geçiren', 'High-pass'), min: 10, max: 8000, def: 10, step: 1, unit: 'Hz', log: true, hint: 'high-pass cutoff; 10 = off' },
-  { key: 'flanger', group: 'fx', label: 'Flanger', min: 0, max: 20, def: 0, step: 0.01, unit: 'ms', hint: 'comb delay in ms (0 = off), metallic / swooshy' },
-  { key: 'flangerSweep', group: 'fx', label: L('Flanger kayması', 'Flanger sweep'), min: -20, max: 20, def: 0, step: 0.1, unit: 'ms/s', hint: 'change of the comb delay per second' },
-  { key: 'crushBits', group: 'fx', label: L('Bit', 'Bits'), min: 2, max: 16, def: 16, step: 1, unit: 'bit', hint: 'bit depth; 16 = clean, 4 = crunchy' },
-  { key: 'crushRate', group: 'fx', label: L('Örnek düşür', 'Downsample'), min: 1, max: 32, def: 1, step: 1, unit: '×', hint: 'hold every Nth sample; 1 = clean, 8 = lo-fi' },
-  { key: 'gain', group: 'fx', label: L('Seviye', 'Level'), min: -24, max: 12, def: 0, step: 0.1, unit: 'dB', hint: 'output level' }
+  {
+    key: 'attack',
+    group: 'env',
+    label: L('Atak', 'Attack', '起音'),
+    min: 0,
+    max: 1,
+    def: 0,
+    step: 0.001,
+    unit: 's',
+    hint: L('seconds to reach full volume', 'seconds to reach full volume', '达到最大音量所需秒数')
+  },
+  {
+    key: 'sustain',
+    group: 'env',
+    label: L('Süre', 'Sustain', '保持'),
+    min: 0,
+    max: 2,
+    def: 0.1,
+    step: 0.001,
+    unit: 's',
+    hint: L('seconds held at full volume', 'seconds held at full volume', '维持最大音量的秒数')
+  },
+  {
+    key: 'punch',
+    group: 'env',
+    label: L('Vurgu', 'Punch', '冲击'),
+    min: 0,
+    max: 1,
+    def: 0,
+    step: 0.01,
+    unit: '',
+    hint: L('extra loudness at the start of sustain, fading out', 'extra loudness at the start of sustain, fading out', '保持段起始处的额外响度，随后逐渐衰减')
+  },
+  { key: 'decay', group: 'env', label: L('Sönüm', 'Decay', '衰减'), min: 0.01, max: 3, def: 0.3, step: 0.001, unit: 's', hint: L('seconds to fade out', 'seconds to fade out', '淡出所需秒数') },
+  {
+    key: 'freq',
+    group: 'pitch',
+    label: L('Perde', 'Pitch', '音高'),
+    min: 30,
+    max: 4000,
+    def: 440,
+    step: 1,
+    unit: 'Hz',
+    log: true,
+    hint: L('start frequency in Hz', 'start frequency in Hz', '起始频率（Hz）')
+  },
+  {
+    key: 'slide',
+    group: 'pitch',
+    label: L('Kayma', 'Slide', '滑音'),
+    min: -8,
+    max: 8,
+    def: 0,
+    step: 0.01,
+    unit: 'oct/s',
+    hint: L('pitch glide in octaves per second (negative falls)', 'pitch glide in octaves per second (negative falls)', '音高滑动速度（八度/秒，负值表示下降）')
+  },
+  {
+    key: 'deltaSlide',
+    group: 'pitch',
+    label: L('İvme', 'Curve', '加速度'),
+    min: -20,
+    max: 20,
+    def: 0,
+    step: 0.1,
+    unit: 'oct/s²',
+    hint: L('acceleration of the slide', 'acceleration of the slide', '滑音加速度')
+  },
+  {
+    key: 'minFreq',
+    group: 'pitch',
+    label: L('Taban', 'Floor', '下限'),
+    min: 20,
+    max: 2000,
+    def: 20,
+    step: 1,
+    unit: 'Hz',
+    log: true,
+    hint: L('a falling sound stops below this frequency', 'a falling sound stops below this frequency', '音高下降到此频率以下时停止')
+  },
+  {
+    key: 'vibDepth',
+    group: 'pitch',
+    label: L('Titreme', 'Vibrato', '颤音'),
+    min: 0,
+    max: 3,
+    def: 0,
+    step: 0.01,
+    unit: 'st',
+    hint: L('vibrato depth in semitones', 'vibrato depth in semitones', '颤音深度（半音）')
+  },
+  { key: 'vibSpeed', group: 'pitch', label: L('Titreme hızı', 'Vib. speed', '颤音速度'), min: 0.5, max: 40, def: 6, step: 0.1, unit: 'Hz', hint: L('vibrato rate', 'vibrato rate', '颤音速率') },
+  {
+    key: 'arpMult',
+    group: 'pitch',
+    label: L('Sıçrama', 'Jump', '跳变'),
+    min: 0.25,
+    max: 4,
+    def: 1,
+    step: 0.01,
+    unit: '×',
+    hint: L(
+      'pitch multiplier applied at jump time (1 = none, 1.5 = a fifth up)',
+      'pitch multiplier applied at jump time (1 = none, 1.5 = a fifth up)',
+      '跳变时的音高倍率（1 保持不变，1.5 升高一个五度）'
+    )
+  },
+  {
+    key: 'arpTime',
+    group: 'pitch',
+    label: L('Sıçrama anı', 'Jump at', '跳变时刻'),
+    min: 0,
+    max: 1,
+    def: 0,
+    step: 0.001,
+    unit: 's',
+    hint: L('when the pitch jump happens (0 = never)', 'when the pitch jump happens (0 = never)', '音高跳变的时刻（0 表示不跳变）')
+  },
+  {
+    key: 'repeat',
+    group: 'pitch',
+    label: L('Tekrar', 'Repeat', '重复'),
+    min: 0,
+    max: 1,
+    def: 0,
+    step: 0.001,
+    unit: 's',
+    hint: L('restart pitch effects every N seconds (0 = off)', 'restart pitch effects every N seconds (0 = off)', '每 N 秒重新触发音高效果（0 表示关闭）')
+  },
+  {
+    key: 'duty',
+    group: 'tone',
+    label: L('Darbe', 'Duty', '占空比'),
+    min: 0.05,
+    max: 0.5,
+    def: 0.5,
+    step: 0.01,
+    unit: '',
+    hint: L('square wave width (0.5 hollow, 0.1 thin and nasal)', 'square wave width (0.5 hollow, 0.1 thin and nasal)', '方波脉冲宽度（0.5 音色空洞，0.1 音色尖细、带鼻音）')
+  },
+  {
+    key: 'dutySweep',
+    group: 'tone',
+    label: L('Darbe kayması', 'Duty sweep', '占空比变化'),
+    min: -1,
+    max: 1,
+    def: 0,
+    step: 0.01,
+    unit: '/s',
+    hint: L('change of square width per second', 'change of square width per second', '方波脉冲宽度每秒的变化量')
+  },
+  {
+    key: 'lpf',
+    group: 'filter',
+    label: L('Alçak geçiren', 'Low-pass', '低通'),
+    min: 100,
+    max: 20000,
+    def: 20000,
+    step: 1,
+    unit: 'Hz',
+    log: true,
+    hint: L('low-pass cutoff; 20000 = off', 'low-pass cutoff; 20000 = off', '低通截止频率，20000 表示关闭')
+  },
+  {
+    key: 'lpfSweep',
+    group: 'filter',
+    label: L('Filtre kayması', 'Filter sweep', '滤波扫描'),
+    min: -8,
+    max: 8,
+    def: 0,
+    step: 0.01,
+    unit: 'oct/s',
+    hint: L('low-pass cutoff glide', 'low-pass cutoff glide', '低通截止频率的扫描速度')
+  },
+  { key: 'resonance', group: 'filter', label: L('Rezonans', 'Resonance', '共振'), min: 0, max: 0.95, def: 0, step: 0.01, unit: '', hint: L('low-pass resonance', 'low-pass resonance', '低通共振') },
+  {
+    key: 'hpf',
+    group: 'filter',
+    label: L('Yüksek geçiren', 'High-pass', '高通'),
+    min: 10,
+    max: 8000,
+    def: 10,
+    step: 1,
+    unit: 'Hz',
+    log: true,
+    hint: L('high-pass cutoff; 10 = off', 'high-pass cutoff; 10 = off', '高通截止频率，10 表示关闭')
+  },
+  {
+    key: 'flanger',
+    group: 'fx',
+    label: L('Flanger', 'Flanger', 'Flanger'),
+    min: 0,
+    max: 20,
+    def: 0,
+    step: 0.01,
+    unit: 'ms',
+    hint: L('comb delay in ms (0 = off), metallic / swooshy', 'comb delay in ms (0 = off), metallic / swooshy', '梳状滤波延迟（毫秒，0 表示关闭），产生金属感或呼啸声')
+  },
+  {
+    key: 'flangerSweep',
+    group: 'fx',
+    label: L('Flanger kayması', 'Flanger sweep', 'Flanger 扫描'),
+    min: -20,
+    max: 20,
+    def: 0,
+    step: 0.1,
+    unit: 'ms/s',
+    hint: L('change of the comb delay per second', 'change of the comb delay per second', '梳状滤波延迟每秒的变化量')
+  },
+  {
+    key: 'crushBits',
+    group: 'fx',
+    label: L('Bit', 'Bits', '位数'),
+    min: 2,
+    max: 16,
+    def: 16,
+    step: 1,
+    unit: 'bit',
+    hint: L('bit depth; 16 = clean, 4 = crunchy', 'bit depth; 16 = clean, 4 = crunchy', '位深，16 为清晰音质，4 带有失真颗粒感')
+  },
+  {
+    key: 'crushRate',
+    group: 'fx',
+    label: L('Örnek düşür', 'Downsample', '降采样'),
+    min: 1,
+    max: 32,
+    def: 1,
+    step: 1,
+    unit: '×',
+    hint: L('hold every Nth sample; 1 = clean, 8 = lo-fi', 'hold every Nth sample; 1 = clean, 8 = lo-fi', '每隔 N 个采样点保留一个值，1 为清晰音质，8 为低保真')
+  },
+  { key: 'gain', group: 'fx', label: L('Seviye', 'Level', '电平'), min: -24, max: 12, def: 0, step: 0.1, unit: 'dB', hint: L('output level', 'output level', '输出电平') }
 ]
 
-export const GROUP_LABEL = (g: SfxGroup): string => ({ env: L('Zarf', 'Envelope'), pitch: L('Perde', 'Pitch'), tone: L('Dalga', 'Wave'), filter: L('Filtre', 'Filter'), fx: L('Efekt', 'Effects') })[g]
+export const GROUP_LABEL = (g: SfxGroup): string =>
+  ({ env: L('Zarf', 'Envelope', '包络'), pitch: L('Perde', 'Pitch', '音高'), tone: L('Dalga', 'Wave', '波形'), filter: L('Filtre', 'Filter', '滤波'), fx: L('Efekt', 'Effects', '效果') })[g]
 
 export function defaultSfx(): SfxParams {
   const p = { wave: 'square', seed: 1 } as SfxParams
@@ -110,7 +319,7 @@ export function normalizeSfxDesign(v: unknown): SfxDesign {
   const r = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   return {
     id: typeof r.id === 'string' && r.id ? r.id.slice(0, 80) : newId('sfx'),
-    name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 80) : L('Efekt', 'Effect'),
+    name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 80) : L('Efekt', 'Effect', '效果'),
     kind: SFX_KINDS.includes(r.kind as SfxKind) ? (r.kind as SfxKind) : 'blip',
     params: normalizeSfx(r.params),
     at: typeof r.at === 'number' ? r.at : 0

@@ -28,7 +28,7 @@ The name and the note are in ${aiLang()}; JSON keys and enum values stay English
 
 export async function musicAi(o: MusicAiRequest): Promise<MusicAiResult> {
   const prompt = (o.prompt ?? '').trim()
-  if (!prompt) throw new Error(L('Nasıl bir müzik istediğinizi yazın', 'Describe the music you want'))
+  if (!prompt) throw new Error(L('Nasıl bir müzik istediğinizi yazın', 'Describe the music you want', '描述你想要的音乐'))
   const levels = z.object(Object.fromEntries(MUSIC_LAYERS.map((k) => [k, z.number().describe('0..1')])) as Record<string, z.ZodNumber>)
   const schema = z.object({
     name: z.string().describe('short cue name'),
@@ -52,7 +52,7 @@ export async function musicAi(o: MusicAiRequest): Promise<MusicAiResult> {
   const res = await structured(schema, [{ type: 'text', text: SYSTEM() }], [{ type: 'text', text: task }], 'low', 3000, 'prompts', providerOf(o.engine))
   const d = res.data as Record<string, unknown>
   return {
-    name: String(d.name ?? '').slice(0, 60) || L('Müzik', 'Music'),
+    name: String(d.name ?? '').slice(0, 60) || L('Müzik', 'Music', '音乐'),
     params: normalizeMusic({ ...d, seed: o.base?.seed ?? Math.floor(Math.random() * 1e9) + 1 }),
     note: String(d.note ?? ''),
     usd: res.usd

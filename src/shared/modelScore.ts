@@ -38,28 +38,32 @@ export const CAPABILITIES: Record<string, Capability> = {
     produces: ['image'],
     styles: { photoreal: 'good', stylized: 'good', pixel: 'ok', lowpoly: 'ok' },
     notes: () => [
-      L('Paletteki hex rengini birebir tutturmayı garanti etmez', 'Does not guarantee exact palette hex colors'),
-      L('Arka plan kaldırma, zemine yakın renkteki yüzeyleri de silebilir', 'Background removal can also erase surfaces close to the background color')
+      L('Paletteki hex rengini birebir tutturmayı garanti etmez', 'Does not guarantee exact palette hex colors', '不保证精确匹配调色板中的十六进制颜色'),
+      L('Arka plan kaldırma, zemine yakın renkteki yüzeyleri de silebilir', 'Background removal can also erase surfaces close to the background color', '移除背景时，也可能擦除接近背景色的表面')
     ]
   },
   'model.meshy.image3d': {
     produces: ['model3d'],
     styles: { photoreal: 'ok', stylized: 'good', lowpoly: 'ok', pixel: 'weak' },
     notes: () => [
-      L('Tek görselden arka ve görünmeyen yüzleri tahmin eder; çok açılı görsel bunu iyileştirir', 'Guesses the back and hidden sides from one image; multi-view images improve this'),
-      L('İnce paneller, cam ve delikli yüzeylerde zorlanabilir', 'Can struggle with thin panels, glass and perforated surfaces')
+      L(
+        'Tek görselden arka ve görünmeyen yüzleri tahmin eder; çok açılı görsel bunu iyileştirir',
+        'Guesses the back and hidden sides from one image; multi-view images improve this',
+        '仅凭一张图像猜测背面和被遮挡的部分；多视角图像可以改善效果'
+      ),
+      L('İnce paneller, cam ve delikli yüzeylerde zorlanabilir', 'Can struggle with thin panels, glass and perforated surfaces', '处理薄板、玻璃和穿孔表面时可能吃力')
     ]
   },
   'model.meshy.text3d': {
     produces: ['model3d'],
     styles: { photoreal: 'ok', stylized: 'good', lowpoly: 'ok', pixel: 'weak' },
-    notes: () => [L('Görsel referans olmadan biçim ve oran denetimi sınırlıdır', 'Without an image reference, control over shape and proportions is limited')]
+    notes: () => [L('Görsel referans olmadan biçim ve oran denetimi sınırlıdır', 'Without an image reference, control over shape and proportions is limited', '没有图像参考时，对形状和比例的控制有限')]
   },
   'model.meshy.retexture': { produces: ['texture'], styles: { photoreal: 'ok', stylized: 'good' }, notes: () => [] },
   'image.openai': {
     produces: ['image'],
     styles: { photoreal: 'good', stylized: 'good', pixel: 'ok' },
-    notes: () => [L('Sonuç seçilen sağlayıcı ve modele bağlıdır', 'Results depend on the chosen provider and model')]
+    notes: () => [L('Sonuç seçilen sağlayıcı ve modele bağlıdır', 'Results depend on the chosen provider and model', '结果取决于所选的服务商和模型')]
   },
   'image.comfyui': {
     produces: ['image'],
@@ -67,19 +71,24 @@ export const CAPABILITIES: Record<string, Capability> = {
     notes: () => [
       L(
         'Kalite workflow’a ve modele bağlıdır; pixel art gibi stiller için uygun model ya da LoRA gerekir',
-        'Quality depends on the workflow and model; styles like pixel art need a suitable model or LoRA'
+        'Quality depends on the workflow and model; styles like pixel art need a suitable model or LoRA',
+        '质量取决于工作流和模型；像素画等风格需要合适的模型或 LoRA'
       )
     ]
   },
-  'comfy.workflow': { produces: ['image', 'model3d', 'texture'], styles: {}, notes: () => [L('Kalite seçilen workflow’a bağlıdır', 'Quality depends on the chosen workflow')] },
-  'gradio.app': { produces: ['image', 'model3d', 'sound'], styles: {}, notes: () => [L('Kalite bağlı uygulamaya bağlıdır', 'Quality depends on the connected app')] },
+  'comfy.workflow': {
+    produces: ['image', 'model3d', 'texture'],
+    styles: {},
+    notes: () => [L('Kalite seçilen workflow’a bağlıdır', 'Quality depends on the chosen workflow', '质量取决于所选工作流')]
+  },
+  'gradio.app': { produces: ['image', 'model3d', 'sound'], styles: {}, notes: () => [L('Kalite bağlı uygulamaya bağlıdır', 'Quality depends on the connected app', '质量取决于所连接的应用')] },
   'texture.pbr': { produces: ['texture'], styles: { photoreal: 'good', stylized: 'ok' }, notes: () => [] },
-  'audio.elevenlabs': { produces: ['sound'], styles: {}, notes: () => [L('Kısa ses efektleri için tasarlandı', 'Designed for short sound effects')] },
+  'audio.elevenlabs': { produces: ['sound'], styles: {}, notes: () => [L('Kısa ses efektleri için tasarlandı', 'Designed for short sound effects', '专为短音效设计')] },
   'audio.engine': { produces: ['sound'], styles: {}, notes: () => [] },
   'audio.music': { produces: ['music'], styles: {}, notes: () => [] },
   'audio.voice_eleven': { produces: ['voice'], styles: {}, notes: () => [] },
   'audio.speech': { produces: ['voice'], styles: {}, notes: () => [] },
-  'anim.kimodo': { produces: ['animation'], styles: {}, notes: () => [L('İnsansı iskelet hareketi üretir', 'Produces humanoid skeleton motion')] }
+  'anim.kimodo': { produces: ['animation'], styles: {}, notes: () => [L('İnsansı iskelet hareketi üretir', 'Produces humanoid skeleton motion', '生成人形骨骼动作')] }
 }
 
 /** Kalite kontrolünün değerlendirdiği şeyi üreten düğüm: yukarı doğru en yakın üretici (Blender gibi işleme adımları atlanır) */
@@ -229,41 +238,41 @@ export function verdict(c: Pick<ModelCard, 'tries' | 'rate' | 'avg'>): Verdict {
 }
 
 export const TAG_LABEL: () => Record<QaTag, string> = () => ({
-  wrong_object: L('yanlış nesne', 'wrong object'),
-  missing_parts: L('eksik parça', 'missing parts'),
-  holes: L('delik / eksik yüzey', 'holes / missing surfaces'),
-  floating_fragments: L('kopuk parçalar', 'floating fragments'),
-  background: L('arka plan kalıntısı', 'background leftovers'),
-  proportions: L('oran / boyut', 'proportions / size'),
-  palette: L('palet / renk', 'palette / color'),
-  style: L('stil uyumu', 'style fit'),
-  texture: L('doku bozukluğu', 'texture defects'),
-  lighting: L('gömülü ışık', 'baked lighting'),
-  geometry: L('erimiş geometri', 'melted geometry'),
-  hidden_sides: L('arka / gizli yüzler', 'back / hidden sides'),
-  cropped: L('kırpılmış', 'cropped'),
-  text_logo: L('yazı / logo', 'text / logo'),
-  technical: L('teknik (üçgen, UV)', 'technical (tris, UV)'),
-  audio: L('ses kalitesi', 'audio quality'),
-  motion: L('hareket kalitesi', 'motion quality')
+  wrong_object: L('yanlış nesne', 'wrong object', '对象错误'),
+  missing_parts: L('eksik parça', 'missing parts', '缺少部件'),
+  holes: L('delik / eksik yüzey', 'holes / missing surfaces', '孔洞 / 缺少表面'),
+  floating_fragments: L('kopuk parçalar', 'floating fragments', '悬浮碎片'),
+  background: L('arka plan kalıntısı', 'background leftovers', '背景残留'),
+  proportions: L('oran / boyut', 'proportions / size', '比例 / 大小'),
+  palette: L('palet / renk', 'palette / color', '调色板 / 颜色'),
+  style: L('stil uyumu', 'style fit', '风格匹配'),
+  texture: L('doku bozukluğu', 'texture defects', '纹理缺陷'),
+  lighting: L('gömülü ışık', 'baked lighting', '烘焙光照'),
+  geometry: L('erimiş geometri', 'melted geometry', '几何体熔化'),
+  hidden_sides: L('arka / gizli yüzler', 'back / hidden sides', '背面 / 隐藏面'),
+  cropped: L('kırpılmış', 'cropped', '裁切'),
+  text_logo: L('yazı / logo', 'text / logo', '文字 / 标志'),
+  technical: L('teknik (üçgen, UV)', 'technical (tris, UV)', '技术（三角面、UV）'),
+  audio: L('ses kalitesi', 'audio quality', '音频质量'),
+  motion: L('hareket kalitesi', 'motion quality', '动作质量')
 })
 
 export const STYLE_LABEL: () => Record<StyleBucket, string> = () => ({
-  photoreal: L('Gerçekçi', 'Photoreal'),
-  stylized: L('Stilize', 'Stylized'),
+  photoreal: L('Gerçekçi', 'Photoreal', '写实'),
+  stylized: L('Stilize', 'Stylized', '风格化'),
   pixel: 'Pixel art',
   lowpoly: 'Low poly',
-  other: L('Diğer', 'Other')
+  other: L('Diğer', 'Other', '其他')
 })
 
 export const PRODUCES_LABEL: () => Record<Produces, string> = () => ({
-  image: L('2D görsel', '2D image'),
-  model3d: L('3D model', '3D model'),
-  texture: L('Doku', 'Texture'),
-  sound: L('Ses efekti', 'Sound effect'),
-  music: L('Müzik', 'Music'),
-  voice: L('Seslendirme', 'Voice'),
-  animation: L('Animasyon', 'Animation')
+  image: L('2D görsel', '2D image', '2D 图像'),
+  model3d: L('3D model', '3D model', '3D 模型'),
+  texture: L('Doku', 'Texture', '纹理'),
+  sound: L('Ses efekti', 'Sound effect', '音效'),
+  music: L('Müzik', 'Music', '音乐'),
+  voice: L('Seslendirme', 'Voice', '配音'),
+  animation: L('Animasyon', 'Animation', '动画')
 })
 
 /**

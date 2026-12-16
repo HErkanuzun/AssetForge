@@ -91,7 +91,7 @@ export async function connectTryClipboard(): Promise<void> {
 export async function connectStart(service: ConnectService, emit: (e: ConnectEvent) => void, onDone: () => void): Promise<void> {
   connectCancel()
   if (service === 'openrouter') return startOAuth(emit, onDone)
-  if (!(service in KEY_PAGES) && !isLlmKeyService(service)) throw new Error(L('Bilinmeyen servis', 'Unknown service'))
+  if (!(service in KEY_PAGES) && !isLlmKeyService(service)) throw new Error(L('Bilinmeyen servis', 'Unknown service', '未知服务'))
   return startClipboard(service, emit, onDone)
 }
 
@@ -108,7 +108,7 @@ async function startClipboard(service: ClipService, emit: (e: ConnectEvent) => v
   const stop = (canceled = true) => {
     clearInterval(timer)
     clearTimeout(deadline)
-    if (canceled) emit({ service, phase: 'canceled', message: L('İptal edildi', 'Canceled') })
+    if (canceled) emit({ service, phase: 'canceled', message: L('İptal edildi', 'Canceled', '已取消') })
   }
   const finish = () => {
     if (active === me) active = null
@@ -131,9 +131,10 @@ async function startClipboard(service: ClipService, emit: (e: ConnectEvent) => v
         message: raw
           ? L(
               `Kopyalanan metin ${page.name} anahtarına benzemiyor${page.hint ? ` (“${page.hint}” ile başlar)` : ''}. Anahtarın kendisini kopyalayın; emin değilseniz “Panodakini dene”ye basın.`,
-              `The copied text does not look like a ${page.name} key${page.hint ? ` (it starts with “${page.hint}”)` : ''}. Copy the key itself; if unsure, press “Try clipboard”.`
+              `The copied text does not look like a ${page.name} key${page.hint ? ` (it starts with “${page.hint}”)` : ''}. Copy the key itself; if unsure, press “Try clipboard”.`,
+              `复制的文本看起来不像 ${page.name} 密钥${page.hint ? `（应以“${page.hint}”开头）` : ''}。请复制密钥本身；如果不确定，请点击“尝试从剪贴板读取”。`
             )
-          : L('Pano boş. Sayfadaki anahtarı kopyalayıp tekrar deneyin.', 'The clipboard is empty. Copy the key on the page and try again.')
+          : L('Pano boş. Sayfadaki anahtarı kopyalayıp tekrar deneyin.', 'The clipboard is empty. Copy the key on the page and try again.', '剪贴板为空。请复制页面上的密钥后重试。')
       })
       return
     }
@@ -142,13 +143,17 @@ async function startClipboard(service: ClipService, emit: (e: ConnectEvent) => v
         service,
         phase: 'error',
         pending: true,
-        message: L(`Bu anahtarı ${page.name} az önce reddetti. Yeni bir anahtar oluşturup onu kopyalayın.`, `${page.name} just rejected this key. Create a new key and copy it.`)
+        message: L(
+          `Bu anahtarı ${page.name} az önce reddetti. Yeni bir anahtar oluşturup onu kopyalayın.`,
+          `${page.name} just rejected this key. Create a new key and copy it.`,
+          `${page.name} 刚刚拒绝了此密钥。请创建新密钥后重新复制。`
+        )
       })
       return
     }
     checking = true
     log(service, `anahtar yakalandı (${manual ? 'elle' : 'otomatik'}), doğrulanıyor`)
-    emit({ service, phase: 'checking', message: L('Anahtar yakalandı, doğrulanıyor…', 'Key captured, checking…') })
+    emit({ service, phase: 'checking', message: L('Anahtar yakalandı, doğrulanıyor…', 'Key captured, checking…', '已捕获密钥，正在验证…') })
     try {
       let info: string
       if (isLlmKeyService(service)) {
@@ -176,7 +181,11 @@ async function startClipboard(service: ClipService, emit: (e: ConnectEvent) => v
           service,
           phase: 'error',
           pending: true,
-          message: L(`${(e as Error).message} — başka bir anahtar kopyalayabilirsiniz, beklemeye devam ediyorum.`, `${(e as Error).message} — you can copy another key, still waiting.`)
+          message: L(
+            `${(e as Error).message} — başka bir anahtar kopyalayabilirsiniz, beklemeye devam ediyorum.`,
+            `${(e as Error).message} — you can copy another key, still waiting.`,
+            `${(e as Error).message} —— 你可以复制另一个密钥，我会继续等待。`
+          )
         })
     } finally {
       checking = false
@@ -203,7 +212,8 @@ async function startClipboard(service: ClipService, emit: (e: ConnectEvent) => v
     phase: 'waiting',
     message: L(
       'Tarayıcıda giriş yapın, yeni anahtar oluşturup Kopyala’ya basın — AssetForge otomatik yakalar.',
-      'Sign in in the browser, create a new key and press Copy — AssetForge captures it automatically.'
+      'Sign in in the browser, create a new key and press Copy — AssetForge captures it automatically.',
+      '在浏览器中登录，创建新密钥并点击“复制”——造物工坊会自动捕获。'
     )
   })
   if (findKey(service, last.trim())) void check(last)
@@ -221,7 +231,11 @@ async function startClipboard(service: ClipService, emit: (e: ConnectEvent) => v
     emit({
       service,
       phase: 'error',
-      message: L('Süre doldu (10 dk). Tekrar “Bağlan”a basın ya da anahtarı elle yapıştırın.', 'Time ran out (10 min). Press “Connect” again or paste the key by hand.')
+      message: L(
+        'Süre doldu (10 dk). Tekrar “Bağlan”a basın ya da anahtarı elle yapıştırın.',
+        'Time ran out (10 min). Press “Connect” again or paste the key by hand.',
+        '已超时（10 分钟）。请再次点击“连接”，或手动粘贴密钥。'
+      )
     })
   }, TIMEOUT_MS)
 }
@@ -231,20 +245,20 @@ export async function verifyKey(service: KeyService, key: string): Promise<strin
   const fail = async (r: Response) => {
     const body = await r.text().catch(() => '')
     return r.status === 401 || r.status === 403
-      ? new KeyRejected(L('Anahtar reddedildi', 'The key was rejected'))
-      : new Error(L(`Servis yanıtı ${r.status} ${body.slice(0, 120)}`, `Service replied ${r.status} ${body.slice(0, 120)}`))
+      ? new KeyRejected(L('Anahtar reddedildi', 'The key was rejected', '密钥被拒绝'))
+      : new Error(L(`Servis yanıtı ${r.status} ${body.slice(0, 120)}`, `Service replied ${r.status} ${body.slice(0, 120)}`, `服务返回 ${r.status} ${body.slice(0, 120)}`))
   }
   switch (service) {
     case 'anthropic': {
       const r = await get('https://api.anthropic.com/v1/models?limit=1', { 'x-api-key': key, 'anthropic-version': '2023-06-01' })
       if (!r.ok) throw await fail(r)
-      return L('Claude bağlandı', 'Claude connected')
+      return L('Claude bağlandı', 'Claude connected', 'Claude 已连接')
     }
     case 'meshy': {
       const r = await get('https://api.meshy.ai/openapi/v1/balance', { Authorization: `Bearer ${key}` })
       if (!r.ok) throw await fail(r)
       const j = (await r.json()) as { balance?: number }
-      return L(`Meshy bağlandı · ${j.balance ?? '?'} kredi`, `Meshy connected · ${j.balance ?? '?'} credits`)
+      return L(`Meshy bağlandı · ${j.balance ?? '?'} kredi`, `Meshy connected · ${j.balance ?? '?'} credits`, `Meshy 已连接 · ${j.balance ?? '?'} 额度`)
     }
     case 'elevenlabs': {
       const r = await get('https://api.elevenlabs.io/v1/user/subscription', { 'xi-api-key': key })
@@ -254,8 +268,10 @@ export async function verifyKey(service: KeyService, key: string): Promise<strin
       }
       // Kısıtlı anahtar: geçerli ama abonelik okuma izni yok
       const body = await r.text().catch(() => '')
-      if (body.includes('missing_permissions')) return L('ElevenLabs bağlandı (kısıtlı anahtar)', 'ElevenLabs connected (restricted key)')
-      throw r.status === 401 ? new KeyRejected(L('Anahtar reddedildi', 'The key was rejected')) : new Error(L(`Servis yanıtı ${r.status}`, `Service replied ${r.status}`))
+      if (body.includes('missing_permissions')) return L('ElevenLabs bağlandı (kısıtlı anahtar)', 'ElevenLabs connected (restricted key)', 'ElevenLabs 已连接（受限密钥）')
+      throw r.status === 401
+        ? new KeyRejected(L('Anahtar reddedildi', 'The key was rejected', '密钥被拒绝'))
+        : new Error(L(`Servis yanıtı ${r.status}`, `Service replied ${r.status}`, `服务返回 ${r.status}`))
     }
     case 'huggingface': {
       const r = await get('https://huggingface.co/api/whoami-v2', { Authorization: `Bearer ${key}` })
@@ -276,13 +292,13 @@ export async function verifyLlmKey(service: LlmKeyService, key: string): Promise
     const body = await r.text().catch(() => '')
     // Gemini geçersiz anahtara 400 API_KEY_INVALID döner
     if (r.status === 401 || r.status === 403 || /API_KEY_INVALID|API key not valid|invalid.api.key|Incorrect API key/i.test(body))
-      throw new KeyRejected(L('Anahtar reddedildi', 'The key was rejected'))
-    throw new Error(L(`Servis yanıtı ${r.status} ${body.slice(0, 120)}`, `Service replied ${r.status} ${body.slice(0, 120)}`))
+      throw new KeyRejected(L('Anahtar reddedildi', 'The key was rejected', '密钥被拒绝'))
+    throw new Error(L(`Servis yanıtı ${r.status} ${body.slice(0, 120)}`, `Service replied ${r.status} ${body.slice(0, 120)}`, `服务返回 ${r.status} ${body.slice(0, 120)}`))
   }
   const j = (await r.json().catch(() => ({}))) as { data?: { id?: string }[]; models?: { name?: string }[] }
   const ids = [...(j.data ?? []).map((m) => m.id ?? ''), ...(j.models ?? []).map((m) => m.name ?? '')].filter(Boolean)
   const model = pickModel(service, ids)
-  return { message: L(`${spec.name} bağlandı${model ? ` · ${model}` : ''}`, `${spec.name} connected${model ? ` · ${model}` : ''}`), model }
+  return { message: L(`${spec.name} bağlandı${model ? ` · ${model}` : ''}`, `${spec.name} connected${model ? ` · ${model}` : ''}`, `${spec.name} 已连接${model ? ` · ${model}` : ''}`), model }
 }
 
 /**
@@ -313,10 +329,10 @@ export function saveLlmProvider(service: LlmKeyService, key: string, model: stri
   }
   if (assigned.length) setSettings({ llmRoles: roles })
   const message = !p.model
-    ? L('model seçilemedi: Ayarlar → Yapay zeka modelleri’nden seçin', 'no model picked: choose one under Settings → AI models')
+    ? L('model seçilemedi: Ayarlar → Yapay zeka modelleri’nden seçin', 'no model picked: choose one under Settings → AI models', '尚未选择模型，请前往“设置 → AI 模型”选择。')
     : assigned.length
-      ? L('boştaki yapay zekâ görevleri ona atandı', 'idle AI tasks were assigned to it')
-      : L('Görev atamalarından seçebilirsiniz', 'you can pick it in Task assignments')
+      ? L('boştaki yapay zekâ görevleri ona atandı', 'idle AI tasks were assigned to it', '空闲的 AI 任务已分配给它')
+      : L('Görev atamalarından seçebilirsiniz', 'you can pick it in Task assignments', '可在“任务分配”中选择')
   return { provider: p, message }
 }
 
@@ -325,7 +341,7 @@ export function saveLlmProvider(service: LlmKeyService, key: string, model: stri
 const b64url = (b: Buffer) => b.toString('base64url')
 
 function page(title: string, text: string, ok: boolean): string {
-  return `<!doctype html><meta charset="utf-8"><title>AssetForge</title>
+  return `<!doctype html><meta charset="utf-8"><title>${L('AssetForge', 'AssetForge', '造物工坊')}</title>
 <body style="margin:0;height:100vh;display:grid;place-items:center;background:#07080c;color:#eef0f5;font-family:Segoe UI,system-ui,sans-serif">
 <div style="text-align:center;max-width:420px;padding:24px">
 <div style="font-size:44px;color:${ok ? '#34d399' : '#e2235f'}">${ok ? '✓' : '✕'}</div>
@@ -349,7 +365,7 @@ async function startOAuth(emit: (e: ConnectEvent) => void, onDone: () => void): 
     service,
     stop: () => {
       close()
-      emit({ service, phase: 'canceled', message: L('İptal edildi', 'Canceled') })
+      emit({ service, phase: 'canceled', message: L('İptal edildi', 'Canceled', '已取消') })
     }
   }
   const finish = () => {
@@ -368,13 +384,21 @@ async function startOAuth(emit: (e: ConnectEvent) => void, onDone: () => void): 
     if (!code || url.searchParams.get('state') !== state) {
       reply(
         400,
-        page(L('Bağlantı onaylanmadı', 'Connection not approved'), L('Bu pencereyi kapatıp AssetForge’da tekrar deneyebilirsiniz.', 'You can close this window and try again in AssetForge.'), false)
+        page(
+          L('Bağlantı onaylanmadı', 'Connection not approved', '连接未获批准'),
+          L('Bu pencereyi kapatıp AssetForge’da tekrar deneyebilirsiniz.', 'You can close this window and try again in AssetForge.', '关闭此窗口后，可在造物工坊中重试。'),
+          false
+        )
       )
       finish()
-      emit({ service, phase: 'error', message: L('OpenRouter onayı alınamadı (reddedildi ya da geçersiz yanıt).', 'Could not get OpenRouter approval (denied or invalid reply).') })
+      emit({
+        service,
+        phase: 'error',
+        message: L('OpenRouter onayı alınamadı (reddedildi ya da geçersiz yanıt).', 'Could not get OpenRouter approval (denied or invalid reply).', '无法获得 OpenRouter 授权（被拒绝或回复无效）。')
+      })
       return
     }
-    emit({ service, phase: 'checking', message: L('Onay alındı, anahtar oluşturuluyor…', 'Approved, creating the key…') })
+    emit({ service, phase: 'checking', message: L('Onay alındı, anahtar oluşturuluyor…', 'Approved, creating the key…', '已获批准，正在创建密钥…') })
     try {
       const r = await fetch('https://openrouter.ai/api/v1/auth/keys', {
         method: 'POST',
@@ -382,20 +406,28 @@ async function startOAuth(emit: (e: ConnectEvent) => void, onDone: () => void): 
         body: JSON.stringify({ code, code_verifier: verifier, code_challenge_method: 'S256' }),
         signal: AbortSignal.timeout(20000)
       })
-      if (!r.ok) throw new Error(L(`OpenRouter yanıtı ${r.status}`, `OpenRouter replied ${r.status}`))
+      if (!r.ok) throw new Error(L(`OpenRouter yanıtı ${r.status}`, `OpenRouter replied ${r.status}`, `OpenRouter 返回 ${r.status}`))
       const { key } = (await r.json()) as { key?: string }
-      if (!key) throw new Error(L('OpenRouter anahtar döndürmedi', 'OpenRouter returned no key'))
+      if (!key) throw new Error(L('OpenRouter anahtar döndürmedi', 'OpenRouter returned no key', 'OpenRouter 未返回密钥'))
       saveOpenRouterKey(key)
       reply(
         200,
         page(
-          L('AssetForge bağlandı', 'AssetForge connected'),
-          L('OpenRouter hesabınız bağlandı. Bu sekmeyi kapatıp uygulamaya dönebilirsiniz.', 'Your OpenRouter account is connected. You can close this tab and go back to the app.'),
+          L('AssetForge bağlandı', 'AssetForge connected', '造物工坊已连接'),
+          L(
+            'OpenRouter hesabınız bağlandı. Bu sekmeyi kapatıp uygulamaya dönebilirsiniz.',
+            'Your OpenRouter account is connected. You can close this tab and go back to the app.',
+            '你的 OpenRouter 账号已连接。关闭此标签页即可返回应用。'
+          ),
           true
         )
       )
       finish()
-      emit({ service, phase: 'done', message: L('OpenRouter bağlandı — Görev atamalarından kullanabilirsiniz.', 'OpenRouter connected — you can use it from Task assignments.') })
+      emit({
+        service,
+        phase: 'done',
+        message: L('OpenRouter bağlandı — Görev atamalarından kullanabilirsiniz.', 'OpenRouter connected — you can use it from Task assignments.', 'OpenRouter 已连接——可在“任务分配”中使用。')
+      })
       onDone()
     } catch (e) {
       reply(500, page('Bir sorun oldu', (e as Error).message, false))
@@ -420,12 +452,16 @@ async function startOAuth(emit: (e: ConnectEvent) => void, onDone: () => void): 
   emit({
     service,
     phase: 'waiting',
-    message: L('Tarayıcıda OpenRouter’a giriş yapıp “Authorize”a basın — gerisi otomatik.', 'Sign in to OpenRouter in the browser and press “Authorize” — the rest is automatic.')
+    message: L(
+      'Tarayıcıda OpenRouter’a giriş yapıp “Authorize”a basın — gerisi otomatik.',
+      'Sign in to OpenRouter in the browser and press “Authorize” — the rest is automatic.',
+      '在浏览器中登录 OpenRouter 并点击“授权”——其余步骤会自动完成。'
+    )
   })
   deadline = setTimeout(() => {
     if (active !== me) return
     finish()
-    emit({ service, phase: 'error', message: L('Süre doldu (10 dk). Tekrar deneyin.', 'Time ran out (10 min). Try again.') })
+    emit({ service, phase: 'error', message: L('Süre doldu (10 dk). Tekrar deneyin.', 'Time ran out (10 min). Try again.', '已超时（10 分钟）。请重试。') })
   }, TIMEOUT_MS)
 }
 

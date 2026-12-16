@@ -18,7 +18,7 @@ const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 4: 2, 6: 4 }
 
 export function readPng(file: string): PngData {
   const b = fs.readFileSync(file)
-  if (b.readUInt32BE(0) !== 0x89504e47) throw new Error(L(`PNG değil: ${file}`, `Not a PNG: ${file}`))
+  if (b.readUInt32BE(0) !== 0x89504e47) throw new Error(L(`PNG değil: ${file}`, `Not a PNG: ${file}`, `不是 PNG：${file}`))
   let off = 8
   let width = 0
   let height = 0
@@ -34,13 +34,14 @@ export function readPng(file: string): PngData {
       height = body.readUInt32BE(4)
       bits = body[8]
       ctype = body[9]
-      if (body[12] !== 0) throw new Error(L('Taramalı (interlaced) PNG desteklenmiyor', 'Interlaced PNGs are not supported'))
+      if (body[12] !== 0) throw new Error(L('Taramalı (interlaced) PNG desteklenmiyor', 'Interlaced PNGs are not supported', '不支持隔行扫描的 PNG'))
     } else if (type === 'IDAT') idat.push(body)
     else if (type === 'IEND') break
     off += 12 + len
   }
   const channels = CHANNELS[ctype]
-  if (!channels || (bits !== 8 && bits !== 16)) throw new Error(L(`Desteklenmeyen PNG biçimi (tür ${ctype}, ${bits} bit)`, `Unsupported PNG format (type ${ctype}, ${bits}-bit)`))
+  if (!channels || (bits !== 8 && bits !== 16))
+    throw new Error(L(`Desteklenmeyen PNG biçimi (tür ${ctype}, ${bits} bit)`, `Unsupported PNG format (type ${ctype}, ${bits}-bit)`, `不支持的 PNG 格式（类型 ${ctype}，${bits} 位）`))
   const bpp = (channels * bits) / 8
   const stride = width * bpp
   const raw = zlib.inflateSync(Buffer.concat(idat))
@@ -104,7 +105,7 @@ export function encodePng(width: number, height: number, bits: 8 | 16, channels:
   const ctype = channels === 1 ? 0 : channels === 3 ? 2 : 6
   const bpp = (channels * bits) / 8
   const stride = width * bpp
-  if (data.length !== width * height * channels) throw new Error(L('PNG verisi boyutla uyuşmuyor', 'PNG data does not match its size'))
+  if (data.length !== width * height * channels) throw new Error(L('PNG verisi boyutla uyuşmuyor', 'PNG data does not match its size', 'PNG 数据与其大小不符'))
   const raw = Buffer.alloc((stride + 1) * height)
   for (let y = 0; y < height; y++) {
     const o = y * (stride + 1)

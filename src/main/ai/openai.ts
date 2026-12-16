@@ -45,7 +45,14 @@ async function post(p: LlmProvider, body: unknown, signal?: AbortSignal): Promis
     res = await fetch(endpoint(p), { method: 'POST', headers: headers(p), body: JSON.stringify(body), signal })
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
-    throw new Error(L(`${p.name} sunucusuna bağlanılamadı (${endpoint(p)}). Sunucu açık mı?`, `Could not connect to ${p.name} (${endpoint(p)}). Is the server running?`), { cause: e })
+    throw new Error(
+      L(
+        `${p.name} sunucusuna bağlanılamadı (${endpoint(p)}). Sunucu açık mı?`,
+        `Could not connect to ${p.name} (${endpoint(p)}). Is the server running?`,
+        `无法连接到 ${p.name}（${endpoint(p)}）。服务器是否正在运行？`
+      ),
+      { cause: e }
+    )
   }
   if (!res.ok) {
     const t = (await res.text()).slice(0, 600)
@@ -53,10 +60,11 @@ async function post(p: LlmProvider, body: unknown, signal?: AbortSignal): Promis
       throw new Error(
         L(
           `${p.name} anahtarı kabul etmedi (${res.status}). Anahtar eksik, yanlış ya da bu adrese ait değil: Ayarlar → Yapay zeka modelleri’nde ${p.name} satırındaki anahtar alanına yeniden yapıştırın. Servisin yanıtı: ${t.slice(0, 200)}`,
-          `${p.name} did not accept the key (${res.status}). The key is missing, wrong or not for this address: paste it again into the key field on the ${p.name} row in Settings → AI models. Service reply: ${t.slice(0, 200)}`
+          `${p.name} did not accept the key (${res.status}). The key is missing, wrong or not for this address: paste it again into the key field on the ${p.name} row in Settings → AI models. Service reply: ${t.slice(0, 200)}`,
+          `${p.name} 拒绝了 API 密钥（${res.status}）。密钥可能缺失、有误或与服务地址不匹配。请在“设置 → AI 模型”中找到 ${p.name}，重新粘贴密钥。服务响应：${t.slice(0, 200)}`
         )
       )
-    throw new Error(L(`${p.name} hatası (${res.status}): ${t}`, `${p.name} error (${res.status}): ${t}`))
+    throw new Error(L(`${p.name} hatası (${res.status}): ${t}`, `${p.name} error (${res.status}): ${t}`, `${p.name} 错误（${res.status}）：${t}`))
   }
   return res
 }
@@ -67,7 +75,8 @@ export function toOaParts(content: { type: string; text?: string; source?: { typ
   for (const b of content) {
     if (b.type === 'text' && b.text) out.push({ type: 'text', text: b.text })
     else if (b.type === 'image' && vision && b.source?.type === 'base64') out.push({ type: 'image_url', image_url: { url: `data:${b.source.media_type};base64,${b.source.data}` } })
-    else if (b.type === 'image' && !vision) out.push({ type: 'text', text: L('[görsel — bu model görsel girdi desteklemiyor]', '[image — this model does not accept image input]') })
+    else if (b.type === 'image' && !vision)
+      out.push({ type: 'text', text: L('[görsel — bu model görsel girdi desteklemiyor]', '[image — this model does not accept image input]', '[图像——本模型不接受图像输入]') })
   }
   return out
 }
@@ -83,7 +92,7 @@ function extractJson(text: string): unknown {
     const a = t.indexOf('{')
     const b = t.lastIndexOf('}')
     if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1))
-    throw new Error(L('Model JSON döndürmedi', 'The model returned no JSON'))
+    throw new Error(L('Model JSON döndürmedi', 'The model returned no JSON', '模型未返回 JSON'))
   }
 }
 
@@ -122,7 +131,7 @@ export async function oaStructured<S extends z.ZodType>(p: LlmProvider, schema: 
       note = `${(e as Error).message}. Return ONLY the JSON object.`
     }
   }
-  throw new Error(L(`${p.name}: şemaya uygun yanıt alınamadı`, `${p.name}: no reply matching the schema`))
+  throw new Error(L(`${p.name}: şemaya uygun yanıt alınamadı`, `${p.name}: no reply matching the schema`, `${p.name}：未收到符合结构的回复`))
 }
 
 export interface OaStreamResult {

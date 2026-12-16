@@ -43,13 +43,15 @@ export function migrateComfyServers(loaded: { comfyServers?: ComfyServer[]; comf
       if (managed) seen = true
       return { ...s, managed }
     })
-    return seen ? list : [{ id: 'local', name: L('Bu bilgisayar (AssetForge kurulumu)', 'This computer (AssetForge install)'), url: DEFAULT_COMFY_URL, enabled: false, managed: true }, ...list]
+    return seen
+      ? list
+      : [{ id: 'local', name: L('Bu bilgisayar (AssetForge kurulumu)', 'This computer (AssetForge install)', '本机（造物工坊安装）'), url: DEFAULT_COMFY_URL, enabled: false, managed: true }, ...list]
   }
   const url = normalizeComfyUrl(loaded.comfyUrl || DEFAULT_COMFY_URL)
-  if (isLocalUrl(url)) return [{ id: 'local', name: L('Bu bilgisayar', 'This computer'), url, enabled: true, managed: true }]
+  if (isLocalUrl(url)) return [{ id: 'local', name: L('Bu bilgisayar', 'This computer', '本机'), url, enabled: true, managed: true }]
   return [
-    { id: 'local', name: L('Bu bilgisayar (AssetForge kurulumu)', 'This computer (AssetForge install)'), url: DEFAULT_COMFY_URL, enabled: false, managed: true },
-    { id: 'remote', name: L('Uzak ComfyUI', 'Remote ComfyUI'), url, enabled: true }
+    { id: 'local', name: L('Bu bilgisayar (AssetForge kurulumu)', 'This computer (AssetForge install)', '本机（造物工坊安装）'), url: DEFAULT_COMFY_URL, enabled: false, managed: true },
+    { id: 'remote', name: L('Uzak ComfyUI', 'Remote ComfyUI', '远程 ComfyUI'), url, enabled: true }
   ]
 }
 
@@ -73,4 +75,4 @@ export function rankServers(c: ServerCandidate[]): ServerCandidate[] {
     .map(({ x }) => x)
 }
 
-export const KIND_LABEL: Record<ComfyOutputKind, string> = { image: L('görsel', 'image'), model: '3D', audio: 'ses', anim: 'animasyon' }
+export const KIND_LABEL: Record<ComfyOutputKind, string> = { image: L('görsel', 'image', '图像'), model: '3D', audio: 'ses', anim: 'animasyon' }

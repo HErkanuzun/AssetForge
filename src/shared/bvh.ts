@@ -28,10 +28,10 @@ export function parseBvh(text: string): Bvh {
   const next = () => tokens[i++]
   const num = () => {
     const v = Number(next())
-    if (!Number.isFinite(v)) throw new Error(L(`BVH: sayı bekleniyordu (${tokens[i - 1]})`, `BVH: expected a number (${tokens[i - 1]})`))
+    if (!Number.isFinite(v)) throw new Error(L(`BVH: sayı bekleniyordu (${tokens[i - 1]})`, `BVH: expected a number (${tokens[i - 1]})`, `BVH：应为数字（${tokens[i - 1]}）`))
     return v
   }
-  if (next() !== 'HIERARCHY') throw new Error(L('BVH: HIERARCHY ile başlamıyor', 'BVH: does not start with HIERARCHY'))
+  if (next() !== 'HIERARCHY') throw new Error(L('BVH: HIERARCHY ile başlamıyor', 'BVH: does not start with HIERARCHY', 'BVH：未以 HIERARCHY 开头'))
   const joints: BvhJoint[] = []
   const stack: number[] = []
   let col = 0
@@ -41,7 +41,7 @@ export function parseBvh(text: string): Bvh {
       const end = t === 'End'
       const name = end ? `${joints[stack[stack.length - 1]]?.name ?? 'root'}_end` : next()
       if (end) next() // "Site"
-      if (next() !== '{') throw new Error(L(`BVH: ${name} için { bekleniyordu`, `BVH: expected { for ${name}`))
+      if (next() !== '{') throw new Error(L(`BVH: ${name} için { bekleniyordu`, `BVH: expected { for ${name}`, `BVH：${name} 处应为 {`))
       joints.push({ name, parent: stack.length ? stack[stack.length - 1] : -1, offset: [0, 0, 0], channels: [], start: col, end })
       stack.push(joints.length - 1)
     } else if (t === 'OFFSET') {

@@ -23,45 +23,52 @@ export const PALETTE_KEYS: (keyof UiPalette)[] = ['bg', 'panel', 'accent', 'text
 
 export const EVENT_LABEL = (e: UiEvent): string =>
   ({
-    hover: L('Üzerine gelme', 'Hover'),
-    move: L('Seçim kayması', 'Focus move'),
-    click: L('Tıklama', 'Click'),
-    confirm: L('Onay', 'Confirm'),
-    back: L('Geri', 'Back'),
-    error: L('Hata', 'Error'),
-    toggleOn: L('Aç', 'Toggle on'),
-    toggleOff: L('Kapat', 'Toggle off'),
-    slider: L('Kaydırıcı', 'Slider'),
-    tab: L('Sekme', 'Tab'),
-    open: L('Panel açılışı', 'Panel open'),
-    close: L('Panel kapanışı', 'Panel close')
+    hover: L('Üzerine gelme', 'Hover', '悬停'),
+    move: L('Seçim kayması', 'Focus move', '焦点移动'),
+    click: L('Tıklama', 'Click', '点击'),
+    confirm: L('Onay', 'Confirm', '确认'),
+    back: L('Geri', 'Back', '返回'),
+    error: L('Hata', 'Error', '错误'),
+    toggleOn: L('Aç', 'Toggle on', '开启'),
+    toggleOff: L('Kapat', 'Toggle off', '关闭'),
+    slider: L('Kaydırıcı', 'Slider', '滑块'),
+    tab: L('Sekme', 'Tab', '标签页'),
+    open: L('Panel açılışı', 'Panel open', '面板打开'),
+    close: L('Panel kapanışı', 'Panel close', '面板关闭')
   })[e]
 export const EVENT_HINT = (e: UiEvent): string =>
   ({
-    hover: L('Fare düğmenin üzerine gelince', 'When the mouse moves onto a button'),
-    move: L('Ok tuşları ya da gamepad ile seçim bir düğmeden ötekine kayınca', 'When arrow keys or a gamepad move the focus to another button'),
-    click: L('Düğmeye basınca', 'When a button is pressed'),
-    confirm: L('Bir seçim onaylanınca (Yeni oyun, Evet)', 'When a choice is confirmed (New game, Yes)'),
-    back: L('Geri dönünce ya da vazgeçince (Esc)', 'When going back or cancelling (Esc)'),
-    error: L('Kullanılamayan bir şeye basınca', 'When something unavailable is pressed'),
-    toggleOn: L('Bir anahtar açılınca', 'When a switch turns on'),
-    toggleOff: L('Bir anahtar kapanınca', 'When a switch turns off'),
-    slider: L('Kaydırıcının her adımında (perde değerle yükselir)', 'On each slider step (the pitch rises with the value)'),
-    tab: L('Sekme ya da seçenek değişince', 'When a tab or option changes'),
-    open: L('Bir panel ya da pencere açılınca', 'When a panel or dialog opens'),
-    close: L('Bir panel ya da pencere kapanınca', 'When a panel or dialog closes')
+    hover: L('Fare düğmenin üzerine gelince', 'When the mouse moves onto a button', '鼠标移到按钮上时'),
+    move: L('Ok tuşları ya da gamepad ile seçim bir düğmeden ötekine kayınca', 'When arrow keys or a gamepad move the focus to another button', '方向键或手柄将焦点移到另一个按钮时'),
+    click: L('Düğmeye basınca', 'When a button is pressed', '按下按钮时'),
+    confirm: L('Bir seçim onaylanınca (Yeni oyun, Evet)', 'When a choice is confirmed (New game, Yes)', '确认选择时（新游戏、是）'),
+    back: L('Geri dönünce ya da vazgeçince (Esc)', 'When going back or cancelling (Esc)', '返回或取消时（Esc）'),
+    error: L('Kullanılamayan bir şeye basınca', 'When something unavailable is pressed', '按下不可用的控件时'),
+    toggleOn: L('Bir anahtar açılınca', 'When a switch turns on', '开关打开时'),
+    toggleOff: L('Bir anahtar kapanınca', 'When a switch turns off', '开关关闭时'),
+    slider: L('Kaydırıcının her adımında (perde değerle yükselir)', 'On each slider step (the pitch rises with the value)', '滑块的每一档（音高随数值升高）'),
+    tab: L('Sekme ya da seçenek değişince', 'When a tab or option changes', '切换标签页或选项时'),
+    open: L('Bir panel ya da pencere açılınca', 'When a panel or dialog opens', '打开面板或对话框时'),
+    close: L('Bir panel ya da pencere kapanınca', 'When a panel or dialog closes', '关闭面板或对话框时')
   })[e]
 export const TIMBRE_LABEL = (t: UiTimbre): string =>
-  ({ glass: L('Cam', 'Glass'), wood: L('Ahşap', 'Wood'), digital: L('Dijital', 'Digital'), soft: L('Yumuşak', 'Soft'), metal: L('Metal', 'Metal'), retro: L('Retro 8-bit', 'Retro 8-bit') })[t]
+  ({
+    glass: L('Cam', 'Glass', '玻璃'),
+    wood: L('Ahşap', 'Wood', '木质'),
+    digital: L('Dijital', 'Digital', '数字'),
+    soft: L('Yumuşak', 'Soft', '柔和'),
+    metal: L('Metal', 'Metal', '金属'),
+    retro: L('Retro 8-bit', 'Retro 8-bit', '复古 8 位')
+  })[t]
 export const STYLE_LABEL = (s: UiShapeStyle): string =>
-  ({ flat: L('Düz', 'Flat'), bevel: L('Kabartma', 'Bevel'), glass: L('Cam', 'Glass'), outline: L('Çerçeve', 'Outline'), pixel: L('Piksel', 'Pixel') })[s]
+  ({ flat: L('Düz', 'Flat', '扁平'), bevel: L('Kabartma', 'Bevel', '斜角'), glass: L('Cam', 'Glass', '玻璃'), outline: L('Çerçeve', 'Outline', '描边'), pixel: L('Piksel', 'Pixel', '像素') })[s]
 export const FONT_LABEL = (f: UiFont): string =>
   ({
-    sans: L('Sade', 'Sans'),
-    serif: L('Tırnaklı (fantastik)', 'Serif (fantasy)'),
-    condensed: L('Dar (bilim kurgu)', 'Condensed (sci-fi)'),
-    mono: L('Eş aralıklı (retro)', 'Monospace (retro)'),
-    rounded: L('Yuvarlak', 'Rounded')
+    sans: L('Sade', 'Sans', '无衬线'),
+    serif: L('Tırnaklı (fantastik)', 'Serif (fantasy)', '衬线（奇幻）'),
+    condensed: L('Dar (bilim kurgu)', 'Condensed (sci-fi)', '窄体（科幻）'),
+    mono: L('Eş aralıklı (retro)', 'Monospace (retro)', '等宽（复古）'),
+    rounded: L('Yuvarlak', 'Rounded', '圆体')
   })[f]
 /** Önizleme yazı tipleri: Windows'ta yüklü olanlar önce, yoksa genel aile */
 export const FONT_STACK: Record<UiFont, string> = {
@@ -71,7 +78,8 @@ export const FONT_STACK: Record<UiFont, string> = {
   mono: 'Consolas, "Cascadia Mono", "Courier New", monospace',
   rounded: '"Segoe UI Variable Display", "Trebuchet MS", "Segoe UI", sans-serif'
 }
-export const EASE_LABEL = (e: UiEase): string => ({ smooth: L('Yumuşak', 'Smooth'), snappy: L('Çevik', 'Snappy'), bouncy: L('Yaylı', 'Bouncy'), linear: L('Doğrusal', 'Linear') })[e]
+export const EASE_LABEL = (e: UiEase): string =>
+  ({ smooth: L('Yumuşak', 'Smooth', '平滑'), snappy: L('Çevik', 'Snappy', '轻快'), bouncy: L('Yaylı', 'Bouncy', '弹跳'), linear: L('Doğrusal', 'Linear', '线性') })[e]
 /** cubic-bezier(x1, y1, x2, y2): CSS ve Unreal eğrisi için aynı değerler */
 export const EASE_BEZIER: Record<UiEase, [number, number, number, number]> = {
   smooth: [0.2, 0.8, 0.2, 1],
@@ -80,34 +88,35 @@ export const EASE_BEZIER: Record<UiEase, [number, number, number, number]> = {
   linear: [0, 0, 1, 1]
 }
 export const easeCss = (e: UiEase): string => (e === 'linear' ? 'linear' : `cubic-bezier(${EASE_BEZIER[e].join(', ')})`)
-export const FOCUS_LABEL = (f: UiFocus): string => ({ glow: L('Parıltı', 'Glow'), outline: L('Çerçeve', 'Outline'), arrow: L('Ok işareti', 'Arrow'), underline: L('Alt çizgi', 'Underline') })[f]
+export const FOCUS_LABEL = (f: UiFocus): string =>
+  ({ glow: L('Parıltı', 'Glow', '发光'), outline: L('Çerçeve', 'Outline', '描边'), arrow: L('Ok işareti', 'Arrow', '箭头'), underline: L('Alt çizgi', 'Underline', '下划线') })[f]
 export const PALETTE_LABEL = (k: keyof UiPalette): string =>
   ({
-    bg: L('Arka plan', 'Background'),
-    panel: L('Panel', 'Panel'),
-    accent: L('Vurgu', 'Accent'),
-    text: L('Yazı', 'Text'),
-    muted: L('Soluk yazı', 'Muted text'),
-    danger: L('Tehlike', 'Danger'),
-    success: L('Başarı', 'Success')
+    bg: L('Arka plan', 'Background', '背景'),
+    panel: L('Panel', 'Panel', '面板'),
+    accent: L('Vurgu', 'Accent', '强调色'),
+    text: L('Yazı', 'Text', '文本'),
+    muted: L('Soluk yazı', 'Muted text', '淡色文字'),
+    danger: L('Tehlike', 'Danger', '危险'),
+    success: L('Başarı', 'Success', '成功')
   })[k]
 export const PRESET_LABEL = (p: string): string =>
   ({
-    fantasy: L('Fantastik altın', 'Fantasy gold'),
-    scifi: L('Bilim kurgu neon', 'Sci-fi neon'),
-    minimal: L('Sade modern', 'Clean modern'),
-    cozy: L('Sıcak pastel', 'Cozy pastel'),
-    horror: L('Karanlık korku', 'Dark horror'),
-    retro: L('Retro piksel', 'Retro pixel')
-  })[p] ?? L('Özel', 'Custom')
+    fantasy: L('Fantastik altın', 'Fantasy gold', '奇幻金'),
+    scifi: L('Bilim kurgu neon', 'Sci-fi neon', '科幻霓虹'),
+    minimal: L('Sade modern', 'Clean modern', '简约现代'),
+    cozy: L('Sıcak pastel', 'Cozy pastel', '温馨粉彩'),
+    horror: L('Karanlık korku', 'Dark horror', '暗黑恐怖'),
+    retro: L('Retro piksel', 'Retro pixel', '复古像素')
+  })[p] ?? L('Özel', 'Custom', '自定义')
 export const PRESET_HINT = (p: UiPreset): string =>
   ({
-    fantasy: L('Altın kabartma, tırnaklı yazı, metal tınılı sesler', 'Gold bevels, serif type, metallic sounds'),
-    scifi: L('Cam paneller, neon parıltı, dijital blipler', 'Glass panels, neon glow, digital blips'),
-    minimal: L('Düz renkler, yumuşak gölge, cam tınısı', 'Flat colors, soft shadows, glassy ticks'),
-    cozy: L('Yuvarlak köşeler, yaylı hareket, ahşap tıkırtı', 'Round corners, bouncy motion, wooden taps'),
-    horror: L('İnce çerçeve, yavaş geçiş, boğuk sesler', 'Thin outlines, slow fades, muffled sounds'),
-    retro: L('Piksel köşeler, sert gölge, 8-bit sesler', 'Pixel corners, hard shadows, 8-bit sounds')
+    fantasy: L('Altın kabartma, tırnaklı yazı, metal tınılı sesler', 'Gold bevels, serif type, metallic sounds', '金色斜角、衬线字体、金属音色'),
+    scifi: L('Cam paneller, neon parıltı, dijital blipler', 'Glass panels, neon glow, digital blips', '玻璃面板、霓虹光效、数字提示音'),
+    minimal: L('Düz renkler, yumuşak gölge, cam tınısı', 'Flat colors, soft shadows, glassy ticks', '扁平纯色、柔和阴影、玻璃质感点击声'),
+    cozy: L('Yuvarlak köşeler, yaylı hareket, ahşap tıkırtı', 'Round corners, bouncy motion, wooden taps', '圆角、弹性动效、木质敲击声'),
+    horror: L('İnce çerçeve, yavaş geçiş, boğuk sesler', 'Thin outlines, slow fades, muffled sounds', '细描边、缓慢淡入淡出、低沉音效'),
+    retro: L('Piksel köşeler, sert gölge, 8-bit sesler', 'Pixel corners, hard shadows, 8-bit sounds', '像素边角、硬阴影、8 位音效')
   })[p]
 
 // ---------------------------------------------------------------------------
@@ -302,7 +311,7 @@ export function normalizeUiDesign(v: unknown): UiDesign {
   const o = obj(v)
   return {
     id: typeof o.id === 'string' && o.id ? o.id.slice(0, 40) : `ui_${Math.random().toString(36).slice(2, 10)}`,
-    name: typeof o.name === 'string' && o.name.trim() ? o.name.trim().slice(0, 60) : L('Arayüz', 'Interface'),
+    name: typeof o.name === 'string' && o.name.trim() ? o.name.trim().slice(0, 60) : L('Arayüz', 'Interface', '界面'),
     theme: normalizeUiTheme(o.theme),
     at: typeof o.at === 'number' && Number.isFinite(o.at) ? o.at : 0
   }
@@ -336,16 +345,16 @@ export const UI_PARTS: UiPart[] = ['button', 'buttonHover', 'buttonPressed', 'bu
 export const NINE_PARTS: UiPart[] = ['button', 'buttonHover', 'buttonPressed', 'buttonDisabled', 'panel', 'sliderBar', 'sliderFill']
 export const PART_LABEL = (p: UiPart): string =>
   ({
-    button: L('Düğme', 'Button'),
-    buttonHover: L('Düğme · üzerinde', 'Button · hovered'),
-    buttonPressed: L('Düğme · basılı', 'Button · pressed'),
-    buttonDisabled: L('Düğme · kapalı', 'Button · disabled'),
-    panel: L('Panel', 'Panel'),
-    sliderBar: L('Kaydırıcı yolu', 'Slider track'),
-    sliderFill: L('Kaydırıcı dolgusu', 'Slider fill'),
-    sliderThumb: L('Kaydırıcı topuzu', 'Slider thumb'),
-    checkOff: L('Onay kutusu', 'Check box'),
-    checkOn: L('Onay kutusu · işaretli', 'Check box · ticked')
+    button: L('Düğme', 'Button', '按钮'),
+    buttonHover: L('Düğme · üzerinde', 'Button · hovered', '按钮 · 悬停'),
+    buttonPressed: L('Düğme · basılı', 'Button · pressed', '按钮 · 按下'),
+    buttonDisabled: L('Düğme · kapalı', 'Button · disabled', '按钮 · 禁用'),
+    panel: L('Panel', 'Panel', '面板'),
+    sliderBar: L('Kaydırıcı yolu', 'Slider track', '滑块轨道'),
+    sliderFill: L('Kaydırıcı dolgusu', 'Slider fill', '滑块填充'),
+    sliderThumb: L('Kaydırıcı topuzu', 'Slider thumb', '滑块手柄'),
+    checkOff: L('Onay kutusu', 'Check box', '复选框'),
+    checkOn: L('Onay kutusu · işaretli', 'Check box · ticked', '复选框 · 已勾选')
   })[p]
 /** Dosya ve Unreal adlarında kullanılan parça adı */
 export const PART_FILE: Record<UiPart, string> = {

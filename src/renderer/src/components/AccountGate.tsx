@@ -187,7 +187,7 @@ function SignIn({
         await window.forge.account.recover(email)
         setVerifyKind('recovery')
         setCode('')
-        setInfo(L(`${email} adresine bir sıfırlama kodu gönderdik`, `We sent a reset code to ${email}`))
+        setInfo(L(`${email} adresine bir sıfırlama kodu gönderdik`, `We sent a reset code to ${email}`, `我们已向 ${email} 发送重置验证码`))
         setMode('verify')
       })
     else void run(() => window.forge.account.setPassword(password))
@@ -199,31 +199,43 @@ function SignIn({
     run(async () => {
       if (verifyKind === 'recovery') await window.forge.account.recover(email)
       else await window.forge.account.resend(email)
-      setInfo(L('Yeni bir kod gönderdik. Gelmediyse gereksiz (spam) klasörüne bakın.', 'We sent a new code. If it does not arrive, check your spam folder.'))
+      setInfo(
+        L(
+          'Yeni bir kod gönderdik. Gelmediyse gereksiz (spam) klasörüne bakın.',
+          'We sent a new code. If it does not arrive, check your spam folder.',
+          '我们已发送新的验证码。如果没有收到，请检查垃圾邮件文件夹。'
+        )
+      )
     })
 
   const title = {
-    signIn: L('Hesabınızla giriş yapın', 'Sign in to your account'),
-    signUp: L('Ücretsiz hesap oluşturun', 'Create a free account'),
-    verify: verifyKind === 'recovery' ? L('Şifre sıfırlama kodu', 'Password reset code') : L('E-postanızı doğrulayın', 'Verify your email'),
-    forgot: L('Şifremi unuttum', 'Forgot password'),
-    reset: L('Yeni şifre', 'New password')
+    signIn: L('Hesabınızla giriş yapın', 'Sign in to your account', '登录你的账号'),
+    signUp: L('Ücretsiz hesap oluşturun', 'Create a free account', '创建免费账号'),
+    verify: verifyKind === 'recovery' ? L('Şifre sıfırlama kodu', 'Password reset code', '重置密码验证码') : L('E-postanızı doğrulayın', 'Verify your email', '验证你的邮箱'),
+    forgot: L('Şifremi unuttum', 'Forgot password', '忘记密码'),
+    reset: L('Yeni şifre', 'New password', '新密码')
   }[mode]
 
   const lead = {
-    signIn: L('Kaldığın yerden devam et. Projelerin ve ayarların seni bekliyor.', 'Pick up where you left off. Your projects and settings are waiting.'),
+    signIn: L(
+      'Kaldığın yerden devam et. Projelerin ve ayarların seni bekliyor.',
+      'Pick up where you left off. Your projects and settings are waiting.',
+      '接着上次的进度继续。你的项目和设置都在等你。'
+    ),
     signUp: onClose
       ? L(
           'Sınırsız yapay zekâ ve üretim, buluta yedeklenen projeler. Ücretsiz, kart gerekmez; yaptıkların kaybolmaz.',
-          'Unlimited AI and production, projects backed up to the cloud. Free, no card needed; nothing you made is lost.'
+          'Unlimited AI and production, projects backed up to the cloud. Free, no card needed; nothing you made is lost.',
+          'AI 与生成不设上限，项目备份到云端。免费，无需信用卡；你的作品不会丢失。'
         )
       : L(
           'Bir dakikada hazır: ücretsiz, açık kaynak, kart gerekmez. Bütün stüdyolar ve hatlar sınırsız.',
-          'Ready in a minute: free, open source, no card needed. Every studio and pipeline, unlimited.'
+          'Ready in a minute: free, open source, no card needed. Every studio and pipeline, unlimited.',
+          '一分钟即可上手：免费、开源，无需信用卡。所有创作工具与生成管线都不限次数。'
         ),
     verify: '',
-    forgot: L('E-posta adresine bir sıfırlama kodu gönderelim.', 'We will send a reset code to your email address.'),
-    reset: L('En az 8 karakterlik yeni bir şifre seç.', 'Choose a new password of at least 8 characters.')
+    forgot: L('E-posta adresine bir sıfırlama kodu gönderelim.', 'We will send a reset code to your email address.', '我们会向你的邮箱发送重置验证码。'),
+    reset: L('En az 8 karakterlik yeni bir şifre seç.', 'Choose a new password of at least 8 characters.', '请设置至少 8 个字符的新密码。')
   }[mode]
 
   return (
@@ -233,20 +245,20 @@ function SignIn({
         <form className="gate-card" onSubmit={submit}>
           {onClose && (
             <button type="button" className="btn ghost small gate-close" onClick={onClose}>
-              <Icon name="back" size={14} /> {L('Uygulamaya dön', 'Back to the app')}
+              <Icon name="back" size={14} /> {L('Uygulamaya dön', 'Back to the app', '返回应用')}
             </button>
           )}
           <div className="gate-brand gate-brand-compact">
             <ForgeMark size={36} />
-            <b>AssetForge</b>
+            <b>{L('AssetForge', 'AssetForge', '造物工坊')}</b>
           </div>
           {(mode === 'signIn' || mode === 'signUp') && (
             <div className="gate-tabs" role="tablist">
               <button type="button" role="tab" aria-selected={mode === 'signIn'} className={mode === 'signIn' ? 'active' : ''} onClick={() => go('signIn')}>
-                {L('Giriş yap', 'Sign in')}
+                {L('Giriş yap', 'Sign in', '登录')}
               </button>
               <button type="button" role="tab" aria-selected={mode === 'signUp'} className={mode === 'signUp' ? 'active' : ''} onClick={() => go('signUp')}>
-                {L('Ücretsiz kayıt ol', 'Sign up free')}
+                {L('Ücretsiz kayıt ol', 'Sign up free', '免费注册')}
               </button>
             </div>
           )}
@@ -261,19 +273,19 @@ function SignIn({
 
           {mode === 'signUp' && (
             <label className="field">
-              <span className="field-label">{L('Adınız', 'Your name')}</span>
+              <span className="field-label">{L('Adınız', 'Your name', '你的名字')}</span>
               <input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
             </label>
           )}
           {(mode === 'signIn' || mode === 'signUp' || mode === 'forgot') && (
             <label className="field">
-              <span className="field-label">{L('E-posta', 'Email')}</span>
+              <span className="field-label">{L('E-posta', 'Email', '邮箱')}</span>
               <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus={mode !== 'signUp'} />
             </label>
           )}
           {(mode === 'signIn' || mode === 'signUp' || mode === 'reset') && (
             <label className="field">
-              <span className="field-label">{mode === 'reset' ? L('Yeni şifre', 'New password') : L('Şifre', 'Password')}</span>
+              <span className="field-label">{mode === 'reset' ? L('Yeni şifre', 'New password', '新密码') : L('Şifre', 'Password', '密码')}</span>
               <input
                 className="input"
                 type="password"
@@ -282,20 +294,21 @@ function SignIn({
                 onChange={(e) => setPassword(e.target.value)}
                 autoFocus={mode === 'reset'}
               />
-              {mode !== 'signIn' && <span className="field-help">{L('En az 8 karakter', 'At least 8 characters')}</span>}
+              {mode !== 'signIn' && <span className="field-help">{L('En az 8 karakter', 'At least 8 characters', '至少 8 个字符')}</span>}
             </label>
           )}
           {mode === 'verify' && (
             <>
               <p className="muted small">
-                {L(`${email} adresine gelen e-postadaki 6 haneli kodu girin.`, `Enter the 6-digit code from the email sent to ${email}.`)}{' '}
+                {L(`${email} adresine gelen e-postadaki 6 haneli kodu girin.`, `Enter the 6-digit code from the email sent to ${email}.`, `请输入发送到 ${email} 的邮件中的 6 位验证码。`)}{' '}
                 {L(
                   'E-postada kod yerine bağlantı varsa: bağlantıya sağ tıklayıp adresini kopyalayın ve buraya yapıştırın.',
-                  'If the email holds a link instead of a code: right-click the link, copy its address and paste it here.'
+                  'If the email holds a link instead of a code: right-click the link, copy its address and paste it here.',
+                  '如果邮件里是链接而不是验证码：右键点击链接，复制地址后粘贴到这里。'
                 )}
               </p>
               <label className="field">
-                <span className="field-label">{L('Kod ya da bağlantı', 'Code or link')}</span>
+                <span className="field-label">{L('Kod ya da bağlantı', 'Code or link', '验证码或链接')}</span>
                 <input
                   className={`input${/^https?:/i.test(code) ? '' : ' gate-code'}`}
                   autoComplete="one-time-code"
@@ -318,18 +331,20 @@ function SignIn({
                 <span>
                   {L(
                     'AssetForge’u geliştirmek için hangi sayfaları açtığımı paylaş (isteğe bağlı, sonra Ayarlar’dan kapatılabilir)',
-                    'Share which pages I open to help improve AssetForge (optional, can be turned off later in Settings)'
+                    'Share which pages I open to help improve AssetForge (optional, can be turned off later in Settings)',
+                    '分享我打开的页面，帮助改进造物工坊（可选，之后可在设置中关闭）'
                   )}
                 </span>
               </label>
               <details className="gate-privacy small">
-                <summary>{L('Hesabım için neler saklanır?', 'What is stored for my account?')}</summary>
+                <summary>{L('Hesabım için neler saklanır?', 'What is stored for my account?', '我的账号会保存哪些信息？')}</summary>
                 {L(
                   'Hesabınız için e-posta adresiniz, adınız, kayıt ve son giriş zamanınız, AssetForge sürümünüz, işletim sisteminiz ve arayüz diliniz saklanır. Bulut yedeği açıkken (Ayarlar → Hesabım’dan kapatılabilir) proje dosyanız ve tercihleriniz yalnız sizin görebileceğiniz şekilde hesabınıza kaydedilir. API anahtarları, token’lar, klasör yolları ve model / görsel / ses dosyaları hiç gönderilmez. ',
-                  'For your account we store your email address, name, sign-up and last sign-in time, AssetForge version, operating system and interface language. While cloud backup is on (you can turn it off in Settings → My account), your project file and preferences are saved to your account where only you can see them. API keys, tokens, folder paths and model / image / sound files are never sent. '
+                  'For your account we store your email address, name, sign-up and last sign-in time, AssetForge version, operating system and interface language. While cloud backup is on (you can turn it off in Settings → My account), your project file and preferences are saved to your account where only you can see them. API keys, tokens, folder paths and model / image / sound files are never sent. ',
+                  '我们会为你的账号保存邮箱、姓名、注册时间、最近登录时间、造物工坊版本、操作系统和界面语言。开启云备份时（可在设置 → 我的账号中关闭），项目文件和偏好设置会保存到你的账号中，只有你自己可见。API 密钥、令牌、文件夹路径以及模型、图像、音频文件绝不会发送。'
                 )}
                 <a href={state.privacyUrl} target="_blank" rel="noreferrer">
-                  {L('Gizlilik bildirimi', 'Privacy notice')}
+                  {L('Gizlilik bildirimi', 'Privacy notice', '隐私声明')}
                 </a>
               </details>
             </>
@@ -339,57 +354,59 @@ function SignIn({
             {busy && <span className="spinner" />}
             {
               {
-                signIn: L('Giriş yap', 'Sign in'),
-                signUp: L('Ücretsiz kayıt ol', 'Sign up free'),
-                verify: L('Doğrula', 'Verify'),
-                forgot: L('Sıfırlama kodu gönder', 'Send reset code'),
-                reset: L('Şifreyi kaydet ve giriş yap', 'Save password and sign in')
+                signIn: L('Giriş yap', 'Sign in', '登录'),
+                signUp: L('Ücretsiz kayıt ol', 'Sign up free', '免费注册'),
+                verify: L('Doğrula', 'Verify', '验证'),
+                forgot: L('Sıfırlama kodu gönder', 'Send reset code', '发送重置验证码'),
+                reset: L('Şifreyi kaydet ve giriş yap', 'Save password and sign in', '保存密码并登录')
               }[mode]
             }
           </button>
           {/* E-postada kod yerine bağlantı geldiyse: tıklayınca adres doğrulanır, girilen şifreyle giriş yapılır */}
           {mode === 'verify' && verifyKind === 'signup' && password && (
             <button type="button" className="btn ghost gate-submit" disabled={busy} onClick={() => void run(() => window.forge.account.signIn(email, password))}>
-              {L('E-postadaki bağlantıya tıkladım, giriş yap', 'I clicked the link in the email, sign me in')}
+              {L('E-postadaki bağlantıya tıkladım, giriş yap', 'I clicked the link in the email, sign me in', '我已点击邮件中的链接，帮我登录')}
             </button>
           )}
 
           <div className="gate-links small">
             {mode === 'signIn' && (
               <button type="button" className="link" onClick={() => go('forgot')}>
-                {L('Şifremi unuttum', 'Forgot password')}
+                {L('Şifremi unuttum', 'Forgot password', '忘记密码')}
               </button>
             )}
             {mode === 'verify' && (
               <button type="button" className="link" disabled={busy} onClick={() => void resend()}>
-                {L('Kodu yeniden gönder', 'Send the code again')}
+                {L('Kodu yeniden gönder', 'Send the code again', '重新发送验证码')}
               </button>
             )}
             {(mode === 'verify' || mode === 'forgot' || mode === 'reset') && (
               <button type="button" className="link" onClick={() => go('signIn')}>
-                {L('Girişe dön', 'Back to sign in')}
+                {L('Girişe dön', 'Back to sign in', '返回登录')}
               </button>
             )}
           </div>
           {!onClose && (mode === 'signIn' || mode === 'signUp') && (
             <div className="gate-guest">
-              <span className="gate-or small">{L('ya da', 'or')}</span>
+              <span className="gate-or small">{L('ya da', 'or', '或')}</span>
               <TrialCompare web={!!window.forge.isCloud} />
               <button type="button" className="btn ghost gate-submit" disabled={busy} onClick={() => void guest()}>
-                {L('Hesapsız ücretsiz dene', 'Try it free without an account')}
+                {L('Hesapsız ücretsiz dene', 'Try it free without an account', '无需账号，免费试用')}
               </button>
               <p className="dim small">
                 {window.forge.isCloud
                   ? L(
                       'Her sayfayı gez; projen bu tarayıcıda kalır, sunucuya hiçbir şey gitmez. Ücretsiz hesap açınca buluta taşınır; masaüstündeki AssetForge’a üretim göndermek de hesapla olur.',
-                      'Browse every page; your project stays in this browser and nothing is sent to the server. A free account moves it to the cloud; sending production to AssetForge on your desktop also needs an account.'
+                      'Browse every page; your project stays in this browser and nothing is sent to the server. A free account moves it to the cloud; sending production to AssetForge on your desktop also needs an account.',
+                      '浏览所有页面；项目只保存在这个浏览器中，不会向服务器发送任何内容。创建免费账号后即可迁移到云端；要向桌面端的造物工坊发送生成任务，也需要账号。'
                     )
                   : L(
                       'Her sayfayı ve stüdyoyu gez; yapay zekâ ve üretimi ücretsiz dene. Hak bitince ücretsiz hesapla sınırsız devam edersin, yaptıkların kaybolmaz. Hesapsızken yalnızca bu kurulumun anonim sayımı gider (rastgele kimlik, sürüm, sistem, dil; ad ve e-posta yok, Ayarlar’dan kapatılır).',
-                      'Browse every page and studio and try AI and production for free. When the tries run out, carry on without limits with a free account; nothing you made is lost. Without an account only an anonymous count of this install is sent (a random id, version, system, language; no name or email; turn it off in Settings).'
+                      'Browse every page and studio and try AI and production for free. When the tries run out, carry on without limits with a free account; nothing you made is lost. Without an account only an anonymous count of this install is sent (a random id, version, system, language; no name or email; turn it off in Settings).',
+                      '浏览所有页面和创作工具，免费试用 AI 与生成功能。试用次数用完后，可以用免费账号继续无限制使用，你的作品不会丢失。不登录时只会发送本安装的匿名统计（随机 ID、版本、系统、语言；不含姓名和邮箱；可在设置中关闭）。'
                     )}{' '}
                 <a href={state.privacyUrl} target="_blank" rel="noreferrer">
-                  {L('Gizlilik', 'Privacy')}
+                  {L('Gizlilik', 'Privacy', '隐私')}
                 </a>
               </p>
             </div>
@@ -397,8 +414,8 @@ function SignIn({
           <p className="gate-trust small">
             <Icon name="check" size={12} />{' '}
             {window.forge.isCloud
-              ? L('Üretilen dosyalar kendi bilgisayarında kalır', 'Produced files stay on your own computer')
-              : L('Anahtarların ve dosyaların bu bilgisayarda kalır', 'Your keys and files stay on this computer')}
+              ? L('Üretilen dosyalar kendi bilgisayarında kalır', 'Produced files stay on your own computer', '生成的文件保存在你自己的电脑上')
+              : L('Anahtarların ve dosyaların bu bilgisayarda kalır', 'Your keys and files stay on this computer', '密钥和文件都保存在这台电脑上')}
           </p>
         </form>
       </main>
@@ -408,7 +425,7 @@ function SignIn({
 
 const REPO_URL = 'https://github.com/HErkanuzun/AssetForge'
 
-const KIND_LABEL = (k: NewsKind): string => ({ news: L('Yenilik', 'New'), promo: L('Kampanya', 'Offer'), event: L('Etkinlik', 'Event'), tip: L('İpucu', 'Tip') })[k]
+const KIND_LABEL = (k: NewsKind): string => ({ news: L('Yenilik', 'New', '新闻'), promo: L('Kampanya', 'Offer', '优惠'), event: L('Etkinlik', 'Event', '活动'), tip: L('İpucu', 'Tip', '提示') })[k]
 
 /** Giriş ekranının sol yarısı: ne olduğu, ne yaptığı, duyurular (siteden) ve planlar */
 function GateStory() {
@@ -440,30 +457,55 @@ function GateStory() {
   }, [items.length])
   const item = items[at % Math.max(1, items.length)]
   const features: { icon: Parameters<typeof Icon>[0]['name']; title: string; text: string }[] = [
-    { icon: 'chat', title: L('Anlat', 'Describe'), text: L('Atölye’de oyununun neye ihtiyacı olduğunu yaz; bir plana dönüşsün.', 'Tell the Workshop what your game needs; it becomes a plan.') },
-    { icon: 'flow', title: L('Üret', 'Generate'), text: L('Her parça seçtiğin araca gider: bulut, yerel model ya da ComfyUI.', 'Each part goes to the tool you choose: hosted, local or ComfyUI.') },
-    { icon: 'gauge', title: L('Denetle', 'Check'), text: L('Sonuçlar Proje Kitabı’na göre puanlanır; tutmayan durdurulur.', 'Results are scored against your Project Bible; misses are stopped.') },
-    { icon: 'cube', title: L('Teslim et', 'Deliver'), text: L('Oyuna hazır asset’ler Unreal Engine 5’te doğru klasörlerde.', 'Game-ready assets land in the right folders in Unreal Engine 5.') }
+    {
+      icon: 'chat',
+      title: L('Anlat', 'Describe', '描述'),
+      text: L('Atölye’de oyununun neye ihtiyacı olduğunu yaz; bir plana dönüşsün.', 'Tell the Workshop what your game needs; it becomes a plan.', '告诉工作台你的游戏需要什么，它会整理成一份方案。')
+    },
+    {
+      icon: 'flow',
+      title: L('Üret', 'Generate', '生成'),
+      text: L(
+        'Her parça seçtiğin araca gider: bulut, yerel model ya da ComfyUI.',
+        'Each part goes to the tool you choose: hosted, local or ComfyUI.',
+        '每个部分都会交给所选工具：云端托管、本地或 ComfyUI。'
+      )
+    },
+    {
+      icon: 'gauge',
+      title: L('Denetle', 'Check', '检查'),
+      text: L('Sonuçlar Proje Kitabı’na göre puanlanır; tutmayan durdurulur.', 'Results are scored against your Project Bible; misses are stopped.', '结果会对照项目设定集评分，不达标的内容会被拦下。')
+    },
+    {
+      icon: 'cube',
+      title: L('Teslim et', 'Deliver', '交付'),
+      text: L(
+        'Oyuna hazır asset’ler Unreal Engine 5’te doğru klasörlerde.',
+        'Game-ready assets land in the right folders in Unreal Engine 5.',
+        '可直接用于游戏的资产会归入 Unreal Engine 5 的对应文件夹。'
+      )
+    }
   ]
   return (
     <aside className="gate-story">
       <header className="gate-brand">
         <ForgeMark size={40} />
         <div>
-          <b>AssetForge</b>
-          <span>{L('Yapay zekâ destekli oyun üretim stüdyosu', 'AI-assisted game production studio')}</span>
+          <b>{L('AssetForge', 'AssetForge', '造物工坊')}</b>
+          <span>{L('Yapay zekâ destekli oyun üretim stüdyosu', 'AI-assisted game production studio', 'AI 辅助的游戏制作工坊')}</span>
         </div>
       </header>
 
       <div className="gate-hero">
         <h1>
-          {L('Oyununun neye ihtiyacı olduğunu anlat.', 'Describe what your game needs.')}
-          <em>{L('Gerisini AssetForge üretsin.', 'AssetForge makes the rest.')}</em>
+          {L('Oyununun neye ihtiyacı olduğunu anlat.', 'Describe what your game needs.', '描述你的游戏需要什么。')}
+          <em>{L('Gerisini AssetForge üretsin.', 'AssetForge makes the rest.', '其余交给造物工坊。')}</em>
         </h1>
         <p>
           {L(
             'Planlar, seçtiğin yapay zekâ araçlarıyla üretir, kalitesini denetler ve oyuna hazır halde Unreal Engine’e teslim eder. Modeller, dokular, ses, müzik, hareket, VFX ve arayüz tek bir yerde.',
-            'It plans, generates with the AI tools you choose, checks the quality and delivers game-ready results into Unreal Engine. Models, textures, sound, music, motion, VFX and UI in one place.'
+            'It plans, generates with the AI tools you choose, checks the quality and delivers game-ready results into Unreal Engine. Models, textures, sound, music, motion, VFX and UI in one place.',
+            '它会规划，用你选择的 AI 工具生成，检查质量，并把可直接用于游戏的结果交付到 Unreal Engine。模型、纹理、声音、音乐、动作、VFX 和 UI 全都集中在一处。'
           )}
         </p>
       </div>
@@ -481,7 +523,7 @@ function GateStory() {
       </ol>
 
       <section className="gate-all">
-        <b>{L('Ücretsiz hesapta hepsi açık', 'All included in the free account')}</b>
+        <b>{L('Ücretsiz hesapta hepsi açık', 'All included in the free account', '免费账号全部可用')}</b>
         <ul>
           {EVERYTHING.map((x) => (
             <li key={x.label}>
@@ -500,12 +542,12 @@ function GateStory() {
             <p>{pickText(item.body, lang)}</p>
             {item.url && (
               <a className="gate-news-cta" href={item.url} target="_blank" rel="noreferrer">
-                {pickText(item.cta, lang) || L('Ayrıntılar', 'Learn more')} →
+                {pickText(item.cta, lang) || L('Ayrıntılar', 'Learn more', '了解更多')} →
               </a>
             )}
           </div>
           {items.length > 1 && (
-            <div className="gate-dots" role="tablist" aria-label={L('Duyurular', 'Announcements')}>
+            <div className="gate-dots" role="tablist" aria-label={L('Duyurular', 'Announcements', '公告')}>
               {items.map((x, i) => (
                 <button
                   key={x.id}
@@ -541,7 +583,7 @@ function GateStory() {
               </ul>
               {p.url && (
                 <a className="btn ghost small" href={p.url} target="_blank" rel="noreferrer">
-                  {pickText(p.cta, lang) || L('İncele', 'See more')}
+                  {pickText(p.cta, lang) || L('İncele', 'See more', '查看更多')}
                 </a>
               )}
             </div>
@@ -551,9 +593,9 @@ function GateStory() {
 
       <footer className="gate-foot">
         {version && <span>v{version}</span>}
-        <span>{L('Açık kaynak · AGPL-3.0', 'Open source · AGPL-3.0')}</span>
+        <span>{L('Açık kaynak · AGPL-3.0', 'Open source · AGPL-3.0', '开源 · AGPL-3.0')}</span>
         <a href={`${DOCS_URL}${lang}/guide/`} target="_blank" rel="noreferrer">
-          {L('Belgeler', 'Docs')}
+          {L('Belgeler', 'Docs', '文档')}
         </a>
         <a href={REPO_URL} target="_blank" rel="noreferrer">
           GitHub

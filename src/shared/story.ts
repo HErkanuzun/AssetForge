@@ -41,18 +41,18 @@ export const BOARD_H = 1700
 export const CARD_COLORS: CardColor[] = ['yellow', 'pink', 'blue', 'green', 'orange', 'white']
 
 export const CARD_COLOR_LABEL: Record<CardColor, string> = {
-  yellow: L('Sarı', 'Yellow'),
-  pink: L('Pembe', 'Pink'),
-  blue: L('Mavi', 'Blue'),
-  green: L('Yeşil', 'Green'),
-  orange: L('Turuncu', 'Orange'),
-  white: L('Beyaz', 'White')
+  yellow: L('Sarı', 'Yellow', '黄色'),
+  pink: L('Pembe', 'Pink', '粉色'),
+  blue: L('Mavi', 'Blue', '蓝色'),
+  green: L('Yeşil', 'Green', '绿色'),
+  orange: L('Turuncu', 'Orange', '橙色'),
+  white: L('Beyaz', 'White', '白色')
 }
 
 export const STATUS_LABEL: Record<ChapterStatus, string> = {
-  idea: L('Fikir', 'Idea'),
-  draft: L('Taslak', 'Draft'),
-  done: L('Bitti', 'Done')
+  idea: L('Fikir', 'Idea', '构思'),
+  draft: L('Taslak', 'Draft', '草稿'),
+  done: L('Bitti', 'Done', '完成')
 }
 
 interface CircleDef {
@@ -64,63 +64,91 @@ interface CircleDef {
 /** Döngü kalıpları: adım adları ve her adımda ne olduğu */
 export const CIRCLES: Record<CircleModel, CircleDef> = {
   harmon: {
-    label: L('Hikâye Çemberi (8 adım)', 'Story Circle (8 steps)'),
+    label: L('Hikâye Çemberi (8 adım)', 'Story Circle (8 steps)', '故事圈（8 步）'),
     blurb: L(
       'Kahraman rahat alanından çıkar, istediğini bulur, bedelini öder ve değişmiş olarak döner.',
-      'The hero leaves their comfort zone, finds what they wanted, pays for it and returns changed.'
+      'The hero leaves their comfort zone, finds what they wanted, pays for it and returns changed.',
+      '主角离开舒适区，得到想要的东西，为此付出代价，归来时已脱胎换骨。'
     ),
     steps: [
-      { title: L('Sen', 'You'), hint: L('Kahraman rahat alanında: kim, nerede, neye alışkın?', 'The hero in their comfort zone: who, where, used to what?') },
-      { title: L('İhtiyaç', 'Need'), hint: L('Bir şey eksik ya da yanlış; kahraman bir şey istiyor.', 'Something is missing or wrong; the hero wants something.') },
-      { title: L('Git', 'Go'), hint: L('Bilinmeyen bir duruma girer.', 'They enter an unfamiliar situation.') },
-      { title: L('Ara', 'Search'), hint: L('Uyum sağlamaya çalışır, sınanır.', 'They adapt and are tested.') },
-      { title: L('Bul', 'Find'), hint: L('İstediğini elde eder.', 'They get what they wanted.') },
-      { title: L('Bedel', 'Take'), hint: L('Bunun ağır bir bedeli olur.', 'It costs them dearly.') },
-      { title: L('Dönüş', 'Return'), hint: L('Tanıdık duruma geri döner.', 'They return to the familiar situation.') },
-      { title: L('Değişim', 'Change'), hint: L('Artık başka biridir; dünya da değişmiştir.', 'They are someone else now; the world has changed too.') }
+      {
+        title: L('Sen', 'You', '你'),
+        hint: L('Kahraman rahat alanında: kim, nerede, neye alışkın?', 'The hero in their comfort zone: who, where, used to what?', '主角身处舒适区：是谁、在哪里、习惯了什么？')
+      },
+      {
+        title: L('İhtiyaç', 'Need', '需求'),
+        hint: L('Bir şey eksik ya da yanlış; kahraman bir şey istiyor.', 'Something is missing or wrong; the hero wants something.', '缺了点什么，或有些不对劲；主角想要得到某样东西。')
+      },
+      { title: L('Git', 'Go', '出发'), hint: L('Bilinmeyen bir duruma girer.', 'They enter an unfamiliar situation.', '主角进入陌生的处境。') },
+      { title: L('Ara', 'Search', '寻找'), hint: L('Uyum sağlamaya çalışır, sınanır.', 'They adapt and are tested.', '主角努力适应，并经受考验。') },
+      { title: L('Bul', 'Find', '找到'), hint: L('İstediğini elde eder.', 'They get what they wanted.', '主角得到了想要的东西。') },
+      { title: L('Bedel', 'Take', '代价'), hint: L('Bunun ağır bir bedeli olur.', 'It costs them dearly.', '主角为此付出沉重的代价。') },
+      { title: L('Dönüş', 'Return', '返回'), hint: L('Tanıdık duruma geri döner.', 'They return to the familiar situation.', '主角回到熟悉的环境。') },
+      { title: L('Değişim', 'Change', '改变'), hint: L('Artık başka biridir; dünya da değişmiştir.', 'They are someone else now; the world has changed too.', '主角已脱胎换骨，世界也随之改变。') }
     ]
   },
   hero: {
-    label: L('Kahramanın Yolculuğu (12 adım)', "Hero's Journey (12 steps)"),
+    label: L('Kahramanın Yolculuğu (12 adım)', "Hero's Journey (12 steps)", '英雄之旅（12 步）'),
     blurb: L(
       'Çağrı, eşik, sınavlar, en büyük sınav, ödül ve dönüş: destansı yolculukların klasik iskeleti.',
-      'Call, threshold, trials, ordeal, reward and return: the classic shape of epic journeys.'
+      'Call, threshold, trials, ordeal, reward and return: the classic shape of epic journeys.',
+      '召唤、门槛、考验、磨难、奖励与归来：史诗旅程的经典结构。'
     ),
     steps: [
-      { title: L('Olağan dünya', 'Ordinary world'), hint: L('Kahramanın sıradan hayatı.', "The hero's everyday life.") },
-      { title: L('Macera çağrısı', 'Call to adventure'), hint: L('Düzeni bozan olay.', 'The event that breaks the routine.') },
-      { title: L('Çağrıyı reddetme', 'Refusal of the call'), hint: L('Korku, şüphe, tereddüt.', 'Fear, doubt, hesitation.') },
-      { title: L('Akıl hocası', 'Meeting the mentor'), hint: L('Yol gösteren biri ya da bir şey.', 'Someone or something shows the way.') },
-      { title: L('Eşiği geçmek', 'Crossing the threshold'), hint: L('Geri dönüşü olmayan adım.', 'The step with no way back.') },
-      { title: L('Sınavlar, dostlar, düşmanlar', 'Tests, allies, enemies'), hint: L('Yeni dünyanın kuralları öğrenilir.', "The new world's rules are learned.") },
-      { title: L('Mağaraya yaklaşma', 'Approach'), hint: L('En büyük tehlikeye hazırlık.', 'Preparing for the greatest danger.') },
-      { title: L('Büyük sınav', 'Ordeal'), hint: L('Ölüm kalım anı.', 'The life-or-death moment.') },
-      { title: L('Ödül', 'Reward'), hint: L('Kazanılan güç, bilgi ya da eşya.', 'The power, knowledge or item won.') },
-      { title: L('Dönüş yolu', 'The road back'), hint: L('Kovalama, bedel, son tehlike.', 'Chase, cost, the last danger.') },
-      { title: L('Yeniden doğuş', 'Resurrection'), hint: L('Son ve en sert sınav; kahraman dönüşür.', 'The final, hardest test; the hero is transformed.') },
-      { title: L('İksirle dönüş', 'Return with the elixir'), hint: L('Kazandığını eve getirir.', 'They bring what they won back home.') }
+      { title: L('Olağan dünya', 'Ordinary world', '平凡世界'), hint: L('Kahramanın sıradan hayatı.', "The hero's everyday life.", '主角的日常生活。') },
+      { title: L('Macera çağrısı', 'Call to adventure', '冒险的召唤'), hint: L('Düzeni bozan olay.', 'The event that breaks the routine.', '打破日常的事件。') },
+      { title: L('Çağrıyı reddetme', 'Refusal of the call', '拒绝召唤'), hint: L('Korku, şüphe, tereddüt.', 'Fear, doubt, hesitation.', '恐惧、怀疑、犹豫。') },
+      { title: L('Akıl hocası', 'Meeting the mentor', '遇见导师'), hint: L('Yol gösteren biri ya da bir şey.', 'Someone or something shows the way.', '有人或某样事物指引方向。') },
+      { title: L('Eşiği geçmek', 'Crossing the threshold', '跨越门槛'), hint: L('Geri dönüşü olmayan adım.', 'The step with no way back.', '这一步没有回头路。') },
+      {
+        title: L('Sınavlar, dostlar, düşmanlar', 'Tests, allies, enemies', '考验、盟友与敌人'),
+        hint: L('Yeni dünyanın kuralları öğrenilir.', "The new world's rules are learned.", '主角逐渐掌握新世界的规则。')
+      },
+      { title: L('Mağaraya yaklaşma', 'Approach', '接近'), hint: L('En büyük tehlikeye hazırlık.', 'Preparing for the greatest danger.', '为最大的危险做准备。') },
+      { title: L('Büyük sınav', 'Ordeal', '磨难'), hint: L('Ölüm kalım anı.', 'The life-or-death moment.', '生死关头。') },
+      { title: L('Ödül', 'Reward', '奖励'), hint: L('Kazanılan güç, bilgi ya da eşya.', 'The power, knowledge or item won.', '赢得的力量、知识或物品。') },
+      { title: L('Dönüş yolu', 'The road back', '归途'), hint: L('Kovalama, bedel, son tehlike.', 'Chase, cost, the last danger.', '追捕、代价和最后的危险。') },
+      {
+        title: L('Yeniden doğuş', 'Resurrection', '复活'),
+        hint: L('Son ve en sert sınav; kahraman dönüşür.', 'The final, hardest test; the hero is transformed.', '最后也最艰难的考验；主角由此蜕变。')
+      },
+      { title: L('İksirle dönüş', 'Return with the elixir', '携灵药归来'), hint: L('Kazandığını eve getirir.', 'They bring what they won back home.', '主角把赢得的东西带回家。') }
     ]
   },
   kishotenketsu: {
-    label: L('Kishōtenketsu (4 adım)', 'Kishōtenketsu (4 steps)'),
-    blurb: L('Çatışma yerine beklenmedik bir dönüşle ilerleyen dört bölümlü yapı.', 'A four-part shape that moves through an unexpected twist instead of conflict.'),
+    label: L('Kishōtenketsu (4 adım)', 'Kishōtenketsu (4 steps)', 'Kishōtenketsu（4 步）'),
+    blurb: L(
+      'Çatışma yerine beklenmedik bir dönüşle ilerleyen dört bölümlü yapı.',
+      'A four-part shape that moves through an unexpected twist instead of conflict.',
+      '由四部分组成的结构，不靠冲突推动，而是以出人意料的转折展开。'
+    ),
     steps: [
-      { title: L('Ki · Giriş', 'Ki · Introduction'), hint: L('Karakterler ve dünya tanıtılır.', 'Characters and world are introduced.') },
-      { title: L('Shō · Gelişme', 'Shō · Development'), hint: L('Durum derinleşir, büyük değişiklik yok.', 'The situation deepens, no big change.') },
-      { title: L('Ten · Dönüş', 'Ten · Twist'), hint: L('Beklenmedik bir gelişme her şeyi yeniden çerçeveler.', 'An unexpected turn reframes everything.') },
-      { title: L('Ketsu · Sonuç', 'Ketsu · Conclusion'), hint: L('Parçalar yeni anlamıyla birleşir.', 'The parts come together with their new meaning.') }
+      { title: L('Ki · Giriş', 'Ki · Introduction', 'Ki · 引入'), hint: L('Karakterler ve dünya tanıtılır.', 'Characters and world are introduced.', '介绍角色与世界。') },
+      { title: L('Shō · Gelişme', 'Shō · Development', 'Shō · 发展'), hint: L('Durum derinleşir, büyük değişiklik yok.', 'The situation deepens, no big change.', '局势逐步展开，没有大的变化。') },
+      {
+        title: L('Ten · Dönüş', 'Ten · Twist', 'Ten · 转折'),
+        hint: L('Beklenmedik bir gelişme her şeyi yeniden çerçeveler.', 'An unexpected turn reframes everything.', '出人意料的转折让一切有了新的解读。')
+      },
+      {
+        title: L('Ketsu · Sonuç', 'Ketsu · Conclusion', 'Ketsu · 结论'),
+        hint: L('Parçalar yeni anlamıyla birleşir.', 'The parts come together with their new meaning.', '各个部分在新的含义下融为一体。')
+      }
     ]
   },
   quest: {
-    label: L('Görev döngüsü (6 adım)', 'Quest loop (6 steps)'),
-    blurb: L('Oyunlarda tekrar eden anlatı döngüsü: kanca, hedef, engel, seçim, sonuç, ödül.', 'The narrative loop games repeat: hook, goal, obstacle, choice, consequence, reward.'),
+    label: L('Görev döngüsü (6 adım)', 'Quest loop (6 steps)', '任务循环（6 步）'),
+    blurb: L(
+      'Oyunlarda tekrar eden anlatı döngüsü: kanca, hedef, engel, seçim, sonuç, ödül.',
+      'The narrative loop games repeat: hook, goal, obstacle, choice, consequence, reward.',
+      '游戏中反复出现的叙事循环：钩子、目标、障碍、选择、后果、奖励。'
+    ),
     steps: [
-      { title: L('Kanca', 'Hook'), hint: L('Oyuncuyu çeken soru ya da olay.', 'The question or event that pulls the player in.') },
-      { title: L('Hedef', 'Goal'), hint: L('Açık ve ölçülebilir amaç.', 'A clear, measurable aim.') },
-      { title: L('Engel', 'Obstacle'), hint: L('Hedefin önündeki zorluk.', 'What stands in the way.') },
-      { title: L('Seçim', 'Choice'), hint: L('Oyuncunun verdiği karar.', 'The decision the player makes.') },
-      { title: L('Sonuç', 'Consequence'), hint: L('Kararın dünyaya etkisi.', 'How the decision changes the world.') },
-      { title: L('Ödül', 'Reward'), hint: L('Kazanç ve bir sonraki kanca.', 'The payoff, and the next hook.') }
+      { title: L('Kanca', 'Hook', '钩子'), hint: L('Oyuncuyu çeken soru ya da olay.', 'The question or event that pulls the player in.', '吸引玩家投入的问题或事件。') },
+      { title: L('Hedef', 'Goal', '目标'), hint: L('Açık ve ölçülebilir amaç.', 'A clear, measurable aim.', '清晰、可衡量的目标。') },
+      { title: L('Engel', 'Obstacle', '障碍'), hint: L('Hedefin önündeki zorluk.', 'What stands in the way.', '挡在目标前面的困难。') },
+      { title: L('Seçim', 'Choice', '选择'), hint: L('Oyuncunun verdiği karar.', 'The decision the player makes.', '玩家做出的决定。') },
+      { title: L('Sonuç', 'Consequence', '后果'), hint: L('Kararın dünyaya etkisi.', 'How the decision changes the world.', '这个决定如何改变世界。') },
+      { title: L('Ödül', 'Reward', '奖励'), hint: L('Kazanç ve bir sonraki kanca.', 'The payoff, and the next hook.', '收获，以及下一个钩子。') }
     ]
   }
 }
@@ -257,13 +285,13 @@ export function storyMarkdown(p: Project): string {
   const premise = p.design?.story?.premise
   if (premise) out.push(`> ${premise.replace(/\n+/g, ' ')}`, '')
   r.chapters.forEach((c, i) => {
-    out.push(`## ${c.title || L(`Bölüm ${i + 1}`, `Chapter ${i + 1}`)}`, '')
+    out.push(`## ${c.title || L(`Bölüm ${i + 1}`, `Chapter ${i + 1}`, `第 ${i + 1} 章`)}`, '')
     const body = paragraphs(c.text)
     if (body.length) out.push(body.join('\n\n'), '')
     else if (c.summary) out.push(`*${c.summary}*`, '')
   })
   if (r.circles.length) {
-    out.push('---', '', L('## Hikâye döngüleri', '## Story loops'), '')
+    out.push('---', '', L('## Hikâye döngüleri', '## Story loops', '## 故事循环'), '')
     for (const c of r.circles) {
       out.push(`### ${c.name}`, '')
       c.steps.forEach((s, i) => out.push(`${i + 1}. **${s.title}**${s.text ? ` — ${s.text}` : ''}`))

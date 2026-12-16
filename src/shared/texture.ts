@@ -15,17 +15,17 @@ export const TEX_MAPS: TexMap[] = ['BaseColor', 'Normal', 'ORM', 'Height']
 
 export const PATTERN_LABEL = (p: TexPattern): string =>
   ({
-    clouds: L('Bulut / toprak', 'Clouds / soil'),
-    rock: L('Kaya', 'Rock'),
-    cells: L('Hücre / kaldırım', 'Cells / cobble'),
-    bricks: L('Tuğla', 'Bricks'),
-    tiles: L('Karo', 'Tiles'),
-    wood: L('Ahşap', 'Wood'),
-    marble: L('Mermer', 'Marble'),
-    weave: L('Dokuma', 'Weave')
+    clouds: L('Bulut / toprak', 'Clouds / soil', '云层/土壤'),
+    rock: L('Kaya', 'Rock', '岩石'),
+    cells: L('Hücre / kaldırım', 'Cells / cobble', '单元/鹅卵石'),
+    bricks: L('Tuğla', 'Bricks', '砖块'),
+    tiles: L('Karo', 'Tiles', '瓷砖'),
+    wood: L('Ahşap', 'Wood', '木材'),
+    marble: L('Mermer', 'Marble', '大理石'),
+    weave: L('Dokuma', 'Weave', '编织')
   })[p]
 
-export const MAP_LABEL = (m: TexMap): string => ({ BaseColor: L('Renk', 'Base color'), Normal: 'Normal', ORM: 'ORM', Height: L('Yükseklik', 'Height') })[m]
+export const MAP_LABEL = (m: TexMap): string => ({ BaseColor: L('Renk', 'Base color', '基础色'), Normal: 'Normal', ORM: 'ORM', Height: L('Yükseklik', 'Height', '高度') })[m]
 
 type NumKey = Exclude<keyof TexParams, 'pattern' | 'seed' | 'ramp'>
 export type TexGroup = 'shape' | 'build' | 'surface'
@@ -47,64 +47,176 @@ export const TEX_PARAMS: TexParamSpec[] = [
   {
     key: 'scale',
     group: 'shape',
-    label: L('Ölçek', 'Scale'),
+    label: L('Ölçek', 'Scale', '缩放'),
     min: 1,
     max: 32,
     def: 4,
     step: 1,
     int: true,
-    hint: 'base noise cells per tile (bigger = smaller features); for wood: rings per tile; for marble: veins per tile'
+    hint: L(
+      'base noise cells per tile (bigger = smaller features); for wood: rings per tile; for marble: veins per tile',
+      'base noise cells per tile (bigger = smaller features); for wood: rings per tile; for marble: veins per tile',
+      '每个图块的基础噪声单元数（数值越大，细节越小）。木材对应年轮数，大理石对应纹脉数。'
+    )
   },
-  { key: 'octaves', group: 'shape', label: L('Katman', 'Octaves'), min: 1, max: 8, def: 5, step: 1, int: true, hint: 'noise layers; more = finer detail' },
-  { key: 'detail', group: 'shape', label: L('Ayrıntı', 'Detail'), min: 0.2, max: 0.85, def: 0.5, step: 0.01, hint: 'strength of each finer layer (persistence)' },
-  { key: 'warp', group: 'shape', label: L('Bükme', 'Warp'), min: 0, max: 2, def: 0.3, step: 0.01, hint: 'domain warp: swirls noise, makes bricks and tiles hand-made and uneven' },
-  { key: 'contrast', group: 'shape', label: L('Kontrast', 'Contrast'), min: 0.3, max: 3, def: 1, step: 0.01, hint: 'height contrast' },
-  { key: 'bias', group: 'shape', label: L('Kaydır', 'Bias'), min: -0.5, max: 0.5, def: 0, step: 0.01, hint: 'shifts all heights up or down (moves colors along the ramp)' },
+  {
+    key: 'octaves',
+    group: 'shape',
+    label: L('Katman', 'Octaves', '倍频'),
+    min: 1,
+    max: 8,
+    def: 5,
+    step: 1,
+    int: true,
+    hint: L('noise layers; more = finer detail', 'noise layers; more = finer detail', '噪声层数，越多则细节越细腻')
+  },
+  {
+    key: 'detail',
+    group: 'shape',
+    label: L('Ayrıntı', 'Detail', '细节'),
+    min: 0.2,
+    max: 0.85,
+    def: 0.5,
+    step: 0.01,
+    hint: L('strength of each finer layer (persistence)', 'strength of each finer layer (persistence)', '每一层更细噪声的强度（持续度）')
+  },
+  {
+    key: 'warp',
+    group: 'shape',
+    label: L('Bükme', 'Warp', '扭曲'),
+    min: 0,
+    max: 2,
+    def: 0.3,
+    step: 0.01,
+    hint: L(
+      'domain warp: swirls noise, makes bricks and tiles hand-made and uneven',
+      'domain warp: swirls noise, makes bricks and tiles hand-made and uneven',
+      '扭曲噪声，让砖块和瓷砖呈现不规则的手工质感'
+    )
+  },
+  { key: 'contrast', group: 'shape', label: L('Kontrast', 'Contrast', '对比度'), min: 0.3, max: 3, def: 1, step: 0.01, hint: L('height contrast', 'height contrast', '高度对比度') },
+  {
+    key: 'bias',
+    group: 'shape',
+    label: L('Kaydır', 'Bias', '偏移'),
+    min: -0.5,
+    max: 0.5,
+    def: 0,
+    step: 0.01,
+    hint: L('shifts all heights up or down (moves colors along the ramp)', 'shifts all heights up or down (moves colors along the ramp)', '整体提高或降低高度，并沿渐变色带移动颜色')
+  },
   {
     key: 'cols',
     group: 'build',
-    label: L('Sütun', 'Columns'),
+    label: L('Sütun', 'Columns', '列数'),
     min: 1,
     max: 16,
     def: 4,
     step: 1,
     int: true,
     only: ['bricks', 'tiles', 'wood', 'weave'],
-    hint: 'bricks / tiles / planks / threads across'
+    hint: L('bricks / tiles / planks / threads across', 'bricks / tiles / planks / threads across', '横向的砖块、瓷砖、木板或织物线数量')
   },
-  { key: 'rows', group: 'build', label: L('Satır', 'Rows'), min: 1, max: 32, def: 8, step: 1, int: true, only: ['bricks', 'tiles', 'weave'], hint: 'rows down (bricks use an even number)' },
-  { key: 'gap', group: 'build', label: L('Derz', 'Gap'), min: 0, max: 0.4, def: 0.08, step: 0.005, only: ['cells', 'bricks', 'tiles', 'wood'], hint: 'mortar / seam width' },
-  { key: 'bevel', group: 'build', label: L('Pah', 'Bevel'), min: 0, max: 0.6, def: 0.15, step: 0.01, only: ['cells', 'bricks', 'tiles'], hint: 'how rounded the edges are' },
+  {
+    key: 'rows',
+    group: 'build',
+    label: L('Satır', 'Rows', '行数'),
+    min: 1,
+    max: 32,
+    def: 8,
+    step: 1,
+    int: true,
+    only: ['bricks', 'tiles', 'weave'],
+    hint: L('rows down (bricks use an even number)', 'rows down (bricks use an even number)', '纵向行数，砖块需要偶数行')
+  },
+  {
+    key: 'gap',
+    group: 'build',
+    label: L('Derz', 'Gap', '缝隙'),
+    min: 0,
+    max: 0.4,
+    def: 0.08,
+    step: 0.005,
+    only: ['cells', 'bricks', 'tiles', 'wood'],
+    hint: L('mortar / seam width', 'mortar / seam width', '灰缝宽度')
+  },
+  {
+    key: 'bevel',
+    group: 'build',
+    label: L('Pah', 'Bevel', '斜角'),
+    min: 0,
+    max: 0.6,
+    def: 0.15,
+    step: 0.01,
+    only: ['cells', 'bricks', 'tiles'],
+    hint: L('how rounded the edges are', 'how rounded the edges are', '边缘圆角程度')
+  },
   {
     key: 'jitter',
     group: 'build',
-    label: L('Çeşitlilik', 'Variety'),
+    label: L('Çeşitlilik', 'Variety', '多样性'),
     min: 0,
     max: 1,
     def: 0.4,
     step: 0.01,
     only: ['cells', 'bricks', 'tiles', 'wood', 'weave'],
-    hint: 'color and height difference between bricks / stones / planks'
+    hint: L('color and height difference between bricks / stones / planks', 'color and height difference between bricks / stones / planks', '砖块、石块或木板之间的颜色和高度差异')
   },
   {
     key: 'noise',
     group: 'build',
-    label: L('Yüzey', 'Surface'),
+    label: L('Yüzey', 'Surface', '表面'),
     min: 0,
     max: 1,
     def: 0.25,
     step: 0.01,
     only: ['cells', 'bricks', 'tiles', 'wood', 'weave'],
-    hint: 'noise on top of the shapes (wear, grain)'
+    hint: L('noise on top of the shapes (wear, grain)', 'noise on top of the shapes (wear, grain)', '叠加在表面上的噪声（磨损、颗粒）')
   },
-  { key: 'grime', group: 'surface', label: L('Kir', 'Grime'), min: 0, max: 1, def: 0.35, step: 0.01, hint: 'darkens low areas (dirt in cracks) and ambient occlusion' },
-  { key: 'normal', group: 'surface', label: L('Kabartı', 'Bump'), min: 0, max: 10, def: 3, step: 0.05, hint: 'normal map strength' },
-  { key: 'roughLo', group: 'surface', label: L('Pürüz (çukur)', 'Rough low'), min: 0, max: 1, def: 0.9, step: 0.01, hint: 'roughness in low areas' },
-  { key: 'roughHi', group: 'surface', label: L('Pürüz (tepe)', 'Rough high'), min: 0, max: 1, def: 0.7, step: 0.01, hint: 'roughness on high areas (lower = shinier)' },
-  { key: 'metal', group: 'surface', label: L('Metal', 'Metal'), min: 0, max: 1, def: 0, step: 0.01, hint: 'metalness (0 stone / wood, 1 bare metal)' }
+  {
+    key: 'grime',
+    group: 'surface',
+    label: L('Kir', 'Grime', '污垢'),
+    min: 0,
+    max: 1,
+    def: 0.35,
+    step: 0.01,
+    hint: L('darkens low areas (dirt in cracks) and ambient occlusion', 'darkens low areas (dirt in cracks) and ambient occlusion', '加深低洼区域，用于缝隙污渍和环境光遮蔽')
+  },
+  { key: 'normal', group: 'surface', label: L('Kabartı', 'Bump', '凹凸'), min: 0, max: 10, def: 3, step: 0.05, hint: L('normal map strength', 'normal map strength', '法线贴图强度') },
+  {
+    key: 'roughLo',
+    group: 'surface',
+    label: L('Pürüz (çukur)', 'Rough low', '粗糙度（低处）'),
+    min: 0,
+    max: 1,
+    def: 0.9,
+    step: 0.01,
+    hint: L('roughness in low areas', 'roughness in low areas', '低洼区域的粗糙度')
+  },
+  {
+    key: 'roughHi',
+    group: 'surface',
+    label: L('Pürüz (tepe)', 'Rough high', '粗糙度（高处）'),
+    min: 0,
+    max: 1,
+    def: 0.7,
+    step: 0.01,
+    hint: L('roughness on high areas (lower = shinier)', 'roughness on high areas (lower = shinier)', '凸起区域的粗糙度，数值越低越有光泽')
+  },
+  {
+    key: 'metal',
+    group: 'surface',
+    label: L('Metal', 'Metal', '金属'),
+    min: 0,
+    max: 1,
+    def: 0,
+    step: 0.01,
+    hint: L('metalness (0 stone / wood, 1 bare metal)', 'metalness (0 stone / wood, 1 bare metal)', '金属度，0 为石材或木材，1 为裸露金属')
+  }
 ]
 
-export const TEX_GROUP_LABEL = (g: TexGroup): string => ({ shape: L('Desen', 'Pattern'), build: L('Yapı', 'Layout'), surface: L('Yüzey', 'Surface') })[g]
+export const TEX_GROUP_LABEL = (g: TexGroup): string => ({ shape: L('Desen', 'Pattern', '图案'), build: L('Yapı', 'Layout', '布局'), surface: L('Yüzey', 'Surface', '表面') })[g]
 
 const DEF_RAMP: TexStop[] = [
   { at: 0, color: '#2a2622' },
@@ -153,7 +265,7 @@ export function normalizeTexDesign(v: unknown): TexDesign {
   const r = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   return {
     id: typeof r.id === 'string' && r.id ? r.id.slice(0, 80) : newId('tex'),
-    name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 80) : L('Doku', 'Texture'),
+    name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 80) : L('Doku', 'Texture', '纹理'),
     params: normalizeTex(r.params),
     at: typeof r.at === 'number' ? r.at : 0
   }
@@ -480,12 +592,12 @@ const stops = (...c: string[]): TexStop[] => c.map((color, i) => ({ at: i / (c.l
 export const TEX_PRESETS: TexPreset[] = [
   {
     id: 'stone-wall',
-    name: L('Taş duvar', 'Stone wall'),
+    name: L('Taş duvar', 'Stone wall', '石墙'),
     params: { pattern: 'bricks', cols: 3, rows: 6, gap: 0.12, bevel: 0.35, jitter: 0.6, noise: 0.45, warp: 0.8, grime: 0.6, normal: 4, ramp: stops('#1d1b19', '#5b554d', '#8d8578', '#b3a996') }
   },
   {
     id: 'red-brick',
-    name: L('Kırmızı tuğla', 'Red brick'),
+    name: L('Kırmızı tuğla', 'Red brick', '红砖'),
     params: {
       pattern: 'bricks',
       cols: 4,
@@ -507,12 +619,12 @@ export const TEX_PRESETS: TexPreset[] = [
   },
   {
     id: 'cobble',
-    name: L('Kaldırım taşı', 'Cobblestone'),
+    name: L('Kaldırım taşı', 'Cobblestone', '鹅卵石'),
     params: { pattern: 'cells', scale: 6, gap: 0.16, bevel: 0.4, jitter: 0.6, noise: 0.3, warp: 0.5, grime: 0.7, normal: 5, ramp: stops('#1c1a17', '#4a463f', '#7d776c', '#a59f92') }
   },
   {
     id: 'soil',
-    name: L('Toprak ve çimen', 'Soil and grass'),
+    name: L('Toprak ve çimen', 'Soil and grass', '土壤和草丛'),
     params: {
       pattern: 'clouds',
       scale: 6,
@@ -534,17 +646,17 @@ export const TEX_PRESETS: TexPreset[] = [
   },
   {
     id: 'cliff',
-    name: L('Kaya yüzü', 'Cliff rock'),
+    name: L('Kaya yüzü', 'Cliff rock', '崖壁岩石'),
     params: { pattern: 'rock', scale: 3, octaves: 7, detail: 0.55, warp: 0.4, contrast: 1.4, grime: 0.6, normal: 6, ramp: stops('#211f1d', '#54504a', '#8e877d', '#c9c1b3') }
   },
   {
     id: 'sand',
-    name: L('Kum', 'Sand'),
+    name: L('Kum', 'Sand', '沙子'),
     params: { pattern: 'clouds', scale: 10, octaves: 6, detail: 0.62, warp: 1.2, contrast: 0.8, grime: 0.15, normal: 1.6, roughLo: 0.95, roughHi: 0.9, ramp: stops('#a27e52', '#c9a372', '#e4c896') }
   },
   {
     id: 'planks',
-    name: L('Ahşap döşeme', 'Wood planks'),
+    name: L('Ahşap döşeme', 'Wood planks', '木板'),
     params: {
       pattern: 'wood',
       cols: 5,
@@ -562,7 +674,7 @@ export const TEX_PRESETS: TexPreset[] = [
   },
   {
     id: 'marble',
-    name: L('Beyaz mermer', 'White marble'),
+    name: L('Beyaz mermer', 'White marble', '白色大理石'),
     params: {
       pattern: 'marble',
       scale: 4,
@@ -582,7 +694,7 @@ export const TEX_PRESETS: TexPreset[] = [
   },
   {
     id: 'tiles',
-    name: L('Çini karo', 'Ceramic tiles'),
+    name: L('Çini karo', 'Ceramic tiles', '瓷砖'),
     params: {
       pattern: 'tiles',
       cols: 6,
@@ -606,7 +718,7 @@ export const TEX_PRESETS: TexPreset[] = [
   },
   {
     id: 'rust',
-    name: L('Paslı metal', 'Rusty metal'),
+    name: L('Paslı metal', 'Rusty metal', '锈蚀金属'),
     params: {
       pattern: 'clouds',
       scale: 5,
@@ -629,12 +741,12 @@ export const TEX_PRESETS: TexPreset[] = [
   },
   {
     id: 'fabric',
-    name: L('Keten kumaş', 'Linen'),
+    name: L('Keten kumaş', 'Linen', '亚麻布'),
     params: { pattern: 'weave', cols: 16, rows: 16, jitter: 0.3, noise: 0.25, grime: 0.2, normal: 2, roughLo: 1, roughHi: 0.85, ramp: stops('#5a4f43', '#a89a86', '#d6cab5') }
   },
   {
     id: 'lava',
-    name: L('Lav', 'Lava'),
+    name: L('Lav', 'Lava', '岩浆'),
     params: {
       pattern: 'rock',
       scale: 4,

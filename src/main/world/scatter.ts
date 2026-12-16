@@ -43,7 +43,8 @@ function latestModel(jobs: Job[], assetId: string) {
 
 export function loadHeightField(t: TerrainMeta): HeightField {
   const hm = readPng(t.heightmap)
-  if (hm.channels !== 1 || hm.width !== hm.height) throw new Error(L('Yükseklik haritası kare ve tek kanallı olmalı', 'The heightmap must be square and single-channel'))
+  if (hm.channels !== 1 || hm.width !== hm.height)
+    throw new Error(L('Yükseklik haritası kare ve tek kanallı olmalı', 'The heightmap must be square and single-channel', '高度图必须是正方形且为单通道'))
   const max = hm.bits === 16 ? 65535 : 255
   const h = new Float32Array(hm.data.length)
   for (let i = 0; i < h.length; i++) h[i] = hm.data[i] / max
@@ -57,10 +58,10 @@ export function loadHeightField(t: TerrainMeta): HeightField {
 
 export function planScatter(project: Project, jobs: Job[], regionId: string, o: ScatterOptions = {}): ScatterPlan {
   const region = project.world?.regions.find((r) => r.id === regionId)
-  if (!region) throw new Error(L('Bölge bulunamadı', 'Region not found'))
+  if (!region) throw new Error(L('Bölge bulunamadı', 'Region not found', '未找到区域'))
   const tAsset = project.assets.find((a) => a.extra?.Evren === `${regionId}:terrain`)
   const tModel = tAsset ? latestModel(jobs, tAsset.id) : undefined
-  if (!tAsset || !tModel?.terrain) throw new Error(L('Önce bölgenin arazisini üretin (Arazi hattı)', 'Generate the region’s terrain first (Terrain pipeline)'))
+  if (!tAsset || !tModel?.terrain) throw new Error(L('Önce bölgenin arazisini üretin (Arazi hattı)', 'Generate the region’s terrain first (Terrain pipeline)', '请先生成该区域的地形（地形管线）'))
   const field = loadHeightField(tModel.terrain)
   const produced = new Set(project.assets.filter((a) => latestModel(jobs, a.id)).map((a) => a.id))
   const regionAssets = project.assets.filter((a) => a.extra?.Evren?.startsWith(`${regionId}:`) && a.kind === 'model')
@@ -82,7 +83,8 @@ export async function runScatter(project: Project, jobs: Job[], regionId: string
     throw new Error(
       L(
         `Dağıtılacak model yok: bölgenin kaya / bitki / dekor asset’lerini üretip Unreal’a aktarın${plan.skipped.length ? ` (üretilmemiş: ${plan.skipped.join(', ')})` : ''}`,
-        `No models to scatter: generate the region’s rock / plant / decor assets and export them to Unreal${plan.skipped.length ? ` (not generated: ${plan.skipped.join(', ')})` : ''}`
+        `No models to scatter: generate the region’s rock / plant / decor assets and export them to Unreal${plan.skipped.length ? ` (not generated: ${plan.skipped.join(', ')})` : ''}`,
+        `没有可散布的模型：请先生成该区域的岩石 / 植物 / 装饰资产并导出到 Unreal${plan.skipped.length ? `（未生成：${plan.skipped.join(', ')}）` : ''}`
       )
     )
   const sc = {
@@ -96,7 +98,7 @@ export async function runScatter(project: Project, jobs: Job[], regionId: string
   const script = `import base64, json\nSC = json.loads(base64.b64decode("${b64}").decode("utf-8"))\n` + fs.readFileSync(resourcePath('python', 'ue_scatter.py'), 'utf8')
   const r = await runInUe(script, 10 * 60 * 1000)
   const line = r.output.split('\n').find((l) => l.startsWith('FORGE_RESULT '))
-  if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run'))
+  if (!line) throw new Error(r.result || r.output.slice(-400) || L('Unreal betiği çalışmadı', 'The Unreal script did not run', 'Unreal 脚本未运行'))
   const res = JSON.parse(line.slice(13)) as {
     actor: string
     terrain: string
@@ -110,7 +112,14 @@ export async function runScatter(project: Project, jobs: Job[], regionId: string
   const folders = [...new Set((res.materials ?? []).map((m) => m.slice(0, m.lastIndexOf('/'))))]
   try {
     const saved = await saveDirtyIn(folders)
-    if (saved.length) res.notes.push(L(`materyal kaydedildi: ${saved.map((n) => n.split('/').pop()).join(', ')}`, `material saved: ${saved.map((n) => n.split('/').pop()).join(', ')}`))
+    if (saved.length)
+      res.notes.push(
+        L(
+          `materyal kaydedildi: ${saved.map((n) => n.split('/').pop()).join(', ')}`,
+          `material saved: ${saved.map((n) => n.split('/').pop()).join(', ')}`,
+          `已保存材质：${saved.map((n) => n.split('/').pop()).join(', ')}`
+        )
+      )
   } catch {
     /* editör meşgul: kullanıcı kaydederken materyal de kaydedilir */
   }

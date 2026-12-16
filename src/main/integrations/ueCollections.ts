@@ -84,6 +84,9 @@ export async function syncUeCollections(project: Project): Promise<UeCollections
   const helper = fs.readFileSync(resourcePath('python', 'ue_collections.py'), 'utf8')
   const r = await runInUe(collectionsScript(root, entries, helper), 180_000)
   const line = r.output.split('\n').find((l) => l.startsWith('OUT '))
-  if (!r.success || !line) throw new Error(L(`Koleksiyonlar güncellenemedi: ${r.result || r.output.slice(-300)}`, `Could not update collections: ${r.result || r.output.slice(-300)}`))
+  if (!r.success || !line)
+    throw new Error(
+      L(`Koleksiyonlar güncellenemedi: ${r.result || r.output.slice(-300)}`, `Could not update collections: ${r.result || r.output.slice(-300)}`, `无法更新集合：${r.result || r.output.slice(-300)}`)
+    )
   return JSON.parse(line.slice(4)) as UeCollectionsResult
 }

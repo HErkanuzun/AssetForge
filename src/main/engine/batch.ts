@@ -35,7 +35,7 @@ export function planBatch(project: Project, assetIds: string[], o: PlanOptions, 
     if (!a) continue
     const base = { assetId: a.id, assetName: a.name, kind: a.kind }
     if (o.skipDone && a.status === 'Üretildi') {
-      items.push({ ...base, pipelineId: '', pipelineName: '', expected: { ...ZERO }, worst: { ...ZERO }, skip: L('zaten üretildi', 'already generated') })
+      items.push({ ...base, pipelineId: '', pipelineName: '', expected: { ...ZERO }, worst: { ...ZERO }, skip: L('zaten üretildi', 'already generated', '已生成') })
       continue
     }
     const pid = pipelineFor(project, a, o.pipelineId)
@@ -85,7 +85,7 @@ export function listBatches(dir: string, isLive?: (id: string) => boolean): Batc
         const r = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')) as BatchRecord
         if (isLive && r.status === 'running' && !isLive(r.id)) {
           r.status = 'stopped'
-          r.stoppedReason = L('AssetForge kapandığı için yarıda kaldı', 'Stopped halfway because AssetForge was closed')
+          r.stoppedReason = L('AssetForge kapandığı için yarıda kaldı', 'Stopped halfway because AssetForge was closed', '因造物工坊关闭而中途停止')
           r.finishedAt = Math.round(fs.statSync(path.join(d, f)).mtimeMs)
           fs.writeFileSync(path.join(d, f), JSON.stringify(r, null, 2))
         }
@@ -129,25 +129,35 @@ export function renderReport(b: BatchRecord, jobs: Job[]): string {
   const dur = (j: Job) => (j.finishedAt ? fmtDuration((j.finishedAt - j.createdAt) / 1000) : '–')
   const cached = (j: Job) => Object.values(j.nodes).filter((s) => s.cached).length
   const md: string[] = []
-  md.push(L(`# Toplu üretim raporu — ${b.name}`, `# Batch run report — ${b.name}`), '')
+  md.push(L(`# Toplu üretim raporu — ${b.name}`, `# Batch run report — ${b.name}`, `批量生成报告 — ${b.name}`), '')
   md.push(
-    L('- Başlangıç: ', '- Started: ') +
+    L('- Başlangıç: ', '- Started: ', '- 开始时间：') +
       new Date(b.createdAt).toLocaleString(locale()) +
-      (b.finishedAt ? L(' · bitiş: ', ' · finished: ') + new Date(b.finishedAt).toLocaleString(locale()) + L(' · süre: ', ' · duration: ') + fmtDuration((b.finishedAt - b.createdAt) / 1000) : '')
+      (b.finishedAt
+        ? L(' · bitiş: ', ' · finished: ', ' · 结束时间：') +
+          new Date(b.finishedAt).toLocaleString(locale()) +
+          L(' · süre: ', ' · duration: ', ' · 耗时：') +
+          fmtDuration((b.finishedAt - b.createdAt) / 1000)
+        : '')
   )
   md.push(
-    L(`- **${jobs.length} iş:** ${done.length} tamam`, `- **${jobs.length} jobs:** ${done.length} done`) +
-      (warned.length ? L(` (${warned.length} kalite uyarılı)`, ` (${warned.length} with quality warnings)`) : '') +
-      L(` · ${failed.length} başarısız · ${canceled.length} başlamadı/iptal`, ` · ${failed.length} failed · ${canceled.length} not started/canceled`) +
-      (b.skipped.length ? L(` · ${b.skipped.length} atlandı`, ` · ${b.skipped.length} skipped`) : '')
+    L(`- **${jobs.length} iş:** ${done.length} tamam`, `- **${jobs.length} jobs:** ${done.length} done`, `- **共 ${jobs.length} 个任务：** ${done.length} 个完成`) +
+      (warned.length ? L(` (${warned.length} kalite uyarılı)`, ` (${warned.length} with quality warnings)`, `（其中 ${warned.length} 个有质量警告）`) : '') +
+      L(
+        ` · ${failed.length} başarısız · ${canceled.length} başlamadı/iptal`,
+        ` · ${failed.length} failed · ${canceled.length} not started/canceled`,
+        ` · ${failed.length} 个失败 · ${canceled.length} 个未开始/已取消`
+      ) +
+      (b.skipped.length ? L(` · ${b.skipped.length} atlandı`, ` · ${b.skipped.length} skipped`, ` · ${b.skipped.length} 个已跳过`) : '')
   )
   md.push(
     L(
       `- **Harcama:** ~${total.toFixed(2)} $ (Claude ${spent.usd.toFixed(2)} $ · Meshy ${Math.round(spent.credits)} kredi ≈ ${(spent.credits * RATES.creditUsd).toFixed(2)} $ · ElevenLabs ${Math.round(spent.chars)} karakter ≈ ${(spent.chars * RATES.charUsd).toFixed(2)} $) — tahmin ~${b.expectedUsd.toFixed(2)} $, tavan ${b.budgetUsd.toFixed(2)} $`,
-      `- **Spent:** ~${total.toFixed(2)} $ (Claude ${spent.usd.toFixed(2)} $ · Meshy ${Math.round(spent.credits)} credits ≈ ${(spent.credits * RATES.creditUsd).toFixed(2)} $ · ElevenLabs ${Math.round(spent.chars)} characters ≈ ${(spent.chars * RATES.charUsd).toFixed(2)} $) — estimate ~${b.expectedUsd.toFixed(2)} $, cap ${b.budgetUsd.toFixed(2)} $`
+      `- **Spent:** ~${total.toFixed(2)} $ (Claude ${spent.usd.toFixed(2)} $ · Meshy ${Math.round(spent.credits)} credits ≈ ${(spent.credits * RATES.creditUsd).toFixed(2)} $ · ElevenLabs ${Math.round(spent.chars)} characters ≈ ${(spent.chars * RATES.charUsd).toFixed(2)} $) — estimate ~${b.expectedUsd.toFixed(2)} $, cap ${b.budgetUsd.toFixed(2)} $`,
+      `- **已花费：** 约 ${total.toFixed(2)} 美元（Claude ${spent.usd.toFixed(2)} 美元 · Meshy ${Math.round(spent.credits)} 额度，约合 ${(spent.credits * RATES.creditUsd).toFixed(2)} 美元 · ElevenLabs ${Math.round(spent.chars)} 个字符，约合 ${(spent.chars * RATES.charUsd).toFixed(2)} 美元）——预估约 ${b.expectedUsd.toFixed(2)} 美元，上限 ${b.budgetUsd.toFixed(2)} 美元`
     )
   )
-  if (b.stoppedReason) md.push(L(`- **Durduruldu:** ${b.stoppedReason}`, `- **Stopped:** ${b.stoppedReason}`))
+  if (b.stoppedReason) md.push(L(`- **Durduruldu:** ${b.stoppedReason}`, `- **Stopped:** ${b.stoppedReason}`, `- **已停止：** ${b.stoppedReason}`))
   md.push('')
   const table = (list: Job[], cols: [string, (j: Job) => string][]) => {
     md.push(`| ${cols.map((c) => c[0]).join(' | ')} |`, `|${cols.map(() => '---').join('|')}|`)
@@ -155,48 +165,52 @@ export function renderReport(b: BatchRecord, jobs: Job[]): string {
     md.push('')
   }
   if (done.length) {
-    md.push(L(`## Tamamlananlar (${done.length})`, `## Done (${done.length})`), '')
+    md.push(L(`## Tamamlananlar (${done.length})`, `## Done (${done.length})`, `## 已完成（${done.length}）`), '')
     table(done, [
       ['Asset', (j) => j.assetName],
-      [L('Hat', 'Pipeline'), (j) => j.pipelineName],
-      [L('Süre', 'Duration'), dur],
-      [L('Maliyet', 'Cost'), (j) => `~${jobUsd(j).toFixed(2)} $`],
+      [L('Hat', 'Pipeline', '管线'), (j) => j.pipelineName],
+      [L('Süre', 'Duration', '时长'), dur],
+      [L('Maliyet', 'Cost', '费用'), (j) => `~${jobUsd(j).toFixed(2)} $`],
       ['QA', (j) => (qaScore(j) !== undefined ? `${qaScore(j)}/10` : '–')],
-      [L('Önbellek', 'Cache'), (j) => (cached(j) ? L(`${cached(j)} adım`, `${cached(j)} steps`) : '–')]
+      [L('Önbellek', 'Cache', '缓存'), (j) => (cached(j) ? L(`${cached(j)} adım`, `${cached(j)} steps`, `${cached(j)} 步骤`) : '–')]
     ])
   }
   if (warned.length) {
-    md.push(L(`## Kalite uyarısıyla geçenler (${warned.length}) — gözden geçirin`, `## Passed with quality warnings (${warned.length}) — review them`), '')
+    md.push(
+      L(`## Kalite uyarısıyla geçenler (${warned.length}) — gözden geçirin`, `## Passed with quality warnings (${warned.length}) — review them`, `## 有质量警告但通过（${warned.length}）——请检查`),
+      ''
+    )
     table(warned, [
       ['Asset', (j) => j.assetName],
       ['QA', (j) => (qaScore(j) !== undefined ? `${qaScore(j)}/10` : '–')],
-      [L('Uyarı', 'Warning'), (j) => j.warnings.slice(-2).join('; ').slice(0, 200)]
+      [L('Uyarı', 'Warning', '警告'), (j) => j.warnings.slice(-2).join('; ').slice(0, 200)]
     ])
   }
   if (failed.length) {
-    md.push(L(`## Başarısız olanlar (${failed.length})`, `## Failed (${failed.length})`), '')
+    md.push(L(`## Başarısız olanlar (${failed.length})`, `## Failed (${failed.length})`, `## 失败（${failed.length}）`), '')
     table(failed, [
       ['Asset', (j) => j.assetName],
-      [L('Adım', 'Step'), failedStep],
-      [L('Hata', 'Error'), (j) => (j.error ?? '').slice(0, 220)]
+      [L('Adım', 'Step', '步骤'), failedStep],
+      [L('Hata', 'Error', '错误'), (j) => (j.error ?? '').slice(0, 220)]
     ])
     md.push(
       L(
         '“Başarısızları yeniden üret” biten adımları önbellekten alır; Meshy kredisi ve ElevenLabs karakteri tekrar harcanmaz.',
-        '“Regenerate failed ones” takes finished steps from the cache; Meshy credits and ElevenLabs characters are not spent again.'
+        '“Regenerate failed ones” takes finished steps from the cache; Meshy credits and ElevenLabs characters are not spent again.',
+        '“重新生成失败项”会从缓存中取用已完成的步骤，不会再次消耗 Meshy 额度和 ElevenLabs 字符数。'
       ),
       ''
     )
   }
   if (canceled.length) {
-    md.push(L(`## Başlamayan ya da iptal edilenler (${canceled.length})`, `## Not started or canceled (${canceled.length})`), '')
+    md.push(L(`## Başlamayan ya da iptal edilenler (${canceled.length})`, `## Not started or canceled (${canceled.length})`, `## 未开始或已取消（${canceled.length}）`), '')
     table(canceled, [
       ['Asset', (j) => j.assetName],
-      [L('Neden', 'Reason'), (j) => j.error ?? '']
+      [L('Neden', 'Reason', '原因'), (j) => j.error ?? '']
     ])
   }
   if (b.skipped.length) {
-    md.push(L(`## Atlananlar (${b.skipped.length})`, `## Skipped (${b.skipped.length})`), '')
+    md.push(L(`## Atlananlar (${b.skipped.length})`, `## Skipped (${b.skipped.length})`, `## 已跳过（${b.skipped.length}）`), '')
     for (const s of b.skipped) md.push(`- ${s.assetName}: ${s.reason}`)
     md.push('')
   }
@@ -229,7 +243,8 @@ export class BatchManager {
   start(project: Project, dir: string, assetIds: string[], o: StartOptions): BatchRecord {
     const plan = this.plan(project, dir, assetIds, o)
     const runnable = plan.items.filter((x) => !x.skip)
-    if (!runnable.length) throw new Error(plan.items.length ? `Üretilecek asset kalmadı (${plan.items.map((x) => x.skip).filter(Boolean)[0]})` : L('Asset seçilmedi', 'No assets selected'))
+    if (!runnable.length)
+      throw new Error(plan.items.length ? `Üretilecek asset kalmadı (${plan.items.map((x) => x.skip).filter(Boolean)[0]})` : L('Asset seçilmedi', 'No assets selected', '未选择资产'))
     const id = newId('batch')
     const record: BatchRecord = {
       id,
@@ -258,7 +273,8 @@ export class BatchManager {
       if (s + (expectedOf.get(assetId) ?? 0) > record.budgetUsd) {
         record.stoppedReason = L(
           `Bütçe tavanı (${record.budgetUsd.toFixed(2)} $) doldu: harcanan ~${s.toFixed(2)} $`,
-          `Budget cap (${record.budgetUsd.toFixed(2)} $) reached: spent ~${s.toFixed(2)} $`
+          `Budget cap (${record.budgetUsd.toFixed(2)} $) reached: spent ~${s.toFixed(2)} $`,
+          `已达到预算上限（${record.budgetUsd.toFixed(2)} 美元）：已花费约 ${s.toFixed(2)} 美元`
         )
         return record.stoppedReason
       }
@@ -277,7 +293,7 @@ export class BatchManager {
   stop(id: string): void {
     const b = this.live.get(id)
     if (!b) return
-    b.record.stoppedReason = L('Kullanıcı durdurdu', 'Stopped by the user')
+    b.record.stoppedReason = L('Kullanıcı durdurdu', 'Stopped by the user', '用户已停止')
     for (const j of b.jobs) if (j.status === 'queued' || j.status === 'running') this.runner.cancel(j.id)
     this.progress(b)
   }
@@ -285,10 +301,10 @@ export class BatchManager {
   /** Başarısız ve başlamamış işleri aynı ayarlarla yeni bir toplu üretim olarak başlatır (biten adımlar önbellekten) */
   retry(project: Project, dir: string, id: string, budgetUsd?: number): BatchRecord {
     const rec = listBatches(dir).find((b) => b.id === id)
-    if (!rec) throw new Error(L('Toplu üretim bulunamadı', 'Batch run not found'))
+    if (!rec) throw new Error(L('Toplu üretim bulunamadı', 'Batch run not found', '未找到批量生成记录'))
     const jobs = listJobs(dir, 2000).filter((j) => j.batchId === id)
     const ids = [...new Set(jobs.filter((j) => j.status === 'failed' || j.status === 'canceled').map((j) => j.assetId))]
-    if (!ids.length) throw new Error(L('Yeniden üretilecek başarısız iş yok', 'No failed jobs to regenerate'))
+    if (!ids.length) throw new Error(L('Yeniden üretilecek başarısız iş yok', 'No failed jobs to regenerate', '没有可重新生成的失败任务'))
     return this.start(project, dir, ids, {
       name: `${rec.name} · yeniden`,
       budgetUsd: budgetUsd ?? rec.budgetUsd,
@@ -315,7 +331,7 @@ export class BatchManager {
       fs.writeFileSync(path.join(batchesDir(b.dir), `${r.id}.md`), renderReport(r, b.jobs))
       r.report = true
       this.notify?.(
-        L('Toplu üretim bitti', 'Batch run finished'),
+        L('Toplu üretim bitti', 'Batch run finished', '批量生成已完成'),
         `${r.name}: ${r.counts.done} tamam, ${r.counts.failed} başarısız${r.counts.canceled ? `, ${r.counts.canceled} başlamadı` : ''} · ~${r.spentUsd.toFixed(2)} $`
       )
       this.live.delete(r.id)

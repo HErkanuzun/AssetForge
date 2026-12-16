@@ -65,10 +65,10 @@ export function Fold(props: {
           )}
           <span className="fold-text">
             <h2>{props.title}</h2>
-            {open ? props.desc && <small>{props.desc}</small> : <small className="fold-preview">{props.preview || props.desc || L('Açmak için tıklayın', 'Click to open')}</small>}
+            {open ? props.desc && <small>{props.desc}</small> : <small className="fold-preview">{props.preview || props.desc || L('Açmak için tıklayın', 'Click to open', '点击打开')}</small>}
           </span>
           {p && p.of > 0 && (
-            <span className={`fold-prog ${done ? 'done' : ''}`} title={L(`${p.n}/${p.of} alan dolu`, `${p.n}/${p.of} fields filled`)}>
+            <span className={`fold-prog ${done ? 'done' : ''}`} title={L(`${p.n}/${p.of} alan dolu`, `${p.n}/${p.of} fields filled`, `${p.n}/${p.of} 个字段已填写`)}>
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
                 <circle cx="9" cy="9" r="7" className="fp-track" />
                 <circle cx="9" cy="9" r="7" className="fp-fill" strokeDasharray={`${(p.n / p.of) * 44} 44`} />
